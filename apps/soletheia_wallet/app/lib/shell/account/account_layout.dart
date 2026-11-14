@@ -46,7 +46,7 @@ class _AccountLayoutState extends State<AccountLayout> {
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: l10n.scanLabel,
+                  label: l10n.navigationScanLabel,
                 ),
               ],
             ),
@@ -99,7 +99,7 @@ class _AccountLayoutState extends State<AccountLayout> {
                     ),
                     NavigationRailDestination(
                       icon: const Icon(Icons.qr_code_scanner),
-                      label: Text(l10n.scanLabel, softWrap: false),
+                      label: Text(l10n.navigationScanLabel, softWrap: false),
                     ),
                   ],
                 ),

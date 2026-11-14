@@ -19,7 +19,7 @@ class OnboardingView extends StatelessWidget {
 
     return Scaffold(
       appBar: isAddingAccount
-          ? AppBar(title: Text(l10n.accountAddLabel))
+          ? AppBar(title: Text(l10n.addAccountTitle))
           : null,
       body: SafeArea(
         child: Center(

@@ -1,5 +1,6 @@
 import 'package:application/account.dart';
 import 'package:bs58/bs58.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,8 @@ import 'account_detail_view_model.dart';
 
 class AccountDetailView extends ConsumerWidget {
   static const _contentPadding = EdgeInsets.symmetric(horizontal: 24);
+
+  static const _deleteDialogMaxWidth = 480.0;
 
   static const _paneRadius = BorderRadius.all(Radius.circular(16));
 
@@ -49,7 +52,7 @@ class AccountDetailView extends ConsumerWidget {
     final surface = Theme.of(context).colorScheme.surfaceContainer;
     final appBar = AppBar(
       backgroundColor: surface,
-      title: Text(l10n.accountDetailTitle),
+      title: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: [
         AccountDetailMenuButton(
           onDelete: account == null || deleting
@@ -117,6 +120,7 @@ class AccountDetailView extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          constraints: const BoxConstraints(maxWidth: _deleteDialogMaxWidth),
           title: Text(l10n.accountDeletionTitle),
           content: Text(l10n.accountDeletionConfirmation(address)),
           actions: [
@@ -131,7 +135,7 @@ class AccountDetailView extends ConsumerWidget {
                 foregroundColor: Theme.of(dialogContext).colorScheme.error,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(l10n.accountDetailDeleteLabel),
+              child: Text(l10n.accountDeletionConfirmLabel),
             ),
           ],
         );
@@ -154,11 +158,35 @@ class AccountDetailView extends ConsumerWidget {
       children: [
         ListTile(
           title: Text(l10n.accountDetailAddress),
-          subtitle: SelectableText(address),
+          subtitle: SelectionArea(
+            child: Text.rich(
+              TextSpan(
+                text: address,
+                children: [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: IconButton(
+                      tooltip: l10n.accountDetailCopyAddress,
+                      icon: const Icon(Icons.content_copy),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: address));
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                          ..removeCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(content: Text(l10n.accountAddressCopied)),
+                          );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
         if (account.mnemonicDerivation case final derivation?)
           ListTile(
-            title: Text(l10n.mnemonicAccountCreationDerivationPathLabel),
+            title: Text(l10n.accountDetailDerivationPath),
             subtitle: Text(derivation.derivationPath.value),
           ),
       ],

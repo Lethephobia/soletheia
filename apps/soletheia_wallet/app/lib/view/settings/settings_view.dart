@@ -27,7 +27,7 @@ class SettingsView extends StatelessWidget {
               children: [
                 SettingsListTile(
                   icon: Icons.hub_outlined,
-                  title: l10n.rpcEndpointsTitle,
+                  title: l10n.settingsRpcEndpointsLabel,
                   onTap: () => const RpcEndpointsRoute().goRelative(context),
                   isFirst: true,
                 ),

@@ -49,7 +49,7 @@ class AccountDerivationPathField extends ConsumerWidget {
           onFieldSubmitted: (_) => onFieldSubmitted(),
           decoration: InputDecoration(
             labelText: l10n.mnemonicAccountCreationDerivationPathLabel,
-            helperText: l10n.mnemonicAccountCreationRequiredHelper,
+            helperText: l10n.accountFormRequiredHelper,
             errorText: form.pathError != null
                 ? l10n.mnemonicAccountCreationInvalidPath
                 : null,

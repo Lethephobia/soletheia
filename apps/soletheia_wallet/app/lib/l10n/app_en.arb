@@ -8,12 +8,12 @@
   "@navigationTokenLabel": {
     "description": "Navigation bar and navigation rail label for the token destination."
   },
-  "navigationSettingsLabel": "Settings",
-  "@navigationSettingsLabel": {
-    "description": "Navigation bar and navigation rail label for the settings destination."
+  "accountMenuSettingsLabel": "Settings",
+  "@accountMenuSettingsLabel": {
+    "description": "Account menu item that opens Settings."
   },
-  "accountAddLabel": "Add account",
-  "@accountAddLabel": {"description": "Label for the action that opens account creation."},
+  "addAccountTitle": "Add account",
+  "@addAccountTitle": {"description": "App bar title when choosing how to add another account."},
   "accountMenuLabel": "Account menu",
   "@accountMenuLabel": {"description": "Tooltip for the current account avatar."},
   "switchAccountLabel": "Switch account",
@@ -28,8 +28,10 @@
   "@accountsLoadFailure": {"description": "Shown when the account list cannot be read."},
   "accountsLoadRetry": "Retry",
   "@accountsLoadRetry": {"description": "Button to retry loading accounts at startup."},
-  "scanLabel": "Scan",
-  "@scanLabel": {"description": "Navigation label and screen title for scanning a QR code."},
+  "scanTitle": "Scan",
+  "@scanTitle": { "description": "App bar title of the QR scanning screen." },
+  "navigationScanLabel": "Scan",
+  "@navigationScanLabel": {"description": "Navigation bar and rail label for the Scan destination."},
   "navigationTradeLabel": "Trade",
   "@navigationTradeLabel": {"description": "Navigation bar and rail label for trading."},
   "swapTitle": "Swap",
@@ -40,8 +42,10 @@
   "@settingsTitle": {
     "description": "App bar title of the settings screen."
   },
+  "settingsRpcEndpointsLabel": "RPC endpoints",
+  "@settingsRpcEndpointsLabel": { "description": "Settings item that opens the list of RPC endpoints." },
   "rpcEndpointsTitle": "RPC endpoints",
-  "@rpcEndpointsTitle": {"description": "Settings item and page listing endpoints by cluster."},
+  "@rpcEndpointsTitle": {"description": "Page title above the RPC endpoints for each Solana cluster."},
   "clusterMainnet": "Mainnet",
   "@clusterMainnet": {"description": "Display name of the Solana Mainnet cluster."},
   "clusterDevnet": "Devnet",
@@ -88,29 +92,33 @@
   "@onboardingCreateAccountDescription": {
     "description": "Standard of the mnemonic generated during account creation."
   },
+  "mnemonicAccountImportTitle": "Import mnemonic",
+  "@mnemonicAccountImportTitle": { "description": "Title of the dialog for importing a BIP-39 mnemonic." },
   "onboardingImportMnemonicLabel": "Import mnemonic",
   "@onboardingImportMnemonicLabel": {
     "description": "Label of the onboarding action for importing an existing mnemonic."
   },
   "onboardingImportMnemonicDescription": "BIP-39 mnemonic",
   "@onboardingImportMnemonicDescription": {
-    "description": "Mnemonic standard for the planned mnemonic import flow."
+    "description": "Mnemonic standard for the mnemonic import option."
   },
+  "privateKeyAccountImportTitle": "Import private key",
+  "@privateKeyAccountImportTitle": { "description": "Title of the dialog for importing a Solana keypair." },
   "onboardingImportPrivateKeyLabel": "Import private key",
   "@onboardingImportPrivateKeyLabel": {
-    "description": "Label of the onboarding action for importing a private key, including a keypair JSON file."
+    "description": "Label of the onboarding action for importing a private key, using a base58 string or Solana CLI keypair JSON."
   },
   "onboardingImportPrivateKeyDescription": "Ed25519 private key",
   "@onboardingImportPrivateKeyDescription": {
-    "description": "Key type for the planned private key import flow."
+    "description": "Key type for the private key import option."
   },
   "mnemonicAccountCreationTitle": "Create account",
   "@mnemonicAccountCreationTitle": {
     "description": "App bar title of the account creation screen."
   },
-  "mnemonicAccountCreationRequiredHelper": "*required",
-  "@mnemonicAccountCreationRequiredHelper": {
-    "description": "Supporting text explaining the required-field asterisk on the account creation form."
+  "accountFormRequiredHelper": "*required",
+  "@accountFormRequiredHelper": {
+    "description": "Supporting text explaining the required-field asterisk on account creation and import forms."
   },
   "mnemonicAccountCreationWordlistLabel": "Wordlist",
   "@mnemonicAccountCreationWordlistLabel": {
@@ -208,8 +216,8 @@
   },
   "accountListSelectPrompt": "Select an account",
   "@accountListSelectPrompt": { "description": "Prompt in the detail pane before an account is selected." },
-  "accountDetailTitle": "Account details",
-  "@accountDetailTitle": { "description": "Title for a saved account's details." },
+  "accountDeletionConfirmLabel": "Delete",
+  "@accountDeletionConfirmLabel": { "description": "Button that confirms deletion of the displayed account and its local secrets." },
   "accountDetailDeleteLabel": "Delete",
   "@accountDetailDeleteLabel": { "description": "Menu item for deleting the displayed account." },
   "accountDeletionTitle": "Delete account?",
@@ -220,29 +228,41 @@
   "@accountDeleted": {"description": "Shown after deleting a local account."},
   "accountDeletionFailure": "Could not finish deleting the account. Try again.",
   "@accountDeletionFailure": {"description": "Shown when local account deletion needs to be retried."},
+  "accountDetailCopyAddress": "Copy address",
+  "@accountDetailCopyAddress": { "description": "Tooltip for copying the full Solana account address." },
+  "accountAddressCopied": "Address copied.",
+  "@accountAddressCopied": { "description": "Confirmation after copying the account address to the clipboard." },
+  "accountDetailDerivationPath": "Derivation path",
+  "@accountDetailDerivationPath": { "description": "Label for the saved derivation path on the account details screen." },
   "accountDetailAddress": "Account address",
   "@accountDetailAddress": { "description": "Label for the Solana account address." },
   "accountDetailNotFound": "Account not found.",
   "@accountDetailNotFound": { "description": "Shown when the address has no saved account." },
+  "mnemonicAccountImportPassphraseLabel": "Passphrase",
+  "@mnemonicAccountImportPassphraseLabel": { "description": "Optional BIP-39 passphrase field in the mnemonic import form." },
   "mnemonicAccountCreationPassphraseLabel": "Passphrase",
   "@mnemonicAccountCreationPassphraseLabel": {
     "description": "Label for the optional passphrase used in seed derivation."
   },
+  "mnemonicAccountImportDerivationPathLabel": "Derivation path*",
+  "@mnemonicAccountImportDerivationPathLabel": { "description": "Required derivation path field in the mnemonic import form." },
   "mnemonicAccountCreationDerivationPathLabel": "Derivation path*",
   "@mnemonicAccountCreationDerivationPathLabel": {
     "description": "Label for the absolute Solana derivation path."
   },
+  "mnemonicAccountImportInvalidPath": "Enter an absolute derivation path.",
+  "@mnemonicAccountImportInvalidPath": { "description": "Validation error for the derivation path in the mnemonic import form." },
   "mnemonicAccountCreationInvalidPath": "Enter an absolute derivation path.",
   "@mnemonicAccountCreationInvalidPath": {
     "description": "Validation message for an invalid derivation path."
   },
-  "mnemonicAccountCreationSaveRetry": "Retry saving",
-  "@mnemonicAccountCreationSaveRetry": {
-    "description": "Retries the local account metadata write."
+  "accountSaveRetryLabel": "Retry saving",
+  "@accountSaveRetryLabel": {
+    "description": "Button to retry saving the account details and active selection after creation or import."
   },
-  "mnemonicAccountCreationSaveFailure": "Keys saved. Retry saving the account details.",
-  "@mnemonicAccountCreationSaveFailure": {
-    "description": "The Keychain write succeeded but the account metadata write failed."
+  "accountSaveFailure": "Keys saved. Retry saving the account details.",
+  "@accountSaveFailure": {
+    "description": "The keys were saved, but persisting the account details or active selection failed."
   },
   "mnemonicAccountImportPhraseLabel": "Mnemonic*",
   "@mnemonicAccountImportPhraseLabel": {
@@ -252,19 +272,25 @@
   "@mnemonicAccountImportInvalidPhrase": {
     "description": "Validation error for an empty or invalid BIP-39 mnemonic."
   },
+  "privateKeyAccountImportSubmitLabel": "Import",
+  "@privateKeyAccountImportSubmitLabel": { "description": "Button that imports the entered Solana keypair." },
   "mnemonicAccountImportSubmitLabel": "Import",
   "@mnemonicAccountImportSubmitLabel": {
     "description": "Submits the mnemonic import form."
   },
+  "privateKeyAccountImportSuccess": "Account imported.",
+  "@privateKeyAccountImportSuccess": { "description": "Confirmation after importing and selecting a private key account." },
   "mnemonicAccountImportSuccess": "Account imported.",
   "@mnemonicAccountImportSuccess": {
     "description": "Shown after the imported account is saved and selected."
   },
+  "privateKeyAccountImportFailure": "Could not import the account.",
+  "@privateKeyAccountImportFailure": { "description": "Shown when importing a private key account fails." },
   "mnemonicAccountImportFailure": "Could not import the account.",
   "@mnemonicAccountImportFailure": {
     "description": "Shown when importing an account fails."
   },
-  "privateKeyAccountImportKeyLabel": "Private key *",
+  "privateKeyAccountImportKeyLabel": "Private key*",
   "@privateKeyAccountImportKeyLabel": {
     "description": "Required private key field label."
   },

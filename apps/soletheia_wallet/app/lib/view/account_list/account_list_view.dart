@@ -42,9 +42,9 @@ class AccountListView extends ConsumerWidget {
                 return AccountListTile(
                   address: account.address,
                   addressText: address,
+                  derivationPath: account.mnemonicDerivation?.derivationPath,
                   isFirst: index == 0,
                   isLast: index == value.length - 1,
-                  isCurrent: account.address == state.currentAddress,
                   isSelected: address == selectedAddress,
                   onTap: () {
                     final detail = AccountDetailRoute(address: address);

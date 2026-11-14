@@ -277,7 +277,7 @@ void main() {
       await tester.tap(find.text(secondAddress));
       await expectCompactFlight();
       await tester.pumpAndSettle();
-      expect(find.text('Account details'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, secondAddress), findsOneWidget);
       expect(find.byType(AccountListView), findsNothing);
       final accountRouter = container.read(routerProvider);
       expect(
@@ -289,7 +289,7 @@ void main() {
       final list = tester.element(find.byType(AccountListView));
       expect(find.byType(AppBar), findsNWidgets(2));
       expect(find.text('Accounts'), findsOneWidget);
-      expect(find.text('Account details'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, secondAddress), findsOneWidget);
       await tester.tap(
         find.descendant(
           of: find.byType(AccountDetailView),
@@ -325,8 +325,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       expect(find.byType(AccountListView), findsNothing);
-      expect(find.text(secondAddress), findsOneWidget);
-      expect(find.text('Account details'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, secondAddress), findsOneWidget);
       await tester.pageBack();
       await expectCompactFlight();
       await tester.pumpAndSettle();

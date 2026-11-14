@@ -29,8 +29,7 @@ class MnemonicAccountImportView extends ConsumerWidget {
         final message = switch (next) {
           MnemonicAccountImportSucceeded() => l10n.mnemonicAccountImportSuccess,
           MnemonicAccountImportFailed() => l10n.mnemonicAccountImportFailure,
-          MnemonicAccountImportSaveFailed() =>
-            l10n.mnemonicAccountCreationSaveFailure,
+          MnemonicAccountImportSaveFailed() => l10n.accountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -58,7 +57,7 @@ class MnemonicAccountImportView extends ConsumerWidget {
       onPressed: onImport,
       child: Text(
         form.status is MnemonicAccountImportSaveFailed
-            ? l10n.mnemonicAccountCreationSaveRetry
+            ? l10n.accountSaveRetryLabel
             : l10n.mnemonicAccountImportSubmitLabel,
       ),
     );
@@ -72,7 +71,7 @@ class MnemonicAccountImportView extends ConsumerWidget {
               icon: const Icon(Icons.close),
               onPressed: cancel,
             ),
-      title: Text(l10n.onboardingImportMnemonicLabel),
+      title: Text(l10n.mnemonicAccountImportTitle),
       titleSpacing: isWide ? _contentPadding : null,
       actions: isWide ? null : [importButton],
       bottom: PreferredSize(

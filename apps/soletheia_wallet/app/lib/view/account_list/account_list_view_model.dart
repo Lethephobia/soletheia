@@ -7,8 +7,5 @@ part 'account_list_view_model.g.dart';
 
 @riverpod
 AccountListViewState accountListViewModel(Ref ref) {
-  return AccountListViewState(
-    accounts: ref.watch(accountsProvider),
-    currentAddress: ref.watch(currentAccountAddressProvider).value,
-  );
+  return AccountListViewState(accounts: ref.watch(accountsProvider));
 }

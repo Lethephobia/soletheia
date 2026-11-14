@@ -12,19 +12,19 @@ class AccountListTile extends StatelessWidget {
     super.key,
     required this.address,
     required this.addressText,
+    required this.derivationPath,
     required this.isFirst,
     required this.isLast,
     required this.isSelected,
-    required this.isCurrent,
     required this.onTap,
   });
 
   final AccountAddress address;
   final String addressText;
+  final DerivationPath? derivationPath;
   final bool isFirst;
   final bool isLast;
   final bool isSelected;
-  final bool isCurrent;
   final VoidCallback onTap;
 
   @override
@@ -45,9 +45,16 @@ class AccountListTile extends StatelessWidget {
           selectedTileColor: colors.secondaryContainer,
           selectedColor: colors.onSecondaryContainer,
           leading: AccountAvatar(address: address),
-          title: Text(addressText),
+          title: Text(
+            addressText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: switch (derivationPath) {
+            final path? => Text(path.value),
+            null => null,
+          },
           selected: isSelected,
-          trailing: isCurrent ? const Icon(Icons.check) : null,
           onTap: onTap,
         ),
       ),

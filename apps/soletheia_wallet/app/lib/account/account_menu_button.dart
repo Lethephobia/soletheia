@@ -35,7 +35,7 @@ class AccountMenuButton extends ConsumerWidget {
         MenuItemButton(
           onPressed: () => const SettingsRoute().goRelative(context),
           leadingIcon: const Icon(Icons.settings_outlined),
-          child: Text(l10n.navigationSettingsLabel),
+          child: Text(l10n.accountMenuSettingsLabel),
         ),
       ],
       builder: (context, controller, child) {

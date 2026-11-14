@@ -46,10 +46,10 @@ class MnemonicAccountImportDerivationPathField extends ConsumerWidget {
           onChanged: viewModel.setPath,
           onFieldSubmitted: (_) => onFieldSubmitted(),
           decoration: InputDecoration(
-            labelText: l10n.mnemonicAccountCreationDerivationPathLabel,
-            helperText: l10n.mnemonicAccountCreationRequiredHelper,
+            labelText: l10n.mnemonicAccountImportDerivationPathLabel,
+            helperText: l10n.accountFormRequiredHelper,
             errorText: form.pathError != null
-                ? l10n.mnemonicAccountCreationInvalidPath
+                ? l10n.mnemonicAccountImportInvalidPath
                 : null,
           ),
         );

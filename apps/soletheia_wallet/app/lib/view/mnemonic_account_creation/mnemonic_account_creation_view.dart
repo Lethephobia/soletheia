@@ -34,8 +34,7 @@ class MnemonicAccountCreationView extends ConsumerWidget {
             l10n.mnemonicAccountCreationSuccess,
           MnemonicAccountCreationFailed() =>
             l10n.mnemonicAccountCreationFailure,
-          MnemonicAccountSaveFailed() =>
-            l10n.mnemonicAccountCreationSaveFailure,
+          MnemonicAccountSaveFailed() => l10n.accountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -63,7 +62,7 @@ class MnemonicAccountCreationView extends ConsumerWidget {
       onPressed: onCreate,
       child: Text(
         form.status is MnemonicAccountSaveFailed
-            ? l10n.mnemonicAccountCreationSaveRetry
+            ? l10n.accountSaveRetryLabel
             : l10n.mnemonicAccountCreationSubmitLabel,
       ),
     );

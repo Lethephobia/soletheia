@@ -11,7 +11,7 @@ class ScanView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         actions: const [AccountMenuButton()],
-        title: Text(AppLocalizations.of(context).scanLabel),
+        title: Text(AppLocalizations.of(context).scanTitle),
       ),
     );
   }

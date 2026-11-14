@@ -8,6 +8,5 @@ part 'account_list_view_state.freezed.dart';
 abstract class AccountListViewState with _$AccountListViewState {
   const factory AccountListViewState({
     required AsyncValue<List<Account>> accounts,
-    required AccountAddress? currentAddress,
   }) = _AccountListViewState;
 }

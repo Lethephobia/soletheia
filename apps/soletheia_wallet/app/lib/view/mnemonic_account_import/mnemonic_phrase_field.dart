@@ -185,7 +185,7 @@ class _MnemonicPhraseFieldState extends State<MnemonicPhraseField> {
         decoration: InputDecoration(
           enabled: widget.enabled,
           labelText: l10n.mnemonicAccountImportPhraseLabel,
-          helperText: l10n.mnemonicAccountCreationRequiredHelper,
+          helperText: l10n.accountFormRequiredHelper,
           errorText: widget.hasError
               ? l10n.mnemonicAccountImportInvalidPhrase
               : null,

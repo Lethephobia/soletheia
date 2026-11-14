@@ -21,7 +21,7 @@ class MnemonicAccountImportPassphraseField extends ConsumerWidget {
       obscureText: true,
       onChanged: viewModel.setPassphrase,
       decoration: InputDecoration(
-        labelText: l10n.mnemonicAccountCreationPassphraseLabel,
+        labelText: l10n.mnemonicAccountImportPassphraseLabel,
       ),
     );
   }

@@ -24,10 +24,10 @@ class PrivateKeyAccountImportView extends ConsumerWidget {
       (_, next) {
         final message = switch (next) {
           PrivateKeyAccountImportSucceeded() =>
-            l10n.mnemonicAccountImportSuccess,
-          PrivateKeyAccountImportFailed() => l10n.mnemonicAccountImportFailure,
-          PrivateKeyAccountImportSaveFailed() =>
-            l10n.mnemonicAccountCreationSaveFailure,
+            l10n.privateKeyAccountImportSuccess,
+          PrivateKeyAccountImportFailed() =>
+            l10n.privateKeyAccountImportFailure,
+          PrivateKeyAccountImportSaveFailed() => l10n.accountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -55,8 +55,8 @@ class PrivateKeyAccountImportView extends ConsumerWidget {
       onPressed: onImport,
       child: Text(
         form.status is PrivateKeyAccountImportSaveFailed
-            ? l10n.mnemonicAccountCreationSaveRetry
-            : l10n.mnemonicAccountImportSubmitLabel,
+            ? l10n.accountSaveRetryLabel
+            : l10n.privateKeyAccountImportSubmitLabel,
       ),
     );
     final appBar = AppBar(
@@ -69,7 +69,7 @@ class PrivateKeyAccountImportView extends ConsumerWidget {
               icon: const Icon(Icons.close),
               onPressed: cancel,
             ),
-      title: Text(l10n.onboardingImportPrivateKeyLabel),
+      title: Text(l10n.privateKeyAccountImportTitle),
       titleSpacing: isWide ? _contentPadding : null,
       actions: isWide ? null : [importButton],
       bottom: PreferredSize(
