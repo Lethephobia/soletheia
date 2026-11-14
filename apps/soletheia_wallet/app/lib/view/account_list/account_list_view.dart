@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/account_list.dart';
 import 'account_list_tile.dart';
+import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
   static const _contentPadding = EdgeInsets.symmetric(horizontal: 24);
@@ -19,8 +19,7 @@ class AccountListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accounts = ref.watch(accountsProvider);
-    final current = ref.watch(currentAccountAddressProvider).value;
+    final state = ref.watch(accountListViewModelProvider);
     final l10n = AppLocalizations.of(context);
     final isTwoPane = Bp.of(context).isAtLeast(Bp.expanded);
     return Scaffold(
@@ -33,7 +32,7 @@ class AccountListView extends ConsumerWidget {
       body: SafeArea(
         child: Padding(
           padding: isTwoPane ? EdgeInsets.zero : _contentPadding,
-          child: switch (accounts) {
+          child: switch (state.accounts) {
             AsyncData(:final value) => ListView.separated(
               separatorBuilder: (_, _) => const SizedBox(height: _tileSpacing),
               itemCount: value.length,
@@ -45,7 +44,7 @@ class AccountListView extends ConsumerWidget {
                   addressText: address,
                   isFirst: index == 0,
                   isLast: index == value.length - 1,
-                  isCurrent: account.address == current,
+                  isCurrent: account.address == state.currentAddress,
                   isSelected: address == selectedAddress,
                   onTap: () {
                     final detail = AccountDetailRoute(address: address);

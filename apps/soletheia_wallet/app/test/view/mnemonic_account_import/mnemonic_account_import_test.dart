@@ -12,6 +12,9 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 class _Importer implements MnemonicAccountImporter {
+  _Importer(this.repository);
+
+  final TestAccountRepository repository;
   final account = Account(address: AccountAddress(Uint8List(32)));
   final calls = <(String, String, String)>[];
   final retries = <Account>[];
@@ -28,6 +31,7 @@ class _Importer implements MnemonicAccountImporter {
 
   @override
   Future<void> retrySave(Account account) async {
+    await repository.save(const TestUnitOfWork(), account);
     retries.add(account);
   }
 }
@@ -156,8 +160,12 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final importer = _Importer();
-    final container = await accountTestContainer(importer: importer);
+    final repository = TestAccountRepository();
+    final importer = _Importer(repository);
+    final container = await accountTestContainer(
+      repository: repository,
+      importer: importer,
+    );
     await tester.pumpWalletWidget(
       UncontrolledProviderScope(container: container, child: const App()),
     );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
@@ -5,7 +6,9 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/shell.dart';
@@ -15,6 +18,71 @@ import 'support/account_test_container.dart';
 import 'support/pump_wallet_widget.dart';
 
 void main() {
+  testWidgets('retries the initial account load and keeps the active router', (
+    tester,
+  ) async {
+    final attempts = <StreamController<List<Account>>>[];
+    final container = ProviderContainer.test(
+      overrides: [
+        accountsProvider.overrideWith((ref) {
+          final stream = StreamController<List<Account>>();
+          attempts.add(stream);
+          ref.onDispose(stream.close);
+          return stream.stream;
+        }),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    attempts.single.addError(Exception('database unavailable'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Could not load accounts.'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(attempts, hasLength(2));
+    attempts.last.add([]);
+    await tester.pumpAndSettle();
+    expect(find.byType(OnboardingView), findsOneWidget);
+
+    final router = container.read(routerProvider);
+    await tester.tap(find.text('Licenses'));
+    await tester.pumpAndSettle();
+    final location = router.state.uri;
+    attempts.last.add([Account(address: AccountAddress(Uint8List(32)))]);
+    await tester.pumpAndSettle();
+    expect(container.read(routerProvider), same(router));
+    expect(router.state.uri, location);
+  });
+
+  testWidgets('guards direct links to either account flow', (tester) async {
+    final repository = TestAccountRepository();
+    final container = await accountTestContainer(repository: repository);
+    await tester.pumpWalletWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final router = container.read(routerProvider);
+    router.go('/trade');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/onboarding');
+
+    final address = AccountAddress(Uint8List(32));
+    await repository.save(const TestUnitOfWork(), Account(address: address));
+    await container
+        .read(currentAccountAddressProvider.notifier)
+        .select(address);
+    router.go('/onboarding/licenses');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/tokens');
+
+    router.go('/tokens/add-account/create-account');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/tokens/add-account/create-account');
+  });
+
   testWidgets('starts in onboarding without account navigation', (
     tester,
   ) async {
@@ -251,7 +319,7 @@ void main() {
       await tester.tap(find.text(secondAddress).first);
       await tester.pumpAndSettle();
       expect(
-        await repository.watchCurrentAddress().first,
+        await container.read(currentAccountAddressProvider.future),
         isNot(second.address),
       );
       tester.view.physicalSize = const Size(390, 844);
@@ -352,7 +420,10 @@ void main() {
       await tester.tap(find.byType(ListTile).last);
       await tester.pumpAndSettle();
       expect(tester.element(find.byType(TokenView)), same(token));
-      expect(await repository.watchCurrentAddress().first, second.address);
+      expect(
+        await container.read(currentAccountAddressProvider.future),
+        second.address,
+      );
       await tester.tap(find.byTooltip('Account menu'));
       await tester.pumpAndSettle();
       expect(find.text('Add account'), findsNothing);
@@ -411,7 +482,10 @@ void main() {
         await tester.pumpAndSettle();
         if (address == '1' * 32) {
           expect(router.state.uri.path, listPath);
-          expect(await repository.watchCurrentAddress().first, second.address);
+          expect(
+            await container.read(currentAccountAddressProvider.future),
+            second.address,
+          );
         }
       }
       expect(find.byType(OnboardingView), findsOneWidget);

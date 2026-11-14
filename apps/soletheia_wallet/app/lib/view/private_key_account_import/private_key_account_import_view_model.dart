@@ -32,9 +32,10 @@ class PrivateKeyAccountImportViewModel
       state = pending.copyWith(
         status: PrivateKeyAccountImportStatus.saving(account),
       );
-      await _completeImport(
-        () => ref.read(privateKeyAccountImporterProvider).retrySave(account),
-      );
+      await _completeImport(() async {
+        await ref.read(privateKeyAccountImporterProvider).retrySave(account);
+        return account;
+      });
       return;
     }
     if (pending.privateKey.trim().isEmpty) {
@@ -45,15 +46,21 @@ class PrivateKeyAccountImportViewModel
       status: const PrivateKeyAccountImportStatus.importing(),
     );
     await _completeImport(() async {
-      await ref
+      return ref
           .read(privateKeyAccountImporterProvider)
           .import(privateKey: pending.privateKey);
     });
   }
 
-  Future<void> _completeImport(Future<void> Function() operation) async {
+  Future<void> _completeImport(Future<Account> Function() operation) async {
     try {
-      await operation();
+      final selection = ref.read(currentAccountAddressProvider.notifier);
+      final account = await operation();
+      try {
+        await selection.select(account.address);
+      } on Exception catch (error) {
+        throw AccountSaveException(account, error);
+      }
       if (!ref.mounted) return;
       state = state.copyWith(
         status: const PrivateKeyAccountImportStatus.succeeded(),

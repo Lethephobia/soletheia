@@ -48,9 +48,10 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
       state = pending.copyWith(
         status: MnemonicAccountImportStatus.saving(account),
       );
-      await _completeImport(
-        () => ref.read(mnemonicAccountImporterProvider).retrySave(account),
-      );
+      await _completeImport(() async {
+        await ref.read(mnemonicAccountImporterProvider).retrySave(account);
+        return account;
+      });
       return;
     }
     final hasPhraseError = pending.phrase.trim().isEmpty;
@@ -72,7 +73,7 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
       status: const MnemonicAccountImportStatus.importing(),
     );
     await _completeImport(() async {
-      await ref
+      return ref
           .read(mnemonicAccountImporterProvider)
           .import(
             phrase: pending.phrase,
@@ -82,9 +83,15 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
     });
   }
 
-  Future<void> _completeImport(Future<void> Function() operation) async {
+  Future<void> _completeImport(Future<Account> Function() operation) async {
     try {
-      await operation();
+      final selection = ref.read(currentAccountAddressProvider.notifier);
+      final account = await operation();
+      try {
+        await selection.select(account.address);
+      } on Exception catch (error) {
+        throw AccountSaveException(account, error);
+      }
       if (!ref.mounted) return;
       state = state.copyWith(
         status: const MnemonicAccountImportStatus.succeeded(),

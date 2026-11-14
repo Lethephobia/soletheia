@@ -57,14 +57,6 @@ void main() {
         expect(await stream.moveNext(), isTrue);
         expect(stream.current, [updated]);
         await factory.run((uow) => repo.save(uow, other));
-        await factory.run((uow) => repo.select(uow, other.address));
-        expect(await repo.watchCurrentAddress().first, other.address);
-        await expectLater(
-          factory.run(
-            (uow) => repo.select(uow, AccountAddress(Uint8List(32)..[0] = 2)),
-          ),
-          throwsA(isA<AccountNotFoundException>()),
-        );
       } finally {
         await stream.cancel();
         await database.close();
@@ -73,7 +65,6 @@ void main() {
       final reopened = SqliteAccountRepository(reopenedDb);
       addTearDown(reopenedDb.close);
       expect(await reopened.watchAll().first, [updated, other]);
-      expect(await reopened.watchCurrentAddress().first, other.address);
     },
   );
 
@@ -101,12 +92,11 @@ void main() {
       addTearDown(database.close);
       await factory.run((uow) => repo.save(uow, first));
       await factory.run((uow) => repo.save(uow, second));
-      await factory.run((uow) => repo.select(uow, first.address));
       await expectLater(deleter.delete(first.address), throwsException);
-      expect(await repo.watchCurrentAddress().first, first.address);
+      expect(await repo.watchAll().first, containsAll([first, second]));
       keys.fail = false;
       expect(await deleter.delete(first.address), isFalse);
-      expect(await repo.watchCurrentAddress().first, second.address);
+      expect(await repo.watchAll().first, [second]);
       expect(await deleter.delete(second.address), isTrue);
       expect(await repo.watchAll().first, isEmpty);
       expect(keys.calls, [
@@ -114,32 +104,6 @@ void main() {
         (first.address, null),
         (second.address, derivation.mnemonicId),
       ]);
-    },
-  );
-
-  test(
-    'upgrades an existing wallet and restores its selected account',
-    () async {
-      final root = await Directory.systemTemp.createTemp('wallet-upgrade-test');
-      addTearDown(() => root.delete(recursive: true));
-      final address = AccountAddress(Uint8List(32));
-      final db = WalletDatabase(directory: root);
-      try {
-        await db.customStatement('ALTER TABLE accounts DROP COLUMN is_current');
-        await db.customStatement('INSERT INTO accounts (address) VALUES (?)', [
-          address.bytes,
-        ]);
-        await db.customStatement('PRAGMA user_version = 1');
-      } finally {
-        await db.close();
-      }
-      final database = WalletDatabase(directory: root);
-      final repo = SqliteAccountRepository(database);
-      final factory = SqliteUnitOfWorkFactory(database);
-      addTearDown(database.close);
-      expect(await repo.watchCurrentAddress().first, address);
-      await factory.run((uow) => repo.select(uow, address));
-      expect(await repo.watchAll().first, [Account(address: address)]);
     },
   );
 

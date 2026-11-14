@@ -3,9 +3,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../account.dart';
 
-part 'account_detail_view_model.g.dart';
+import 'account_deletion_status.dart';
 
-enum AccountDeletionStatus { idle, deleting, deleted, emptied, failed }
+part 'account_detail_view_model.g.dart';
 
 @riverpod
 class AccountDetailViewModel extends _$AccountDetailViewModel {
@@ -16,7 +16,9 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
     if (state == AccountDeletionStatus.deleting) return;
     state = AccountDeletionStatus.deleting;
     try {
+      final selection = ref.read(currentAccountAddressProvider.notifier);
       final empty = await ref.read(accountDeleterProvider).delete(target);
+      await selection.restore();
       if (ref.mounted) {
         state = empty
             ? AccountDeletionStatus.emptied

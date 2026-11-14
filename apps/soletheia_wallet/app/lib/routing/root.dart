@@ -4,6 +4,8 @@ export 'router.dart'
         AddAccountRoute,
         LicensesRoute,
         SettingsRoute,
+        RpcEndpointsRoute,
+        RpcEndpointEditRoute,
         OnboardingRoute,
         MnemonicAccountCreationRoute,
         MnemonicAccountImportRoute,

@@ -11,6 +11,9 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 class _Importer implements PrivateKeyAccountImporter {
+  _Importer(this.repository);
+
+  final TestAccountRepository repository;
   final account = Account(address: AccountAddress(Uint8List(32)));
   final calls = <String>[];
   final retries = <Account>[];
@@ -23,6 +26,7 @@ class _Importer implements PrivateKeyAccountImporter {
 
   @override
   Future<void> retrySave(Account account) async {
+    await repository.save(const TestUnitOfWork(), account);
     retries.add(account);
   }
 }
@@ -35,8 +39,12 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final importer = _Importer();
-    final container = await accountTestContainer(privateKeyImporter: importer);
+    final repository = TestAccountRepository();
+    final importer = _Importer(repository);
+    final container = await accountTestContainer(
+      repository: repository,
+      privateKeyImporter: importer,
+    );
     await tester.pumpWalletWidget(
       UncontrolledProviderScope(container: container, child: const App()),
     );

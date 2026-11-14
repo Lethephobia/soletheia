@@ -1,3 +1,4 @@
+import 'package:application/network.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoRouteTransitionMixin;
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,8 @@ import '../view/account_switch.dart';
 import '../view/mnemonic_account_import.dart';
 import '../view/private_key_account_import.dart';
 import '../view/onboarding.dart';
+import '../view/rpc_endpoint_edit.dart';
+import '../view/rpc_endpoints.dart';
 import '../view/scan.dart';
 import '../view/settings.dart';
 import '../view/swap.dart';
@@ -38,6 +41,8 @@ part 'root/licenses_route.dart';
 part 'root/mnemonic_account_import_route.dart';
 part 'root/private_key_account_import_route.dart';
 part 'root/onboarding_route.dart';
+part 'root/rpc_endpoint_edit_route.dart';
+part 'root/rpc_endpoints_route.dart';
 part 'root/settings_route.dart';
 part 'router.g.dart';
 
@@ -45,11 +50,23 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
+  final initiallyHasAccounts = ref
+      .read(accountsProvider)
+      .requireValue
+      .isNotEmpty;
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: ref.read(accountsProvider).requireValue.isEmpty
-        ? const OnboardingRoute().location
-        : const TokenRoute().location,
+    initialLocation: const TokenRoute().location,
+    redirect: (context, state) {
+      final selection = ref.read(currentAccountAddressProvider);
+      final hasAccounts = selection.hasValue
+          ? selection.value != null
+          : initiallyHasAccounts;
+      final onboarding = OnboardingRoute.contains(state.uri);
+      if (!hasAccounts && !onboarding) return const OnboardingRoute().location;
+      if (hasAccounts && onboarding) return const TokenRoute().location;
+      return null;
+    },
     routes: $appRoutes,
   );
   ref.onDispose(router.dispose);

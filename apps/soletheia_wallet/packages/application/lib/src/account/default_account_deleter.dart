@@ -16,7 +16,7 @@ final class DefaultAccountDeleter implements AccountDeleter {
   final UnitOfWorkFactory _unitOfWorkFactory;
 
   @override
-  Future<bool> delete(AccountAddress address) {
+  Future<bool> delete(AccountAddress address) async {
     return _unitOfWorkFactory.run((uow) async {
       final result = await _repository.delete(uow, address);
       await _keyDeleter.delete(address, unusedMnemonic: result.unusedMnemonic);

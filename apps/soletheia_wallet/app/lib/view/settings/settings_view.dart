@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../routing/account_list.dart';
 import '../../routing/root.dart';
-import 'settings_section.dart';
+import 'settings_list_tile.dart';
 
 class SettingsView extends StatelessWidget {
   static const double _maxContentWidth = 560;
   static const double _contentPadding = 24;
-  static const double _sectionSpacing = 24;
+  static const double _tileSpacing = 2;
 
   const SettingsView({super.key});
 
@@ -25,48 +25,24 @@ class SettingsView extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(_contentPadding),
               children: [
-                SettingsSection(
-                  title: l10n.settingsWalletSection,
-                  tiles: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                      ),
-                      title: Text(l10n.settingsAccountsLabel),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => const AccountListRoute().goRelative(context),
-                    ),
-                  ],
+                SettingsListTile(
+                  icon: Icons.hub_outlined,
+                  title: l10n.rpcEndpointsTitle,
+                  onTap: () => const RpcEndpointsRoute().goRelative(context),
+                  isFirst: true,
                 ),
-                const SizedBox(height: _sectionSpacing),
-                SettingsSection(
-                  title: l10n.settingsNetworkSection,
-                  tiles: [
-                    ListTile(
-                      enabled: false,
-                      leading: const Icon(Icons.hub_outlined),
-                      title: Text(l10n.settingsClusterLabel),
-                    ),
-                    ListTile(
-                      enabled: false,
-                      leading: const Icon(Icons.dns_outlined),
-                      title: Text(l10n.settingsRpcEndpointsLabel),
-                    ),
-                  ],
+                const SizedBox(height: _tileSpacing),
+                SettingsListTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: l10n.settingsAccountsLabel,
+                  onTap: () => const AccountListRoute().goRelative(context),
                 ),
-                const SizedBox(height: _sectionSpacing),
-                SettingsSection(
-                  title: l10n.settingsAboutSection,
-                  tiles: [
-                    ListTile(
-                      leading: const Icon(Icons.description_outlined),
-                      title: Text(
-                        MaterialLocalizations.of(context).licensesPageTitle,
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => const LicensesRoute().goRelative(context),
-                    ),
-                  ],
+                const SizedBox(height: _tileSpacing),
+                SettingsListTile(
+                  icon: Icons.description_outlined,
+                  title: MaterialLocalizations.of(context).licensesPageTitle,
+                  isLast: true,
+                  onTap: () => const LicensesRoute().goRelative(context),
                 ),
               ],
             ),

@@ -2,9 +2,9 @@ import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
 import '../../account/account_avatar.dart';
 import '../../l10n.dart';
+import 'account_switch_status.dart';
 import 'account_switch_view_model.dart';
 
 class AccountSwitchView extends ConsumerWidget {
@@ -12,8 +12,11 @@ class AccountSwitchView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(accountSwitchViewModelProvider);
-    ref.listen(accountSwitchViewModelProvider, (_, next) {
+    final state = ref.watch(accountSwitchViewModelProvider);
+    ref.listen(accountSwitchViewModelProvider.select((state) => state.status), (
+      _,
+      next,
+    ) {
       if (next == AccountSwitchStatus.failed) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -25,24 +28,22 @@ class AccountSwitchView extends ConsumerWidget {
         Navigator.pop(context);
       }
     });
-    final accounts = ref.watch(accountsProvider);
-    final current = ref.watch(currentAccountAddressProvider).value;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.accountSwitchTitle)),
       body: SafeArea(
-        child: switch (accounts) {
+        child: switch (state.accounts) {
           AsyncData(:final value) => ListView(
             children: [
               for (final account in value)
                 ListTile(
                   leading: AccountAvatar(address: account.address),
                   title: Text(base58.encode(account.address.bytes)),
-                  selected: account.address == current,
-                  trailing: account.address == current
+                  selected: account.address == state.currentAddress,
+                  trailing: account.address == state.currentAddress
                       ? const Icon(Icons.check)
                       : null,
-                  onTap: status == AccountSwitchStatus.selecting
+                  onTap: state.status == AccountSwitchStatus.selecting
                       ? null
                       : () {
                           ref

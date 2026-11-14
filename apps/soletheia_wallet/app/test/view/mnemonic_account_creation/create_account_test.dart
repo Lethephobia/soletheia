@@ -9,6 +9,17 @@ import 'package:soletheia/app.dart';
 
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/test_account_selection_store.dart';
+
+class _FailingSelectionStore extends TestAccountSelectionStore {
+  bool fail = true;
+
+  @override
+  Future<void> write(AccountAddress? address) async {
+    if (fail) throw Exception('preferences unavailable');
+    await super.write(address);
+  }
+}
 
 class _TestKeys implements MnemonicAccountKeyCreator {
   final calls =
@@ -88,14 +99,12 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final keys = _TestKeys();
       final store = _FailingRepository();
+      final selection = _FailingSelectionStore();
       await tester.pumpWalletWidget(
         UncontrolledProviderScope(
           container: await accountTestContainer(
-            creator: DefaultMnemonicAccountCreator(
-              keys,
-              store,
-              const TestUnitOfWorkFactory(),
-            ),
+            keyCreator: keys,
+            accountStore: selection,
             repository: store,
           ),
           child: const App(),
@@ -243,8 +252,15 @@ void main() {
       await tester.ensureVisible(retry);
       await tester.tap(retry);
       await tester.pumpAndSettle();
+      expect(await store.watchAll().first, hasLength(1));
+      expect(retry, findsOneWidget);
+      expect(find.text('Token'), findsNothing);
+      selection.fail = false;
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(await selection.read(), created.address);
       expect(keys.calls, hasLength(2));
-      expect(store.attempts, hasLength(2));
+      expect(store.attempts, hasLength(3));
       expect(store.attempts.last, same(store.attempts.first));
       expect(find.text('Token'), findsWidgets);
       expect(find.widgetWithText(SnackBar, 'Account created.'), findsOneWidget);

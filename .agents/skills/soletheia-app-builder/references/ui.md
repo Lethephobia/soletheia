@@ -168,3 +168,26 @@ return accounts.when(
   loading: buildLoading,
 );
 ```
+
+### PREFER dialogs for creation and editing, and direct controls for simple choices
+
+When selecting an option completes the action, apply the selection on the page. For a form
+that needs confirmation, provide an explicit create or edit action that opens a typed
+dialog route. Present it full-screen on compact layouts and as a standard dialog on wide
+layouts. Scope draft values and validation errors to the open dialog. Commit changes on
+successful submission and discard the draft when the dialog closes, including on navigation.
+Reopening an editor starts from the current saved value.
+
+**Good**
+
+```text
+Network: select a cluster to activate it immediately.
+Edit RPC endpoint: open the selected cluster's URL, edit, then Save or Cancel.
+```
+
+**Bad**
+
+```text
+Switching clusters requires submitting an unrelated endpoint form.
+Leaving Network with a partially edited URL restores that draft on the next visit.
+```

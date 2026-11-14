@@ -1,0 +1,4 @@
+CREATE TABLE rpc_endpoints (
+  cluster TEXT NOT NULL PRIMARY KEY,
+  endpoint TEXT NOT NULL
+);

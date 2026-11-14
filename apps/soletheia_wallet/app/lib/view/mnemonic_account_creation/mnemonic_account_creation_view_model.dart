@@ -68,9 +68,10 @@ class MnemonicAccountCreationViewModel
       state = pending.copyWith(
         status: MnemonicAccountCreationStatus.saving(account),
       );
-      await _completeCreation(
-        () => ref.read(mnemonicAccountCreatorProvider).retrySave(account),
-      );
+      await _completeCreation(() async {
+        await ref.read(mnemonicAccountCreatorProvider).retrySave(account);
+        return account;
+      });
       return;
     }
     final entropyError = pending.validateEntropy();
@@ -92,7 +93,7 @@ class MnemonicAccountCreationViewModel
       final source = pending.entropy.isNotEmpty
           ? MnemonicGenerationSource.entropy(_parseEntropy(pending))
           : MnemonicGenerationSource.random(pending.wordCount);
-      await ref
+      return ref
           .read(mnemonicAccountCreatorProvider)
           .create(
             wordlist: pending.wordlist,
@@ -103,9 +104,15 @@ class MnemonicAccountCreationViewModel
     });
   }
 
-  Future<void> _completeCreation(Future<void> Function() operation) async {
+  Future<void> _completeCreation(Future<Account> Function() operation) async {
     try {
-      await operation();
+      final selection = ref.read(currentAccountAddressProvider.notifier);
+      final account = await operation();
+      try {
+        await selection.select(account.address);
+      } on Exception catch (error) {
+        throw AccountSaveException(account, error);
+      }
       if (!ref.mounted) return;
       state = state.copyWith(
         status: const MnemonicAccountCreationStatus.succeeded(),

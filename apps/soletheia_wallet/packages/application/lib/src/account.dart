@@ -6,6 +6,7 @@ export 'account/account_key_deleter.dart';
 export 'account/account_repository.dart';
 export 'account/account_repository_exception.dart';
 export 'account/account_save_exception.dart';
+export 'account/account_selection_store.dart';
 export 'account/bip44_account_index.dart';
 export 'account/bip44_change_index.dart';
 export 'account/default_account_deleter.dart';

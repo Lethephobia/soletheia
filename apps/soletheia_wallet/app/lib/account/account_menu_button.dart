@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../routing/root.dart';
 import 'account_avatar.dart';
-import 'account_repository.dart';
+import 'current_account_address.dart';
+import 'cluster_menu_button.dart';
 
 class AccountMenuButton extends ConsumerWidget {
   const AccountMenuButton({super.key});
@@ -29,6 +30,7 @@ class AccountMenuButton extends ConsumerWidget {
           leadingIcon: const Icon(Icons.swap_horiz),
           child: Text(l10n.switchAccountLabel),
         ),
+        const ClusterMenuButton(),
         const Divider(),
         MenuItemButton(
           onPressed: () => const SettingsRoute().goRelative(context),

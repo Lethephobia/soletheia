@@ -69,30 +69,4 @@ class SqliteAccountRepository implements AccountRepository {
 
     return (unusedMnemonic: unusedMnemonic, isEmpty: remaining == null);
   }
-
-  @override
-  Stream<AccountAddress?> watchCurrentAddress() {
-    final query = _db.select(_db.accounts)
-      ..orderBy([
-        (row) => OrderingTerm.desc(row.isCurrent),
-        (row) => OrderingTerm.asc(row.address),
-      ])
-      ..limit(1);
-    return query.watchSingleOrNull().map(
-      (row) => row == null ? null : AccountAddress(row.address),
-    );
-  }
-
-  @override
-  Future<void> select(UnitOfWork uow, AccountAddress address) async {
-    SqliteUnitOfWorkFactory.check(uow, _db);
-    await (_db.update(_db.accounts)..where((row) => row.isCurrent)).write(
-      const AccountsCompanion(isCurrent: Value(false)),
-    );
-    final count =
-        await (_db.update(_db.accounts)
-              ..where((row) => row.address.equals(address.bytes)))
-            .write(const AccountsCompanion(isCurrent: Value(true)));
-    if (count == 0) throw const AccountNotFoundException();
-  }
 }

@@ -22,7 +22,6 @@ final class DefaultMnemonicAccountCreator implements MnemonicAccountCreator {
   final UnitOfWorkFactory _unitOfWorkFactory;
 
   @override
-  @override
   Future<Account> create({
     required MnemonicWordlist wordlist,
     required MnemonicGenerationSource source,
@@ -47,13 +46,9 @@ final class DefaultMnemonicAccountCreator implements MnemonicAccountCreator {
   }
 
   @override
-  @override
   Future<void> retrySave(Account account) async {
     try {
-      await _unitOfWorkFactory.run((uow) async {
-        await _repository.save(uow, account);
-        await _repository.select(uow, account.address);
-      });
+      await _unitOfWorkFactory.run((uow) => _repository.save(uow, account));
     } on Exception catch (error) {
       throw AccountSaveException(account, error);
     }

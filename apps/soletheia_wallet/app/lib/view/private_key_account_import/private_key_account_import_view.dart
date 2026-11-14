@@ -38,7 +38,7 @@ class PrivateKeyAccountImportView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is PrivateKeyAccountImportSucceeded) {
-          const TokenRoute().go(context);
+          AddAccountRoute.complete(context);
         }
       },
     );

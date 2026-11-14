@@ -14,5 +14,5 @@ class SettingsRoute extends RelativeGoRouteData with $SettingsRoute {
 
 const _settingsRoute = TypedRelativeGoRoute<SettingsRoute>(
   path: 'settings',
-  routes: [_accountListShellRoute, _licensesRoute],
+  routes: [_rpcEndpointsRoute, _accountListShellRoute, _licensesRoute],
 );

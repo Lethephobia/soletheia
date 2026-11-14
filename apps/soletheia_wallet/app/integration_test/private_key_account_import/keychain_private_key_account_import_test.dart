@@ -65,7 +65,6 @@ void main() {
       );
       await importer.retrySave(account);
       expect(await repository.watchAll().first, [account]);
-      expect(await repository.watchCurrentAddress().first, account.address);
     },
   );
 }

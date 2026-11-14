@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../routing/root.dart';
+import '../../routing.dart';
 import 'account_detail_hero.dart';
 import 'account_detail_menu_button.dart';
+import 'account_deletion_status.dart';
 import 'account_detail_view_model.dart';
 
 class AccountDetailView extends ConsumerWidget {
@@ -38,7 +39,7 @@ class AccountDetailView extends ConsumerWidget {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
         if (status == AccountDeletionStatus.emptied) {
-          const OnboardingRoute().go(context);
+          ref.read(routerProvider).refresh();
         } else if (ModalRoute.of(context)?.isCurrent == true) {
           Navigator.pop(context);
         }

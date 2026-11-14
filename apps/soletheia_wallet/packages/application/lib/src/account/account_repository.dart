@@ -8,12 +8,6 @@ abstract interface class AccountRepository {
   /// Emits the stored accounts on subscription and after changes.
   Stream<List<Account>> watchAll();
 
-  /// Emits the selected address, or null when the wallet has no accounts.
-  Stream<AccountAddress?> watchCurrentAddress();
-
-  /// Selects an existing account on this device.
-  Future<void> select(UnitOfWork uow, AccountAddress address);
-
   /// Removes the metadata and reports which mnemonic lost its last reference.
   Future<({MnemonicId? unusedMnemonic, bool isEmpty})> delete(
     UnitOfWork uow,

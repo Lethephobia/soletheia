@@ -6,6 +6,15 @@ class AddAccountRoute extends RelativeGoRouteData with $AddAccountRoute {
   static final GlobalKey<NavigatorState> $parentNavigatorKey =
       _rootNavigatorKey;
 
+  static void complete(BuildContext context) {
+    final router = GoRouter.of(context);
+    if (OnboardingRoute.contains(router.state.uri)) {
+      router.refresh();
+    } else {
+      const TokenRoute().go(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const OnboardingView(isAddingAccount: true);

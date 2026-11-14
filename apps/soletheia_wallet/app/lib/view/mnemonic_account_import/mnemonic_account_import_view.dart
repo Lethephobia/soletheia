@@ -41,7 +41,7 @@ class MnemonicAccountImportView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is MnemonicAccountImportSucceeded) {
-          const TokenRoute().go(context);
+          AddAccountRoute.complete(context);
         }
       },
     );

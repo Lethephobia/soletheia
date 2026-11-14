@@ -46,7 +46,7 @@ class MnemonicAccountCreationView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is MnemonicAccountCreationSucceeded) {
-          const TokenRoute().go(context);
+          AddAccountRoute.complete(context);
         }
       },
     );

@@ -52,7 +52,6 @@ void main() {
         (entry) => entry.address == account.address,
       );
       expect(saved, account);
-      expect(await store.watchCurrentAddress().first, account.address);
       expect(saved.mnemonicDerivation!.derivationPath, path);
       await expectLater(
         create(),
