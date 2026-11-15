@@ -8,8 +8,13 @@ class AddAccountRoute extends RelativeGoRouteData with $AddAccountRoute {
 
   static void complete(BuildContext context) {
     final router = GoRouter.of(context);
-    if (OnboardingRoute.contains(router.state.uri)) {
+    final uri = router.state.uri;
+    if (OnboardingRoute.contains(uri)) {
       router.refresh();
+    } else if (uri.pathSegments.contains(
+      const AccountListRoute().subLocation,
+    )) {
+      router.pop();
     } else {
       const TokenRoute().go(context);
     }

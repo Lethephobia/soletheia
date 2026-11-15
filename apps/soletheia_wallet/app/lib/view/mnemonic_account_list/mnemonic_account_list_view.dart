@@ -17,6 +17,7 @@ class MnemonicAccountListView extends ConsumerWidget {
 
   static const _corner = Radius.circular(16);
   static const _fabClearance = 88.0;
+  static const _bottomPadding = 16.0;
   static const _rowGap = 4.0;
   static const _appBarActionSpacing = 8.0;
   final String mnemonicId;
@@ -43,13 +44,20 @@ class MnemonicAccountListView extends ConsumerWidget {
         key: ValueKey(wide),
         padding: EdgeInsets.only(
           top: _rowGap,
-          bottom: wide ? 0 : _fabClearance,
+          bottom: wide ? _bottomPadding : _fabClearance,
         ),
         primary: wide ? false : null,
         itemCount: value.length,
         separatorBuilder: (context, index) => const SizedBox(height: _rowGap),
         itemBuilder: (context, index) {
-          return MnemonicAccountTile(account: value[index]);
+          final tile = MnemonicAccountTile(
+            account: value[index],
+            borderRadius: BorderRadius.vertical(
+              top: !wide && index == 0 ? _corner : Radius.zero,
+              bottom: index == value.length - 1 ? _corner : Radius.zero,
+            ),
+          );
+          return wide ? tile : AccountPaneBody(child: tile);
         },
       ),
       AsyncData() => Center(child: Text(l10n.mnemonicAccountListNotFound)),
@@ -99,7 +107,7 @@ class MnemonicAccountListView extends ConsumerWidget {
               onPressed: deriveAccount,
             )
           : null,
-      body: wide ? body : AccountPaneBody(child: body),
+      body: body,
     );
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,

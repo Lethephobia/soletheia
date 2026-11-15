@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,5 +71,45 @@ void main() {
     expect(importer.calls, hasLength(1));
     expect(importer.retries, [importer.account]);
     expect(container.read(routerProvider).state.uri.path, '/tokens');
+  });
+  testWidgets('importing from Accounts returns to the displayed detail', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 768);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = TestAccountRepository();
+    final original = Account(address: AccountAddress(Uint8List(32)..[0] = 1));
+    await repository.save(const TestUnitOfWork(), original);
+    final importer = _Importer(repository);
+    final container = await accountTestContainer(
+      repository: repository,
+      privateKeyImporter: importer,
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final router = container.read(routerProvider);
+    final detail =
+        '/tokens/settings/accounts/${base58.encode(original.address.bytes)}';
+    router.go(detail);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Import private key'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'test-keypair');
+    await tester.tap(find.widgetWithText(TextButton, 'Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, detail);
+    expect(find.text('Account imported.'), findsOneWidget);
+    expect(
+      find.text(base58.encode(importer.account.address.bytes)),
+      findsOneWidget,
+    );
   });
 }

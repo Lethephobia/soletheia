@@ -7,20 +7,24 @@ import '../../routing/account_list.dart';
 import '../account_detail/account_detail_hero.dart';
 
 class MnemonicAccountTile extends StatelessWidget {
-  const MnemonicAccountTile({super.key, required this.account});
+  const MnemonicAccountTile({
+    super.key,
+    required this.account,
+    required this.borderRadius,
+  });
 
   final Account account;
-  static const _borderRadius = BorderRadius.all(Radius.circular(16));
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final address = base58.encode(account.address.bytes);
     return AccountDetailHero(
       address: address,
-      tileRadius: _borderRadius,
+      tileRadius: borderRadius,
       child: Material(
         color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: _borderRadius,
+        borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: AccountAvatar(address: account.address),
