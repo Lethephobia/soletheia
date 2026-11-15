@@ -1,0 +1,74 @@
+import 'dart:typed_data';
+
+import 'package:application/application.dart';
+import 'package:bs58/bs58.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/app.dart';
+import 'package:soletheia/routing.dart';
+import 'package:soletheia/view/mnemonic_account_creation.dart';
+import 'package:soletheia/view/mnemonic_account_import.dart';
+import 'package:soletheia/view/private_key_account_import.dart';
+
+import '../../support/account_test_container.dart';
+import '../../support/pump_wallet_widget.dart';
+
+void main() {
+  for (final width in [390.0, 1024.0]) {
+    testWidgets('opens account dialogs from Accounts at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = TestAccountRepository();
+      final id = MnemonicId(Uint8List(16));
+      final address = AccountAddress(Uint8List(32));
+      await repository.save(
+        const TestUnitOfWork(),
+        Account(
+          address: address,
+          mnemonicDerivation: MnemonicDerivation(
+            mnemonicId: id,
+            derivationPath: DerivationPath.parse('m/44/501/0/0'),
+          ),
+        ),
+      );
+      final container = await accountTestContainer(repository: repository);
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      const list = '/tokens/settings/accounts';
+      final mnemonic = '$list/mnemonics/${base58.encode(id.bytes)}';
+      final paths = [
+        list,
+        if (width == 1024) ...[
+          mnemonic,
+          '$mnemonic/${base58.encode(address.bytes)}',
+        ],
+      ];
+      for (final path in paths) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        for (final (label, view) in [
+          ('Create account', MnemonicAccountCreationView),
+          ('Import mnemonic', MnemonicAccountImportView),
+          ('Import private key', PrivateKeyAccountImportView),
+        ]) {
+          await tester.tap(find.byTooltip('Add account'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(MenuItemButton, label));
+          await tester.pumpAndSettle();
+          expect(find.byType(view), findsOneWidget);
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, path);
+        }
+      }
+    });
+  }
+}

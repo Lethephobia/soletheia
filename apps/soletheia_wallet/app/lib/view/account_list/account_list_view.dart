@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'account_list_add_menu.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/account_list.dart';
@@ -10,7 +11,7 @@ import 'account_list_tile.dart';
 import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
-  static const _contentPadding = EdgeInsets.symmetric(horizontal: 24);
+  static const _fabClearance = EdgeInsets.only(bottom: 88);
   static const _tileSpacing = 2.0;
 
   const AccountListView({
@@ -34,11 +35,15 @@ class AccountListView extends ConsumerWidget {
               leading: BackButton(onPressed: () => context.pop()),
               title: Text(l10n.accountListTitle),
             ),
+      floatingActionButton: isTwoPane
+          ? null
+          : const AccountListAddMenu.floating(),
       body: SafeArea(
-        child: Padding(
-          padding: isTwoPane ? EdgeInsets.zero : _contentPadding,
+        child: AccountPaneBody(
           child: switch (state.entries) {
             AsyncData(:final value) => ListView.separated(
+              padding: isTwoPane ? null : _fabClearance,
+              primary: isTwoPane ? false : null,
               separatorBuilder: (_, _) => const SizedBox(height: _tileSpacing),
               itemCount: value.length,
               itemBuilder: (context, index) {

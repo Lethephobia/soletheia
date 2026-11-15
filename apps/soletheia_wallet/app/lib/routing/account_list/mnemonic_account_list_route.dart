@@ -15,5 +15,5 @@ class MnemonicAccountListRoute extends RelativeGoRouteData
 const _mnemonicAccountListRoute =
     TypedRelativeGoRoute<MnemonicAccountListRoute>(
       path: 'mnemonics/:mnemonicId',
-      routes: [_mnemonicAccountDerivationRoute, _accountDetailRoute],
+      routes: [..._accountAdditionRoutes, _mnemonicAccountDerivationRoute, _accountDetailRoute],
     );

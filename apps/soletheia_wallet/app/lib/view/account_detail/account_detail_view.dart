@@ -15,8 +15,6 @@ import 'account_deletion_status.dart';
 import 'account_detail_view_model.dart';
 
 class AccountDetailView extends ConsumerWidget {
-  static const _contentPadding = EdgeInsets.symmetric(horizontal: 24);
-
   static const _deleteDialogMaxWidth = 480.0;
 
   static const _paneRadius = BorderRadius.all(Radius.circular(16));
@@ -92,16 +90,17 @@ class AccountDetailView extends ConsumerWidget {
         ),
       ],
     );
-    final body = SafeArea(
-      child: Padding(
-        padding: isTwoPane ? EdgeInsets.zero : _contentPadding,
-        child: switch (accounts) {
-          AsyncData() => _buildDetails(context, account, isTwoPane),
-          AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),
-          AsyncLoading() => const Center(child: CircularProgressIndicator()),
-        },
+    final body = switch (accounts) {
+      AsyncData() => _buildDetails(context, account, isTwoPane),
+      AsyncError() => Center(
+        heightFactor: isTwoPane ? 1 : null,
+        child: Text(l10n.accountsLoadFailure),
       ),
-    );
+      AsyncLoading() => Center(
+        heightFactor: isTwoPane ? 1 : null,
+        child: const CircularProgressIndicator(),
+      ),
+    };
     if (!isTwoPane) {
       return Scaffold(
         backgroundColor: Colors.transparent,
@@ -121,7 +120,7 @@ class AccountDetailView extends ConsumerWidget {
                   child: MediaQuery.removePadding(
                     context: context,
                     removeTop: true,
-                    child: body,
+                    child: SafeArea(child: AccountPaneBody(child: body)),
                   ),
                 ),
               ],
@@ -130,11 +129,32 @@ class AccountDetailView extends ConsumerWidget {
         ),
       );
     }
-    return Material(
-      color: surface,
-      borderRadius: _paneRadius,
-      clipBehavior: Clip.antiAlias,
-      child: Scaffold(backgroundColor: surface, appBar: appBar, body: body),
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Material(
+            color: surface,
+            borderRadius: _paneRadius,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: AppBar.preferredHeightFor(
+                    context,
+                    appBar.preferredSize,
+                  ),
+                  child: appBar,
+                ),
+                Flexible(child: body),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -170,15 +190,14 @@ class AccountDetailView extends ConsumerWidget {
   Widget _buildDetails(BuildContext context, Account? account, bool isTwoPane) {
     final l10n = AppLocalizations.of(context);
     if (account == null) {
-      return Center(child: Text(l10n.accountDetailNotFound));
+      return Center(
+        heightFactor: isTwoPane ? 1 : null,
+        child: Text(l10n.accountDetailNotFound),
+      );
     }
     return ListView(
-      // The detail route has its own primary scroll controller.
-      controller: isTwoPane
-          ? context
-                .findAncestorStateOfType<NestedScrollViewState>()
-                ?.innerController
-          : null,
+      shrinkWrap: isTwoPane,
+      primary: isTwoPane ? false : null,
       children: [
         ListTile(
           title: Text(l10n.accountDetailAddress),

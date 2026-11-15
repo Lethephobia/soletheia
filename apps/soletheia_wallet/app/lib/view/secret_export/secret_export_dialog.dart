@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../clipboard.dart';
+import '../../responsive.dart';
 
 class SecretExportDialog extends ConsumerWidget {
   const SecretExportDialog({
@@ -16,6 +17,8 @@ class SecretExportDialog extends ConsumerWidget {
   static const _maxWidth = 480.0;
   static const _clipboardLifetime = Duration(seconds: 60);
   static const _surfaceRadius = BorderRadius.all(Radius.circular(12));
+  static const _compactInset = EdgeInsets.all(24);
+  static const _compactSurfacePadding = EdgeInsets.all(12);
   static const _surfacePadding = EdgeInsets.all(16);
 
   final String title;
@@ -26,6 +29,7 @@ class SecretExportDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final compact = Bp.of(context) == Bp.compact;
     final material = MaterialLocalizations.of(context);
     return ScaffoldMessenger(
       child: Builder(
@@ -33,13 +37,17 @@ class SecretExportDialog extends ConsumerWidget {
           return Stack(
             children: [
               AlertDialog(
+                insetPadding: compact ? _compactInset : null,
                 constraints: const BoxConstraints(maxWidth: _maxWidth),
                 title: Text(title),
                 scrollable: true,
                 content: Material(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: _surfaceRadius,
-                  child: Padding(padding: _surfacePadding, child: content),
+                  child: Padding(
+                    padding: compact ? _compactSurfacePadding : _surfacePadding,
+                    child: content,
+                  ),
                 ),
                 actions: [
                   TextButton(

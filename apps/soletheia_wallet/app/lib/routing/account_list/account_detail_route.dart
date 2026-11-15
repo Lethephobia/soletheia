@@ -39,4 +39,5 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
 
 const _accountDetailRoute = TypedRelativeGoRoute<AccountDetailRoute>(
   path: ':address',
+  routes: _accountAdditionRoutes,
 );

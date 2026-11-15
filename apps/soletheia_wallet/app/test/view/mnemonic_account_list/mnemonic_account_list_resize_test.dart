@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/view/account_list/account_list_view.dart';
 import 'package:soletheia/view/mnemonic_account_list.dart';
 
 import '../../support/account_test_container.dart';
@@ -34,6 +35,16 @@ void main() {
             ),
           ),
         );
+        await repository.save(
+          const TestUnitOfWork(),
+          Account(
+            address: AccountAddress(
+              Uint8List(32)
+                ..[0] = 1
+                ..[31] = index,
+            ),
+          ),
+        );
       }
       final container = await accountTestContainer(repository: repository);
       await pumpWalletWidget(
@@ -50,9 +61,9 @@ void main() {
         of: find.byType(MnemonicAccountListView),
         matching: find.byType(ListView),
       );
-      double offset() {
+      double offset(Finder pane) {
         final scrollable = find.descendant(
-          of: list,
+          of: pane,
           matching: find.byType(Scrollable),
         );
         return tester.state<ScrollableState>(scrollable).position.pixels;
@@ -68,28 +79,39 @@ void main() {
       for (var cycle = 0; cycle < 2; cycle++) {
         await tester.drag(list, const Offset(0, -300));
         await tester.pumpAndSettle();
-        final compactOffset = offset();
+        final compactOffset = offset(list);
         expect(compactOffset, greaterThan(0));
         await resize(838);
-        expect(offset(), compactOffset);
+        expect(offset(list), compactOffset);
         await resize(840);
-        final shell = tester.state<NestedScrollViewState>(
-          find.byType(NestedScrollView),
+        final left = find.descendant(
+          of: find.byType(AccountListView),
+          matching: find.byType(ListView),
         );
+        final leftStart = offset(left);
+        final header = find.text('Accounts').hitTestable();
+        final headerTop = tester.getTopLeft(header).dy;
         await tester.drag(list, const Offset(0, -300));
         await tester.pumpAndSettle();
-        expect(
-          shell.outerController.offset,
-          shell.outerController.position.maxScrollExtent,
-        );
-        expect(shell.outerController.offset, greaterThan(0));
-        final wideOffset = offset();
+        expect(tester.getTopLeft(header).dy, headerTop);
+        expect(offset(left), leftStart);
+        final wideOffset = offset(list);
         expect(wideOffset, greaterThan(0));
         await resize(841);
-        expect(offset(), wideOffset);
+        expect(offset(list), wideOffset);
         await tester.drag(list, const Offset(0, 120));
         await tester.pumpAndSettle();
-        expect(shell.outerController.offset, 0);
+        expect(tester.getTopLeft(header).dy, headerTop);
+        final rightStart = offset(list);
+        await tester.drag(left, const Offset(0, -220));
+        await tester.pumpAndSettle();
+        expect(offset(left), greaterThan(leftStart));
+        expect(offset(list), rightStart);
+        expect(tester.getTopLeft(header).dy, headerTop);
+        await tester.drag(left, const Offset(0, 120));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(header).dy, headerTop);
+        expect(offset(list), rightStart);
         await resize(839);
       }
     },

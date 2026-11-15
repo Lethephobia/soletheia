@@ -48,7 +48,7 @@ void main() {
           '/tokens/settings/accounts/mnemonics/${base58.encode(id.bytes)}';
       router.go(path);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add account'));
+      await tester.tap(find.byTooltip('Derive account'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '$path/add');
       final fields = find.byType(TextFormField);

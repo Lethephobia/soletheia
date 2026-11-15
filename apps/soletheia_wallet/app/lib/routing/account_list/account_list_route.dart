@@ -14,7 +14,17 @@ class AccountListRoute extends RelativeGoRouteData with $AccountListRoute {
   }
 }
 
+const _accountAdditionRoutes = [
+  _mnemonicAccountCreationRoute,
+  _mnemonicAccountImportRoute,
+  _privateKeyAccountImportRoute,
+];
+
 const _accountListRoute = TypedRelativeGoRoute<AccountListRoute>(
   path: 'accounts',
-  routes: [_mnemonicAccountListRoute, _accountDetailRoute],
+  routes: [
+    ..._accountAdditionRoutes,
+    _mnemonicAccountListRoute,
+    _accountDetailRoute,
+  ],
 );

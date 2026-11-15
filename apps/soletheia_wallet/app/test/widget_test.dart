@@ -498,7 +498,7 @@ void main() {
   );
 
   testWidgets(
-    'Accounts header returns after opening and scrolling a short detail',
+    'Accounts header stays visible when scrolling either pane',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1024, 768);
@@ -534,13 +534,13 @@ void main() {
       }
 
       await scroll(AccountListView, 120);
-      expect(title, findsNothing);
+      expect(title, findsOneWidget);
       await tester.tap(find.byType(ListTile).hitTestable().first);
       await tester.pumpAndSettle();
       await scroll(AccountDetailView, -120);
       expect(title, findsOneWidget);
       await scroll(AccountDetailView, 120);
-      expect(title, findsNothing);
+      expect(title, findsOneWidget);
       await scroll(AccountListView, -120);
       expect(title, findsOneWidget);
     },

@@ -16,9 +16,9 @@ class MnemonicAccountListView extends ConsumerWidget {
   const MnemonicAccountListView({super.key, required this.mnemonicId});
 
   static const _corner = Radius.circular(16);
+  static const _fabClearance = 88.0;
   static const _rowGap = 4.0;
   static const _appBarActionSpacing = 8.0;
-  static const _contentPadding = EdgeInsets.symmetric(horizontal: 24);
   final String mnemonicId;
 
   @override
@@ -38,70 +38,72 @@ class MnemonicAccountListView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final wide = Bp.of(context).isAtLeast(Bp.expanded);
     final surface = Theme.of(context).colorScheme.surfaceContainer;
+    final body = switch (accounts) {
+      AsyncData(:final value?) => ListView.separated(
+        key: ValueKey(wide),
+        padding: EdgeInsets.only(
+          top: _rowGap,
+          bottom: wide ? 0 : _fabClearance,
+        ),
+        primary: wide ? false : null,
+        itemCount: value.length,
+        separatorBuilder: (context, index) => const SizedBox(height: _rowGap),
+        itemBuilder: (context, index) {
+          return MnemonicAccountTile(account: value[index]);
+        },
+      ),
+      AsyncData() => Center(child: Text(l10n.mnemonicAccountListNotFound)),
+      AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),
+      AsyncLoading() => const Center(child: CircularProgressIndicator()),
+    };
+    void deriveAccount() {
+      const MnemonicAccountDerivationRoute().goRelative(context);
+    }
+
+    final scaffold = Scaffold(
+      appBar: AppBar(
+        backgroundColor: surface,
+        scrolledUnderElevation: 0,
+        shape: wide
+            ? const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: _corner),
+              )
+            : null,
+        title: Text(l10n.mnemonicAccountListTitle),
+        actions: [
+          if (wide) ...[
+            IconButton(
+              tooltip: l10n.mnemonicAccountListDeriveAccount,
+              icon: const Icon(Icons.add),
+              onPressed: id == null ? null : deriveAccount,
+            ),
+            const SizedBox(width: _appBarActionSpacing),
+          ],
+          SecretExportMenuButton<Mnemonic>(
+            key: ValueKey(mnemonicId),
+            label: l10n.mnemonicAccountListExportMnemonic,
+            dialogBuilder: (context, mnemonic) =>
+                MnemonicExportDialog(mnemonic: mnemonic),
+            export: id == null
+                ? null
+                : () => ref.read(mnemonicExporterProvider).export(id),
+          ),
+        ],
+      ),
+      floatingActionButton: !wide && id != null
+          ? FloatingActionButton.extended(
+              heroTag: null,
+              tooltip: l10n.mnemonicAccountListDeriveAccount,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.mnemonicAccountListDeriveAccount),
+              onPressed: deriveAccount,
+            )
+          : null,
+      body: wide ? body : AccountPaneBody(child: body),
+    );
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: SafeArea(
-        child: Scaffold(
-          appBar: AppBar(
-            backgroundColor: surface,
-            scrolledUnderElevation: 0,
-            shape: wide
-                ? const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(top: _corner),
-                  )
-                : null,
-            title: Text(l10n.mnemonicAccountListTitle),
-            actions: [
-              IconButton(
-                tooltip: l10n.mnemonicAccountListAddAccount,
-                icon: const Icon(Icons.add),
-                onPressed: id == null
-                    ? null
-                    : () => const MnemonicAccountDerivationRoute().goRelative(
-                        context,
-                      ),
-              ),
-              const SizedBox(width: _appBarActionSpacing),
-              SecretExportMenuButton<Mnemonic>(
-                key: ValueKey(mnemonicId),
-                label: l10n.mnemonicAccountListExportMnemonic,
-                dialogBuilder: (context, mnemonic) =>
-                    MnemonicExportDialog(mnemonic: mnemonic),
-                export: id == null
-                    ? null
-                    : () => ref.read(mnemonicExporterProvider).export(id),
-              ),
-            ],
-          ),
-          body: Padding(
-            padding: wide ? EdgeInsets.zero : _contentPadding,
-            child: switch (accounts) {
-              AsyncData(:final value?) => ListView.separated(
-                key: ValueKey(wide),
-                padding: const EdgeInsets.only(top: _rowGap),
-                controller: wide
-                    ? context
-                          .findAncestorStateOfType<NestedScrollViewState>()
-                          ?.innerController
-                    : null,
-                itemCount: value.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: _rowGap),
-                itemBuilder: (context, index) {
-                  return MnemonicAccountTile(account: value[index]);
-                },
-              ),
-              AsyncData() => Center(
-                child: Text(l10n.mnemonicAccountListNotFound),
-              ),
-              AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),
-              AsyncLoading() => const Center(
-                child: CircularProgressIndicator(),
-              ),
-            },
-          ),
-        ),
-      ),
+      child: SafeArea(child: scaffold),
     );
   }
 }
