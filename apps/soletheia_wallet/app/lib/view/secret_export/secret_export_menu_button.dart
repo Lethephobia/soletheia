@@ -43,6 +43,7 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
       if (!mounted || !canShowResult()) return;
       await showDialog<void>(
         context: context,
+        useRootNavigator: true,
         builder: (context) => widget.dialogBuilder(context, value),
       );
     } on MnemonicExporterException catch (error) {

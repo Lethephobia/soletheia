@@ -103,7 +103,7 @@ void main() {
       composing.copyWith(composing: TextRange.empty),
     );
     await tester.pump();
-    expect(find.widgetWithText(InputChip, 'あい'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, '1. あい'), findsOneWidget);
 
     await tester.enterText(editor, 'two\nthree four');
     await tester.pump();
@@ -111,17 +111,11 @@ void main() {
       tester.widget<MnemonicPhraseField>(field).phrase,
       'あい two three four',
     );
-    expect(find.widgetWithText(InputChip, 'four'), findsOneWidget);
-    await tester.tap(find.widgetWithText(InputChip, 'two'));
+    expect(find.widgetWithText(InputChip, '4. four'), findsOneWidget);
+    await tester.tap(find.widgetWithText(InputChip, '2. two'));
     await tester.pump();
     expect(tester.widget<TextField>(editor).controller!.text, 'two');
-    expect(
-      find.descendant(
-        of: find.widgetWithText(InputChip, 'three'),
-        matching: find.text('3.'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(InputChip, '3. three'), findsOneWidget);
     await tester.enterText(editor, 'second ');
     await tester.pump();
     expect(
@@ -136,14 +130,14 @@ void main() {
       'あい second three four',
     );
 
-    final lastChip = find.widgetWithText(InputChip, 'four');
+    final lastChip = find.widgetWithText(InputChip, '4. four');
     final decorator = find
         .descendant(of: field, matching: find.byType(InputDecorator))
         .first;
     final end = tester.getRect(decorator).right - 2;
     await tester.tapAt(Offset(end, tester.getCenter(lastChip).dy));
     await tester.pump();
-    expect(find.widgetWithText(InputChip, 'second'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, '2. second'), findsOneWidget);
     expect(tester.widget<TextField>(editor).focusNode!.hasFocus, isTrue);
     tester.testTextInput.enterText('five');
     await tester.pump();
@@ -151,10 +145,10 @@ void main() {
       tester.widget<MnemonicPhraseField>(field).phrase,
       'あい second three four five',
     );
-    expect(find.widgetWithText(InputChip, 'five'), findsNothing);
+    expect(find.widgetWithText(InputChip, '5. five'), findsNothing);
     await tester.tap(find.widgetWithText(TextFormField, 'Passphrase'));
     await tester.pump();
-    expect(find.widgetWithText(InputChip, 'five'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, '5. five'), findsOneWidget);
     expect(tester.widget<TextField>(editor).focusNode!.hasFocus, isFalse);
   });
 

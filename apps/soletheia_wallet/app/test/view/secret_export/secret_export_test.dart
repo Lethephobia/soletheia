@@ -108,16 +108,27 @@ void main() {
 
       mnemonics.result = Completer<Mnemonic>();
       await choose('Export mnemonic');
-      mnemonics.result.complete(Mnemonic(['first', 'second']));
+      final words = List.generate(24, (i) => 'word${i + 1}');
+      mnemonics.result.complete(Mnemonic(words));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(Chip, 'first'), findsOneWidget);
-      expect(find.widgetWithText(Chip, '2.'), findsOneWidget);
+      expect(find.widgetWithText(Chip, '1. word1'), findsOneWidget);
+      expect(find.widgetWithText(Chip, '24. word24'), findsOneWidget);
       expect(clipboard.copies, isEmpty);
       await tester.tap(find.widgetWithText(TextButton, 'Copy'));
       await tester.pumpAndSettle();
-      expect(clipboard.copies, [('first second', const Duration(seconds: 60))]);
+      expect(clipboard.copies, [
+        (words.join(' '), const Duration(seconds: 60)),
+      ]);
+      final notification = find.widgetWithText(SnackBar, 'Mnemonic copied.');
+      expect(notification, findsOneWidget);
+      expect(
+        ModalRoute.of(tester.element(notification)),
+        same(ModalRoute.of(tester.element(find.byType(AlertDialog)))),
+      );
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
+
+      expect(notification, findsNothing);
 
       mnemonics.result = Completer<Mnemonic>();
       await choose('Export mnemonic');
@@ -131,6 +142,16 @@ void main() {
       keys.result.complete(const PrivateKey('testBase58Key'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AlertDialog, 'testBase58Key'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Copy'));
+      await tester.pumpAndSettle();
+      expect(clipboard.copies.last, (
+        'testBase58Key',
+        const Duration(seconds: 60),
+      ));
+      expect(
+        find.widgetWithText(SnackBar, 'Private key copied.'),
+        findsOneWidget,
+      );
     },
   );
 }

@@ -155,7 +155,6 @@ class _MnemonicPhraseFieldState extends State<MnemonicPhraseField> {
         .split(_separator)
         .where((word) => word.isNotEmpty)
         .length;
-    final numberStyle = Theme.of(context).textTheme.labelSmall;
     final editor = SizedBox(
       key: const ValueKey('mnemonic-word-editor'),
       width: _editorWidth,
@@ -198,11 +197,9 @@ class _MnemonicPhraseFieldState extends State<MnemonicPhraseField> {
               if (i == _index) editor,
               if (i < _words.length)
                 InputChip(
-                  avatar: Text(
-                    '${i + 1 + (i >= _index ? draftWordCount : 0)}.',
-                    style: numberStyle,
+                  label: Text(
+                    '${i + 1 + (i >= _index ? draftWordCount : 0)}. ${_words[i]}',
                   ),
-                  label: Text(_words[i]),
                   onPressed: widget.enabled ? () => _editWord(i) : null,
                 ),
             ],
