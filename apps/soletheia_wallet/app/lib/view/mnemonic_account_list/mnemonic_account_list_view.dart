@@ -77,6 +77,7 @@ class MnemonicAccountListView extends ConsumerWidget {
             ),
             body: switch (accounts) {
               AsyncData(:final value?) => ListView.separated(
+                key: ValueKey(wide),
                 padding: const EdgeInsets.only(top: _rowGap),
                 controller: wide
                     ? context
