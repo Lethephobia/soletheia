@@ -7,7 +7,7 @@ pub mod solana;
 use crate::{
     application::account::{
         DefaultAccountKeyDeleter, DefaultMnemonicAccountKeyCreator,
-        DefaultMnemonicAccountKeyImporter,
+        DefaultMnemonicAccountKeyDeriver, DefaultMnemonicAccountKeyImporter,
     },
     infrastructure::{
         bip39::{Bip39MnemonicGenerator, Bip39MnemonicParser},
@@ -28,6 +28,23 @@ impl Default
     fn default() -> Self {
         Self::new(
             Bip39MnemonicGenerator,
+            SolanaKeypairDeriver,
+            KeychainMnemonicStore,
+            KeychainKeypairStore,
+        )
+    }
+}
+
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+impl Default
+    for DefaultMnemonicAccountKeyDeriver<
+        SolanaKeypairDeriver,
+        KeychainMnemonicStore,
+        KeychainKeypairStore,
+    >
+{
+    fn default() -> Self {
+        Self::new(
             SolanaKeypairDeriver,
             KeychainMnemonicStore,
             KeychainKeypairStore,
@@ -66,11 +83,15 @@ mod tests {
     use crate::application::keypair::KeypairDeriverError;
     use crate::application::{
         account::{
-            AccountAddress, DefaultMnemonicAccountKeyCreator, MnemonicAccount,
-            MnemonicAccountKeyCreator, MnemonicAccountKeyCreatorError,
+            AccountAddress, DefaultMnemonicAccountKeyCreator, DefaultMnemonicAccountKeyDeriver,
+            MnemonicAccount, MnemonicAccountKeyCreator, MnemonicAccountKeyCreatorError,
+            MnemonicAccountKeyDeriver, MnemonicAccountKeyDeriverError,
         },
         keypair::{AccountKeypair, DerivationPath, KeypairDeriver},
-        mnemonic::{Mnemonic, MnemonicGenerationSource, MnemonicPassphrase, MnemonicWordlist},
+        mnemonic::{
+            Mnemonic, MnemonicGenerationSource, MnemonicGenerator, MnemonicPassphrase,
+            MnemonicWordlist,
+        },
         storage::{
             KeypairStore, KeypairStoreError, MnemonicId, MnemonicStore, MnemonicStoreError,
             SecretExportError,
@@ -127,6 +148,104 @@ mod tests {
         fn save(&self, keypair: &AccountKeypair) -> Result<(), KeypairStoreError> {
             (self.0)(keypair)
         }
+    }
+
+    struct StoredMnemonic(MnemonicId);
+
+    impl MnemonicStore for StoredMnemonic {
+        fn load(&self, id: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+            if id != self.0 {
+                return Err(SecretExportError::NotFound);
+            }
+            Ok(Bip39MnemonicGenerator
+                .generate(
+                    MnemonicWordlist::English,
+                    MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
+                )
+                .unwrap())
+        }
+
+        fn save(&self, _: &Mnemonic) -> Result<MnemonicId, MnemonicStoreError> {
+            panic!("unexpected mnemonic save")
+        }
+
+        fn delete(&self, _: MnemonicId) -> Result<(), MnemonicStoreError> {
+            panic!("unexpected mnemonic delete")
+        }
+    }
+
+    #[test]
+    fn saves_only_new_keys_for_the_verified_mnemonic() {
+        let id = MnemonicId::new();
+        let store = StoredMnemonic(id);
+        let mnemonic = store.load(id).unwrap();
+        let passphrase = MnemonicPassphrase::new("TREZOR".into());
+        let original = "m/44'/501'/0'/0'".parse().unwrap();
+        let next = "m/44'/501'/1'/0'".parse().unwrap();
+        let existing = SolanaKeypairDeriver
+            .derive(&mnemonic, &passphrase, &original)
+            .unwrap();
+        let expected = SolanaKeypairDeriver
+            .derive(&mnemonic, &passphrase, &next)
+            .unwrap();
+        assert_ne!(existing.address(), expected.address());
+
+        let saved = Cell::new(false);
+        let keys = TestKeys(|key: &AccountKeypair| {
+            if key.address() == existing.address() {
+                return Err(KeypairStoreError::AlreadyExists);
+            }
+            assert_eq!(key.address(), expected.address());
+            assert!(key.private_key().value() == expected.private_key().value());
+            saved.set(true);
+            Ok(())
+        });
+        let service = DefaultMnemonicAccountKeyDeriver::new(SolanaKeypairDeriver, store, keys);
+        assert!(matches!(
+            service.derive(id, &passphrase, existing.address(), &original, &original),
+            Err(MnemonicAccountKeyDeriverError::KeypairStorage(
+                KeypairStoreError::AlreadyExists
+            ))
+        ));
+        assert!(!saved.get());
+        assert_eq!(
+            service
+                .derive(id, &passphrase, existing.address(), &original, &next)
+                .unwrap(),
+            expected.address()
+        );
+        assert!(saved.get());
+    }
+
+    #[test]
+    fn rejects_an_unverified_account_before_writing_keys() {
+        let id = MnemonicId::new();
+        let store = StoredMnemonic(id);
+        let original = "m/44'/501'/0'/0'".parse().unwrap();
+        let next = "m/44'/501'/1'/0'".parse().unwrap();
+        let passphrase = MnemonicPassphrase::new("TREZOR".into());
+        let address = SolanaKeypairDeriver
+            .derive(&store.load(id).unwrap(), &passphrase, &original)
+            .unwrap()
+            .address();
+        let service =
+            DefaultMnemonicAccountKeyDeriver::new(SolanaKeypairDeriver, store, UnexpectedStorage);
+        assert!(matches!(
+            service.derive(
+                id,
+                &MnemonicPassphrase::default(),
+                address,
+                &original,
+                &next
+            ),
+            Err(MnemonicAccountKeyDeriverError::AddressMismatch)
+        ));
+        assert!(matches!(
+            service.derive(MnemonicId::new(), &passphrase, address, &original, &next),
+            Err(MnemonicAccountKeyDeriverError::MnemonicLoad(
+                SecretExportError::NotFound
+            ))
+        ));
     }
 
     struct UnexpectedStorage;

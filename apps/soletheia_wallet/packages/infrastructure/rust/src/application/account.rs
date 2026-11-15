@@ -39,3 +39,11 @@ pub use private_key_account_key_importer_error::PrivateKeyAccountKeyImporterErro
 
 mod default_private_key_account_key_importer;
 pub use default_private_key_account_key_importer::DefaultPrivateKeyAccountKeyImporter;
+
+mod default_mnemonic_account_key_deriver;
+mod mnemonic_account_key_deriver;
+mod mnemonic_account_key_deriver_error;
+
+pub use default_mnemonic_account_key_deriver::DefaultMnemonicAccountKeyDeriver;
+pub use mnemonic_account_key_deriver::MnemonicAccountKeyDeriver;
+pub use mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError;
