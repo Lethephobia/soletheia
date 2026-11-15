@@ -1,9 +1,11 @@
+use crate::application::storage::SecretExportError;
 use core_foundation::{
     base::TCFType, boolean::CFBoolean, data::CFData, dictionary::CFDictionary, string::CFString,
 };
 use security_framework::access_control::{ProtectionMode, SecAccessControl};
 use security_framework::base::Error;
 use security_framework_sys::{
+    access_control::kSecAccessControlUserPresence,
     base::errSecSuccess as SUCCESS,
     item::{
         kSecAttrAccessControl, kSecAttrAccount, kSecAttrService, kSecClass,
@@ -11,10 +13,28 @@ use security_framework_sys::{
     },
     keychain_item::SecItemAdd,
 };
+use zeroize::Zeroizing;
 
 pub(super) struct KeychainItem;
 
 impl KeychainItem {
+    pub(super) fn load(
+        service: &str,
+        account: &str,
+    ) -> Result<Zeroizing<Vec<u8>>, SecretExportError> {
+        use security_framework::passwords::{generic_password, PasswordOptions};
+
+        let mut options = PasswordOptions::new_generic_password(service, account);
+        options.use_protected_keychain();
+        generic_password(options)
+            .map(Zeroizing::new)
+            .map_err(|error| match error.code() {
+                -128 => SecretExportError::Canceled, // errSecUserCanceled
+                security_framework_sys::base::errSecItemNotFound => SecretExportError::NotFound,
+                status => SecretExportError::Keychain(status),
+            })
+    }
+
     pub(super) fn delete(service: &str, account: &str) -> Result<(), i32> {
         use security_framework::passwords::{delete_generic_password_options, PasswordOptions};
         let mut options = PasswordOptions::new_generic_password(service, account);
@@ -31,7 +51,7 @@ impl KeychainItem {
     pub(super) fn insert(service: &str, account: &str, data: &[u8]) -> Result<(), Error> {
         let access = SecAccessControl::create_with_protection(
             Some(ProtectionMode::AccessibleWhenUnlockedThisDeviceOnly),
-            0,
+            kSecAccessControlUserPresence,
         )?;
 
         // These Security.framework constants are immutable CFStrings owned by the OS.

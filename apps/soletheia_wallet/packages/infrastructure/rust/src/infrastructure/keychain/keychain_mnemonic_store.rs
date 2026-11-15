@@ -1,37 +1,64 @@
 use super::keychain_item::KeychainItem;
+use crate::application::storage::SecretExportError;
 use crate::application::{
-    mnemonic::{Mnemonic, MnemonicWordlist},
+    mnemonic::{Mnemonic, MnemonicWord, MnemonicWordlist},
     storage::{MnemonicId, MnemonicStore, MnemonicStoreError},
 };
+use crate::infrastructure::bip39::Bip39MnemonicGenerator;
+use bip39::Mnemonic as Bip39Mnemonic;
 use zeroize::Zeroizing;
 
 pub struct KeychainMnemonicStore;
 
 impl KeychainMnemonicStore {
     const SERVICE: &str = "soletheia.wallet.mnemonic";
+    const VERSION: u8 = 2;
+    const WORDLISTS: [MnemonicWordlist; 10] = [
+        MnemonicWordlist::English,
+        MnemonicWordlist::Japanese,
+        MnemonicWordlist::Korean,
+        MnemonicWordlist::SimplifiedChinese,
+        MnemonicWordlist::TraditionalChinese,
+        MnemonicWordlist::French,
+        MnemonicWordlist::Italian,
+        MnemonicWordlist::Spanish,
+        MnemonicWordlist::Czech,
+        MnemonicWordlist::Portuguese,
+    ];
+
+    fn decode_mnemonic(data: &[u8]) -> Result<Mnemonic, SecretExportError> {
+        let [Self::VERSION, code, phrase @ ..] = data else {
+            return Err(SecretExportError::InvalidRecord);
+        };
+        let wordlist = Self::WORDLISTS
+            .get(*code as usize)
+            .ok_or(SecretExportError::InvalidRecord)?;
+        let language = Bip39MnemonicGenerator::language(*wordlist);
+        let phrase = std::str::from_utf8(phrase).map_err(|_| SecretExportError::InvalidRecord)?;
+        let mnemonic = Bip39Mnemonic::parse_in_normalized(language, phrase)
+            .map_err(|_| SecretExportError::InvalidRecord)?;
+        Ok(Mnemonic::new(
+            *wordlist,
+            mnemonic
+                .words()
+                .map(MnemonicWord::from_validated_word)
+                .collect(),
+        ))
+    }
 
     fn account_name(id: MnemonicId) -> String {
         u128::from_be_bytes(*id.value()).to_string()
     }
 
-    // v1: version, wordlist code, space-separated UTF-8 words.
+    // v2: user-presence-protected record, version, wordlist code, space-separated UTF-8 words.
     fn encode_mnemonic(mnemonic: &Mnemonic) -> Zeroizing<Vec<u8>> {
-        use MnemonicWordlist::*;
-        let code = match mnemonic.wordlist() {
-            English => 0,
-            Japanese => 1,
-            Korean => 2,
-            SimplifiedChinese => 3,
-            TraditionalChinese => 4,
-            French => 5,
-            Italian => 6,
-            Spanish => 7,
-            Czech => 8,
-            Portuguese => 9,
-        };
+        let code = Self::WORDLISTS
+            .iter()
+            .position(|&wordlist| wordlist == mnemonic.wordlist())
+            .expect("all supported wordlists have a storage code") as u8;
         let phrase = mnemonic.to_phrase();
         let mut data = Zeroizing::new(Vec::with_capacity(2 + phrase.len()));
-        data.extend_from_slice(&[1, code]);
+        data.extend_from_slice(&[Self::VERSION, code]);
         data.extend_from_slice(phrase.as_bytes());
         data
     }
@@ -45,6 +72,11 @@ impl KeychainMnemonicStore {
 }
 
 impl MnemonicStore for KeychainMnemonicStore {
+    fn load(&self, id: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+        let record = KeychainItem::load(Self::SERVICE, &Self::account_name(id))?;
+        Self::decode_mnemonic(&record)
+    }
+
     fn save(&self, mnemonic: &Mnemonic) -> Result<MnemonicId, MnemonicStoreError> {
         let id = MnemonicId::new();
         KeychainItem::insert(
@@ -76,10 +108,15 @@ mod tests {
                 MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
             )
             .unwrap();
-        let record = KeychainMnemonicStore::encode_mnemonic(&mnemonic);
+        let mut record = KeychainMnemonicStore::encode_mnemonic(&mnemonic);
         let expected = ["あいこくしん"; 11].join(" ") + " あおぞら";
 
-        assert_eq!(&record[..2], &[1, 1]);
+        assert_eq!(&record[..2], &[KeychainMnemonicStore::VERSION, 1]);
         assert!(&record[2..] == expected.as_bytes());
+        let decoded = KeychainMnemonicStore::decode_mnemonic(&record).unwrap();
+        assert_eq!(decoded.wordlist(), mnemonic.wordlist());
+        assert!(decoded.words() == mnemonic.words());
+        record[0] = 1;
+        assert!(KeychainMnemonicStore::decode_mnemonic(&record).is_err());
     }
 }

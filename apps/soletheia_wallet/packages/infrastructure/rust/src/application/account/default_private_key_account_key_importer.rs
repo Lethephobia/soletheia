@@ -37,7 +37,7 @@ impl<P: KeypairParser, S: KeypairStore> PrivateKeyAccountKeyImporter
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::storage::KeypairStoreError;
+    use crate::application::storage::{KeypairStoreError, SecretExportError};
     use crate::{
         application::keypair::AccountKeypair, infrastructure::solana::SolanaKeypairParser,
     };
@@ -50,6 +50,10 @@ mod tests {
     }
 
     impl KeypairStore for Store {
+        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+            panic!("unexpected load")
+        }
+
         fn save(&self, keypair: &AccountKeypair) -> Result<(), KeypairStoreError> {
             if self.address.get().is_some() {
                 return Err(KeypairStoreError::AlreadyExists);

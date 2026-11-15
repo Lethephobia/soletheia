@@ -9,3 +9,5 @@ pub use keypair_store_error::KeypairStoreError;
 pub use mnemonic_id::MnemonicId;
 pub use mnemonic_store::MnemonicStore;
 pub use mnemonic_store_error::MnemonicStoreError;
+pub(crate) mod secret_export_error;
+pub use secret_export_error::SecretExportError;

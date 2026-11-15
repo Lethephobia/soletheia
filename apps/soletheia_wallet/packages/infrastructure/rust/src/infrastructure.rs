@@ -4,55 +4,60 @@ pub mod keychain;
 pub mod solana;
 
 #[cfg(any(target_os = "ios", target_os = "macos"))]
+use crate::{
+    application::account::{
+        DefaultAccountKeyDeleter, DefaultMnemonicAccountKeyCreator,
+        DefaultMnemonicAccountKeyImporter,
+    },
+    infrastructure::{
+        bip39::{Bip39MnemonicGenerator, Bip39MnemonicParser},
+        keychain::{KeychainKeypairStore, KeychainMnemonicStore},
+        solana::SolanaKeypairDeriver,
+    },
+};
+
+#[cfg(any(target_os = "ios", target_os = "macos"))]
 impl Default
-    for crate::application::account::DefaultMnemonicAccountKeyCreator<
-        crate::infrastructure::bip39::Bip39MnemonicGenerator,
-        crate::infrastructure::solana::SolanaKeypairDeriver,
-        crate::infrastructure::keychain::KeychainMnemonicStore,
-        crate::infrastructure::keychain::KeychainKeypairStore,
+    for DefaultMnemonicAccountKeyCreator<
+        Bip39MnemonicGenerator,
+        SolanaKeypairDeriver,
+        KeychainMnemonicStore,
+        KeychainKeypairStore,
     >
 {
     fn default() -> Self {
         Self::new(
-            crate::infrastructure::bip39::Bip39MnemonicGenerator,
-            crate::infrastructure::solana::SolanaKeypairDeriver,
-            crate::infrastructure::keychain::KeychainMnemonicStore,
-            crate::infrastructure::keychain::KeychainKeypairStore,
+            Bip39MnemonicGenerator,
+            SolanaKeypairDeriver,
+            KeychainMnemonicStore,
+            KeychainKeypairStore,
         )
     }
 }
 
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 impl Default
-    for crate::application::account::DefaultMnemonicAccountKeyImporter<
-        crate::infrastructure::bip39::Bip39MnemonicParser,
-        crate::infrastructure::solana::SolanaKeypairDeriver,
-        crate::infrastructure::keychain::KeychainMnemonicStore,
-        crate::infrastructure::keychain::KeychainKeypairStore,
+    for DefaultMnemonicAccountKeyImporter<
+        Bip39MnemonicParser,
+        SolanaKeypairDeriver,
+        KeychainMnemonicStore,
+        KeychainKeypairStore,
     >
 {
     fn default() -> Self {
         Self::new(
-            crate::infrastructure::bip39::Bip39MnemonicParser,
-            crate::infrastructure::solana::SolanaKeypairDeriver,
-            crate::infrastructure::keychain::KeychainMnemonicStore,
-            crate::infrastructure::keychain::KeychainKeypairStore,
+            Bip39MnemonicParser,
+            SolanaKeypairDeriver,
+            KeychainMnemonicStore,
+            KeychainKeypairStore,
         )
     }
 }
 
 #[cfg(any(target_os = "ios", target_os = "macos"))]
-impl Default
-    for crate::application::account::DefaultAccountKeyDeleter<
-        keychain::KeychainMnemonicStore,
-        keychain::KeychainKeypairStore,
-    >
-{
+impl Default for DefaultAccountKeyDeleter<KeychainMnemonicStore, KeychainKeypairStore> {
     fn default() -> Self {
-        Self::new(
-            keychain::KeychainMnemonicStore,
-            keychain::KeychainKeypairStore,
-        )
+        Self::new(KeychainMnemonicStore, KeychainKeypairStore)
     }
 }
 
@@ -66,7 +71,10 @@ mod tests {
         },
         keypair::{AccountKeypair, DerivationPath, KeypairDeriver},
         mnemonic::{Mnemonic, MnemonicGenerationSource, MnemonicPassphrase, MnemonicWordlist},
-        storage::{KeypairStore, KeypairStoreError, MnemonicId, MnemonicStore, MnemonicStoreError},
+        storage::{
+            KeypairStore, KeypairStoreError, MnemonicId, MnemonicStore, MnemonicStoreError,
+            SecretExportError,
+        },
     };
     use crate::infrastructure::{bip39::Bip39MnemonicGenerator, solana::SolanaKeypairDeriver};
     use std::cell::{Cell, RefCell};
@@ -80,6 +88,10 @@ mod tests {
     }
 
     impl MnemonicStore for &TestMnemonics {
+        fn load(&self, _: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+            panic!("unexpected load")
+        }
+
         fn save(&self, mnemonic: &Mnemonic) -> Result<MnemonicId, MnemonicStoreError> {
             assert!(mnemonic.words().last().unwrap().value() == "about");
             let id = MnemonicId {
@@ -105,6 +117,10 @@ mod tests {
     struct TestKeys<F>(F);
 
     impl<F: Fn(&AccountKeypair) -> Result<(), KeypairStoreError>> KeypairStore for TestKeys<F> {
+        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+            panic!("unexpected load")
+        }
+
         fn delete(&self, _: AccountAddress) -> Result<(), KeypairStoreError> {
             panic!("unexpected delete")
         }
@@ -116,6 +132,10 @@ mod tests {
     struct UnexpectedStorage;
 
     impl MnemonicStore for UnexpectedStorage {
+        fn load(&self, _: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+            panic!("unexpected load")
+        }
+
         fn save(&self, _: &Mnemonic) -> Result<MnemonicId, MnemonicStoreError> {
             panic!("unexpected save")
         }
@@ -125,6 +145,10 @@ mod tests {
     }
 
     impl KeypairStore for UnexpectedStorage {
+        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+            panic!("unexpected load")
+        }
+
         fn delete(&self, _: AccountAddress) -> Result<(), KeypairStoreError> {
             panic!("unexpected delete")
         }

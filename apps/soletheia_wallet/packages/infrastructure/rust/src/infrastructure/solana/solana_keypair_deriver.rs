@@ -3,7 +3,11 @@ use crate::application::{
     keypair::{AccountKeypair, DerivationPath, KeypairDeriver, KeypairDeriverError, PrivateKey},
     mnemonic::{Mnemonic, MnemonicPassphrase},
 };
+use crate::infrastructure::bip39::Bip39MnemonicGenerator;
+use bip39::Mnemonic as Bip39Mnemonic;
+use solana_derivation_path::DerivationPath as SolanaDerivationPath;
 use solana_keypair::{seed_derivable::keypair_from_seed_and_derivation_path, Signer};
+use zeroize::Zeroizing;
 
 pub struct SolanaKeypairDeriver;
 
@@ -11,13 +15,13 @@ impl SolanaKeypairDeriver {
     fn derive_seed(
         mnemonic: &Mnemonic,
         passphrase: &MnemonicPassphrase,
-    ) -> Result<zeroize::Zeroizing<[u8; 64]>, KeypairDeriverError> {
-        let phrase = ::bip39::Mnemonic::parse_in_normalized(
-            crate::infrastructure::bip39::Bip39MnemonicGenerator::language(mnemonic.wordlist()),
+    ) -> Result<Zeroizing<[u8; 64]>, KeypairDeriverError> {
+        let phrase = Bip39Mnemonic::parse_in_normalized(
+            Bip39MnemonicGenerator::language(mnemonic.wordlist()),
             &mnemonic.to_phrase(),
         )
         .map_err(|_| KeypairDeriverError::DerivationFailed)?;
-        Ok(zeroize::Zeroizing::new(phrase.to_seed(passphrase.value())))
+        Ok(Zeroizing::new(phrase.to_seed(passphrase.value())))
     }
 }
 
@@ -29,9 +33,8 @@ impl KeypairDeriver for SolanaKeypairDeriver {
         derivation_path: &DerivationPath,
     ) -> Result<AccountKeypair, KeypairDeriverError> {
         let seed = Self::derive_seed(mnemonic, passphrase)?;
-        let path =
-            solana_derivation_path::DerivationPath::from_absolute_path_str(derivation_path.value())
-                .map_err(|_| KeypairDeriverError::InvalidPath)?;
+        let path = SolanaDerivationPath::from_absolute_path_str(derivation_path.value())
+            .map_err(|_| KeypairDeriverError::InvalidPath)?;
         let keypair = keypair_from_seed_and_derivation_path(seed.as_slice(), Some(path))
             .map_err(|_| KeypairDeriverError::DerivationFailed)?;
 

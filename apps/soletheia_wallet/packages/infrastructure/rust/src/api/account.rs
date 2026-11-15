@@ -9,3 +9,7 @@ pub use import_mnemonic_account_keys::import_mnemonic_account_keys;
 
 pub mod import_private_key_account_keys;
 pub use import_private_key_account_keys::import_private_key_account_keys;
+pub mod export_private_key;
+pub use export_private_key::export_private_key;
+pub mod export_mnemonic;
+pub use export_mnemonic::export_mnemonic;

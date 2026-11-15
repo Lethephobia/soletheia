@@ -5,6 +5,8 @@
 
 import 'api/account/create_mnemonic_account_keys.dart';
 import 'api/account/delete_account_keys.dart';
+import 'api/account/export_mnemonic.dart';
+import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
 import 'api/account/import_private_key_account_keys.dart';
 import 'application/account/account_address.dart';
@@ -26,6 +28,7 @@ import 'application/mnemonic/mnemonic_wordlist.dart';
 import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
+import 'application/storage/secret_export_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -140,6 +143,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   KeypairStoreError dco_decode_keypair_store_error(dynamic raw);
 
   @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -189,6 +195,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PrivateKeyAccountKeyImporterError
   dco_decode_private_key_account_key_importer_error(dynamic raw);
+
+  @protected
+  SecretExportError dco_decode_secret_export_error(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -305,6 +314,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -366,6 +378,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PrivateKeyAccountKeyImporterError
   sse_decode_private_key_account_key_importer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SecretExportError sse_decode_secret_export_error(
     SseDeserializer deserializer,
   );
 
@@ -508,6 +525,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -588,6 +608,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_private_key_account_key_importer_error(
     PrivateKeyAccountKeyImporterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_secret_export_error(
+    SecretExportError self,
     SseSerializer serializer,
   );
 

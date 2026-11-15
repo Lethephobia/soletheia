@@ -5,6 +5,8 @@
 
 import 'api/account/create_mnemonic_account_keys.dart';
 import 'api/account/delete_account_keys.dart';
+import 'api/account/export_mnemonic.dart';
+import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
 import 'api/account/import_private_key_account_keys.dart';
 import 'application/account/account_address.dart';
@@ -26,6 +28,7 @@ import 'application/mnemonic/mnemonic_wordlist.dart';
 import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
+import 'application/storage/secret_export_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -92,7 +95,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -298320604;
+  int get rustContentHash => 941185533;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -131,6 +134,14 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiAccountDeleteAccountKeysDeleteAccountKeys({
     required AccountAddress address,
     MnemonicId? unusedMnemonic,
+  });
+
+  Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
+    required MnemonicId id,
+  });
+
+  Future<String> crateApiAccountExportPrivateKeyExportPrivateKey({
+    required AccountAddress address,
   });
 
   Future<MnemonicAccount>
@@ -396,6 +407,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
+    required MnemonicId id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_mnemonic_id(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_secret_export_error,
+        ),
+        constMeta: kCrateApiAccountExportMnemonicExportMnemonicConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAccountExportMnemonicExportMnemonicConstMeta =>
+      const TaskConstMeta(debugName: "export_mnemonic", argNames: ["id"]);
+
+  @override
+  Future<String> crateApiAccountExportPrivateKeyExportPrivateKey({
+    required AccountAddress address,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_account_address(address, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_secret_export_error,
+        ),
+        constMeta: kCrateApiAccountExportPrivateKeyExportPrivateKeyConstMeta,
+        argValues: [address],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAccountExportPrivateKeyExportPrivateKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "export_private_key",
+        argNames: ["address"],
+      );
+
+  @override
   Future<MnemonicAccount>
   crateApiAccountImportMnemonicAccountKeysImportMnemonicAccountKeys({
     required String phrase,
@@ -418,7 +492,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 9,
             port: port_,
           );
         },
@@ -454,7 +528,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 10,
             port: port_,
           );
         },
@@ -486,7 +560,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 11,
             port: port_,
           );
         },
@@ -694,6 +768,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
   }
 
   @protected
@@ -908,6 +988,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
       case 2:
         return PrivateKeyAccountKeyImporterError_UnsupportedPlatform();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  SecretExportError dco_decode_secret_export_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return SecretExportError_Canceled();
+      case 1:
+        return SecretExportError_NotFound();
+      case 2:
+        return SecretExportError_InvalidRecord();
+      case 3:
+        return SecretExportError_Keychain(dco_decode_i_32(raw[1]));
+      case 4:
+        return SecretExportError_UnsupportedPlatform();
       default:
         throw Exception("unreachable");
     }
@@ -1148,6 +1247,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1418,6 +1529,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SecretExportError sse_decode_secret_export_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return SecretExportError_Canceled();
+      case 1:
+        return SecretExportError_NotFound();
+      case 2:
+        return SecretExportError_InvalidRecord();
+      case 3:
+        var var_field0 = sse_decode_i_32(deserializer);
+        return SecretExportError_Keychain(var_field0);
+      case 4:
+        return SecretExportError_UnsupportedPlatform();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
@@ -1668,6 +1803,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_loose(
     List<int> self,
     SseSerializer serializer,
@@ -1908,6 +2052,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_keypair_store_error(field0, serializer);
       case PrivateKeyAccountKeyImporterError_UnsupportedPlatform():
         sse_encode_i_32(2, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_secret_export_error(
+    SecretExportError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case SecretExportError_Canceled():
+        sse_encode_i_32(0, serializer);
+      case SecretExportError_NotFound():
+        sse_encode_i_32(1, serializer);
+      case SecretExportError_InvalidRecord():
+        sse_encode_i_32(2, serializer);
+      case SecretExportError_Keychain(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(field0, serializer);
+      case SecretExportError_UnsupportedPlatform():
+        sse_encode_i_32(4, serializer);
     }
   }
 

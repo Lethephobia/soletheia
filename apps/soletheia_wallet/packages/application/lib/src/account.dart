@@ -21,5 +21,7 @@ export 'account/mnemonic_account_importer.dart';
 export 'account/mnemonic_account_key_creator.dart';
 export 'account/mnemonic_account_key_importer.dart';
 export 'account/mnemonic_derivation.dart';
+export 'account/private_key.dart';
 export 'account/private_key_account_importer.dart';
 export 'account/private_key_account_key_importer.dart';
+export 'account/private_key_exporter.dart';
