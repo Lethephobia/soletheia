@@ -5,6 +5,8 @@ use crate::application::{
 
 #[derive(Debug, thiserror::Error)]
 pub enum MnemonicAccountKeyDeriverError {
+    #[error("account derivation requires Apple Keychain")]
+    UnsupportedPlatform,
     #[error("could not load mnemonic: {0}")]
     MnemonicLoad(#[from] SecretExportError),
     #[error(transparent)]

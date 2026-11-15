@@ -42,7 +42,7 @@ pub use default_private_key_account_key_importer::DefaultPrivateKeyAccountKeyImp
 
 mod default_mnemonic_account_key_deriver;
 mod mnemonic_account_key_deriver;
-mod mnemonic_account_key_deriver_error;
+pub(crate) mod mnemonic_account_key_deriver_error;
 
 pub use default_mnemonic_account_key_deriver::DefaultMnemonicAccountKeyDeriver;
 pub use mnemonic_account_key_deriver::MnemonicAccountKeyDeriver;

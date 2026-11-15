@@ -5,6 +5,7 @@
 
 import 'api/account/create_mnemonic_account_keys.dart';
 import 'api/account/delete_account_keys.dart';
+import 'api/account/derive_mnemonic_account_keys.dart';
 import 'api/account/export_mnemonic.dart';
 import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
@@ -13,6 +14,7 @@ import 'application/account/account_address.dart';
 import 'application/account/account_key_deleter_error.dart';
 import 'application/account/mnemonic_account.dart';
 import 'application/account/mnemonic_account_key_creator_error.dart';
+import 'application/account/mnemonic_account_key_deriver_error.dart';
 import 'application/account/mnemonic_account_key_importer_error.dart';
 import 'application/account/mnemonic_account_key_writer_error.dart';
 import 'application/account/private_key_account_key_importer_error.dart';
@@ -95,7 +97,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 941185533;
+  int get rustContentHash => -8876240;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -134,6 +136,15 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiAccountDeleteAccountKeysDeleteAccountKeys({
     required AccountAddress address,
     MnemonicId? unusedMnemonic,
+  });
+
+  Future<AccountAddress>
+  crateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeys({
+    required MnemonicId mnemonicId,
+    required MnemonicPassphrase passphrase,
+    required AccountAddress existingAddress,
+    required DerivationPath existingPath,
+    required DerivationPath newPath,
   });
 
   Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
@@ -407,6 +418,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<AccountAddress>
+  crateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeys({
+    required MnemonicId mnemonicId,
+    required MnemonicPassphrase passphrase,
+    required AccountAddress existingAddress,
+    required DerivationPath existingPath,
+    required DerivationPath newPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_mnemonic_id(mnemonicId, serializer);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase(
+            passphrase,
+            serializer,
+          );
+          sse_encode_box_autoadd_account_address(existingAddress, serializer);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
+            existingPath,
+            serializer,
+          );
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
+            newPath,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_account_address,
+          decodeErrorData: sse_decode_mnemonic_account_key_deriver_error,
+        ),
+        constMeta:
+            kCrateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeysConstMeta,
+        argValues: [
+          mnemonicId,
+          passphrase,
+          existingAddress,
+          existingPath,
+          newPath,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "derive_mnemonic_account_keys",
+        argNames: [
+          "mnemonicId",
+          "passphrase",
+          "existingAddress",
+          "existingPath",
+          "newPath",
+        ],
+      );
+
+  @override
   Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
     required MnemonicId id,
   }) {
@@ -418,7 +494,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -448,7 +524,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 9,
             port: port_,
           );
         },
@@ -492,7 +568,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -528,7 +604,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -560,7 +636,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -746,6 +822,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SecretExportError dco_decode_box_autoadd_secret_export_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_secret_export_error(raw);
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -829,6 +911,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
           save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
           cleanup: dco_decode_box_autoadd_mnemonic_store_error(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  MnemonicAccountKeyDeriverError dco_decode_mnemonic_account_key_deriver_error(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicAccountKeyDeriverError_UnsupportedPlatform();
+      case 1:
+        return MnemonicAccountKeyDeriverError_MnemonicLoad(
+          dco_decode_box_autoadd_secret_export_error(raw[1]),
+        );
+      case 2:
+        return MnemonicAccountKeyDeriverError_KeypairDerivation(
+          dco_decode_keypair_deriver_error(raw[1]),
+        );
+      case 3:
+        return MnemonicAccountKeyDeriverError_AddressMismatch();
+      case 4:
+        return MnemonicAccountKeyDeriverError_KeypairStorage(
+          dco_decode_box_autoadd_keypair_store_error(raw[1]),
         );
       default:
         throw Exception("unreachable");
@@ -1217,6 +1326,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SecretExportError sse_decode_box_autoadd_secret_export_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_secret_export_error(deserializer));
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
@@ -1322,6 +1439,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           save: var_save,
           cleanup: var_cleanup,
         );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  MnemonicAccountKeyDeriverError sse_decode_mnemonic_account_key_deriver_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return MnemonicAccountKeyDeriverError_UnsupportedPlatform();
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_secret_export_error(
+          deserializer,
+        );
+        return MnemonicAccountKeyDeriverError_MnemonicLoad(var_field0);
+      case 2:
+        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
+        return MnemonicAccountKeyDeriverError_KeypairDerivation(var_field0);
+      case 3:
+        return MnemonicAccountKeyDeriverError_AddressMismatch();
+      case 4:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
+          deserializer,
+        );
+        return MnemonicAccountKeyDeriverError_KeypairStorage(var_field0);
       default:
         throw UnimplementedError('');
     }
@@ -1773,6 +1920,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_secret_export_error(
+    SecretExportError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_secret_export_error(self, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
@@ -1877,6 +2033,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_mnemonic_id(id, serializer);
         sse_encode_box_autoadd_keypair_store_error(save, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_mnemonic_account_key_deriver_error(
+    MnemonicAccountKeyDeriverError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicAccountKeyDeriverError_UnsupportedPlatform():
+        sse_encode_i_32(0, serializer);
+      case MnemonicAccountKeyDeriverError_MnemonicLoad(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_secret_export_error(field0, serializer);
+      case MnemonicAccountKeyDeriverError_KeypairDerivation(
+        field0: final field0,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_keypair_deriver_error(field0, serializer);
+      case MnemonicAccountKeyDeriverError_AddressMismatch():
+        sse_encode_i_32(3, serializer);
+      case MnemonicAccountKeyDeriverError_KeypairStorage(field0: final field0):
+        sse_encode_i_32(4, serializer);
+        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
     }
   }
 

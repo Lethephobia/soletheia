@@ -5,6 +5,7 @@
 
 import 'api/account/create_mnemonic_account_keys.dart';
 import 'api/account/delete_account_keys.dart';
+import 'api/account/derive_mnemonic_account_keys.dart';
 import 'api/account/export_mnemonic.dart';
 import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
@@ -13,6 +14,7 @@ import 'application/account/account_address.dart';
 import 'application/account/account_key_deleter_error.dart';
 import 'application/account/mnemonic_account.dart';
 import 'application/account/mnemonic_account_key_creator_error.dart';
+import 'application/account/mnemonic_account_key_deriver_error.dart';
 import 'application/account/mnemonic_account_key_importer_error.dart';
 import 'application/account/mnemonic_account_key_writer_error.dart';
 import 'application/account/private_key_account_key_importer_error.dart';
@@ -134,6 +136,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicStoreError dco_decode_box_autoadd_mnemonic_store_error(dynamic raw);
 
   @protected
+  SecretExportError dco_decode_box_autoadd_secret_export_error(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -156,6 +161,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicAccountKeyCreatorError dco_decode_mnemonic_account_key_creator_error(
+    dynamic raw,
+  );
+
+  @protected
+  MnemonicAccountKeyDeriverError dco_decode_mnemonic_account_key_deriver_error(
     dynamic raw,
   );
 
@@ -301,6 +311,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SecretExportError sse_decode_box_autoadd_secret_export_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -327,6 +342,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicAccountKeyCreatorError sse_decode_mnemonic_account_key_creator_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicAccountKeyDeriverError sse_decode_mnemonic_account_key_deriver_error(
     SseDeserializer deserializer,
   );
 
@@ -510,6 +530,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_secret_export_error(
+    SecretExportError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -545,6 +571,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_mnemonic_account_key_creator_error(
     MnemonicAccountKeyCreatorError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_account_key_deriver_error(
+    MnemonicAccountKeyDeriverError self,
     SseSerializer serializer,
   );
 

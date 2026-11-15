@@ -4,6 +4,8 @@ export 'rust_bridge/application/account/account_key_deleter_error.dart'
     show AccountKeyDeleterError;
 export 'rust_bridge/application/account/mnemonic_account_key_creator_error.dart'
     show MnemonicAccountKeyCreatorError;
+export 'rust_bridge/application/account/mnemonic_account_key_deriver_error.dart'
+    show MnemonicAccountKeyDeriverError;
 export 'rust_bridge/application/account/mnemonic_account_key_importer_error.dart'
     show
         MnemonicAccountKeyImporterError,

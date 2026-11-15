@@ -1,5 +1,6 @@
 rust_input: >-
   crate::api::init,
+  crate::api::account::derive_mnemonic_account_keys,
   crate::api::account::export_mnemonic,
   crate::api::account::export_private_key,
   crate::api::account::create_mnemonic_account_keys,

@@ -22,6 +22,22 @@ void main() {
   });
 
   test(
+    'derivation reports a missing or inaccessible mnemonic through the bridge',
+    () async {
+      await expectLater(
+        const RustMnemonicAccountKeyDeriver().derive(
+          mnemonicId: app.MnemonicId(Uint8List(16)),
+          passphrase: app.MnemonicPassphrase.empty(),
+          existingAddress: app.AccountAddress(Uint8List(32)),
+          existingPath: app.DerivationPath.parse('m/44/501/0/0'),
+          newPath: app.DerivationPath.parse('m/44/501/1/0'),
+        ),
+        throwsA(isA<MnemonicAccountKeyDeriverError>()),
+      );
+    },
+  );
+
+  test(
     'both exporters propagate device storage errors through the bridge',
     () async {
       // Unsigned test processes can receive an entitlement error before lookup.

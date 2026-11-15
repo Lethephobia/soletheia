@@ -10,9 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'secret_export_error.freezed.dart';
 
 @freezed
-sealed class SecretExportError
-    with _$SecretExportError
-    implements FrbException {
+sealed class SecretExportError with _$SecretExportError {
   const SecretExportError._();
 
   const factory SecretExportError.canceled() = SecretExportError_Canceled;
