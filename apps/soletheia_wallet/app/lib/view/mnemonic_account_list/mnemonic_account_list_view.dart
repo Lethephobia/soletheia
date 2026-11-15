@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../mnemonic.dart';
 import '../../responsive.dart';
+import '../../routing/root.dart';
 import '../account_list/account_list_view_model.dart';
 import '../secret_export/secret_export_menu_button.dart';
 import 'mnemonic_account_tile.dart';
@@ -43,6 +44,15 @@ class MnemonicAccountListView extends ConsumerWidget {
           backgroundColor: surface,
           title: Text(l10n.mnemonicAccountListTitle),
           actions: [
+            IconButton(
+              tooltip: l10n.mnemonicAccountListAddAccount,
+              icon: const Icon(Icons.add),
+              onPressed: id == null
+                  ? null
+                  : () => const MnemonicAccountDerivationRoute().goRelative(
+                      context,
+                    ),
+            ),
             SecretExportMenuButton(
               key: ValueKey(mnemonicId),
               label: l10n.mnemonicAccountListExportMnemonic,

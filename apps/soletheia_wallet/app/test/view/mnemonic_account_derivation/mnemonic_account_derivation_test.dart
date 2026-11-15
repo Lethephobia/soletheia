@@ -1,0 +1,88 @@
+import 'dart:typed_data';
+
+import 'package:application/application.dart';
+import 'package:bs58/bs58.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/app.dart';
+import 'package:soletheia/routing.dart';
+
+import '../../support/account_test_container.dart';
+import '../../support/pump_wallet_widget.dart';
+
+void main() {
+  for (final width in [390.0, 1024.0]) {
+    testWidgets('adds an account to the displayed mnemonic at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = TestAccountRepository();
+      final id = MnemonicId(Uint8List(16));
+      final original = Account(
+        address: AccountAddress(Uint8List(32)),
+        mnemonicDerivation: MnemonicDerivation(
+          mnemonicId: id,
+          derivationPath: DerivationPath.parse('m/44/501/0/0'),
+        ),
+      );
+      await repository.save(const TestUnitOfWork(), original);
+      final keys = _TestKeyDeriver();
+      final container = await accountTestContainer(
+        repository: repository,
+        deriver: DefaultMnemonicAccountDeriver(
+          keys,
+          repository,
+          const TestUnitOfWorkFactory(),
+        ),
+      );
+      await tester.pumpWalletWidget(
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final path =
+          '/tokens/settings/accounts/mnemonics/${base58.encode(id.bytes)}';
+      router.go(path);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add account'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$path/add');
+      final fields = find.byType(TextFormField);
+      expect(
+        tester.widget<TextFormField>(fields.last).controller!.text,
+        "m/44'/501'/1'/0'",
+      );
+      await tester.enterText(fields.first, 'passphrase');
+      await tester.enterText(fields.last, 'bad');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter an absolute derivation path.'), findsOneWidget);
+      await tester.enterText(fields.last, 'm/44/501/9/0');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, path);
+      expect(find.widgetWithText(ListTile, "m/44'/501'/9'/0'"), findsOneWidget);
+      expect(keys.passphrase, const MnemonicPassphrase('passphrase'));
+    });
+  }
+}
+
+final class _TestKeyDeriver implements MnemonicAccountKeyDeriver {
+  MnemonicPassphrase? passphrase;
+  @override
+  Future<AccountAddress> derive({
+    required MnemonicId mnemonicId,
+    required MnemonicPassphrase passphrase,
+    required AccountAddress existingAddress,
+    required DerivationPath existingPath,
+    required DerivationPath newPath,
+  }) async {
+    this.passphrase = passphrase;
+    return AccountAddress(Uint8List(32)..[31] = 1);
+  }
+}

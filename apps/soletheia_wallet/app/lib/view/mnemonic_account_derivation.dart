@@ -1,0 +1,1 @@
+export 'mnemonic_account_derivation/mnemonic_account_derivation_view.dart';

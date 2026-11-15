@@ -71,6 +71,7 @@ Future<ProviderContainer> accountTestContainer({
   MnemonicExporter? mnemonicExporter,
   PrivateKeyExporter? privateKeyExporter,
   MnemonicAccountCreator? creator,
+  MnemonicAccountDeriver? deriver,
   MnemonicAccountKeyCreator? keyCreator,
   MnemonicAccountImporter? importer,
   PrivateKeyAccountImporter? privateKeyImporter,
@@ -121,6 +122,8 @@ Future<ProviderContainer> accountTestContainer({
             ref.watch(unitOfWorkFactoryProvider),
           );
         }),
+      if (deriver != null)
+        mnemonicAccountDeriverProvider.overrideWithValue(deriver),
       if (creator != null)
         mnemonicAccountCreatorProvider.overrideWithValue(creator),
     ],

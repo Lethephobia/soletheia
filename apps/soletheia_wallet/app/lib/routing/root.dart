@@ -8,5 +8,6 @@ export 'router.dart'
         RpcEndpointEditRoute,
         OnboardingRoute,
         MnemonicAccountCreationRoute,
+        MnemonicAccountDerivationRoute,
         MnemonicAccountImportRoute,
         PrivateKeyAccountImportRoute;
