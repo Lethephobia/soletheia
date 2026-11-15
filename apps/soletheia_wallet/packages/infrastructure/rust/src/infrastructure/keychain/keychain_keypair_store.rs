@@ -1,5 +1,5 @@
 use super::keychain_item::KeychainItem;
-use crate::application::storage::SecretExportError;
+use crate::application::storage::KeypairStoreLoadError;
 use crate::application::{
     account::AccountAddress,
     keypair::{AccountKeypair, PrivateKey},
@@ -17,17 +17,17 @@ impl KeychainKeypairStore {
     fn decode_keypair(
         data: &[u8],
         address: AccountAddress,
-    ) -> Result<AccountKeypair, SecretExportError> {
+    ) -> Result<AccountKeypair, KeypairStoreLoadError> {
         use solana_keypair::{Keypair, Signer};
         let Some((&Self::VERSION, secret)) = data.split_first() else {
-            return Err(SecretExportError::InvalidRecord);
+            return Err(KeypairStoreLoadError::InvalidRecord);
         };
         let bytes = secret
             .try_into()
-            .map_err(|_| SecretExportError::InvalidRecord)?;
+            .map_err(|_| KeypairStoreLoadError::InvalidRecord)?;
         let keypair = Keypair::new_from_array(bytes);
         if keypair.pubkey().to_bytes() != *address.value() {
-            return Err(SecretExportError::InvalidRecord);
+            return Err(KeypairStoreLoadError::InvalidRecord);
         }
         Ok(AccountKeypair::new(address, PrivateKey::new(bytes)))
     }
@@ -40,6 +40,14 @@ impl KeychainKeypairStore {
         data
     }
 
+    fn map_load_error(error: security_framework::base::Error) -> KeypairStoreLoadError {
+        match error.code() {
+            -128 => KeypairStoreLoadError::Canceled, // errSecUserCanceled
+            security_framework_sys::base::errSecItemNotFound => KeypairStoreLoadError::NotFound,
+            status => KeypairStoreLoadError::Keychain(status),
+        }
+    }
+
     fn map_insert_error(error: security_framework::base::Error) -> KeypairStoreError {
         match error.code() {
             security_framework_sys::base::errSecDuplicateItem => KeypairStoreError::AlreadyExists,
@@ -49,9 +57,9 @@ impl KeychainKeypairStore {
 }
 
 impl KeypairStore for KeychainKeypairStore {
-    fn load(&self, address: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+    fn load(&self, address: AccountAddress) -> Result<AccountKeypair, KeypairStoreLoadError> {
         let account = Address::new_from_array(*address.value()).to_string();
-        let record = KeychainItem::load(Self::SERVICE, &account)?;
+        let record = KeychainItem::load(Self::SERVICE, &account).map_err(Self::map_load_error)?;
         Self::decode_keypair(&record, address)
     }
 

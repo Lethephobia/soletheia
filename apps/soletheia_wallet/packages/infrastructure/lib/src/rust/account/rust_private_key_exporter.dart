@@ -2,9 +2,9 @@ import 'package:application/application.dart';
 
 import '../../rust_bridge/api/account/export_private_key.dart' as rust;
 import '../../rust_bridge/application/account/account_address.dart' as rust;
-import '../../rust_bridge/application/storage/secret_export_error.dart' as rust;
+import '../../rust_bridge/application/keypair/private_key_exporter_error.dart'
+    as rust;
 import '../../rust_bridge/lib.dart' as rust;
-import '../secret_export_exception.dart';
 
 final class RustPrivateKeyExporter implements PrivateKeyExporter {
   const RustPrivateKeyExporter();
@@ -16,8 +16,19 @@ final class RustPrivateKeyExporter implements PrivateKeyExporter {
         address: rust.AccountAddress(value: rust.U8Array32(address.bytes)),
       );
       return PrivateKey(base58);
-    } on rust.SecretExportError catch (error) {
-      throw error.toException();
+    } on rust.PrivateKeyExporterError catch (error) {
+      throw switch (error) {
+        rust.PrivateKeyExporterError_Canceled() =>
+          const PrivateKeyExporterCanceledException(),
+        rust.PrivateKeyExporterError_NotFound() =>
+          const PrivateKeyExporterNotFoundException(),
+        rust.PrivateKeyExporterError_InvalidRecord() =>
+          const PrivateKeyExporterInvalidRecordException(),
+        rust.PrivateKeyExporterError_Keychain(:final field0) =>
+          PrivateKeyExporterStorageException(field0),
+        rust.PrivateKeyExporterError_UnsupportedPlatform() =>
+          const PrivateKeyExporterUnsupportedException(),
+      };
     }
   }
 }

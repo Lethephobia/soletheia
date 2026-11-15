@@ -26,7 +26,10 @@ class _Importer implements MnemonicAccountImporter {
     required DerivationPath derivationPath,
   }) async {
     calls.add((phrase, passphrase.value, derivationPath.value));
-    throw AccountSaveException(account, Exception('storage unavailable'));
+    throw MnemonicAccountImporterException(
+      account,
+      Exception('storage unavailable'),
+    );
   }
 
   @override
@@ -45,7 +48,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     final container = await accountTestContainer();
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     await tester.tap(find.text('Import mnemonic'));
@@ -77,7 +81,8 @@ void main() {
     tester,
   ) async {
     final container = await accountTestContainer();
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     await tester.tap(find.text('Import mnemonic'));
@@ -166,7 +171,8 @@ void main() {
       repository: repository,
       importer: importer,
     );
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     await tester.tap(find.text('Import mnemonic'));

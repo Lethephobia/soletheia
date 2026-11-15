@@ -59,7 +59,7 @@ void main() {
           derivationPath: newPath,
         ),
         throwsA(
-          isA<AccountSaveException>().having(
+          isA<MnemonicAccountDeriverException>().having(
             (e) => e.account,
             'account',
             expected,

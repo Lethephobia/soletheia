@@ -32,7 +32,7 @@ class RpcEndpointsView extends ConsumerWidget {
                 itemBuilder: (context, index) {
                   final cluster = Cluster.values[index];
                   return SettingsListTile(
-                    title: l10n.clusterLabel(cluster),
+                    title: clusterLabel(l10n, cluster),
                     subtitle: value[cluster]!.toString(),
                     trailingIcon: Icons.edit_outlined,
                     isFirst: index == 0,

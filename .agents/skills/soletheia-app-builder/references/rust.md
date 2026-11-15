@@ -2,6 +2,35 @@
 
 Use for the wallet's application-specific Rust implementation and Flutter boundary.
 For trait methods and standalone bridge functions, see [method naming](structure.md#prefer-short-verbs-when-the-receiver-identifies-the-object).
+For service error ownership across Rust and Dart, see [service error contracts](structure.md#do-give-each-service-its-own-error-contract).
+
+### DO keep a service error next to its trait and propagate failures explicitly
+
+Put the error enum in its own file in the service module. Keep its conversions
+with the enum. A Keychain adapter can use a private helper to interpret an
+OSStatus. Use `?` for recoverable failures. When the cause matters to the
+caller, preserve the typed cause with `#[from]` or `#[source]`.
+Separate attributed variants with a blank line so each message and its payload
+can be read together.
+
+**Good**
+
+```rust
+#[derive(Debug, thiserror::Error)]
+pub enum MnemonicAccountKeyDeriverError {
+    #[error("could not load mnemonic: {0}")]
+    MnemonicLoad(#[from] MnemonicStoreLoadError),
+
+    #[error("the derived address does not match the existing account")]
+    AddressMismatch,
+}
+```
+
+**Bad**
+
+```rust
+let mnemonic = self.mnemonic_store.load(id).expect("could not load mnemonic");
+```
 
 ### DO keep Rust behind the infrastructure package and a focused bridge facade
 

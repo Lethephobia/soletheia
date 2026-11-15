@@ -1,7 +1,7 @@
 import '../unit_of_work/unit_of_work_factory.dart';
 import 'account.dart';
 import 'account_repository.dart';
-import 'account_save_exception.dart';
+import 'private_key_account_importer_exception.dart';
 import 'private_key_account_importer.dart';
 import 'private_key_account_key_importer.dart';
 
@@ -30,7 +30,7 @@ final class DefaultPrivateKeyAccountImporter
     try {
       await _unitOfWorkFactory.run((uow) => _repository.save(uow, account));
     } on Exception catch (error) {
-      throw AccountSaveException(account, error);
+      throw PrivateKeyAccountImporterException(account, error);
     }
   }
 }

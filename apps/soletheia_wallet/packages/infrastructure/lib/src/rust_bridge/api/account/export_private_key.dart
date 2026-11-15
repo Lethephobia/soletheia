@@ -4,7 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../../application/account/account_address.dart';
-import '../../application/storage/secret_export_error.dart';
+import '../../application/keypair/private_key_exporter_error.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 

@@ -1,6 +1,7 @@
 use super::Mnemonic;
-use crate::application::storage::{MnemonicId, SecretExportError};
+use super::MnemonicExporterError;
+use crate::application::storage::MnemonicId;
 
 pub trait MnemonicExporter {
-    fn export(&self, id: MnemonicId) -> Result<Mnemonic, SecretExportError>;
+    fn export(&self, id: MnemonicId) -> Result<Mnemonic, MnemonicExporterError>;
 }

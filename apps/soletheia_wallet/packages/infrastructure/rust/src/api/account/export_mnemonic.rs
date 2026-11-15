@@ -1,7 +1,7 @@
+use crate::application::mnemonic::MnemonicExporterError;
 use crate::application::storage::MnemonicId;
-use crate::application::storage::SecretExportError;
 
-pub fn export_mnemonic(id: MnemonicId) -> Result<Vec<String>, SecretExportError> {
+pub fn export_mnemonic(id: MnemonicId) -> Result<Vec<String>, MnemonicExporterError> {
     #[cfg(any(target_os = "ios", target_os = "macos"))]
     {
         use crate::application::mnemonic::DefaultMnemonicExporter;
@@ -18,6 +18,6 @@ pub fn export_mnemonic(id: MnemonicId) -> Result<Vec<String>, SecretExportError>
     #[cfg(not(any(target_os = "ios", target_os = "macos")))]
     {
         let _ = id;
-        Err(SecretExportError::UnsupportedPlatform)
+        Err(MnemonicExporterError::UnsupportedPlatform)
     }
 }

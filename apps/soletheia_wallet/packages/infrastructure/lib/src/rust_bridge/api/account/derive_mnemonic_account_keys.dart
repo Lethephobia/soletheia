@@ -10,7 +10,7 @@ import '../../application/keypair/keypair_deriver_error.dart';
 import '../../application/mnemonic/mnemonic_passphrase.dart';
 import '../../application/storage/keypair_store_error.dart';
 import '../../application/storage/mnemonic_id.dart';
-import '../../application/storage/secret_export_error.dart';
+import '../../application/storage/mnemonic_store_load_error.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 

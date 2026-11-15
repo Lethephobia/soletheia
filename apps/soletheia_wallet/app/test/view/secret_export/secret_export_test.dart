@@ -34,6 +34,15 @@ class _PrivateKeyExporter implements PrivateKeyExporter {
   }
 }
 
+class _Clipboard implements SecureClipboard {
+  final copies = <(String, Duration)>[];
+
+  @override
+  Future<void> copy(String text, {required Duration expiresIn}) async {
+    copies.add((text, expiresIn));
+  }
+}
+
 void main() {
   testWidgets(
     'reveals each secret only after its export succeeds on the active detail',
@@ -52,13 +61,16 @@ void main() {
         ),
       );
       final mnemonics = _MnemonicExporter();
+      final clipboard = _Clipboard();
       final keys = _PrivateKeyExporter();
       final container = await accountTestContainer(
         repository: repository,
+        clipboard: clipboard,
         mnemonicExporter: mnemonics,
         privateKeyExporter: keys,
       );
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
@@ -77,7 +89,7 @@ void main() {
 
       await choose('Export mnemonic');
       expect(mnemonics.requested, id);
-      mnemonics.result.completeError(const SecretExportCanceledException());
+      mnemonics.result.completeError(const MnemonicExporterCanceledException());
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
@@ -85,7 +97,7 @@ void main() {
       mnemonics.result = Completer<Mnemonic>();
       await choose('Export mnemonic');
       mnemonics.result.completeError(
-        const SecretExportStorageException(-25308),
+        const MnemonicExporterStorageException(-25308),
       );
       await tester.pumpAndSettle();
       expect(
@@ -98,7 +110,12 @@ void main() {
       await choose('Export mnemonic');
       mnemonics.result.complete(Mnemonic(['first', 'second']));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AlertDialog, 'first second'), findsOneWidget);
+      expect(find.widgetWithText(Chip, 'first'), findsOneWidget);
+      expect(find.widgetWithText(Chip, '2.'), findsOneWidget);
+      expect(clipboard.copies, isEmpty);
+      await tester.tap(find.widgetWithText(TextButton, 'Copy'));
+      await tester.pumpAndSettle();
+      expect(clipboard.copies, [('first second', const Duration(seconds: 60))]);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
 

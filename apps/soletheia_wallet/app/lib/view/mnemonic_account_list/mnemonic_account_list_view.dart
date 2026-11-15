@@ -1,3 +1,4 @@
+import 'package:application/mnemonic.dart';
 import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../routing/root.dart';
 import '../account_list/account_list_view_model.dart';
 import '../secret_export/secret_export_menu_button.dart';
 import 'mnemonic_account_tile.dart';
+import 'mnemonic_export_dialog.dart';
 
 class MnemonicAccountListView extends ConsumerWidget {
   const MnemonicAccountListView({super.key, required this.mnemonicId});
@@ -60,18 +62,14 @@ class MnemonicAccountListView extends ConsumerWidget {
                       ),
               ),
               const SizedBox(width: _appBarActionSpacing),
-              SecretExportMenuButton(
+              SecretExportMenuButton<Mnemonic>(
                 key: ValueKey(mnemonicId),
                 label: l10n.mnemonicAccountListExportMnemonic,
-                dialogTitle: l10n.mnemonicExportTitle,
+                dialogBuilder: (context, mnemonic) =>
+                    MnemonicExportDialog(mnemonic: mnemonic),
                 export: id == null
                     ? null
-                    : () async {
-                        final mnemonic = await ref
-                            .read(mnemonicExporterProvider)
-                            .export(id);
-                        return mnemonic.words.join(' ');
-                      },
+                    : () => ref.read(mnemonicExporterProvider).export(id),
               ),
             ],
           ),

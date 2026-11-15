@@ -20,3 +20,5 @@ pub use private_key::PrivateKey;
 
 mod private_key_exporter;
 pub use private_key_exporter::PrivateKeyExporter;
+pub(crate) mod private_key_exporter_error;
+pub use private_key_exporter_error::PrivateKeyExporterError;

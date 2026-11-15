@@ -4,7 +4,7 @@ import '../unit_of_work/unit_of_work_factory.dart';
 import 'account.dart';
 import 'account_repository.dart';
 import 'account_repository_exception.dart';
-import 'account_save_exception.dart';
+import 'mnemonic_account_deriver_exception.dart';
 import 'derivation_path.dart';
 import 'mnemonic_account_deriver.dart';
 import 'mnemonic_account_key_deriver.dart';
@@ -55,7 +55,7 @@ final class DefaultMnemonicAccountDeriver implements MnemonicAccountDeriver {
     try {
       await _unitOfWorkFactory.run((uow) => _repository.save(uow, account));
     } on Exception catch (error) {
-      throw AccountSaveException(account, error);
+      throw MnemonicAccountDeriverException(account, error);
     }
   }
 }

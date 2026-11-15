@@ -3,8 +3,8 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../../application/mnemonic/mnemonic_exporter_error.dart';
 import '../../application/storage/mnemonic_id.dart';
-import '../../application/storage/secret_export_error.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 

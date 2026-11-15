@@ -59,14 +59,14 @@ class PrivateKeyAccountImportViewModel
       try {
         await selection.select(account.address);
       } on Exception catch (error) {
-        throw AccountSaveException(account, error);
+        throw PrivateKeyAccountImporterException(account, error);
       }
       if (!ref.mounted) return;
       state = state.copyWith(
         status: const PrivateKeyAccountImportStatus.succeeded(),
         privateKey: '',
       );
-    } on AccountSaveException catch (error) {
+    } on PrivateKeyAccountImporterException catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(
         status: PrivateKeyAccountImportStatus.saveFailed(error.account),

@@ -21,7 +21,10 @@ class _Importer implements PrivateKeyAccountImporter {
   @override
   Future<Account> import({required String privateKey}) async {
     calls.add(privateKey);
-    throw AccountSaveException(account, Exception('storage unavailable'));
+    throw PrivateKeyAccountImporterException(
+      account,
+      Exception('storage unavailable'),
+    );
   }
 
   @override
@@ -45,7 +48,8 @@ void main() {
       repository: repository,
       privateKeyImporter: importer,
     );
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     await tester.tap(find.text('Import private key'));

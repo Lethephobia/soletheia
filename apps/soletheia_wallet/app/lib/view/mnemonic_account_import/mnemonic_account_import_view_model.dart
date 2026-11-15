@@ -90,7 +90,7 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
       try {
         await selection.select(account.address);
       } on Exception catch (error) {
-        throw AccountSaveException(account, error);
+        throw MnemonicAccountImporterException(account, error);
       }
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -98,7 +98,7 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
         passphrase: '',
         phrase: '',
       );
-    } on AccountSaveException catch (error) {
+    } on MnemonicAccountImporterException catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(
         status: MnemonicAccountImportStatus.saveFailed(error.account),

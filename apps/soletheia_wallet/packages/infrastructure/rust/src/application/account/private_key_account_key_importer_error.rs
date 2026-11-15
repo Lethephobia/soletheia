@@ -4,8 +4,10 @@ use crate::application::storage::KeypairStoreError;
 pub enum PrivateKeyAccountKeyImporterError {
     #[error("invalid Solana keypair")]
     InvalidPrivateKey,
+
     #[error(transparent)]
     Store(#[from] KeypairStoreError),
+
     #[error("unsupported platform")]
     UnsupportedPlatform,
 }

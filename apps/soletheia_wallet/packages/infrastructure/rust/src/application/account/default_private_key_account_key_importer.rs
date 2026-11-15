@@ -37,7 +37,7 @@ impl<P: KeypairParser, S: KeypairStore> PrivateKeyAccountKeyImporter
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::storage::{KeypairStoreError, SecretExportError};
+    use crate::application::storage::{KeypairStoreError, KeypairStoreLoadError};
     use crate::{
         application::keypair::AccountKeypair, infrastructure::solana::SolanaKeypairParser,
     };
@@ -50,7 +50,7 @@ mod tests {
     }
 
     impl KeypairStore for Store {
-        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, KeypairStoreLoadError> {
             panic!("unexpected load")
         }
 

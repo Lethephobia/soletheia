@@ -27,3 +27,5 @@ pub use mnemonic_exporter::MnemonicExporter;
 
 mod default_mnemonic_exporter;
 pub use default_mnemonic_exporter::DefaultMnemonicExporter;
+pub(crate) mod mnemonic_exporter_error;
+pub use mnemonic_exporter_error::MnemonicExporterError;

@@ -81,7 +81,7 @@ class MnemonicAccountDerivationViewModel
       );
     } on DerivationPathException catch (error) {
       state = state.copyWith(pathError: error);
-    } on AccountSaveException catch (error) {
+    } on MnemonicAccountDeriverException catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(
         status: MnemonicAccountDerivationStatus.saveFailed,

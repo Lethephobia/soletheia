@@ -5,8 +5,10 @@
 import FlutterMacOS
 import Foundation
 
+import infrastructure
 import shared_preferences_foundation
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
+  SecureClipboardPlugin.register(with: registry.registrar(forPlugin: "SecureClipboardPlugin"))
   SharedPreferencesPlugin.register(with: registry.registrar(forPlugin: "SharedPreferencesPlugin"))
 }

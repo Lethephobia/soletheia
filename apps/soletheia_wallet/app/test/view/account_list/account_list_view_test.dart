@@ -42,7 +42,8 @@ void main() {
       await repository.save(const TestUnitOfWork(), account);
     }
     final container = await accountTestContainer(repository: repository);
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     final router = container.read(routerProvider);

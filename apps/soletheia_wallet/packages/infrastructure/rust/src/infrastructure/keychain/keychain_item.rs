@@ -1,4 +1,3 @@
-use crate::application::storage::SecretExportError;
 use core_foundation::{
     base::TCFType, boolean::CFBoolean, data::CFData, dictionary::CFDictionary, string::CFString,
 };
@@ -18,21 +17,12 @@ use zeroize::Zeroizing;
 pub(super) struct KeychainItem;
 
 impl KeychainItem {
-    pub(super) fn load(
-        service: &str,
-        account: &str,
-    ) -> Result<Zeroizing<Vec<u8>>, SecretExportError> {
+    pub(super) fn load(service: &str, account: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
         use security_framework::passwords::{generic_password, PasswordOptions};
 
         let mut options = PasswordOptions::new_generic_password(service, account);
         options.use_protected_keychain();
-        generic_password(options)
-            .map(Zeroizing::new)
-            .map_err(|error| match error.code() {
-                -128 => SecretExportError::Canceled, // errSecUserCanceled
-                security_framework_sys::base::errSecItemNotFound => SecretExportError::NotFound,
-                status => SecretExportError::Keychain(status),
-            })
+        generic_password(options).map(Zeroizing::new)
     }
 
     pub(super) fn delete(service: &str, account: &str) -> Result<(), i32> {

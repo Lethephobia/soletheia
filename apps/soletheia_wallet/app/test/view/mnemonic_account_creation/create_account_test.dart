@@ -64,7 +64,8 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(
         container: await accountTestContainer(),
         child: const App(),
@@ -100,7 +101,8 @@ void main() {
       final keys = _TestKeys();
       final store = _FailingRepository();
       final selection = _FailingSelectionStore();
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(
           container: await accountTestContainer(
             keyCreator: keys,

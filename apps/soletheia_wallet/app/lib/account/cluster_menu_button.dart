@@ -31,7 +31,7 @@ class ClusterMenuButton extends ConsumerWidget {
                 }
               }
             },
-            child: Text(l10n.clusterLabel(cluster)),
+            child: Text(clusterLabel(l10n, cluster)),
           ),
       ],
       child: Text(l10n.switchClusterLabel),

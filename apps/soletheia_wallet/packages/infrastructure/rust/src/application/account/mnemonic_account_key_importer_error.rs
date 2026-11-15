@@ -5,8 +5,10 @@ use crate::application::mnemonic::MnemonicParserError;
 pub enum MnemonicAccountKeyImporterError {
     #[error("account import requires Apple Keychain")]
     UnsupportedPlatform,
+
     #[error(transparent)]
     MnemonicParsing(#[from] MnemonicParserError),
+
     #[error(transparent)]
     AccountWrite(#[from] MnemonicAccountKeyWriterError),
 }

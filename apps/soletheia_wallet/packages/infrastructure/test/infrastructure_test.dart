@@ -41,22 +41,27 @@ void main() {
     'both exporters propagate device storage errors through the bridge',
     () async {
       // Unsigned test processes can receive an entitlement error before lookup.
-      final failure = throwsA(
-        anyOf(
-          isA<app.SecretExportNotFoundException>(),
-          isA<app.SecretExportStorageException>(),
-          isA<app.SecretExportUnsupportedException>(),
-        ),
-      );
       await expectLater(
         const RustPrivateKeyExporter().export(
           app.AccountAddress(Uint8List(32)),
         ),
-        failure,
+        throwsA(
+          anyOf(
+            isA<app.PrivateKeyExporterNotFoundException>(),
+            isA<app.PrivateKeyExporterStorageException>(),
+            isA<app.PrivateKeyExporterUnsupportedException>(),
+          ),
+        ),
       );
       await expectLater(
         const RustMnemonicExporter().export(app.MnemonicId(Uint8List(16))),
-        failure,
+        throwsA(
+          anyOf(
+            isA<app.MnemonicExporterNotFoundException>(),
+            isA<app.MnemonicExporterStorageException>(),
+            isA<app.MnemonicExporterUnsupportedException>(),
+          ),
+        ),
       );
     },
   );

@@ -39,7 +39,8 @@ void main() {
           const TestUnitOfWorkFactory(),
         ),
       );
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);

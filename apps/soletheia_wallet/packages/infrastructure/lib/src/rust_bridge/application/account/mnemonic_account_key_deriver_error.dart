@@ -6,7 +6,7 @@
 import '../../frb_generated.dart';
 import '../keypair/keypair_deriver_error.dart';
 import '../storage/keypair_store_error.dart';
-import '../storage/secret_export_error.dart';
+import '../storage/mnemonic_store_load_error.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -21,7 +21,7 @@ sealed class MnemonicAccountKeyDeriverError
   const factory MnemonicAccountKeyDeriverError.unsupportedPlatform() =
       MnemonicAccountKeyDeriverError_UnsupportedPlatform;
   const factory MnemonicAccountKeyDeriverError.mnemonicLoad(
-    SecretExportError field0,
+    MnemonicStoreLoadError field0,
   ) = MnemonicAccountKeyDeriverError_MnemonicLoad;
   const factory MnemonicAccountKeyDeriverError.keypairDerivation(
     KeypairDeriverError field0,

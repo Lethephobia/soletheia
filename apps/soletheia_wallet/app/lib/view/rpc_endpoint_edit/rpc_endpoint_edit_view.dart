@@ -60,7 +60,7 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
         },
         decoration: InputDecoration(
           labelText: l10n.rpcEndpointLabel,
-          helperText: l10n.clusterLabel(cluster),
+          helperText: clusterLabel(l10n, cluster),
           errorMaxLines: 3,
           errorText: switch (status) {
             RpcEndpointEditStatus.invalid => l10n.rpcEndpointInvalid,

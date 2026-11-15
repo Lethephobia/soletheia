@@ -4,26 +4,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 
-class SecretExportMenuButton extends StatefulWidget {
+class SecretExportMenuButton<T> extends StatefulWidget {
   const SecretExportMenuButton({
     super.key,
     required this.label,
-    required this.dialogTitle,
+    required this.dialogBuilder,
     required this.export,
     this.additionalItems = const [],
   });
 
   final String label;
-  final String dialogTitle;
-  final Future<String> Function()? export;
+  final Widget Function(BuildContext, T) dialogBuilder;
+  final Future<T> Function()? export;
   final List<Widget> additionalItems;
 
   @override
-  State<SecretExportMenuButton> createState() => _SecretExportMenuButtonState();
+  State<SecretExportMenuButton<T>> createState() =>
+      _SecretExportMenuButtonState<T>();
 }
 
-class _SecretExportMenuButtonState extends State<SecretExportMenuButton> {
-  static const _maxWidth = 480.0;
+class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
   bool _exporting = false;
 
   Future<void> _export() async {
@@ -41,41 +41,46 @@ class _SecretExportMenuButtonState extends State<SecretExportMenuButton> {
     try {
       final value = await export();
       if (!mounted || !canShowResult()) return;
-      final title = widget.dialogTitle;
       await showDialog<void>(
         context: context,
-        builder: (context) {
-          return AlertDialog(
-            constraints: const BoxConstraints(maxWidth: _maxWidth),
-            title: Text(title),
-            scrollable: true,
-            content: SelectableText(value),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-              ),
-            ],
-          );
-        },
+        builder: (context) => widget.dialogBuilder(context, value),
       );
-    } on SecretExportException catch (error) {
+    } on MnemonicExporterException catch (error) {
       if (!mounted || !canShowResult()) return;
       final l10n = AppLocalizations.of(context);
       final message = switch (error) {
-        SecretExportNotFoundException() => l10n.secretExportNotFound,
-        SecretExportInvalidRecordException() => l10n.secretExportInvalidRecord,
-        SecretExportStorageException(:final status) =>
+        MnemonicExporterNotFoundException() => l10n.secretExportNotFound,
+        MnemonicExporterInvalidRecordException() =>
+          l10n.secretExportInvalidRecord,
+        MnemonicExporterStorageException(:final status) =>
           l10n.secretExportKeychainFailure(status),
-        SecretExportUnsupportedException() => l10n.secretExportUnsupported,
-        SecretExportCanceledException() => null,
+        MnemonicExporterUnsupportedException() => l10n.secretExportUnsupported,
+        MnemonicExporterCanceledException() => null,
       };
-      if (message == null) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      _showError(message);
+    } on PrivateKeyExporterException catch (error) {
+      if (!mounted || !canShowResult()) return;
+      final l10n = AppLocalizations.of(context);
+      final message = switch (error) {
+        PrivateKeyExporterNotFoundException() => l10n.secretExportNotFound,
+        PrivateKeyExporterInvalidRecordException() =>
+          l10n.secretExportInvalidRecord,
+        PrivateKeyExporterStorageException(:final status) =>
+          l10n.secretExportKeychainFailure(status),
+        PrivateKeyExporterUnsupportedException() =>
+          l10n.secretExportUnsupported,
+        PrivateKeyExporterCanceledException() => null,
+      };
+      _showError(message);
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  void _showError(String? message) {
+    if (message == null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

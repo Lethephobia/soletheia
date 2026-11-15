@@ -2,6 +2,26 @@
 
 Use for Flutter module boundaries, public exports, file naming, Dart and Rust method names, provider definitions, and Dart application exceptions.
 
+### DON'T declare extensions in hand-written Dart
+
+This project uses the owning type's methods or a named function with an explicit
+argument. Apply this convention to application code and test helpers. Generated
+APIs such as typed routes can still be called normally.
+
+**Bad**
+
+```dart
+extension ClusterLocalizations on AppLocalizations {
+  String clusterLabel(Cluster cluster) { /* ... */ }
+}
+```
+
+**Good**
+
+```dart
+String clusterLabel(AppLocalizations l10n, Cluster cluster) { /* ... */ }
+```
+
 ### PREFER short verbs when the receiver identifies the object
 
 For Dart and Rust services, stores, and repositories, read the method name with its
@@ -112,6 +132,60 @@ Widget build(BuildContext context) => Scaffold(
   appBar: AppBar(title: Text(title)),
   body: content,
 );
+```
+
+### DO give each service its own error contract
+
+Use a service-specific Error in Rust and Exception in Dart. Even when two
+services report identical failures, each service owns its variants and can
+evolve them independently. Place the failure type beside its service interface
+in a dedicated file. Keep the public contract in the application module and
+translate backend failures inside the infrastructure adapter.
+
+**Good**
+
+```rust
+fn export(&self, id: MnemonicId) -> Result<Mnemonic, MnemonicExporterError>;
+```
+
+```dart
+// mnemonic/mnemonic_exporter.dart
+abstract interface class MnemonicExporter {
+  /// Exports the words in their original order.
+  Future<Mnemonic> export(MnemonicId id);
+}
+```
+
+**Bad**
+
+```rust
+fn export(&self, id: MnemonicId) -> Result<Mnemonic, SecretExportError>;
+```
+
+```dart
+// A shared exception makes callers depend on every kind of secret export.
+throw SecretExportException('Authentication canceled');
+```
+
+### DO preserve the information a caller needs to recover
+
+Expose failures that require different actions as distinct types or variants.
+When a caller can retry part of an operation, carry the completed result it
+needs for that retry. Preserve a useful cause as a typed value. Keep the
+backend-specific conversion next to the adapter that understands it, and
+choose localized messages in the UI.
+
+**Good**
+
+```dart
+// Keys were imported successfully. The caller can retry saving this account.
+throw MnemonicAccountImporterException(account, error);
+```
+
+**Bad**
+
+```dart
+throw Exception('Import failed: ${error.toString()}');
 ```
 
 ### DO model expected application failures as sealed exception families

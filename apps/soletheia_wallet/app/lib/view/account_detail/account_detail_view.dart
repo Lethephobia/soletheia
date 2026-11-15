@@ -9,6 +9,7 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
 import 'account_detail_hero.dart';
+import 'private_key_export_dialog.dart';
 import '../secret_export/secret_export_menu_button.dart';
 import 'account_deletion_status.dart';
 import 'account_detail_view_model.dart';
@@ -59,10 +60,11 @@ class AccountDetailView extends ConsumerWidget {
       backgroundColor: surface,
       title: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: [
-        SecretExportMenuButton(
+        SecretExportMenuButton<String>(
           key: ValueKey(address),
           label: l10n.accountDetailExportPrivateKey,
-          dialogTitle: l10n.privateKeyExportTitle,
+          dialogBuilder: (context, value) =>
+              PrivateKeyExportDialog(value: value),
           export: account == null || deleting
               ? null
               : () async {

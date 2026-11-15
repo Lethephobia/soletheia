@@ -20,7 +20,9 @@ import 'application/account/mnemonic_account_key_writer_error.dart';
 import 'application/account/private_key_account_key_importer_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
+import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
+import 'application/mnemonic/mnemonic_exporter_error.dart';
 import 'application/mnemonic/mnemonic_generation_source.dart';
 import 'application/mnemonic/mnemonic_generator_error.dart';
 import 'application/mnemonic/mnemonic_parser_error.dart';
@@ -30,7 +32,7 @@ import 'application/mnemonic/mnemonic_wordlist.dart';
 import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
-import 'application/storage/secret_export_error.dart';
+import 'application/storage/mnemonic_store_load_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -500,7 +502,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_String,
-          decodeErrorData: sse_decode_secret_export_error,
+          decodeErrorData: sse_decode_mnemonic_exporter_error,
         ),
         constMeta: kCrateApiAccountExportMnemonicExportMnemonicConstMeta,
         argValues: [id],
@@ -530,7 +532,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
-          decodeErrorData: sse_decode_secret_export_error,
+          decodeErrorData: sse_decode_private_key_exporter_error,
         ),
         constMeta: kCrateApiAccountExportPrivateKeyExportPrivateKeyConstMeta,
         argValues: [address],
@@ -822,9 +824,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  SecretExportError dco_decode_box_autoadd_secret_export_error(dynamic raw) {
+  MnemonicStoreLoadError dco_decode_box_autoadd_mnemonic_store_load_error(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_secret_export_error(raw);
+    return dco_decode_mnemonic_store_load_error(raw);
   }
 
   @protected
@@ -927,7 +931,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return MnemonicAccountKeyDeriverError_UnsupportedPlatform();
       case 1:
         return MnemonicAccountKeyDeriverError_MnemonicLoad(
-          dco_decode_box_autoadd_secret_export_error(raw[1]),
+          dco_decode_box_autoadd_mnemonic_store_load_error(raw[1]),
         );
       case 2:
         return MnemonicAccountKeyDeriverError_KeypairDerivation(
@@ -988,6 +992,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
           cleanup: dco_decode_box_autoadd_mnemonic_store_error(raw[3]),
         );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  MnemonicExporterError dco_decode_mnemonic_exporter_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicExporterError_Canceled();
+      case 1:
+        return MnemonicExporterError_NotFound();
+      case 2:
+        return MnemonicExporterError_InvalidRecord();
+      case 3:
+        return MnemonicExporterError_Keychain(dco_decode_i_32(raw[1]));
+      case 4:
+        return MnemonicExporterError_UnsupportedPlatform();
       default:
         throw Exception("unreachable");
     }
@@ -1067,6 +1090,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicStoreLoadError dco_decode_mnemonic_store_load_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicStoreLoadError_Canceled();
+      case 1:
+        return MnemonicStoreLoadError_NotFound();
+      case 2:
+        return MnemonicStoreLoadError_InvalidRecord();
+      case 3:
+        return MnemonicStoreLoadError_Keychain(dco_decode_i_32(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   MnemonicWordCount dco_decode_mnemonic_word_count(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MnemonicWordCount.values[raw as int];
@@ -1103,19 +1143,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  SecretExportError dco_decode_secret_export_error(dynamic raw) {
+  PrivateKeyExporterError dco_decode_private_key_exporter_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
-        return SecretExportError_Canceled();
+        return PrivateKeyExporterError_Canceled();
       case 1:
-        return SecretExportError_NotFound();
+        return PrivateKeyExporterError_NotFound();
       case 2:
-        return SecretExportError_InvalidRecord();
+        return PrivateKeyExporterError_InvalidRecord();
       case 3:
-        return SecretExportError_Keychain(dco_decode_i_32(raw[1]));
+        return PrivateKeyExporterError_Keychain(dco_decode_i_32(raw[1]));
       case 4:
-        return SecretExportError_UnsupportedPlatform();
+        return PrivateKeyExporterError_UnsupportedPlatform();
       default:
         throw Exception("unreachable");
     }
@@ -1326,11 +1366,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  SecretExportError sse_decode_box_autoadd_secret_export_error(
+  MnemonicStoreLoadError sse_decode_box_autoadd_mnemonic_store_load_error(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_secret_export_error(deserializer));
+    return (sse_decode_mnemonic_store_load_error(deserializer));
   }
 
   @protected
@@ -1455,7 +1495,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return MnemonicAccountKeyDeriverError_UnsupportedPlatform();
       case 1:
-        var var_field0 = sse_decode_box_autoadd_secret_export_error(
+        var var_field0 = sse_decode_box_autoadd_mnemonic_store_load_error(
           deserializer,
         );
         return MnemonicAccountKeyDeriverError_MnemonicLoad(var_field0);
@@ -1531,6 +1571,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           save: var_save,
           cleanup: var_cleanup,
         );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  MnemonicExporterError sse_decode_mnemonic_exporter_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return MnemonicExporterError_Canceled();
+      case 1:
+        return MnemonicExporterError_NotFound();
+      case 2:
+        return MnemonicExporterError_InvalidRecord();
+      case 3:
+        var var_field0 = sse_decode_i_32(deserializer);
+        return MnemonicExporterError_Keychain(var_field0);
+      case 4:
+        return MnemonicExporterError_UnsupportedPlatform();
       default:
         throw UnimplementedError('');
     }
@@ -1624,6 +1688,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicStoreLoadError sse_decode_mnemonic_store_load_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return MnemonicStoreLoadError_Canceled();
+      case 1:
+        return MnemonicStoreLoadError_NotFound();
+      case 2:
+        return MnemonicStoreLoadError_InvalidRecord();
+      case 3:
+        var var_field0 = sse_decode_i_32(deserializer);
+        return MnemonicStoreLoadError_Keychain(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   MnemonicWordCount sse_decode_mnemonic_word_count(
     SseDeserializer deserializer,
   ) {
@@ -1676,7 +1762,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  SecretExportError sse_decode_secret_export_error(
+  PrivateKeyExporterError sse_decode_private_key_exporter_error(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1684,16 +1770,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var tag_ = sse_decode_i_32(deserializer);
     switch (tag_) {
       case 0:
-        return SecretExportError_Canceled();
+        return PrivateKeyExporterError_Canceled();
       case 1:
-        return SecretExportError_NotFound();
+        return PrivateKeyExporterError_NotFound();
       case 2:
-        return SecretExportError_InvalidRecord();
+        return PrivateKeyExporterError_InvalidRecord();
       case 3:
         var var_field0 = sse_decode_i_32(deserializer);
-        return SecretExportError_Keychain(var_field0);
+        return PrivateKeyExporterError_Keychain(var_field0);
       case 4:
-        return SecretExportError_UnsupportedPlatform();
+        return PrivateKeyExporterError_UnsupportedPlatform();
       default:
         throw UnimplementedError('');
     }
@@ -1920,12 +2006,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_secret_export_error(
-    SecretExportError self,
+  void sse_encode_box_autoadd_mnemonic_store_load_error(
+    MnemonicStoreLoadError self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_secret_export_error(self, serializer);
+    sse_encode_mnemonic_store_load_error(self, serializer);
   }
 
   @protected
@@ -2047,7 +2133,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(0, serializer);
       case MnemonicAccountKeyDeriverError_MnemonicLoad(field0: final field0):
         sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_secret_export_error(field0, serializer);
+        sse_encode_box_autoadd_mnemonic_store_load_error(field0, serializer);
       case MnemonicAccountKeyDeriverError_KeypairDerivation(
         field0: final field0,
       ):
@@ -2111,6 +2197,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_mnemonic_id(id, serializer);
         sse_encode_box_autoadd_keypair_store_error(save, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_mnemonic_exporter_error(
+    MnemonicExporterError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicExporterError_Canceled():
+        sse_encode_i_32(0, serializer);
+      case MnemonicExporterError_NotFound():
+        sse_encode_i_32(1, serializer);
+      case MnemonicExporterError_InvalidRecord():
+        sse_encode_i_32(2, serializer);
+      case MnemonicExporterError_Keychain(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(field0, serializer);
+      case MnemonicExporterError_UnsupportedPlatform():
+        sse_encode_i_32(4, serializer);
     }
   }
 
@@ -2189,6 +2296,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_mnemonic_store_load_error(
+    MnemonicStoreLoadError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicStoreLoadError_Canceled():
+        sse_encode_i_32(0, serializer);
+      case MnemonicStoreLoadError_NotFound():
+        sse_encode_i_32(1, serializer);
+      case MnemonicStoreLoadError_InvalidRecord():
+        sse_encode_i_32(2, serializer);
+      case MnemonicStoreLoadError_Keychain(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(field0, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_mnemonic_word_count(
     MnemonicWordCount self,
     SseSerializer serializer,
@@ -2237,22 +2363,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_secret_export_error(
-    SecretExportError self,
+  void sse_encode_private_key_exporter_error(
+    PrivateKeyExporterError self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
-      case SecretExportError_Canceled():
+      case PrivateKeyExporterError_Canceled():
         sse_encode_i_32(0, serializer);
-      case SecretExportError_NotFound():
+      case PrivateKeyExporterError_NotFound():
         sse_encode_i_32(1, serializer);
-      case SecretExportError_InvalidRecord():
+      case PrivateKeyExporterError_InvalidRecord():
         sse_encode_i_32(2, serializer);
-      case SecretExportError_Keychain(field0: final field0):
+      case PrivateKeyExporterError_Keychain(field0: final field0):
         sse_encode_i_32(3, serializer);
         sse_encode_i_32(field0, serializer);
-      case SecretExportError_UnsupportedPlatform():
+      case PrivateKeyExporterError_UnsupportedPlatform():
         sse_encode_i_32(4, serializer);
     }
   }

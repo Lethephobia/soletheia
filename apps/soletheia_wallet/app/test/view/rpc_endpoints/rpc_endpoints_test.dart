@@ -31,7 +31,8 @@ void main() {
       repository: accounts,
       verifier: _Verifier(),
     );
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     Future<void> tap(Finder target) async {

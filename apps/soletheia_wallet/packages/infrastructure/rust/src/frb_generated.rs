@@ -281,7 +281,7 @@ fn wire__crate__api__account__export_mnemonic__export_mnemonic_impl(
             move |context| {
                 transform_result_sse::<
                     _,
-                    crate::application::storage::secret_export_error::SecretExportError,
+                    crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError,
                 >((move || {
                     let output_ok = crate::api::account::export_mnemonic::export_mnemonic(api_id)?;
                     std::result::Result::Ok(output_ok)
@@ -296,39 +296,14 @@ fn wire__crate__api__account__export_private_key__export_private_key_impl(
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "export_private_key",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_address =
-                <crate::application::account::account_address::AccountAddress>::sse_decode(
-                    &mut deserializer,
-                );
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<
-                    _,
-                    crate::application::storage::secret_export_error::SecretExportError,
-                >((move || {
-                    let output_ok =
-                        crate::api::account::export_private_key::export_private_key(api_address)?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "export_private_key", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_address = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError>((move ||  {
+                         let output_ok = crate::api::account::export_private_key::export_private_key(api_address)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
 fn wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -611,7 +586,7 @@ impl SseDecode for crate::application::account::mnemonic_account_key_deriver_err
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
             match tag_ {0 => { return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::UnsupportedPlatform; }
-1 => { let mut var_field0 = <crate::application::storage::secret_export_error::SecretExportError>::sse_decode(deserializer);
+1 => { let mut var_field0 = <crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::MnemonicLoad(var_field0); }
 2 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairDerivation(var_field0); }
@@ -647,6 +622,34 @@ let mut var_cleanup = <crate::application::storage::mnemonic_store_error::Mnemon
 return crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
  _ => { unimplemented!(""); }}}
                 }
+
+impl SseDecode for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Canceled;
+            }
+            1 => {
+                return crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::NotFound;
+            }
+            2 => {
+                return crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::InvalidRecord;
+            }
+            3 => {
+                let mut var_field0 = <i32>::sse_decode(deserializer);
+                return crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Keychain(var_field0);
+            }
+            4 => {
+                return crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::UnsupportedPlatform;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
 
 impl SseDecode
     for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
@@ -738,6 +741,31 @@ impl SseDecode for crate::application::storage::mnemonic_store_error::MnemonicSt
     }
 }
 
+impl SseDecode for crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::Canceled;
+            }
+            1 => {
+                return crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::NotFound;
+            }
+            2 => {
+                return crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::InvalidRecord;
+            }
+            3 => {
+                let mut var_field0 = <i32>::sse_decode(deserializer);
+                return crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::Keychain(var_field0);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -796,26 +824,28 @@ return crate::application::account::private_key_account_key_importer_error::Priv
  _ => { unimplemented!(""); }}}
                 }
 
-impl SseDecode for crate::application::storage::secret_export_error::SecretExportError {
+impl SseDecode
+    for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
+{
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut tag_ = <i32>::sse_decode(deserializer);
         match tag_ {
             0 => {
-                return crate::application::storage::secret_export_error::SecretExportError::Canceled;
+                return crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::Canceled;
             }
             1 => {
-                return crate::application::storage::secret_export_error::SecretExportError::NotFound;
+                return crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::NotFound;
             }
             2 => {
-                return crate::application::storage::secret_export_error::SecretExportError::InvalidRecord;
+                return crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::InvalidRecord;
             }
             3 => {
                 let mut var_field0 = <i32>::sse_decode(deserializer);
-                return crate::application::storage::secret_export_error::SecretExportError::Keychain(var_field0);
+                return crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::Keychain(var_field0);
             }
             4 => {
-                return crate::application::storage::secret_export_error::SecretExportError::UnsupportedPlatform;
+                return crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::UnsupportedPlatform;
             }
             _ => {
                 unimplemented!("");
@@ -1181,6 +1211,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::account::mnemonic_acc
         }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
+    for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Canceled => { [0.into_dart()].into_dart() }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::NotFound => { [1.into_dart()].into_dart() }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::InvalidRecord => { [2.into_dart()].into_dart() }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Keychain(field0) => { [3.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::UnsupportedPlatform => { [4.into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError,
+    > for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
     for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1304,6 +1363,34 @@ impl
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
+    for crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::Canceled => { [0.into_dart()].into_dart() }
+crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::NotFound => { [1.into_dart()].into_dart() }
+crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::InvalidRecord => { [2.into_dart()].into_dart() }
+crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::Keychain(field0) => { [3.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError,
+    > for crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
     for crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1383,28 +1470,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::account::private_key_
         }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
-    for crate::application::storage::secret_export_error::SecretExportError
+    for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {crate::application::storage::secret_export_error::SecretExportError::Canceled => { [0.into_dart()].into_dart() }
-crate::application::storage::secret_export_error::SecretExportError::NotFound => { [1.into_dart()].into_dart() }
-crate::application::storage::secret_export_error::SecretExportError::InvalidRecord => { [2.into_dart()].into_dart() }
-crate::application::storage::secret_export_error::SecretExportError::Keychain(field0) => { [3.into_dart(),
+        match self {crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::Canceled => { [0.into_dart()].into_dart() }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::NotFound => { [1.into_dart()].into_dart() }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::InvalidRecord => { [2.into_dart()].into_dart() }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::Keychain(field0) => { [3.into_dart(),
 field0.into_into_dart().into_dart()].into_dart() }
-crate::application::storage::secret_export_error::SecretExportError::UnsupportedPlatform => { [4.into_dart()].into_dart() }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::UnsupportedPlatform => { [4.into_dart()].into_dart() }
  _ => { unimplemented!(""); }}
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::application::storage::secret_export_error::SecretExportError
+    for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
 {
 }
 impl
     flutter_rust_bridge::IntoIntoDart<
-        crate::application::storage::secret_export_error::SecretExportError,
-    > for crate::application::storage::secret_export_error::SecretExportError
+        crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError,
+    > for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
 {
-    fn into_into_dart(self) -> crate::application::storage::secret_export_error::SecretExportError {
+    fn into_into_dart(
+        self,
+    ) -> crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError {
         self
     }
 }
@@ -1580,7 +1669,7 @@ crate::application::account::mnemonic_account_key_creator_error::MnemonicAccount
 impl SseEncode for crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::MnemonicLoad(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::secret_export_error::SecretExportError>::sse_encode(field0, serializer);
+crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::MnemonicLoad(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError>::sse_encode(field0, serializer);
  }
 crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairDerivation(field0) => { <i32>::sse_encode(2, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
  }
@@ -1614,6 +1703,19 @@ crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountK
  }
  _ => { unimplemented!(""); }}}
                 }
+
+impl SseEncode for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Canceled => { <i32>::sse_encode(0, serializer);  }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::NotFound => { <i32>::sse_encode(1, serializer);  }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::InvalidRecord => { <i32>::sse_encode(2, serializer);  }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Keychain(field0) => { <i32>::sse_encode(3, serializer); <i32>::sse_encode(field0, serializer);
+ }
+crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::UnsupportedPlatform => { <i32>::sse_encode(4, serializer);  }
+ _ => { unimplemented!(""); }}
+    }
+}
 
 impl SseEncode
     for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
@@ -1661,6 +1763,18 @@ impl SseEncode for crate::application::storage::mnemonic_store_error::MnemonicSt
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {crate::application::storage::mnemonic_store_error::MnemonicStoreError::AlreadyExists => { <i32>::sse_encode(0, serializer);  }
 crate::application::storage::mnemonic_store_error::MnemonicStoreError::Keychain(field0) => { <i32>::sse_encode(1, serializer); <i32>::sse_encode(field0, serializer);
+ }
+ _ => { unimplemented!(""); }}
+    }
+}
+
+impl SseEncode for crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::Canceled => { <i32>::sse_encode(0, serializer);  }
+crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::NotFound => { <i32>::sse_encode(1, serializer);  }
+crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::InvalidRecord => { <i32>::sse_encode(2, serializer);  }
+crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::Keychain(field0) => { <i32>::sse_encode(3, serializer); <i32>::sse_encode(field0, serializer);
  }
  _ => { unimplemented!(""); }}
     }
@@ -1721,15 +1835,17 @@ crate::application::account::private_key_account_key_importer_error::PrivateKeyA
  _ => { unimplemented!(""); }}}
                 }
 
-impl SseEncode for crate::application::storage::secret_export_error::SecretExportError {
+impl SseEncode
+    for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
+{
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {crate::application::storage::secret_export_error::SecretExportError::Canceled => { <i32>::sse_encode(0, serializer);  }
-crate::application::storage::secret_export_error::SecretExportError::NotFound => { <i32>::sse_encode(1, serializer);  }
-crate::application::storage::secret_export_error::SecretExportError::InvalidRecord => { <i32>::sse_encode(2, serializer);  }
-crate::application::storage::secret_export_error::SecretExportError::Keychain(field0) => { <i32>::sse_encode(3, serializer); <i32>::sse_encode(field0, serializer);
+        match self {crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::Canceled => { <i32>::sse_encode(0, serializer);  }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::NotFound => { <i32>::sse_encode(1, serializer);  }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::InvalidRecord => { <i32>::sse_encode(2, serializer);  }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::Keychain(field0) => { <i32>::sse_encode(3, serializer); <i32>::sse_encode(field0, serializer);
  }
-crate::application::storage::secret_export_error::SecretExportError::UnsupportedPlatform => { <i32>::sse_encode(4, serializer);  }
+crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError::UnsupportedPlatform => { <i32>::sse_encode(4, serializer);  }
  _ => { unimplemented!(""); }}
     }
 }

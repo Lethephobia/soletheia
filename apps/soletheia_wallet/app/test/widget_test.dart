@@ -61,7 +61,8 @@ void main() {
   testWidgets('guards direct links to either account flow', (tester) async {
     final repository = TestAccountRepository();
     final container = await accountTestContainer(repository: repository);
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
     final router = container.read(routerProvider);
@@ -86,7 +87,8 @@ void main() {
   testWidgets('starts in onboarding without account navigation', (
     tester,
   ) async {
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(
         container: await accountTestContainer(),
         child: const App(),
@@ -137,7 +139,8 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(
         container: await accountTestContainer(),
         child: const App(),
@@ -225,7 +228,8 @@ void main() {
       final second = Account(address: AccountAddress(Uint8List(32)..[31] = 1));
       await repository.save(const TestUnitOfWork(), second);
       final container = await accountTestContainer(repository: repository);
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
       expect(find.byType(AccountShell), findsOneWidget);
@@ -448,7 +452,8 @@ void main() {
       await repository.save(const TestUnitOfWork(), first);
       await repository.save(const TestUnitOfWork(), second);
       final container = await accountTestContainer(repository: repository);
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
@@ -507,7 +512,8 @@ void main() {
         );
       }
       final container = await accountTestContainer(repository: repository);
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
       container.read(routerProvider).go('/tokens/settings/accounts');
@@ -554,7 +560,8 @@ void main() {
         Account(address: AccountAddress(Uint8List(32))),
       );
       final container = await accountTestContainer(repository: repository);
-      await tester.pumpWalletWidget(
+      await pumpWalletWidget(
+        tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
@@ -605,7 +612,8 @@ void main() {
     final dispatcher = tester.binding.platformDispatcher;
     addTearDown(dispatcher.clearLocalesTestValue);
     dispatcher.localesTestValue = [const Locale('ja', 'JP')];
-    await tester.pumpWalletWidget(
+    await pumpWalletWidget(
+      tester,
       UncontrolledProviderScope(
         container: await accountTestContainer(),
         child: const App(),

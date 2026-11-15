@@ -111,7 +111,7 @@ class MnemonicAccountCreationViewModel
       try {
         await selection.select(account.address);
       } on Exception catch (error) {
-        throw AccountSaveException(account, error);
+        throw MnemonicAccountCreatorException(account, error);
       }
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -119,7 +119,7 @@ class MnemonicAccountCreationViewModel
         passphrase: '',
         entropy: '',
       );
-    } on AccountSaveException catch (error) {
+    } on MnemonicAccountCreatorException catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(
         status: MnemonicAccountCreationStatus.saveFailed(error.account),

@@ -20,7 +20,9 @@ import 'application/account/mnemonic_account_key_writer_error.dart';
 import 'application/account/private_key_account_key_importer_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
+import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
+import 'application/mnemonic/mnemonic_exporter_error.dart';
 import 'application/mnemonic/mnemonic_generation_source.dart';
 import 'application/mnemonic/mnemonic_generator_error.dart';
 import 'application/mnemonic/mnemonic_parser_error.dart';
@@ -30,7 +32,7 @@ import 'application/mnemonic/mnemonic_wordlist.dart';
 import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
-import 'application/storage/secret_export_error.dart';
+import 'application/storage/mnemonic_store_load_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -136,7 +138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicStoreError dco_decode_box_autoadd_mnemonic_store_error(dynamic raw);
 
   @protected
-  SecretExportError dco_decode_box_autoadd_secret_export_error(dynamic raw);
+  MnemonicStoreLoadError dco_decode_box_autoadd_mnemonic_store_load_error(
+    dynamic raw,
+  );
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -179,6 +183,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MnemonicExporterError dco_decode_mnemonic_exporter_error(dynamic raw);
+
+  @protected
   MnemonicGenerationSource dco_decode_mnemonic_generation_source(dynamic raw);
 
   @protected
@@ -194,6 +201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicStoreError dco_decode_mnemonic_store_error(dynamic raw);
 
   @protected
+  MnemonicStoreLoadError dco_decode_mnemonic_store_load_error(dynamic raw);
+
+  @protected
   MnemonicWordCount dco_decode_mnemonic_word_count(dynamic raw);
 
   @protected
@@ -207,7 +217,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_private_key_account_key_importer_error(dynamic raw);
 
   @protected
-  SecretExportError dco_decode_secret_export_error(dynamic raw);
+  PrivateKeyExporterError dco_decode_private_key_exporter_error(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -311,7 +321,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  SecretExportError sse_decode_box_autoadd_secret_export_error(
+  MnemonicStoreLoadError sse_decode_box_autoadd_mnemonic_store_load_error(
     SseDeserializer deserializer,
   );
 
@@ -360,6 +370,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MnemonicExporterError sse_decode_mnemonic_exporter_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MnemonicGenerationSource sse_decode_mnemonic_generation_source(
     SseDeserializer deserializer,
   );
@@ -383,6 +398,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MnemonicStoreLoadError sse_decode_mnemonic_store_load_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MnemonicWordCount sse_decode_mnemonic_word_count(
     SseDeserializer deserializer,
   );
@@ -402,7 +422,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  SecretExportError sse_decode_secret_export_error(
+  PrivateKeyExporterError sse_decode_private_key_exporter_error(
     SseDeserializer deserializer,
   );
 
@@ -530,8 +550,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_secret_export_error(
-    SecretExportError self,
+  void sse_encode_box_autoadd_mnemonic_store_load_error(
+    MnemonicStoreLoadError self,
     SseSerializer serializer,
   );
 
@@ -593,6 +613,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_mnemonic_exporter_error(
+    MnemonicExporterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mnemonic_generation_source(
     MnemonicGenerationSource self,
     SseSerializer serializer,
@@ -616,6 +642,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_mnemonic_store_error(
     MnemonicStoreError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_store_load_error(
+    MnemonicStoreLoadError self,
     SseSerializer serializer,
   );
 
@@ -644,8 +676,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_secret_export_error(
-    SecretExportError self,
+  void sse_encode_private_key_exporter_error(
+    PrivateKeyExporterError self,
     SseSerializer serializer,
   );
 

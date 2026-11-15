@@ -1,5 +1,5 @@
 use super::keychain_item::KeychainItem;
-use crate::application::storage::SecretExportError;
+use crate::application::storage::MnemonicStoreLoadError;
 use crate::application::{
     mnemonic::{Mnemonic, MnemonicWord, MnemonicWordlist},
     storage::{MnemonicId, MnemonicStore, MnemonicStoreError},
@@ -26,17 +26,18 @@ impl KeychainMnemonicStore {
         MnemonicWordlist::Portuguese,
     ];
 
-    fn decode_mnemonic(data: &[u8]) -> Result<Mnemonic, SecretExportError> {
+    fn decode_mnemonic(data: &[u8]) -> Result<Mnemonic, MnemonicStoreLoadError> {
         let [Self::VERSION, code, phrase @ ..] = data else {
-            return Err(SecretExportError::InvalidRecord);
+            return Err(MnemonicStoreLoadError::InvalidRecord);
         };
         let wordlist = Self::WORDLISTS
             .get(*code as usize)
-            .ok_or(SecretExportError::InvalidRecord)?;
+            .ok_or(MnemonicStoreLoadError::InvalidRecord)?;
         let language = Bip39MnemonicGenerator::language(*wordlist);
-        let phrase = std::str::from_utf8(phrase).map_err(|_| SecretExportError::InvalidRecord)?;
+        let phrase =
+            std::str::from_utf8(phrase).map_err(|_| MnemonicStoreLoadError::InvalidRecord)?;
         let mnemonic = Bip39Mnemonic::parse_in_normalized(language, phrase)
-            .map_err(|_| SecretExportError::InvalidRecord)?;
+            .map_err(|_| MnemonicStoreLoadError::InvalidRecord)?;
         Ok(Mnemonic::new(
             *wordlist,
             mnemonic
@@ -63,6 +64,14 @@ impl KeychainMnemonicStore {
         data
     }
 
+    fn map_load_error(error: security_framework::base::Error) -> MnemonicStoreLoadError {
+        match error.code() {
+            -128 => MnemonicStoreLoadError::Canceled, // errSecUserCanceled
+            security_framework_sys::base::errSecItemNotFound => MnemonicStoreLoadError::NotFound,
+            status => MnemonicStoreLoadError::Keychain(status),
+        }
+    }
+
     fn map_insert_error(error: security_framework::base::Error) -> MnemonicStoreError {
         match error.code() {
             security_framework_sys::base::errSecDuplicateItem => MnemonicStoreError::AlreadyExists,
@@ -72,8 +81,9 @@ impl KeychainMnemonicStore {
 }
 
 impl MnemonicStore for KeychainMnemonicStore {
-    fn load(&self, id: MnemonicId) -> Result<Mnemonic, SecretExportError> {
-        let record = KeychainItem::load(Self::SERVICE, &Self::account_name(id))?;
+    fn load(&self, id: MnemonicId) -> Result<Mnemonic, MnemonicStoreLoadError> {
+        let record = KeychainItem::load(Self::SERVICE, &Self::account_name(id))
+            .map_err(Self::map_load_error)?;
         Self::decode_mnemonic(&record)
     }
 

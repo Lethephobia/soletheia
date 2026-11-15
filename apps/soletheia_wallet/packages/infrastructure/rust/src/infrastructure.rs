@@ -93,8 +93,8 @@ mod tests {
             MnemonicWordlist,
         },
         storage::{
-            KeypairStore, KeypairStoreError, MnemonicId, MnemonicStore, MnemonicStoreError,
-            SecretExportError,
+            KeypairStore, KeypairStoreError, KeypairStoreLoadError, MnemonicId, MnemonicStore,
+            MnemonicStoreError, MnemonicStoreLoadError,
         },
     };
     use crate::infrastructure::{bip39::Bip39MnemonicGenerator, solana::SolanaKeypairDeriver};
@@ -109,7 +109,7 @@ mod tests {
     }
 
     impl MnemonicStore for &TestMnemonics {
-        fn load(&self, _: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+        fn load(&self, _: MnemonicId) -> Result<Mnemonic, MnemonicStoreLoadError> {
             panic!("unexpected load")
         }
 
@@ -138,7 +138,7 @@ mod tests {
     struct TestKeys<F>(F);
 
     impl<F: Fn(&AccountKeypair) -> Result<(), KeypairStoreError>> KeypairStore for TestKeys<F> {
-        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, KeypairStoreLoadError> {
             panic!("unexpected load")
         }
 
@@ -153,9 +153,9 @@ mod tests {
     struct StoredMnemonic(MnemonicId);
 
     impl MnemonicStore for StoredMnemonic {
-        fn load(&self, id: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+        fn load(&self, id: MnemonicId) -> Result<Mnemonic, MnemonicStoreLoadError> {
             if id != self.0 {
-                return Err(SecretExportError::NotFound);
+                return Err(MnemonicStoreLoadError::NotFound);
             }
             Ok(Bip39MnemonicGenerator
                 .generate(
@@ -243,7 +243,7 @@ mod tests {
         assert!(matches!(
             service.derive(MnemonicId::new(), &passphrase, address, &original, &next),
             Err(MnemonicAccountKeyDeriverError::MnemonicLoad(
-                SecretExportError::NotFound
+                MnemonicStoreLoadError::NotFound
             ))
         ));
     }
@@ -251,7 +251,7 @@ mod tests {
     struct UnexpectedStorage;
 
     impl MnemonicStore for UnexpectedStorage {
-        fn load(&self, _: MnemonicId) -> Result<Mnemonic, SecretExportError> {
+        fn load(&self, _: MnemonicId) -> Result<Mnemonic, MnemonicStoreLoadError> {
             panic!("unexpected load")
         }
 
@@ -264,7 +264,7 @@ mod tests {
     }
 
     impl KeypairStore for UnexpectedStorage {
-        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, SecretExportError> {
+        fn load(&self, _: AccountAddress) -> Result<AccountKeypair, KeypairStoreLoadError> {
             panic!("unexpected load")
         }
 

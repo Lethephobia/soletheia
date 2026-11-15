@@ -1,6 +1,7 @@
 use super::Base58Keypair;
-use crate::application::{account::AccountAddress, storage::SecretExportError};
+use super::PrivateKeyExporterError;
+use crate::application::account::AccountAddress;
 
 pub trait PrivateKeyExporter {
-    fn export(&self, address: AccountAddress) -> Result<Base58Keypair, SecretExportError>;
+    fn export(&self, address: AccountAddress) -> Result<Base58Keypair, PrivateKeyExporterError>;
 }
