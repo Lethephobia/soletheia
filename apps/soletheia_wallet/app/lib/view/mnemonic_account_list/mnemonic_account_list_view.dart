@@ -39,43 +39,45 @@ class MnemonicAccountListView extends ConsumerWidget {
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
-        child: Padding(
-          padding: wide ? EdgeInsets.zero : _contentPadding,
-          child: Scaffold(
-            appBar: AppBar(
-              backgroundColor: surface,
-              scrolledUnderElevation: 0,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: _corner),
+        child: Scaffold(
+          appBar: AppBar(
+            backgroundColor: surface,
+            scrolledUnderElevation: 0,
+            shape: wide
+                ? const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(top: _corner),
+                  )
+                : null,
+            title: Text(l10n.mnemonicAccountListTitle),
+            actions: [
+              IconButton(
+                tooltip: l10n.mnemonicAccountListAddAccount,
+                icon: const Icon(Icons.add),
+                onPressed: id == null
+                    ? null
+                    : () => const MnemonicAccountDerivationRoute().goRelative(
+                        context,
+                      ),
               ),
-              title: Text(l10n.mnemonicAccountListTitle),
-              actions: [
-                IconButton(
-                  tooltip: l10n.mnemonicAccountListAddAccount,
-                  icon: const Icon(Icons.add),
-                  onPressed: id == null
-                      ? null
-                      : () => const MnemonicAccountDerivationRoute().goRelative(
-                          context,
-                        ),
-                ),
-                const SizedBox(width: _appBarActionSpacing),
-                SecretExportMenuButton(
-                  key: ValueKey(mnemonicId),
-                  label: l10n.mnemonicAccountListExportMnemonic,
-                  dialogTitle: l10n.mnemonicExportTitle,
-                  export: id == null
-                      ? null
-                      : () async {
-                          final mnemonic = await ref
-                              .read(mnemonicExporterProvider)
-                              .export(id);
-                          return mnemonic.words.join(' ');
-                        },
-                ),
-              ],
-            ),
-            body: switch (accounts) {
+              const SizedBox(width: _appBarActionSpacing),
+              SecretExportMenuButton(
+                key: ValueKey(mnemonicId),
+                label: l10n.mnemonicAccountListExportMnemonic,
+                dialogTitle: l10n.mnemonicExportTitle,
+                export: id == null
+                    ? null
+                    : () async {
+                        final mnemonic = await ref
+                            .read(mnemonicExporterProvider)
+                            .export(id);
+                        return mnemonic.words.join(' ');
+                      },
+              ),
+            ],
+          ),
+          body: Padding(
+            padding: wide ? EdgeInsets.zero : _contentPadding,
+            child: switch (accounts) {
               AsyncData(:final value?) => ListView.separated(
                 key: ValueKey(wide),
                 padding: const EdgeInsets.only(top: _rowGap),
@@ -88,12 +90,7 @@ class MnemonicAccountListView extends ConsumerWidget {
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: _rowGap),
                 itemBuilder: (context, index) {
-                  return MnemonicAccountTile(
-                    account: value[index],
-                    borderRadius: index == 0
-                        ? const BorderRadius.vertical(bottom: _corner)
-                        : const BorderRadius.all(_corner),
-                  );
+                  return MnemonicAccountTile(account: value[index]);
                 },
               ),
               AsyncData() => Center(
