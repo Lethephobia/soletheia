@@ -4,6 +4,7 @@ import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soletheia/account.dart';
+import 'package:soletheia/mnemonic.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/unit_of_work.dart';
 
@@ -67,6 +68,8 @@ class TestAccountRepository implements AccountRepository {
 }
 
 Future<ProviderContainer> accountTestContainer({
+  MnemonicExporter? mnemonicExporter,
+  PrivateKeyExporter? privateKeyExporter,
   MnemonicAccountCreator? creator,
   MnemonicAccountKeyCreator? keyCreator,
   MnemonicAccountImporter? importer,
@@ -82,6 +85,10 @@ Future<ProviderContainer> accountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      if (mnemonicExporter != null)
+        mnemonicExporterProvider.overrideWithValue(mnemonicExporter),
+      if (privateKeyExporter != null)
+        privateKeyExporterProvider.overrideWithValue(privateKeyExporter),
       accountSelectionStoreProvider.overrideWithValue(
         accountStore ?? TestAccountSelectionStore(),
       ),

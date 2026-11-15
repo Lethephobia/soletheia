@@ -13,9 +13,14 @@ class AccountListView extends ConsumerWidget {
   static const _contentPadding = EdgeInsets.symmetric(horizontal: 24);
   static const _tileSpacing = 2.0;
 
-  const AccountListView({super.key, this.selectedAddress});
+  const AccountListView({
+    super.key,
+    this.selectedAddress,
+    this.selectedMnemonicId,
+  });
 
   final String? selectedAddress;
+  final String? selectedMnemonicId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,32 +37,56 @@ class AccountListView extends ConsumerWidget {
       body: SafeArea(
         child: Padding(
           padding: isTwoPane ? EdgeInsets.zero : _contentPadding,
-          child: switch (state.accounts) {
+          child: switch (state.entries) {
             AsyncData(:final value) => ListView.separated(
               separatorBuilder: (_, _) => const SizedBox(height: _tileSpacing),
               itemCount: value.length,
               itemBuilder: (context, index) {
-                final account = value[index];
+                final entry = value[index];
+                final account = entry.representative;
                 final address = base58.encode(account.address.bytes);
-                return AccountListTile(
-                  address: account.address,
-                  addressText: address,
-                  derivationPath: account.mnemonicDerivation?.derivationPath,
-                  isFirst: index == 0,
-                  isLast: index == value.length - 1,
-                  isSelected: address == selectedAddress,
-                  onTap: () {
-                    final detail = AccountDetailRoute(address: address);
-                    if (selectedAddress == null) {
-                      detail.goRelative(context);
-                    } else {
-                      context.go(
-                        GoRouterState.of(context).uri
-                            .resolve(detail.relativeLocation)
-                            .toString(),
+                final derivation = account.mnemonicDerivation;
+                final mnemonicId = derivation == null
+                    ? null
+                    : base58.encode(derivation.mnemonicId.bytes);
+                return HeroMode(
+                  enabled: mnemonicId == null,
+                  child: AccountListTile(
+                    address: account.address,
+                    addressText: address,
+                    supportingText: account.mnemonicDerivation == null
+                        ? l10n.accountListImportedPrivateKey
+                        : l10n.accountListMnemonicCount(entry.accounts.length),
+                    isFirst: index == 0,
+                    isLast: index == value.length - 1,
+                    isSelected:
+                        (mnemonicId != null &&
+                            mnemonicId == selectedMnemonicId) ||
+                        selectedMnemonicId == null &&
+                            selectedAddress != null &&
+                            entry.accounts.any(
+                              (member) =>
+                                  base58.encode(member.address.bytes) ==
+                                  selectedAddress,
+                            ),
+                    onTap: () {
+                      final route = mnemonicId == null
+                          ? AccountDetailRoute(address: address)
+                          : MnemonicAccountListRoute(mnemonicId: mnemonicId);
+                      final segments = GoRouterState.of(context)
+                          .uri
+                          .pathSegments;
+                      final listIndex = segments.lastIndexOf(
+                        const AccountListRoute().subLocation,
                       );
-                    }
-                  },
+                      final listUri = Uri(
+                        pathSegments: ['', ...segments.take(listIndex + 1), ''],
+                      );
+                      context.go(
+                        listUri.resolve(route.relativeLocation).toString(),
+                      );
+                    },
+                  ),
                 );
               },
             ),

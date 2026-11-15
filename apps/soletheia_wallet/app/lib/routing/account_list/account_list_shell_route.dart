@@ -10,7 +10,10 @@ class AccountListShellRoute extends ShellRouteData {
   Widget builder(BuildContext context, GoRouterState state, Widget navigator) {
     return AccountListLayout(
       navigator: navigator,
-      list: AccountListView(selectedAddress: state.pathParameters['address']),
+      list: AccountListView(
+        selectedAddress: state.pathParameters['address'],
+        selectedMnemonicId: state.pathParameters['mnemonicId'],
+      ),
     );
   }
 }

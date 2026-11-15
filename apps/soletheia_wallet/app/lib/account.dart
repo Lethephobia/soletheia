@@ -6,3 +6,4 @@ export 'account/mnemonic_account_creator.dart';
 export 'account/mnemonic_account_importer.dart';
 export 'account/private_key_account_importer.dart';
 export 'account/account_selection_store.dart';
+export 'account/private_key_exporter.dart';

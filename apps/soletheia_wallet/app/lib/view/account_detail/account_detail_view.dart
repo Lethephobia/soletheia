@@ -9,7 +9,7 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
 import 'account_detail_hero.dart';
-import 'account_detail_menu_button.dart';
+import '../secret_export/secret_export_menu_button.dart';
 import 'account_deletion_status.dart';
 import 'account_detail_view_model.dart';
 
@@ -20,9 +20,10 @@ class AccountDetailView extends ConsumerWidget {
 
   static const _paneRadius = BorderRadius.all(Radius.circular(16));
 
-  const AccountDetailView({super.key, required this.address});
+  const AccountDetailView({super.key, required this.address, this.mnemonicId});
 
   final String address;
+  final String? mnemonicId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,9 +31,13 @@ class AccountDetailView extends ConsumerWidget {
     final accounts = ref.watch(accountsProvider);
     final provider = accountDetailViewModelProvider(address);
     final deleting = ref.watch(provider) == AccountDeletionStatus.deleting;
-    final account = accounts.asData?.value
-        .where((item) => base58.encode(item.address.bytes) == address)
-        .firstOrNull;
+    final account = accounts.asData?.value.where((item) {
+      if (base58.encode(item.address.bytes) != address) return false;
+      final derivation = item.mnemonicDerivation;
+      return mnemonicId == null ||
+          derivation != null &&
+              base58.encode(derivation.mnemonicId.bytes) == mnemonicId;
+    }).firstOrNull;
     ref.listen(provider, (_, status) {
       if (status == AccountDeletionStatus.failed) {
         ScaffoldMessenger.of(context)
@@ -54,17 +59,34 @@ class AccountDetailView extends ConsumerWidget {
       backgroundColor: surface,
       title: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: [
-        AccountDetailMenuButton(
-          onDelete: account == null || deleting
+        SecretExportMenuButton(
+          key: ValueKey(address),
+          label: l10n.accountDetailExportPrivateKey,
+          dialogTitle: l10n.privateKeyExportTitle,
+          export: account == null || deleting
               ? null
               : () async {
-                  final confirmed = await _confirmDeletion(context);
-                  if (confirmed == true && context.mounted) {
-                    await ref
-                        .read(provider.notifier)
-                        .deleteAccount(account.address);
-                  }
+                  final key = await ref
+                      .read(privateKeyExporterProvider)
+                      .export(account.address);
+                  return key.base58;
                 },
+          additionalItems: [
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.delete_outline),
+              onPressed: account == null || deleting
+                  ? null
+                  : () async {
+                      final confirmed = await _confirmDeletion(context);
+                      if (confirmed == true && context.mounted) {
+                        await ref
+                            .read(provider.notifier)
+                            .deleteAccount(account.address);
+                      }
+                    },
+              child: Text(l10n.accountDetailDeleteLabel),
+            ),
+          ],
         ),
       ],
     );

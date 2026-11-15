@@ -12,7 +12,7 @@ class AccountListTile extends StatelessWidget {
     super.key,
     required this.address,
     required this.addressText,
-    required this.derivationPath,
+    required this.supportingText,
     required this.isFirst,
     required this.isLast,
     required this.isSelected,
@@ -21,7 +21,7 @@ class AccountListTile extends StatelessWidget {
 
   final AccountAddress address;
   final String addressText;
-  final DerivationPath? derivationPath;
+  final String supportingText;
   final bool isFirst;
   final bool isLast;
   final bool isSelected;
@@ -50,10 +50,7 @@ class AccountListTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: switch (derivationPath) {
-            final path? => Text(path.value),
-            null => null,
-          },
+          subtitle: Text(supportingText),
           selected: isSelected,
           onTap: onTap,
         ),

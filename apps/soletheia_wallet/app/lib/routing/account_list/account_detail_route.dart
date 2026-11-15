@@ -30,7 +30,10 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return AccountDetailView(address: address);
+    return AccountDetailView(
+      address: address,
+      mnemonicId: state.pathParameters['mnemonicId'],
+    );
   }
 }
 

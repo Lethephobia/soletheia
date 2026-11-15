@@ -1,2 +1,6 @@
 export 'router.dart'
-    show AccountDetailRoute, AccountListRoute, AccountListShellRoute;
+    show
+        AccountDetailRoute,
+        AccountListRoute,
+        AccountListShellRoute,
+        MnemonicAccountListRoute;
