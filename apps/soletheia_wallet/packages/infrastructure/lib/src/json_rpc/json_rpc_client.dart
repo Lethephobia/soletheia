@@ -1,0 +1,38 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
+
+import 'json_rpc_client_config.dart';
+import 'json_rpc_exception.dart';
+import 'json_rpc_method.dart';
+import 'json_rpc_response.dart';
+
+class JsonRpcClient {
+  JsonRpcClient(
+    this.endpoint, {
+    required this._client,
+    this.config = const JsonRpcClientConfig(),
+  });
+
+  final Uri endpoint;
+  final http.Client _client;
+  final JsonRpcClientConfig config;
+
+  Future<JsonRpcResponse<T>> call<T>(JsonRpcMethod<T> method) async {
+    final id = const Uuid().v4();
+    final response = await _client
+        .post(
+          endpoint,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(method.toJson(id)),
+        )
+        .timeout(config.timeout);
+    if (response.statusCode != 200) throw JsonRpcHttpError(response.statusCode);
+    final rawResult = JsonRpcResponse.readResult(
+      jsonDecode(utf8.decode(response.bodyBytes)),
+      requestId: id,
+    );
+    return JsonRpcResponse(method.decodeResult(rawResult));
+  }
+}

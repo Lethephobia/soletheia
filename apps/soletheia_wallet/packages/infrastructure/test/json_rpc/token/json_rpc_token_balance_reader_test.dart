@@ -1,0 +1,283 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:bs58/bs58.dart';
+import 'package:http/http.dart' as http;
+import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/src/json_rpc/token/get_balance.dart';
+import 'package:test/test.dart';
+
+void main() {
+  final owner = AccountAddress(Uint8List(32));
+  final ownerText = base58.encode(owner.bytes);
+  const legacy = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+  const extensions = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+  late HttpServer server;
+  late Uri endpoint;
+  late http.Client httpClient;
+  late StreamIterator<TokenBalances> balances;
+  late List<WebSocket> sockets;
+  late List<Map<String, dynamic>> requests;
+  late Map<String, List<Map<String, Object>>> accounts;
+  late int lamports;
+  late bool rejectSocket;
+  late bool rejectHttp;
+  late Completer<void> subscribed;
+  late Completer<void> disconnected;
+
+  Map<String, Object> token(String mint, String amount, {int decimals = 9}) {
+    return {
+      'account': {
+        'data': {
+          'parsed': {
+            'type': 'account',
+            'info': {
+              'mint': mint,
+              'tokenAmount': {'amount': amount, 'decimals': decimals},
+            },
+          },
+        },
+      },
+    };
+  }
+
+  setUp(() async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    endpoint = Uri.parse('http://127.0.0.1:${server.port}/rpc?key=test');
+    httpClient = http.Client();
+    sockets = [];
+    requests = [];
+    accounts = {legacy: [], extensions: []};
+    lamports = 123;
+    rejectSocket = false;
+    rejectHttp = false;
+    subscribed = Completer();
+    disconnected = Completer();
+    final requestIds = <String>{};
+    server.listen((request) async {
+      expect(request.uri.path, '/rpc');
+      expect(request.uri.query, 'key=test');
+      if (WebSocketTransformer.isUpgradeRequest(request)) {
+        if (rejectSocket) {
+          request.response.statusCode = 403;
+          await request.response.close();
+          return;
+        }
+        final socket = await WebSocketTransformer.upgrade(request);
+        sockets.add(socket);
+        final subscriptionIds = <int>{};
+        socket.listen(
+          (message) {
+            final rpc = jsonDecode(message as String) as Map<String, dynamic>;
+            final id = rpc['id'] as String;
+            expect(requestIds.add(id), isTrue);
+            final params = rpc['params'] as List;
+            final int subscriptionId;
+            if (rpc['method'] == 'accountSubscribe') {
+              subscriptionId = 100;
+              expect(params.first, ownerText);
+            } else {
+              expect(rpc['method'], 'programSubscribe');
+              expect(params.first, isIn([legacy, extensions]));
+              subscriptionId = params.first == legacy ? 101 : 102;
+              expect(params.last['filters'], [
+                {
+                  'memcmp': {'offset': 32, 'bytes': ownerText},
+                },
+              ]);
+            }
+            expect(subscriptionIds.add(subscriptionId), isTrue);
+            socket.add(
+              jsonEncode({
+                'jsonrpc': '2.0',
+                'id': id,
+                'result': subscriptionId,
+              }),
+            );
+            if (subscriptionIds.length == 3) subscribed.complete();
+          },
+          onDone: () {
+            if (!disconnected.isCompleted) disconnected.complete();
+          },
+        );
+        return;
+      }
+      final rpc = jsonDecode(
+        await utf8.decoder.bind(request).join(),
+      ) as Map<String, dynamic>;
+      requests.add(rpc);
+      final params = rpc['params'] as List;
+      expect(params.first, ownerText);
+      final value = rpc['method'] == 'getBalance'
+          ? lamports
+          : accounts[params[1]['programId']];
+      request.response.write(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': rpc['id'],
+          if (rejectHttp)
+            'error': {'code': -1}
+          else
+            'result': {
+              'context': {'slot': 123},
+              'value': value,
+            },
+        }),
+      );
+      await request.response.close();
+    });
+  });
+  tearDown(() async {
+    await balances.cancel();
+    httpClient.close();
+    for (final socket in sockets) {
+      await socket.close();
+    }
+    await server.close(force: true);
+  });
+
+  void watch({Duration interval = const Duration(minutes: 1)}) {
+    final reader = JsonRpcTokenBalanceReader(
+      client: JsonRpcClient(endpoint, client: httpClient),
+      webSocketClient: JsonRpcWebSocketClient(
+        endpoint.replace(scheme: 'ws'),
+        config: const JsonRpcWebSocketClientConfig(
+          reconnectInterval: Duration(milliseconds: 20),
+        ),
+      ),
+      config: JsonRpcTokenBalanceReaderConfig(refreshInterval: interval),
+    );
+    balances = StreamIterator(reader.watch(owner));
+  }
+
+  test(
+    'loads both programs, discovers a mint, and reconciles after reconnect',
+    () async {
+      accounts[legacy] = [
+        token(ownerText, '9007199254740993'),
+        token(ownerText, '2'),
+      ];
+      watch();
+      expect(await balances.moveNext(), isTrue);
+      expect(balances.current.lamports, Lamports(BigInt.from(123)));
+      expect(
+        balances.current.tokens.single.amount,
+        TokenAmount(BigInt.parse('9007199254740995')),
+      );
+      await subscribed.future;
+      // Wait for the full read after all three subscriptions are acknowledged.
+      expect(await balances.moveNext(), isTrue);
+      requests.clear();
+      final newMint = base58.encode(Uint8List.fromList(List.filled(32, 1)));
+      accounts[extensions] = [token(newMint, '50')];
+      sockets.single.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'method': 'programNotification',
+          'params': {
+            'subscription': 102,
+            'result': {
+              'context': {'slot': 42},
+            },
+          },
+        }),
+      );
+      expect(await balances.moveNext(), isTrue);
+      expect(
+        balances.current.tokens.map((t) => base58.encode(t.mint.value.bytes)),
+        contains(newMint),
+      );
+      expect(
+        requests.map((r) => r['method']),
+        everyElement('getTokenAccountsByOwner'),
+      );
+      expect(requests.first['params'].last['minContextSlot'], 42);
+
+      requests.clear();
+      lamports = 222;
+      sockets.single.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'method': 'accountNotification',
+          'params': {
+            'subscription': 100,
+            'result': {
+              'context': {'slot': 43},
+            },
+          },
+        }),
+      );
+      expect(await balances.moveNext(), isTrue);
+      expect(balances.current.lamports, Lamports(BigInt.from(222)));
+      expect(requests.single['method'], 'getBalance');
+
+      subscribed = Completer();
+      accounts[legacy] = [];
+      lamports = 456;
+      await sockets.single.close();
+      expect(await balances.moveNext(), isTrue);
+      expect(balances.current.lamports, Lamports(BigInt.from(456)));
+      expect(
+        balances.current.tokens.single.amount,
+        TokenAmount(BigInt.from(50)),
+      );
+      expect(sockets.length, 2);
+    },
+  );
+
+  test(
+    'cancelling the watch closes its socket and leaves HTTP usable',
+    () async {
+      watch();
+      await balances.moveNext();
+      await subscribed.future;
+      await balances.cancel();
+      await disconnected.future;
+      final rpc = JsonRpcClient(endpoint, client: httpClient);
+      final response = await rpc.call(
+        GetBalance(ownerText, commitment: 'confirmed', minContextSlot: 0),
+      );
+      expect(response.result, Lamports(BigInt.from(lamports)));
+    },
+  );
+
+  test('refreshes over HTTP when WebSocket upgrades are denied', () async {
+    rejectSocket = true;
+    watch(interval: const Duration(milliseconds: 40));
+    expect(await balances.moveNext(), isTrue);
+    lamports = 321;
+    expect(await balances.moveNext(), isTrue);
+    expect(balances.current.lamports, Lamports(BigInt.from(321)));
+  });
+
+  for (final (amount, decimals) in [('-1', 9), ('1', 256), ('1', 6)]) {
+    test(
+      'rejects invalid or inconsistent token data ($amount, $decimals)',
+      () async {
+        rejectSocket = true;
+        accounts[legacy] = [
+          token(ownerText, '10'),
+          token(ownerText, amount, decimals: decimals),
+        ];
+        watch();
+        await expectLater(
+          balances.moveNext(),
+          throwsA(isA<TokenBalanceReadFailed>()),
+        );
+      },
+    );
+  }
+
+  test('reports failed RPC reads as errors', () async {
+    rejectHttp = rejectSocket = true;
+    watch();
+    await expectLater(
+      balances.moveNext(),
+      throwsA(isA<TokenBalanceReadFailed>()),
+    );
+  });
+}
