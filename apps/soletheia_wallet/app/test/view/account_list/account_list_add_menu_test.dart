@@ -15,7 +15,7 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 void main() {
-  for (final width in [390.0, 1024.0]) {
+  for (final width in [390.0, 720.0, 1024.0]) {
     testWidgets('opens account dialogs from Accounts at width $width', (
       tester,
     ) async {
@@ -51,6 +51,10 @@ void main() {
       for (final path in paths) {
         router.go(path);
         await tester.pumpAndSettle();
+        expect(
+          find.text('Add account'),
+          width == 720 ? findsOneWidget : findsNothing,
+        );
         for (final (label, view) in [
           ('Create account', MnemonicAccountCreationView),
           ('Import mnemonic', MnemonicAccountImportView),

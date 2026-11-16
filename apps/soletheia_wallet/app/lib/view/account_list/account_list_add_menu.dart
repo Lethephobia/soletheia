@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../routing/root.dart';
 
 class AccountListAddMenu extends StatelessWidget {
@@ -36,6 +37,15 @@ class AccountListAddMenu extends StatelessWidget {
         if (_floating) {
           // Migrate the single-pane menu to the M3 Expressive FAB menu once
           // Flutter ships it: https://github.com/flutter/flutter/issues/184939
+          if (Bp.of(context) == Bp.medium) {
+            return FloatingActionButton.extended(
+              heroTag: null,
+              tooltip: l10n.accountListAddAccount,
+              onPressed: toggle,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.accountListAddAccount),
+            );
+          }
           return FloatingActionButton(
             heroTag: null,
             tooltip: l10n.accountListAddAccount,

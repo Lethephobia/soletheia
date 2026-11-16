@@ -37,7 +37,8 @@ class MnemonicAccountListView extends ConsumerWidget {
     });
     final id = accounts.asData?.value?.first.mnemonicDerivation?.mnemonicId;
     final l10n = AppLocalizations.of(context);
-    final wide = Bp.of(context).isAtLeast(Bp.expanded);
+    final breakpoint = Bp.of(context);
+    final wide = breakpoint.isAtLeast(Bp.expanded);
     final surface = Theme.of(context).colorScheme.surfaceContainer;
     final body = switch (accounts) {
       AsyncData(:final value?) => ListView.separated(
@@ -102,14 +103,22 @@ class MnemonicAccountListView extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: !wide && id != null
-          ? FloatingActionButton(
-              heroTag: null,
-              tooltip: l10n.mnemonicAccountListDeriveAccount,
-              onPressed: deriveAccount,
-              child: const Icon(Icons.add),
-            )
-          : null,
+      floatingActionButton: switch (breakpoint) {
+        Bp.medium when id != null => FloatingActionButton.extended(
+          heroTag: null,
+          tooltip: l10n.mnemonicAccountListDeriveAccount,
+          onPressed: deriveAccount,
+          icon: const Icon(Icons.add),
+          label: Text(l10n.mnemonicAccountListDeriveAccount),
+        ),
+        Bp.compact when id != null => FloatingActionButton(
+          heroTag: null,
+          tooltip: l10n.mnemonicAccountListDeriveAccount,
+          onPressed: deriveAccount,
+          child: const Icon(Icons.add),
+        ),
+        _ => null,
+      },
       body: body,
     );
     return ColoredBox(
