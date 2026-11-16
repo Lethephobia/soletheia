@@ -240,7 +240,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/trade');
       expect(find.text('Swap'), findsOneWidget);
-      await tester.tap(find.text('Token'));
+      await tester.tap(find.text('Tokens'));
       await tester.pumpAndSettle();
       expect(find.text('Accounts'), findsNothing);
       final token = tester.element(find.byType(TokenView));
@@ -274,7 +274,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/trade');
       expect(find.text('Swap'), findsOneWidget);
-      await tester.tap(find.text('Token'));
+      await tester.tap(find.text('Tokens'));
       await tester.pumpAndSettle();
       final menuCenter = tester.getCenter(find.byTooltip('Expand navigation'));
       await tester.tap(find.byTooltip('Expand navigation'));
@@ -299,7 +299,7 @@ void main() {
         find
             .descendant(
               of: find.byType(NavigationRail),
-              matching: find.text('Token'),
+              matching: find.text('Tokens'),
             )
             .hitTestable(),
         findsOneWidget,

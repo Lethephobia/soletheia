@@ -307,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(await store.watchAll().first, hasLength(1));
       expect(retry, findsOneWidget);
-      expect(find.text('Token'), findsNothing);
+      expect(find.text('Tokens'), findsNothing);
       selection.fail = false;
       await tester.tap(retry);
       await tester.pumpAndSettle();
@@ -315,7 +315,7 @@ void main() {
       expect(keys.calls, hasLength(2));
       expect(store.attempts, hasLength(3));
       expect(store.attempts.last, same(store.attempts.first));
-      expect(find.text('Token'), findsWidgets);
+      expect(find.text('Tokens'), findsWidgets);
       expect(find.widgetWithText(SnackBar, 'Account created.'), findsOneWidget);
     },
   );

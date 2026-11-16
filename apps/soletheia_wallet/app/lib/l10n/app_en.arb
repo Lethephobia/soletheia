@@ -4,7 +4,7 @@
   "@appTitle": {
     "description": "Application name. Keep the Soletheia brand name unchanged."
   },
-  "navigationTokenLabel": "Token",
+  "navigationTokenLabel": "Tokens",
   "@navigationTokenLabel": {
     "description": "Navigation bar and navigation rail label for the token destination."
   },
@@ -102,7 +102,7 @@
   "@navigationTradeLabel": {"description": "Navigation bar and rail label for trading."},
   "swapTitle": "Swap",
   "@swapTitle": {"description": "App bar title for swapping tokens."},
-  "tokenTitle": "Token",
+  "tokenTitle": "Tokens",
   "@tokenTitle": {"description": "App bar title of the token screen."},
   "settingsTitle": "Settings",
   "@settingsTitle": {
