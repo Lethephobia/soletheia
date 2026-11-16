@@ -32,6 +32,7 @@ class AccountListTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accountListViewModelProvider);
     final colors = Theme.of(context).colorScheme;
+    final address = base58.encode(account.address.bytes);
     Widget buildTile(Widget trailing, {bool suppressHover = false}) {
       return Material(
         color: color,
@@ -39,10 +40,17 @@ class AccountListTile extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: AccountAvatar(address: account.address),
-          title: Text(
-            base58.encode(account.address.bytes),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          title: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Tooltip(
+              message: address,
+              excludeFromSemantics: true,
+              child: Text(
+                address,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
           subtitle: supportingText == null ? null : Text(supportingText!),
           selected: groupId == null

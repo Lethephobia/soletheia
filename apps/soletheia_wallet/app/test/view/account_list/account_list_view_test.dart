@@ -139,12 +139,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Export private key'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
-    expect(
-      tester
-          .getTopLeft(find.widgetWithText(MenuItemButton, 'Export private key'))
-          .dx,
-      closeTo(click.dx, 1),
-    );
+    final menuSurface = find
+        .ancestor(
+          of: find.widgetWithText(MenuItemButton, 'Export private key'),
+          matching: find.byType(Material),
+        )
+        .first;
+    expect(tester.getTopLeft(menuSurface).dx, closeTo(click.dx, 1));
     await tester.sendEventToBinding(
       pointer.hover(tester.getCenter(find.text('Copy address'))),
     );

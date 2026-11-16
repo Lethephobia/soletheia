@@ -34,9 +34,15 @@ class AccountMenuHeader extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '${encoded.substring(0, 6)}…${encoded.substring(encoded.length - 6)}',
-                    style: theme.textTheme.titleMedium,
+                  Tooltip(
+                    message: encoded,
+                    excludeFromSemantics: true,
+                    child: Text(
+                      encoded,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                   if (cluster != null)
                     Text(

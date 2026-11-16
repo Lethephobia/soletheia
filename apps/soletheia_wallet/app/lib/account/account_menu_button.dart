@@ -24,6 +24,7 @@ class AccountMenuButton extends ConsumerWidget {
     borderRadius: BorderRadius.vertical(bottom: _outerRadius),
   );
   static const _groupGap = SizedBox(height: 4);
+  static const _menuMaxWidth = 280.0;
   static const _sheetHeaderPadding = EdgeInsets.symmetric(horizontal: 16);
   static const _sheetMinimumPadding = EdgeInsets.only(bottom: 16);
 
@@ -102,7 +103,11 @@ class AccountMenuButton extends ConsumerWidget {
       );
     }
     return MenuAnchor(
+      crossAxisUnconstrained: false,
       style: const MenuStyle(
+        maximumSize: WidgetStatePropertyAll(
+          Size(_menuMaxWidth, double.infinity),
+        ),
         backgroundColor: WidgetStatePropertyAll(Colors.transparent),
         elevation: WidgetStatePropertyAll(0),
         padding: WidgetStatePropertyAll(EdgeInsets.zero),

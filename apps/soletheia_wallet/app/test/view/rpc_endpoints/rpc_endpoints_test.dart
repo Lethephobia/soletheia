@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account/account_menu_header.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 
@@ -97,6 +98,9 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.byTooltip('Account menu'));
     expect(find.text('Devnet'), findsOneWidget);
+    final header = tester.getRect(find.byType(AccountMenuHeader));
+    expect(header.width, lessThanOrEqualTo(280));
+    expect(header.right, lessThanOrEqualTo(tester.view.physicalSize.width));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer();
     await mouse.moveTo(tester.getCenter(find.text('Switch account')));
