@@ -8,22 +8,30 @@ import '../routing/account_list.dart';
 import '../routing/root.dart';
 import '../view/account_list/account_list_view_model.dart';
 import 'account_avatar.dart';
+import 'account_menu_group.dart';
+import 'account_menu_header.dart';
 import 'accounts.dart';
 import 'current_account_address.dart';
 
 class AccountMenuButton extends ConsumerWidget {
   const AccountMenuButton({super.key});
 
+  static const _outerRadius = Radius.circular(16);
+  static const _headerShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: _outerRadius),
+  );
+  static const _settingsShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(bottom: _outerRadius),
+  );
+  static const _groupGap = SizedBox(height: 4);
+  static const _sheetHeaderPadding = EdgeInsets.symmetric(horizontal: 16);
   static const _sheetMinimumPadding = EdgeInsets.only(bottom: 16);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final address = ref.watch(currentAccountAddressProvider).value;
     if (address == null) return const SizedBox.shrink();
-    final encoded = base58.encode(address.bytes);
     final l10n = AppLocalizations.of(context);
-    final shortAddress =
-        '${encoded.substring(0, 6)}…${encoded.substring(encoded.length - 6)}';
     void openClusterSwitch() => const ClusterSwitchRoute().goRelative(context);
 
     void openAccountList() {
@@ -61,7 +69,11 @@ class AccountMenuButton extends ConsumerWidget {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    ListTile(enabled: false, title: Text(shortAddress)),
+                    Padding(
+                      padding: _sheetHeaderPadding,
+                      child: AccountMenuHeader(address: address),
+                    ),
+                    _groupGap,
                     ListTile(
                       leading: const Icon(Icons.swap_horiz),
                       title: Text(l10n.switchAccountLabel),
@@ -72,7 +84,7 @@ class AccountMenuButton extends ConsumerWidget {
                       title: Text(l10n.switchClusterLabel),
                       onTap: () => select(openClusterSwitch),
                     ),
-                    const Divider(),
+                    _groupGap,
                     ListTile(
                       leading: const Icon(Icons.settings_outlined),
                       title: Text(l10n.accountMenuSettingsLabel),
@@ -90,23 +102,38 @@ class AccountMenuButton extends ConsumerWidget {
       );
     }
     return MenuAnchor(
+      style: const MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+        elevation: WidgetStatePropertyAll(0),
+        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
       menuChildren: [
-        MenuItemButton(onPressed: null, child: Text(shortAddress)),
-        MenuItemButton(
-          onPressed: openAccountList,
-          leadingIcon: const Icon(Icons.swap_horiz),
-          child: Text(l10n.switchAccountLabel),
+        AccountMenuHeader(address: address, shape: _headerShape),
+        _groupGap,
+        AccountMenuGroup(
+          children: [
+            MenuItemButton(
+              onPressed: openAccountList,
+              leadingIcon: const Icon(Icons.swap_horiz),
+              child: Text(l10n.switchAccountLabel),
+            ),
+            MenuItemButton(
+              onPressed: openClusterSwitch,
+              leadingIcon: const Icon(Icons.hub_outlined),
+              child: Text(l10n.switchClusterLabel),
+            ),
+          ],
         ),
-        MenuItemButton(
-          onPressed: openClusterSwitch,
-          leadingIcon: const Icon(Icons.hub_outlined),
-          child: Text(l10n.switchClusterLabel),
-        ),
-        const Divider(),
-        MenuItemButton(
-          onPressed: () => const SettingsRoute().goRelative(context),
-          leadingIcon: const Icon(Icons.settings_outlined),
-          child: Text(l10n.accountMenuSettingsLabel),
+        _groupGap,
+        AccountMenuGroup(
+          shape: _settingsShape,
+          children: [
+            MenuItemButton(
+              onPressed: () => const SettingsRoute().goRelative(context),
+              leadingIcon: const Icon(Icons.settings_outlined),
+              child: Text(l10n.accountMenuSettingsLabel),
+            ),
+          ],
         ),
       ],
       builder: (context, controller, child) {

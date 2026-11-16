@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +50,7 @@ void main() {
     expect(find.text('Mainnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
     expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Mainnet'), findsOneWidget);
     await tap(find.text('Switch cluster'));
     for (final cluster in Cluster.values) {
       expect(find.text(cluster.defaultEndpoint.toString()), findsOneWidget);
@@ -93,7 +96,15 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap(find.byTooltip('Account menu'));
-    await tap(find.text('Switch cluster'));
+    expect(find.text('Devnet'), findsOneWidget);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    await mouse.moveTo(tester.getCenter(find.text('Switch account')));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await mouse.removePointer();
     expect(
       find.widgetWithText(RadioListTile<Cluster>, 'https://custom.example'),
       findsOneWidget,
