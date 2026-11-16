@@ -16,6 +16,28 @@ abstract final class AppTheme {
     );
 
     return base.copyWith(
+      menuButtonTheme: const MenuButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+            ),
+          ),
+        ),
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            base.colorScheme.surfaceContainerLow,
+          ),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+          ),
+        ),
+      ),
       textTheme: GoogleFonts.notoSansJpTextTheme(base.textTheme),
       primaryTextTheme: GoogleFonts.notoSansJpTextTheme(base.primaryTextTheme),
     );
