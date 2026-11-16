@@ -10,7 +10,6 @@ import '../view/account_list/account_list_view_model.dart';
 import 'account_avatar.dart';
 import 'accounts.dart';
 import 'current_account_address.dart';
-import 'cluster_menu_button.dart';
 
 class AccountMenuButton extends ConsumerWidget {
   const AccountMenuButton({super.key});
@@ -25,6 +24,8 @@ class AccountMenuButton extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final shortAddress =
         '${encoded.substring(0, 6)}…${encoded.substring(encoded.length - 6)}';
+    void openClusterSwitch() => const ClusterSwitchRoute().goRelative(context);
+
     void openAccountList() {
       final current = ref.read(currentAccountAddressProvider).value;
       final account = ref
@@ -69,9 +70,7 @@ class AccountMenuButton extends ConsumerWidget {
                     ListTile(
                       leading: const Icon(Icons.hub_outlined),
                       title: Text(l10n.switchClusterLabel),
-                      onTap: () => select(
-                        () => ClusterMenuButton.showSheet(context, ref),
-                      ),
+                      onTap: () => select(openClusterSwitch),
                     ),
                     const Divider(),
                     ListTile(
@@ -98,7 +97,11 @@ class AccountMenuButton extends ConsumerWidget {
           leadingIcon: const Icon(Icons.swap_horiz),
           child: Text(l10n.switchAccountLabel),
         ),
-        const ClusterMenuButton(),
+        MenuItemButton(
+          onPressed: openClusterSwitch,
+          leadingIcon: const Icon(Icons.hub_outlined),
+          child: Text(l10n.switchClusterLabel),
+        ),
         const Divider(),
         MenuItemButton(
           onPressed: () => const SettingsRoute().goRelative(context),

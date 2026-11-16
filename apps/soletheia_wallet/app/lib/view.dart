@@ -1,4 +1,5 @@
 export 'view/account_list.dart';
+export 'view/cluster_switch.dart';
 export 'view/mnemonic_account_list.dart';
 export 'view/mnemonic_account_creation.dart';
 export 'view/mnemonic_account_derivation.dart';

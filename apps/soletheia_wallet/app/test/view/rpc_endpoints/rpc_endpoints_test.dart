@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/network.dart';
 
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
@@ -48,7 +49,20 @@ void main() {
     await tap(find.byTooltip('Account menu'));
     expect(find.byType(BottomSheet), findsOneWidget);
     await tap(find.text('Switch cluster'));
+    for (final cluster in Cluster.values) {
+      expect(find.text(cluster.defaultEndpoint.toString()), findsOneWidget);
+    }
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      tester
+          .widget<RadioGroup<Cluster>>(find.byType(RadioGroup<Cluster>))
+          .groupValue,
+      Cluster.mainnet,
+    );
     await tap(find.text('Devnet'));
+    expect(container.read(currentClusterProvider).value, Cluster.mainnet);
+    await tap(find.text('Apply'));
+    expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Devnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
     await tap(find.text('Settings'));
@@ -81,11 +95,19 @@ void main() {
     await tap(find.byTooltip('Account menu'));
     await tap(find.text('Switch cluster'));
     expect(
-      find.descendant(
-        of: find.widgetWithText(MenuItemButton, 'Devnet'),
-        matching: find.byIcon(Icons.check),
-      ),
+      find.widgetWithText(RadioListTile<Cluster>, 'https://custom.example'),
       findsOneWidget,
     );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      tester
+          .widget<RadioGroup<Cluster>>(find.byType(RadioGroup<Cluster>))
+          .groupValue,
+      Cluster.devnet,
+    );
+    await tap(find.text('Testnet'));
+    await tap(find.text('Cancel'));
+    expect(container.read(currentClusterProvider).value, Cluster.devnet);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }
