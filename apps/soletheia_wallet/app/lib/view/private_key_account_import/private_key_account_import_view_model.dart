@@ -57,7 +57,7 @@ class PrivateKeyAccountImportViewModel
       final selection = ref.read(currentAccountAddressProvider.notifier);
       final account = await operation();
       try {
-        await selection.select(account.address);
+        await selection.restore();
       } on Exception catch (error) {
         throw PrivateKeyAccountImporterException(account, error);
       }

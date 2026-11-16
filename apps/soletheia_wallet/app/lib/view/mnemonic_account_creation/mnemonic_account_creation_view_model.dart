@@ -109,13 +109,16 @@ class MnemonicAccountCreationViewModel
       final selection = ref.read(currentAccountAddressProvider.notifier);
       final account = await operation();
       try {
-        await selection.select(account.address);
+        await selection.restore();
       } on Exception catch (error) {
         throw MnemonicAccountCreatorException(account, error);
       }
       if (!ref.mounted) return;
       state = state.copyWith(
-        status: const MnemonicAccountCreationStatus.succeeded(),
+        status: MnemonicAccountCreationStatus.succeeded(
+          account.address,
+          account.mnemonicDerivation!.mnemonicId,
+        ),
         passphrase: '',
         entropy: '',
       );

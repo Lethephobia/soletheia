@@ -1,3 +1,4 @@
+import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +46,15 @@ class MnemonicAccountCreationView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is MnemonicAccountCreationSucceeded) {
-          AddAccountRoute.complete(context);
+          AddAccountRoute.complete(
+            context,
+            destination: [
+              MnemonicAccountListRoute(
+                mnemonicId: base58.encode(next.mnemonicId.bytes),
+              ),
+              AccountDetailRoute(address: base58.encode(next.address.bytes)),
+            ],
+          );
         }
       },
     );

@@ -88,7 +88,7 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
       final selection = ref.read(currentAccountAddressProvider.notifier);
       final account = await operation();
       try {
-        await selection.select(account.address);
+        await selection.restore();
       } on Exception catch (error) {
         throw MnemonicAccountImporterException(account, error);
       }

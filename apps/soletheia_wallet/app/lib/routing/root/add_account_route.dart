@@ -6,7 +6,10 @@ class AddAccountRoute extends RelativeGoRouteData with $AddAccountRoute {
   static final GlobalKey<NavigatorState> $parentNavigatorKey =
       _rootNavigatorKey;
 
-  static void complete(BuildContext context) {
+  static void complete(
+    BuildContext context, {
+    List<RelativeGoRouteData> destination = const [],
+  }) {
     final router = GoRouter.of(context);
     final uri = router.state.uri;
     if (OnboardingRoute.contains(uri)) {
@@ -14,7 +17,11 @@ class AddAccountRoute extends RelativeGoRouteData with $AddAccountRoute {
     } else if (uri.pathSegments.contains(
       const AccountListRoute().subLocation,
     )) {
-      router.pop();
+      if (destination.isEmpty) {
+        router.pop();
+      } else {
+        AccountListRoute.openChild(context, destination);
+      }
     } else {
       const TokenRoute().go(context);
     }

@@ -78,16 +78,7 @@ class AccountListView extends ConsumerWidget {
                     final route = mnemonicId == null
                         ? AccountDetailRoute(address: address)
                         : MnemonicAccountListRoute(mnemonicId: mnemonicId);
-                    final segments = GoRouterState.of(context).uri.pathSegments;
-                    final listIndex = segments.lastIndexOf(
-                      const AccountListRoute().subLocation,
-                    );
-                    final listUri = Uri(
-                      pathSegments: ['', ...segments.take(listIndex + 1), ''],
-                    );
-                    context.go(
-                      listUri.resolve(route.relativeLocation).toString(),
-                    );
+                    AccountListRoute.openChild(context, [route]);
                   },
                 ),
               );

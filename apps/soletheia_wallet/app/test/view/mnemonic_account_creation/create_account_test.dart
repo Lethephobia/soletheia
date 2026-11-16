@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/routing.dart';
 
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
@@ -59,6 +62,62 @@ class _FailingRepository extends TestAccountRepository {
 }
 
 void main() {
+  testWidgets('creating another account preserves the selected address', (
+    tester,
+  ) async {
+    final repository = TestAccountRepository();
+    final first = Account(address: AccountAddress(Uint8List(32)));
+    final selected = Account(address: AccountAddress(Uint8List(32)..[0] = 1));
+    final created = MnemonicAccount(
+      address: AccountAddress(Uint8List(32)..[0] = 2),
+      mnemonicId: MnemonicId(Uint8List(16)),
+    );
+    await repository.save(const TestUnitOfWork(), first);
+    await repository.save(const TestUnitOfWork(), selected);
+    final selection = TestAccountSelectionStore()..address = selected.address;
+    final keys = _TestKeys();
+    final container = await accountTestContainer(
+      repository: repository,
+      accountStore: selection,
+      keyCreator: keys,
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    container.read(routerProvider).go('/tokens/settings/accounts');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Create'));
+    await tester.pump();
+    keys.response.complete(created);
+    await tester.pumpAndSettle();
+    expect(
+      (await repository.watchAll().first).map((a) => a.address),
+      contains(created.address),
+    );
+    expect(
+      await container.read(currentAccountAddressProvider.future),
+      selected.address,
+    );
+    expect(await selection.read(), selected.address);
+    final router = container.read(routerProvider);
+    final address = base58.encode(created.address.bytes);
+    final mnemonicList =
+        '/tokens/settings/accounts/mnemonics/${base58.encode(created.mnemonicId.bytes)}';
+    expect(router.state.uri.path, '$mnemonicList/$address');
+    expect(find.widgetWithText(AppBar, address), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, mnemonicList);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/tokens/settings/accounts');
+  });
+
   testWidgets('reopening the creation screen resets its form', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);

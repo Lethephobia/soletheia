@@ -70,7 +70,7 @@ class MnemonicAccountListView extends ConsumerWidget {
 
     final scaffold = Scaffold(
       appBar: AppBar(
-        backgroundColor: surface,
+        backgroundColor: wide ? surface : null,
         scrolledUnderElevation: 0,
         shape: wide
             ? const RoundedRectangleBorder(
@@ -99,12 +99,11 @@ class MnemonicAccountListView extends ConsumerWidget {
         ],
       ),
       floatingActionButton: !wide && id != null
-          ? FloatingActionButton.extended(
+          ? FloatingActionButton(
               heroTag: null,
               tooltip: l10n.mnemonicAccountListDeriveAccount,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.mnemonicAccountListDeriveAccount),
               onPressed: deriveAccount,
+              child: const Icon(Icons.add),
             )
           : null,
       body: body,

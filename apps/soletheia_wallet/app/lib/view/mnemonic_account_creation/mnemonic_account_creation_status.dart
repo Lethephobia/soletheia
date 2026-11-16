@@ -16,6 +16,8 @@ sealed class MnemonicAccountCreationStatus
       MnemonicAccountCreationFailed;
   const factory MnemonicAccountCreationStatus.saveFailed(Account account) =
       MnemonicAccountSaveFailed;
-  const factory MnemonicAccountCreationStatus.succeeded() =
-      MnemonicAccountCreationSucceeded;
+  const factory MnemonicAccountCreationStatus.succeeded(
+    AccountAddress address,
+    MnemonicId mnemonicId,
+  ) = MnemonicAccountCreationSucceeded;
 }
