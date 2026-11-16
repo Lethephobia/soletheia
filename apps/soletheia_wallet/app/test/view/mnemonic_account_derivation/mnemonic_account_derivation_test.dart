@@ -5,6 +5,7 @@ import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 
@@ -44,8 +45,7 @@ void main() {
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
-      final path =
-          '/tokens/settings/accounts/mnemonics/${base58.encode(id.bytes)}';
+      final path = '/tokens/accounts/mnemonics/${base58.encode(id.bytes)}';
       router.go(path);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Derive account'));
@@ -67,7 +67,10 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Add'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, path);
-      expect(find.widgetWithText(ListTile, "m/44'/501'/9'/0'"), findsOneWidget);
+      expect(
+        await container.read(currentAccountAddressProvider.future),
+        AccountAddress(Uint8List(32)..[31] = 1),
+      );
       expect(keys.passphrase, const MnemonicPassphrase('passphrase'));
     });
   }

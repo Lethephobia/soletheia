@@ -12,8 +12,11 @@ class SecretExportMenuButton<T> extends StatefulWidget {
     required this.dialogBuilder,
     required this.export,
     this.additionalItems = const [],
+    this.contextMenuRegionBuilder,
   });
 
+  final Widget Function(Widget menuButton, {required bool suppressHover})?
+  contextMenuRegionBuilder;
   final String label;
   final Widget Function(BuildContext, T) dialogBuilder;
   final Future<T> Function()? export;
@@ -28,7 +31,9 @@ class SecretExportMenuButton<T> extends StatefulWidget {
 class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
   static const _sheetMinimumPadding = EdgeInsets.only(bottom: 16);
 
+  final _buttonKey = GlobalKey();
   bool _exporting = false;
+  bool _suppressRowHover = false;
 
   Future<void> _export() async {
     final export = widget.export;
@@ -99,7 +104,7 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
       ...widget.additionalItems,
     ];
     final tooltip = MaterialLocalizations.of(context).moreButtonTooltip;
-    if (Bp.of(context) == Bp.compact) {
+    Widget buildSheetButton() {
       return IconButton(
         tooltip: tooltip,
         icon: const Icon(Icons.more_vert),
@@ -138,7 +143,12 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
               },
       );
     }
+
+    final compact = Bp.of(context) == Bp.compact;
+    final regionBuilder = widget.contextMenuRegionBuilder;
+    if (compact && regionBuilder == null) return buildSheetButton();
     return MenuAnchor(
+      consumeOutsideTap: regionBuilder != null,
       menuChildren: [
         for (final action in actions)
           MenuItemButton(
@@ -148,18 +158,52 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
           ),
       ],
       builder: (context, controller, _) {
-        return IconButton(
-          tooltip: tooltip,
-          icon: const Icon(Icons.more_vert),
-          onPressed: _exporting
+        final button = compact
+            ? buildSheetButton()
+            : IconButton(
+                key: _buttonKey,
+                tooltip: tooltip,
+                icon: const Icon(Icons.more_vert),
+                onPressed: _exporting
+                    ? null
+                    : () {
+                        if (controller.isOpen) {
+                          controller.close();
+                          return;
+                        }
+                        if (regionBuilder == null) {
+                          controller.open();
+                          return;
+                        }
+                        final anchor = context.findRenderObject()! as RenderBox;
+                        final button =
+                            _buttonKey.currentContext!.findRenderObject()!
+                                as RenderBox;
+                        controller.open(
+                          position: button.localToGlobal(
+                            Offset(0, button.size.height),
+                            ancestor: anchor,
+                          ),
+                        );
+                      },
+              );
+        if (regionBuilder == null) return button;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onSecondaryTapUp: _exporting
               ? null
-              : () {
-                  if (controller.isOpen) {
-                    controller.close();
-                  } else {
-                    controller.open();
-                  }
+              : (details) {
+                  setState(() => _suppressRowHover = true);
+                  controller.open(position: details.localPosition);
                 },
+          child: MouseRegion(
+            onHover: (_) {
+              if (_suppressRowHover && !controller.isOpen) {
+                setState(() => _suppressRowHover = false);
+              }
+            },
+            child: regionBuilder(button, suppressHover: _suppressRowHover),
+          ),
         );
       },
     );

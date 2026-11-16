@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soletheia/view/account_switch/account_switch_status.dart';
-import 'package:soletheia/view/account_switch/account_switch_view_model.dart';
+import 'package:soletheia/view/account_list/account_switch_status.dart';
+import 'package:soletheia/view/account_list/account_list_view_model.dart';
 
 import '../../support/account_test_container.dart';
 
@@ -35,10 +35,10 @@ void main() {
         accountStore: store,
       );
       final viewState = container.listen(
-        accountSwitchViewModelProvider,
+        accountListViewModelProvider,
         (_, _) {},
       );
-      final model = container.read(accountSwitchViewModelProvider.notifier);
+      final model = container.read(accountListViewModelProvider.notifier);
 
       final first = model.selectAccount(address);
       expect(viewState.read().status, AccountSwitchStatus.selecting);
@@ -47,8 +47,10 @@ void main() {
       final other = Account(address: AccountAddress(Uint8List(32)..[0] = 1));
       await repository.save(const TestUnitOfWork(), other);
       await Future<void>.delayed(Duration.zero);
-      expect(viewState.read().accounts.requireValue, contains(other));
-      expect(viewState.read().currentAddress, address);
+      expect(
+        viewState.read().entries.requireValue.expand((group) => group.accounts),
+        contains(other),
+      );
       expect(viewState.read().status, AccountSwitchStatus.selecting);
       expect(store.requests, hasLength(1));
       store.requests.single.completeError(const AccountNotFoundException());

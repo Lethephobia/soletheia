@@ -52,8 +52,7 @@ void main() {
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
-      final location =
-          '/tokens/settings/accounts/mnemonics/${base58.encode(id.bytes)}';
+      final location = '/tokens/accounts/mnemonics/${base58.encode(id.bytes)}';
       router.go(location);
       await tester.pumpAndSettle();
 
@@ -86,9 +85,11 @@ void main() {
         await resize(840);
         final left = find.descendant(
           of: find.byType(AccountListView),
-          matching: find.byType(ListView),
+          matching: find.byType(CustomScrollView),
         );
         final leftStart = offset(left);
+        final sectionHeader = find.text('Imported from private key');
+        if (cycle == 0) expect(sectionHeader.hitTestable(), findsOneWidget);
         expect(tester.getSize(left).width, 360);
         final header = find.text('Accounts').hitTestable();
         final headerTop = tester.getTopLeft(header).dy;
@@ -112,6 +113,7 @@ void main() {
         await tester.drag(left, const Offset(0, -220));
         await tester.pumpAndSettle();
         expect(offset(left), greaterThan(leftStart));
+        expect(sectionHeader.hitTestable(), findsNothing);
         expect(offset(list), rightStart);
         expect(tester.getTopLeft(header).dy, headerTop);
         await tester.drag(left, const Offset(0, 120));

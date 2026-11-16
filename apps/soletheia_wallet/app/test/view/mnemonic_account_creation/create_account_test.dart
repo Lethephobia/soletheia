@@ -62,7 +62,7 @@ class _FailingRepository extends TestAccountRepository {
 }
 
 void main() {
-  testWidgets('creating another account preserves the selected address', (
+  testWidgets('creating another account selects the created address', (
     tester,
   ) async {
     final repository = TestAccountRepository();
@@ -85,7 +85,7 @@ void main() {
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    container.read(routerProvider).go('/tokens/settings/accounts');
+    container.read(routerProvider).go('/tokens/accounts');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add account'));
     await tester.pumpAndSettle();
@@ -101,21 +101,13 @@ void main() {
     );
     expect(
       await container.read(currentAccountAddressProvider.future),
-      selected.address,
+      created.address,
     );
-    expect(await selection.read(), selected.address);
-    final router = container.read(routerProvider);
-    final address = base58.encode(created.address.bytes);
-    final mnemonicList =
-        '/tokens/settings/accounts/mnemonics/${base58.encode(created.mnemonicId.bytes)}';
-    expect(router.state.uri.path, '$mnemonicList/$address');
-    expect(find.widgetWithText(AppBar, address), findsOneWidget);
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, mnemonicList);
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/tokens/settings/accounts');
+    expect(await selection.read(), created.address);
+    expect(
+      container.read(routerProvider).state.uri.path,
+      '/tokens/accounts/mnemonics/${base58.encode(created.mnemonicId.bytes)}',
+    );
   });
 
   testWidgets('reopening the creation screen resets its form', (tester) async {

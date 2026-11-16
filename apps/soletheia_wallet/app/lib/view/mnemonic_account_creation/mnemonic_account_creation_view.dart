@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
+import '../account_list/account_list_view_model.dart';
 import 'mnemonic_account_creation_status.dart';
 import 'mnemonic_account_creation_view_model.dart';
 import 'account_derivation_path_field.dart';
@@ -46,14 +47,10 @@ class MnemonicAccountCreationView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is MnemonicAccountCreationSucceeded) {
-          AddAccountRoute.complete(
+          ref.invalidate(accountListViewModelProvider);
+          AccountListRoute.afterAddition(
             context,
-            destination: [
-              MnemonicAccountListRoute(
-                mnemonicId: base58.encode(next.mnemonicId.bytes),
-              ),
-              AccountDetailRoute(address: base58.encode(next.address.bytes)),
-            ],
+            mnemonicId: base58.encode(next.mnemonicId.bytes),
           );
         }
       },

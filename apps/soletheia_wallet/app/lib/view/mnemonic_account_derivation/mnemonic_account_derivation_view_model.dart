@@ -59,19 +59,27 @@ class MnemonicAccountDerivationViewModel
     if (!state.canSubmit) return;
     final service = ref.read(mnemonicAccountDeriverProvider);
     final pending = state.pendingAccount;
+    final selection = ref.read(currentAccountAddressProvider.notifier);
     try {
+      final Account account;
       if (pending != null) {
         state = state.copyWith(status: MnemonicAccountDerivationStatus.busy);
         await service.retrySave(pending);
+        account = pending;
       } else {
         final path = DerivationPath.parse(state.path);
         final passphrase = MnemonicPassphrase(state.passphrase);
         state = state.copyWith(status: MnemonicAccountDerivationStatus.busy);
-        await service.derive(
+        account = await service.derive(
           mnemonicId: MnemonicId(base58.decode(mnemonicId)),
           passphrase: passphrase,
           derivationPath: path,
         );
+      }
+      try {
+        await selection.select(account.address);
+      } on Exception catch (error) {
+        throw MnemonicAccountDeriverException(account, error);
       }
       if (!ref.mounted) return;
       state = state.copyWith(

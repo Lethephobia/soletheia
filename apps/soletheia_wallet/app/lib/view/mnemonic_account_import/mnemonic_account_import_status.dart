@@ -14,6 +14,6 @@ sealed class MnemonicAccountImportStatus with _$MnemonicAccountImportStatus {
       MnemonicAccountImportFailed;
   const factory MnemonicAccountImportStatus.saveFailed(Account account) =
       MnemonicAccountImportSaveFailed;
-  const factory MnemonicAccountImportStatus.succeeded() =
+  const factory MnemonicAccountImportStatus.succeeded(MnemonicId mnemonicId) =
       MnemonicAccountImportSucceeded;
 }

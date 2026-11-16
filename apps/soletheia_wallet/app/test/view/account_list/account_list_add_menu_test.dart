@@ -42,14 +42,11 @@ void main() {
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
-      const list = '/tokens/settings/accounts';
+      const list = '/tokens/accounts';
       final mnemonic = '$list/mnemonics/${base58.encode(id.bytes)}';
       final paths = [
         list,
-        if (width == 1024) ...[
-          mnemonic,
-          '$mnemonic/${base58.encode(address.bytes)}',
-        ],
+        if (width == 1024) ...[mnemonic],
       ];
       for (final path in paths) {
         router.go(path);

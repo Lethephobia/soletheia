@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../routing/account_list.dart';
 import '../../routing/root.dart';
 import 'settings_list_tile.dart';
 
@@ -30,12 +29,6 @@ class SettingsView extends StatelessWidget {
                   title: l10n.settingsRpcEndpointsLabel,
                   onTap: () => const RpcEndpointsRoute().goRelative(context),
                   isFirst: true,
-                ),
-                const SizedBox(height: _tileSpacing),
-                SettingsListTile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: l10n.settingsAccountsLabel,
-                  onTap: () => const AccountListRoute().goRelative(context),
                 ),
                 const SizedBox(height: _tileSpacing),
                 SettingsListTile(

@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../responsive.dart';
+import '../routing/account_list.dart';
 import '../routing/root.dart';
+import '../view/account_list/account_list_view_model.dart';
 import 'account_avatar.dart';
+import 'accounts.dart';
 import 'current_account_address.dart';
 import 'cluster_menu_button.dart';
 
@@ -22,6 +25,21 @@ class AccountMenuButton extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final shortAddress =
         '${encoded.substring(0, 6)}…${encoded.substring(encoded.length - 6)}';
+    void openAccountList() {
+      final current = ref.read(currentAccountAddressProvider).value;
+      final account = ref
+          .read(accountsProvider)
+          .value
+          ?.where((item) => item.address == current)
+          .firstOrNull;
+      final id = account?.mnemonicDerivation?.mnemonicId;
+      ref.invalidate(accountListViewModelProvider);
+      AccountListRoute.open(
+        context,
+        mnemonicId: id == null ? null : base58.encode(id.bytes),
+      );
+    }
+
     if (Bp.of(context) == Bp.compact) {
       return IconButton(
         tooltip: l10n.accountMenuLabel,
@@ -46,9 +64,7 @@ class AccountMenuButton extends ConsumerWidget {
                     ListTile(
                       leading: const Icon(Icons.swap_horiz),
                       title: Text(l10n.switchAccountLabel),
-                      onTap: () => select(
-                        () => const AccountSwitchRoute().goRelative(context),
-                      ),
+                      onTap: () => select(openAccountList),
                     ),
                     ListTile(
                       leading: const Icon(Icons.hub_outlined),
@@ -78,7 +94,7 @@ class AccountMenuButton extends ConsumerWidget {
       menuChildren: [
         MenuItemButton(onPressed: null, child: Text(shortAddress)),
         MenuItemButton(
-          onPressed: () => const AccountSwitchRoute().goRelative(context),
+          onPressed: openAccountList,
           leadingIcon: const Icon(Icons.swap_horiz),
           child: Text(l10n.switchAccountLabel),
         ),

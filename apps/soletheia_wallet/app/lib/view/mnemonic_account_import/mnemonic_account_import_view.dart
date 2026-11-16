@@ -1,9 +1,11 @@
+import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
+import '../account_list/account_list_view_model.dart';
 import 'mnemonic_account_import_derivation_path_field.dart';
 import 'mnemonic_account_import_passphrase_field.dart';
 import 'mnemonic_account_import_status.dart';
@@ -40,7 +42,11 @@ class MnemonicAccountImportView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is MnemonicAccountImportSucceeded) {
-          AddAccountRoute.complete(context);
+          ref.invalidate(accountListViewModelProvider);
+          AccountListRoute.afterAddition(
+            context,
+            mnemonicId: base58.encode(next.mnemonicId.bytes),
+          );
         }
       },
     );

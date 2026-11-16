@@ -6,7 +6,7 @@ part of '../router.dart';
       routes: [
         TypedGoRoute<TokenRoute>(
           path: '/tokens',
-          routes: [_settingsRoute, _accountSwitchRoute, _addAccountRoute],
+          routes: [_settingsRoute, _accountListShellRoute, _addAccountRoute],
         ),
       ],
     ),
@@ -14,7 +14,7 @@ part of '../router.dart';
       routes: [
         TypedGoRoute<TradeRoute>(
           path: '/trade',
-          routes: [_settingsRoute, _accountSwitchRoute],
+          routes: [_settingsRoute, _accountListShellRoute],
         ),
       ],
     ),
@@ -22,7 +22,7 @@ part of '../router.dart';
       routes: [
         TypedGoRoute<ScanRoute>(
           path: '/scan',
-          routes: [_settingsRoute, _accountSwitchRoute],
+          routes: [_settingsRoute, _accountListShellRoute],
         ),
       ],
     ),

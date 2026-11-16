@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../routing/account_list.dart';
+import '../account_list/account_list_view_model.dart';
 import 'mnemonic_account_derivation_path_field.dart';
 import 'mnemonic_account_derivation_passphrase_field.dart';
 import 'mnemonic_account_derivation_status.dart';
@@ -50,7 +52,8 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next == MnemonicAccountDerivationStatus.succeeded) {
-          Navigator.of(context).pop();
+          ref.invalidate(accountListViewModelProvider);
+          AccountListRoute.open(context, mnemonicId: mnemonicId);
         }
       },
     );

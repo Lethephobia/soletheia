@@ -11,7 +11,6 @@ class AccountListShellRoute extends ShellRouteData {
     return AccountListLayout(
       navigator: navigator,
       list: AccountListView(
-        selectedAddress: state.pathParameters['address'],
         selectedMnemonicId: state.pathParameters['mnemonicId'],
       ),
     );

@@ -88,13 +88,15 @@ class MnemonicAccountImportViewModel extends _$MnemonicAccountImportViewModel {
       final selection = ref.read(currentAccountAddressProvider.notifier);
       final account = await operation();
       try {
-        await selection.restore();
+        await selection.select(account.address);
       } on Exception catch (error) {
         throw MnemonicAccountImporterException(account, error);
       }
       if (!ref.mounted) return;
       state = state.copyWith(
-        status: const MnemonicAccountImportStatus.succeeded(),
+        status: MnemonicAccountImportStatus.succeeded(
+          account.mnemonicDerivation!.mnemonicId,
+        ),
         passphrase: '',
         phrase: '',
       );

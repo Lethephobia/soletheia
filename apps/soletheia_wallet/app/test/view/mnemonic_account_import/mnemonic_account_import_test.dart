@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/mnemonic_account_import/mnemonic_phrase_field.dart';
@@ -15,7 +17,13 @@ class _Importer implements MnemonicAccountImporter {
   _Importer(this.repository);
 
   final TestAccountRepository repository;
-  final account = Account(address: AccountAddress(Uint8List(32)));
+  final account = Account(
+    address: AccountAddress(Uint8List(32)),
+    mnemonicDerivation: MnemonicDerivation(
+      mnemonicId: MnemonicId(Uint8List(16)),
+      derivationPath: DerivationPath.parse("m/44'/501'/0'/0'"),
+    ),
+  );
   final calls = <(String, String, String)>[];
   final retries = <Account>[];
 
@@ -152,46 +160,74 @@ void main() {
     expect(tester.widget<TextField>(editor).focusNode!.hasFocus, isFalse);
   });
 
-  testWidgets('validates the form and retries saving without importing twice', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    final repository = TestAccountRepository();
-    final importer = _Importer(repository);
-    final container = await accountTestContainer(
-      repository: repository,
-      importer: importer,
+  for (final onboarding in [true, false]) {
+    testWidgets(
+      'validates and retries mnemonic import from ${onboarding ? 'Onboarding' : 'Accounts'}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final repository = TestAccountRepository();
+        final original = Account(
+          address: AccountAddress(Uint8List(32)..[0] = 1),
+        );
+        if (!onboarding) {
+          await repository.save(const TestUnitOfWork(), original);
+        }
+        final importer = _Importer(repository);
+        final container = await accountTestContainer(
+          repository: repository,
+          importer: importer,
+        );
+        await pumpWalletWidget(
+          tester,
+          UncontrolledProviderScope(container: container, child: const App()),
+        );
+        final router = container.read(routerProvider);
+        if (!onboarding) {
+          router.go('/tokens/accounts');
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Add account'));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text('Import mnemonic'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Import'));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid BIP-39 mnemonic.'), findsOneWidget);
+        expect(importer.calls, isEmpty);
+        final phraseField = find.descendant(
+          of: find.byType(MnemonicPhraseField),
+          matching: find.byType(TextField),
+        );
+        final passphraseField = find.widgetWithText(
+          TextFormField,
+          'Passphrase',
+        );
+        const phrase =
+            'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+        await tester.enterText(phraseField, phrase);
+        await tester.enterText(passphraseField, 'test');
+        await tester.tap(find.widgetWithText(TextButton, 'Import'));
+        await tester.pumpAndSettle();
+        expect(importer.calls, [(phrase, 'test', "m/44'/501'/0'/0'")]);
+        expect(find.text(phrase), findsNothing);
+        await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
+        await tester.pumpAndSettle();
+        expect(importer.calls, hasLength(1));
+        expect(importer.retries, [importer.account]);
+        expect(
+          router.state.uri.path,
+          onboarding
+              ? '/tokens'
+              : '/tokens/accounts/mnemonics/${base58.encode(importer.account.mnemonicDerivation!.mnemonicId.bytes)}',
+        );
+        expect(
+          await container.read(currentAccountAddressProvider.future),
+          importer.account.address,
+        );
+      },
     );
-    await pumpWalletWidget(
-      tester,
-      UncontrolledProviderScope(container: container, child: const App()),
-    );
-    await tester.tap(find.text('Import mnemonic'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Import'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a valid BIP-39 mnemonic.'), findsOneWidget);
-    expect(importer.calls, isEmpty);
-    final phraseField = find.descendant(
-      of: find.byType(MnemonicPhraseField),
-      matching: find.byType(TextField),
-    );
-    final passphraseField = find.widgetWithText(TextFormField, 'Passphrase');
-    const phrase =
-        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
-    await tester.enterText(phraseField, phrase);
-    await tester.enterText(passphraseField, 'test');
-    await tester.tap(find.widgetWithText(TextButton, 'Import'));
-    await tester.pumpAndSettle();
-    expect(importer.calls, [(phrase, 'test', "m/44'/501'/0'/0'")]);
-    expect(find.text(phrase), findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
-    await tester.pumpAndSettle();
-    expect(importer.calls, hasLength(1));
-    expect(importer.retries, [importer.account]);
-    expect(container.read(routerProvider).state.uri.path, '/tokens');
-  });
+  }
 }

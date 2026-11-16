@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
+import '../account_list/account_list_view_model.dart';
 import 'private_key_account_import_status.dart';
 import 'private_key_account_import_view_model.dart';
 
@@ -38,7 +39,8 @@ class PrivateKeyAccountImportView extends ConsumerWidget {
           ..removeCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
         if (next is PrivateKeyAccountImportSucceeded) {
-          AddAccountRoute.complete(context);
+          ref.invalidate(accountListViewModelProvider);
+          AccountListRoute.afterAddition(context);
         }
       },
     );

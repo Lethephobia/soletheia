@@ -9,7 +9,7 @@ import '../../responsive.dart';
 import '../../routing/root.dart';
 import '../account_list/account_list_view_model.dart';
 import '../secret_export/secret_export_menu_button.dart';
-import 'mnemonic_account_tile.dart';
+import '../account_list/account_list_tile.dart';
 import 'mnemonic_export_dialog.dart';
 
 class MnemonicAccountListView extends ConsumerWidget {
@@ -50,7 +50,11 @@ class MnemonicAccountListView extends ConsumerWidget {
         itemCount: value.length,
         separatorBuilder: (context, index) => const SizedBox(height: _rowGap),
         itemBuilder: (context, index) {
-          final tile = MnemonicAccountTile(
+          final tile = AccountListTile(
+            key: ValueKey(value[index].address),
+            color: surface,
+            supportingText:
+                value[index].mnemonicDerivation!.derivationPath.value,
             account: value[index],
             borderRadius: BorderRadius.vertical(
               top: !wide && index == 0 ? _corner : Radius.zero,

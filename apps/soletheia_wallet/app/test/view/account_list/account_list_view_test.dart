@@ -1,10 +1,14 @@
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:application/application.dart';
 import 'package:bs58/bs58.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 
@@ -47,11 +51,13 @@ void main() {
       UncontrolledProviderScope(container: container, child: const App()),
     );
     final router = container.read(routerProvider);
-    router.go(
-      '/tokens/settings/accounts/${base58.encode(member.address.bytes)}',
-    );
+    router.go('/trade');
     await tester.pumpAndSettle();
-    final group = find.widgetWithText(ListTile, 'Mnemonic · 3 accounts');
+    await tester.tap(find.byTooltip('Account menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Switch account'));
+    await tester.pumpAndSettle();
+    final group = find.widgetWithText(ListTile, '3 accounts');
     expect(tester.widget<ListTile>(group).selected, isTrue);
     expect(
       find.descendant(
@@ -60,38 +66,155 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Imported private key'), findsOneWidget);
-    await tester.tap(group);
-    await tester.pumpAndSettle();
-    final mnemonicPath =
-        '/tokens/settings/accounts/mnemonics/${base58.encode(id.bytes)}';
+    expect(find.text('Derived from mnemonic'), findsOneWidget);
+    expect(find.text('Imported from private key'), findsOneWidget);
+    final mnemonicPath = '/trade/accounts/mnemonics/${base58.encode(id.bytes)}';
     expect(router.state.uri.path, mnemonicPath);
     expect(find.widgetWithText(AppBar, 'Mnemonic accounts'), findsOneWidget);
     final memberTile = find.widgetWithText(
       ListTile,
       member.mnemonicDerivation!.derivationPath.value,
     );
+    expect(tester.widget<ListTile>(memberTile).selected, isTrue);
     await tester.tap(memberTile);
     await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/trade');
     expect(
-      router.state.uri.path,
-      '$mnemonicPath/${base58.encode(member.address.bytes)}',
+      await container.read(currentAccountAddressProvider.future),
+      member.address,
     );
+    router.go('/trade/accounts');
+    await tester.pumpAndSettle();
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = call.arguments['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final clickedRow = find.widgetWithText(
+      ListTile,
+      base58.encode(Uint8List(32)),
+    );
+    final tile = tester.renderObject<RenderBox>(clickedRow);
+    final click = tile.localToGlobal(const Offset(24, 20));
+    Future<int> backgroundPixel() async {
+      final boundary = find
+          .ancestor(of: clickedRow, matching: find.byType(RepaintBoundary))
+          .first;
+      final box = tester.renderObject<RenderRepaintBoundary>(boundary);
+      final point = box.globalToLocal(tile.localToGlobal(const Offset(10, 15)));
+      final pixel = await tester.runAsync(() async {
+        final image = await box.toImage();
+        final bytes = await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+        final value = bytes!.getUint32(
+          (image.width * point.dy.floor() + point.dx.floor()) * 4,
+        );
+        image.dispose();
+        return value;
+      });
+      return pixel!;
+    }
+
+    final initialColor = await backgroundPixel();
+    final outside = tester.getCenter(group);
+    final pointer = TestPointer(9, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.addPointer(location: outside));
+    await tester.sendEventToBinding(pointer.hover(click));
+    await tester.sendEventToBinding(
+      pointer.down(click, buttons: kSecondaryMouseButton),
+    );
+    await tester.sendEventToBinding(pointer.up());
+    await tester.pumpAndSettle();
+    expect(find.text('Export private key'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(
+      tester
+          .getTopLeft(find.widgetWithText(MenuItemButton, 'Export private key'))
+          .dx,
+      closeTo(click.dx, 1),
+    );
+    await tester.sendEventToBinding(
+      pointer.hover(tester.getCenter(find.text('Copy address'))),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendEventToBinding(pointer.hover(outside));
+    await tester.sendEventToBinding(pointer.down(outside));
+    await tester.sendEventToBinding(pointer.up());
+    await tester.pumpAndSettle();
+    expect(find.text('Copy address'), findsNothing);
+    expect(router.state.uri.path, '/trade/accounts');
+    expect(await backgroundPixel(), initialColor);
+    await tester.sendEventToBinding(pointer.hover(click));
+    await tester.sendEventToBinding(
+      pointer.down(click, buttons: kSecondaryMouseButton),
+    );
+    await tester.sendEventToBinding(pointer.up());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy address'));
+    await tester.pumpAndSettle();
+    expect(copied, base58.encode(Uint8List(32)));
+    expect(
+      await container.read(currentAccountAddressProvider.future),
+      member.address,
+    );
+    expect(router.state.uri.path, '/trade/accounts');
+    await tester.tap(find.text(base58.encode(Uint8List(32))));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/trade');
+    expect(
+      await container.read(currentAccountAddressProvider.future),
+      AccountAddress(Uint8List(32)),
+    );
+    Future<void> openSwitcher() async {
+      await tester.tap(find.byTooltip('Account menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Switch account'));
+      await tester.pumpAndSettle();
+    }
+
+    await openSwitcher();
+    final privateTile = find.widgetWithText(
+      ListTile,
+      base58.encode(Uint8List(32)),
+    );
+    expect(tester.widget<ListTile>(privateTile).selected, isTrue);
+    await tester.tap(group);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(privateTile).selected, isFalse);
     expect(tester.widget<ListTile>(group).selected, isTrue);
-    tester.view.physicalSize = const Size(390, 844);
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, mnemonicPath);
-    expect(memberTile, findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/tokens/settings/accounts');
-    await tester.tap(find.text('Imported private key'));
-    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(memberTile).selected, isFalse);
     expect(
-      router.state.uri.path,
-      '/tokens/settings/accounts/${base58.encode(Uint8List(32))}',
+      await container.read(currentAccountAddressProvider.future),
+      AccountAddress(Uint8List(32)),
     );
+    await tester.tap(group, buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Export private key'), findsNothing);
+    await tester.tap(memberTile, buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy address'));
+    await tester.pumpAndSettle();
+    expect(copied, base58.encode(member.address.bytes));
+    expect(router.state.uri.path, mnemonicPath);
+    expect(
+      await container.read(currentAccountAddressProvider.future),
+      AccountAddress(Uint8List(32)),
+    );
+    router.go('/trade');
+    await tester.pumpAndSettle();
+    await openSwitcher();
+    expect(tester.widget<ListTile>(privateTile).selected, isTrue);
   });
 }

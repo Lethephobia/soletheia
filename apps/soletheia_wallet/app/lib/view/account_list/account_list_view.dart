@@ -1,4 +1,3 @@
-import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,22 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import 'account_list_add_menu.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../routing/account_list.dart';
-import 'account_list_tile.dart';
+import 'account_list_section.dart';
 import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
-  static const _fabClearance = EdgeInsets.only(bottom: 88);
-  static const _listPadding = EdgeInsets.only(bottom: 16);
-  static const _tileSpacing = 2.0;
+  static const _fabClearance = 88.0;
+  static const _bottomPadding = 16.0;
 
-  const AccountListView({
-    super.key,
-    this.selectedAddress,
-    this.selectedMnemonicId,
-  });
+  const AccountListView({super.key, this.selectedMnemonicId});
 
-  final String? selectedAddress;
   final String? selectedMnemonicId;
 
   @override
@@ -41,49 +33,41 @@ class AccountListView extends ConsumerWidget {
           : const AccountListAddMenu.floating(),
       body: SafeArea(
         child: switch (state.entries) {
-          AsyncData(:final value) => ListView.separated(
-            padding: isTwoPane ? _listPadding : _fabClearance,
+          AsyncData(:final value) => CustomScrollView(
             primary: isTwoPane ? false : null,
-            separatorBuilder: (_, _) => const SizedBox(height: _tileSpacing),
-            itemCount: value.length,
-            itemBuilder: (context, index) {
-              final entry = value[index];
-              final account = entry.representative;
-              final address = base58.encode(account.address.bytes);
-              final derivation = account.mnemonicDerivation;
-              final mnemonicId = derivation == null
-                  ? null
-                  : base58.encode(derivation.mnemonicId.bytes);
-              final tile = HeroMode(
-                enabled: mnemonicId == null,
-                child: AccountListTile(
-                  address: account.address,
-                  addressText: address,
-                  supportingText: account.mnemonicDerivation == null
-                      ? l10n.accountListImportedPrivateKey
-                      : l10n.accountListMnemonicCount(entry.accounts.length),
-                  isFirst: index == 0,
-                  isLast: index == value.length - 1,
-                  isSelected:
-                      (mnemonicId != null &&
-                          mnemonicId == selectedMnemonicId) ||
-                      selectedMnemonicId == null &&
-                          selectedAddress != null &&
-                          entry.accounts.any(
-                            (member) =>
-                                base58.encode(member.address.bytes) ==
-                                selectedAddress,
-                          ),
-                  onTap: () {
-                    final route = mnemonicId == null
-                        ? AccountDetailRoute(address: address)
-                        : MnemonicAccountListRoute(mnemonicId: mnemonicId);
-                    AccountListRoute.openChild(context, [route]);
-                  },
+            slivers: [
+              for (final (title, entries) in [
+                (
+                  l10n.accountListMnemonicsTitle,
+                  value
+                      .where(
+                        (entry) =>
+                            entry.representative.mnemonicDerivation != null,
+                      )
+                      .toList(),
                 ),
-              );
-              return isTwoPane ? tile : AccountPaneBody(child: tile);
-            },
+                (
+                  l10n.accountListPrivateKeysTitle,
+                  value
+                      .where(
+                        (entry) =>
+                            entry.representative.mnemonicDerivation == null,
+                      )
+                      .toList(),
+                ),
+              ])
+                if (entries.isNotEmpty)
+                  AccountListSection(
+                    title: title,
+                    entries: entries,
+                    selectedMnemonicId: selectedMnemonicId,
+                  ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: isTwoPane ? _bottomPadding : _fabClearance,
+                ),
+              ),
+            ],
           ),
           AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),

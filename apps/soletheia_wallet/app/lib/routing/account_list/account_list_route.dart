@@ -3,23 +3,39 @@ part of '../router.dart';
 class AccountListRoute extends RelativeGoRouteData with $AccountListRoute {
   const AccountListRoute();
 
-  static void openChild(
-    BuildContext context,
-    List<RelativeGoRouteData> routes,
-  ) {
+  static void open(BuildContext context, {String? mnemonicId}) {
+    final router = GoRouter.of(context);
+    final list = const AccountListRoute().subLocation;
+    final add = const AddAccountRoute().subLocation;
+    final parent = router.state.uri.pathSegments.takeWhile(
+      (segment) => segment != list && segment != add,
+    );
+    final listUri = Uri(pathSegments: ['', ...parent, list]);
+    if (mnemonicId == null) {
+      router.go(listUri.toString());
+    } else {
+      final route = MnemonicAccountListRoute(mnemonicId: mnemonicId);
+      router.go('$listUri/${route.subLocation}');
+    }
+  }
+
+  static void afterAddition(BuildContext context, {String? mnemonicId}) {
+    if (OnboardingRoute.contains(GoRouterState.of(context).uri)) {
+      const TokenRoute().go(context);
+    } else {
+      open(context, mnemonicId: mnemonicId);
+    }
+  }
+
+  static void returnToShell(BuildContext context) {
     final router = GoRouter.of(context);
     final segments = router.state.uri.pathSegments;
-    final listIndex = segments.lastIndexOf(
-      const AccountListRoute().subLocation,
-    );
-    final listUri = Uri(
-      pathSegments: ['', ...segments.take(listIndex + 1), ''],
-    );
-    router.go(
-      listUri
-          .resolve(routes.map((route) => route.subLocation).join('/'))
-          .toString(),
-    );
+    final index = segments.indexOf(const AccountListRoute().subLocation);
+    if (index > 0) {
+      router.go(Uri(pathSegments: ['', ...segments.take(index)]).toString());
+    } else {
+      const TokenRoute().go(context);
+    }
   }
 
   @override
@@ -41,9 +57,5 @@ const _accountAdditionRoutes = [
 
 const _accountListRoute = TypedRelativeGoRoute<AccountListRoute>(
   path: 'accounts',
-  routes: [
-    ..._accountAdditionRoutes,
-    _mnemonicAccountListRoute,
-    _accountDetailRoute,
-  ],
+  routes: [..._accountAdditionRoutes, _mnemonicAccountListRoute],
 );

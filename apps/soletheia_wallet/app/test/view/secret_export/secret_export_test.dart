@@ -79,13 +79,17 @@ void main() {
           UncontrolledProviderScope(container: container, child: const App()),
         );
         final router = container.read(routerProvider);
-        final group =
-            '/tokens/settings/accounts/mnemonics/${base58.encode(id.bytes)}';
+        final group = '/tokens/accounts/mnemonics/${base58.encode(id.bytes)}';
         router.go(group);
         await tester.pumpAndSettle();
 
         Future<void> choose(String label) async {
-          await tester.tap(find.byIcon(Icons.more_vert));
+          final parent = label == 'Export mnemonic'
+              ? find.widgetWithText(AppBar, 'Mnemonic accounts')
+              : find.widgetWithText(ListTile, base58.encode(address.bytes));
+          await tester.tap(
+            find.descendant(of: parent, matching: find.byIcon(Icons.more_vert)),
+          );
           await tester.pumpAndSettle();
           if (width == 390) {
             expect(find.widgetWithText(BottomSheet, label), findsOneWidget);
@@ -144,11 +148,13 @@ void main() {
 
         mnemonics.result = Completer<Mnemonic>();
         await choose('Export mnemonic');
-        router.go('$group/${base58.encode(address.bytes)}');
+        router.go('/tokens/accounts');
         await tester.pumpAndSettle();
         mnemonics.result.complete(Mnemonic(['stale']));
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsNothing);
+        router.go(group);
+        await tester.pumpAndSettle();
         await choose('Export private key');
         expect(keys.requested, address);
         keys.result.complete(const PrivateKey('testBase58Key'));
