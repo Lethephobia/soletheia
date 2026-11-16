@@ -72,8 +72,8 @@ class AccountDetailView extends ConsumerWidget {
                   return key.base58;
                 },
           additionalItems: [
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.delete_outline),
+            (
+              icon: Icons.delete_outline,
               onPressed: account == null || deleting
                   ? null
                   : () async {
@@ -84,7 +84,7 @@ class AccountDetailView extends ConsumerWidget {
                             .deleteAccount(account.address);
                       }
                     },
-              child: Text(l10n.accountDetailDeleteLabel),
+              label: l10n.accountDetailDeleteLabel,
             ),
           ],
         ),

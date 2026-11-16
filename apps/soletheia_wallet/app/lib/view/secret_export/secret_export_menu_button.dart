@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 
 class SecretExportMenuButton<T> extends StatefulWidget {
   const SecretExportMenuButton({
@@ -16,7 +17,8 @@ class SecretExportMenuButton<T> extends StatefulWidget {
   final String label;
   final Widget Function(BuildContext, T) dialogBuilder;
   final Future<T> Function()? export;
-  final List<Widget> additionalItems;
+  final List<({IconData icon, String label, VoidCallback? onPressed})>
+  additionalItems;
 
   @override
   State<SecretExportMenuButton<T>> createState() =>
@@ -24,6 +26,8 @@ class SecretExportMenuButton<T> extends StatefulWidget {
 }
 
 class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
+  static const _sheetMinimumPadding = EdgeInsets.only(bottom: 16);
+
   bool _exporting = false;
 
   Future<void> _export() async {
@@ -86,18 +90,66 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final actions = <({IconData icon, String label, VoidCallback? onPressed})>[
+      (
+        icon: Icons.key_outlined,
+        label: widget.label,
+        onPressed: widget.export == null || _exporting ? null : _export,
+      ),
+      ...widget.additionalItems,
+    ];
+    final tooltip = MaterialLocalizations.of(context).moreButtonTooltip;
+    if (Bp.of(context) == Bp.compact) {
+      return IconButton(
+        tooltip: tooltip,
+        icon: const Icon(Icons.more_vert),
+        onPressed: _exporting
+            ? null
+            : () async {
+                final selected = await showModalBottomSheet<VoidCallback>(
+                  context: context,
+                  useRootNavigator: true,
+                  showDragHandle: true,
+                  builder: (sheetContext) {
+                    return SafeArea(
+                      top: false,
+                      minimum: _sheetMinimumPadding,
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final action in actions)
+                            ListTile(
+                              leading: Icon(action.icon),
+                              title: Text(action.label),
+                              enabled: action.onPressed != null,
+                              onTap: action.onPressed == null
+                                  ? null
+                                  : () => Navigator.pop(
+                                      sheetContext,
+                                      action.onPressed,
+                                    ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+                if (mounted) selected?.call();
+              },
+      );
+    }
     return MenuAnchor(
       menuChildren: [
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.key_outlined),
-          onPressed: widget.export == null || _exporting ? null : _export,
-          child: Text(widget.label),
-        ),
-        ...widget.additionalItems,
+        for (final action in actions)
+          MenuItemButton(
+            leadingIcon: Icon(action.icon),
+            onPressed: action.onPressed,
+            child: Text(action.label),
+          ),
       ],
       builder: (context, controller, _) {
         return IconButton(
-          tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+          tooltip: tooltip,
           icon: const Icon(Icons.more_vert),
           onPressed: _exporting
               ? null

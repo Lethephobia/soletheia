@@ -89,6 +89,7 @@ void main() {
           matching: find.byType(ListView),
         );
         final leftStart = offset(left);
+        expect(tester.getSize(left).width, 360);
         final header = find.text('Accounts').hitTestable();
         final headerTop = tester.getTopLeft(header).dy;
         await tester.drag(list, const Offset(0, -300));
@@ -97,7 +98,12 @@ void main() {
         expect(offset(left), leftStart);
         final wideOffset = offset(list);
         expect(wideOffset, greaterThan(0));
-        await resize(841);
+        await resize(1024);
+        expect(tester.getSize(left).width, 360);
+        expect(tester.getSize(list).width, 592);
+        await resize(1200);
+        expect(tester.getSize(left).width, 412);
+        expect(tester.getSize(list).width, 716);
         expect(offset(list), wideOffset);
         await tester.drag(list, const Offset(0, 120));
         await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'package:application/account.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../account/account_avatar.dart';
+import '../../responsive.dart';
 import '../account_detail/account_detail_hero.dart';
 
 class AccountListTile extends StatelessWidget {
@@ -38,7 +39,9 @@ class AccountListTile extends StatelessWidget {
       address: addressText,
       tileRadius: radius,
       child: Material(
-        color: colors.surfaceContainer,
+        color: Bp.of(context).isAtLeast(Bp.expanded)
+            ? colors.surfaceContainerLow
+            : colors.surfaceContainer,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: ListTile(

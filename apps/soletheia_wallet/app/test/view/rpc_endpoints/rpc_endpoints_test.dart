@@ -31,6 +31,10 @@ void main() {
       repository: accounts,
       verifier: _Verifier(),
     );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
@@ -42,6 +46,7 @@ void main() {
 
     expect(find.text('Mainnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
+    expect(find.byType(BottomSheet), findsOneWidget);
     await tap(find.text('Switch cluster'));
     await tap(find.text('Devnet'));
     expect(find.text('Devnet'), findsNothing);
@@ -64,8 +69,6 @@ void main() {
     );
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('https://custom.example'), findsOneWidget);
