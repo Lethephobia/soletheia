@@ -16,11 +16,13 @@ import 'test_network_repository.dart';
 
 class _EmptyBalanceReader implements TokenBalanceReader {
   @override
-  Stream<TokenBalances> watch(AccountAddress owner) {
-    return Stream.value(
-      TokenBalances(lamports: Lamports(BigInt.zero), tokens: []),
-    );
-  }
+  Stream<List<MintBalance>> watch(AccountAddress owner) => Stream.value([]);
+}
+
+class _EmptySolReader implements SolBalanceReader {
+  @override
+  Stream<Lamports> watch(AccountAddress owner) =>
+      Stream.value(Lamports(BigInt.zero));
 }
 
 class TestUnitOfWork implements UnitOfWork {
@@ -88,6 +90,7 @@ Future<ProviderContainer> accountTestContainer({
   MnemonicAccountImporter? importer,
   PrivateKeyAccountImporter? privateKeyImporter,
   TestAccountRepository? repository,
+  SolBalanceReader Function(RpcEndpoint)? solReader,
   TokenBalanceReader Function(RpcEndpoint)? balanceReader,
   RpcEndpointVerifier? verifier,
   AccountSelectionStore? accountStore,
@@ -99,6 +102,9 @@ Future<ProviderContainer> accountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      solBalanceReaderProvider.overrideWith(
+        (ref, endpoint) => solReader?.call(endpoint) ?? _EmptySolReader(),
+      ),
       tokenBalanceReaderProvider.overrideWith(
         (ref, endpoint) =>
             balanceReader?.call(endpoint) ?? _EmptyBalanceReader(),

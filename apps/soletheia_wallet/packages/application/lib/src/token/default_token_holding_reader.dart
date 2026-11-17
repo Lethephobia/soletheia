@@ -2,46 +2,40 @@ import 'dart:async';
 
 import '../account/account_address.dart';
 import 'mint_account_address.dart';
+import 'mint_balance.dart';
 import 'token_balance_reader.dart';
-import 'token_balances.dart';
 import 'token_holding.dart';
+import 'token_holding_reader.dart';
 import 'token_metadata.dart';
 import 'token_metadata_reader.dart';
 import 'token_metadata_reader_exception.dart';
-import 'token_portfolio.dart';
-import 'token_portfolio_reader.dart';
 
-class DefaultTokenPortfolioReader implements TokenPortfolioReader {
-  const DefaultTokenPortfolioReader(this.balanceReader, this.metadataReader);
+class DefaultTokenHoldingReader implements TokenHoldingReader {
+  const DefaultTokenHoldingReader(this.balanceReader, this.metadataReader);
 
   final TokenBalanceReader balanceReader;
   final TokenMetadataReader metadataReader;
 
   @override
-  Stream<TokenPortfolio> watch(AccountAddress owner) {
-    late StreamController<TokenPortfolio> controller;
-    late StreamSubscription<TokenBalances> balancesSubscription;
+  Stream<List<TokenHolding>> watch(AccountAddress owner) {
+    late StreamController<List<TokenHolding>> controller;
+    late StreamSubscription<List<MintBalance>> balancesSubscription;
     StreamSubscription<Map<MintAccountAddress, TokenMetadata>>?
     metadataSubscription;
-    late TokenBalances balances;
+    late List<MintBalance> balances;
     var mints = <MintAccountAddress>{};
     var metadata = <MintAccountAddress, TokenMetadata>{};
 
     void emit() {
-      controller.add(
-        TokenPortfolio(
-          lamports: balances.lamports,
-          tokens: [
-            for (final balance in balances.tokens)
-              TokenHolding(balance: balance, metadata: metadata[balance.mint]),
-          ],
-        ),
-      );
+      controller.add([
+        for (final balance in balances)
+          TokenHolding(balance: balance, metadata: metadata[balance.mint]),
+      ]);
     }
 
-    void onBalances(TokenBalances value) {
+    void onBalances(List<MintBalance> value) {
       balances = value;
-      final next = {for (final token in value.tokens) token.mint};
+      final next = {for (final token in value) token.mint};
       final changed = next.length != mints.length || !mints.containsAll(next);
       metadata.removeWhere((mint, _) => !next.contains(mint));
       emit();

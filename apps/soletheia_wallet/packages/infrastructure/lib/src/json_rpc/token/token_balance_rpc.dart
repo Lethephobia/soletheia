@@ -2,7 +2,6 @@ import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 
 import '../json_rpc_client.dart';
-import 'get_balance.dart';
 import 'get_token_accounts_by_owner.dart';
 
 class TokenBalanceRpc {
@@ -15,13 +14,6 @@ class TokenBalanceRpc {
   static const token2022ProgramId =
       'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
   static const commitment = 'confirmed';
-
-  Future<Lamports> readLamports(int slot) async {
-    final response = await client.call(
-      GetBalance(owner, commitment: commitment, minContextSlot: slot),
-    );
-    return response.result;
-  }
 
   Future<List<MintBalance>> readTokens(int slot) async {
     final responses = await Future.wait([

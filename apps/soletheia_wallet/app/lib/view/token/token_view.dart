@@ -31,7 +31,8 @@ class TokenView extends ConsumerWidget {
               children: [
                 Text(l10n.tokenLoadError),
                 TextButton(
-                  onPressed: () => ref.invalidate(tokenViewModelProvider),
+                  onPressed: () =>
+                      ref.read(tokenViewModelProvider.notifier).retry(),
                   child: Text(l10n.tokenRetry),
                 ),
               ],

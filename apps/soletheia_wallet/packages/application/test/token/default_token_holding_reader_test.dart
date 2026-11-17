@@ -6,9 +6,9 @@ import 'package:application/token.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Balances implements TokenBalanceReader {
-  final events = StreamController<TokenBalances>();
+  final events = StreamController<List<MintBalance>>();
   @override
-  Stream<TokenBalances> watch(AccountAddress owner) => events.stream;
+  Stream<List<MintBalance>> watch(AccountAddress owner) => events.stream;
 }
 
 class _Metadata implements TokenMetadataReader {
@@ -35,34 +35,28 @@ void main() {
     );
     final balances = _Balances();
     final metadata = _Metadata();
-    final reader = DefaultTokenPortfolioReader(balances, metadata);
+    final reader = DefaultTokenHoldingReader(balances, metadata);
     final stream = StreamIterator(reader.watch(owner));
-    TokenBalances balance(int amount) {
-      return TokenBalances(
-        lamports: Lamports(BigInt.one),
-        tokens: [
-          if (amount > 0)
-            MintBalance(
-              mint: mint,
-              amount: TokenAmount(BigInt.from(amount)),
-              decimals: TokenDecimals(2),
-            ),
-          if (amount > 0)
-            MintBalance(
-              mint: secondMint,
-              amount: TokenAmount(BigInt.one),
-              decimals: TokenDecimals(0),
-            ),
-        ],
-      );
+    List<MintBalance> balance(int amount) {
+      return [
+        if (amount > 0)
+          MintBalance(
+            mint: mint,
+            amount: TokenAmount(BigInt.from(amount)),
+            decimals: TokenDecimals(2),
+          ),
+        if (amount > 0)
+          MintBalance(
+            mint: secondMint,
+            amount: TokenAmount(BigInt.one),
+            decimals: TokenDecimals(0),
+          ),
+      ];
     }
 
     balances.events.add(balance(1));
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current.tokens.map((holding) => holding.metadata), [
-      null,
-      null,
-    ]);
+    expect(stream.current.map((holding) => holding.metadata), [null, null]);
     metadata.streams.single.addError(
       TokenMetadataReadFailed(const FormatException()),
     );
@@ -74,14 +68,13 @@ void main() {
     );
     metadata.streams.single.add({secondMint: item});
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current.lamports, balance(2).lamports);
-    expect(stream.current.tokens, [
-      TokenHolding(balance: balance(2).tokens.first),
-      TokenHolding(balance: balance(2).tokens.last, metadata: item),
+    expect(stream.current, [
+      TokenHolding(balance: balance(2).first),
+      TokenHolding(balance: balance(2).last, metadata: item),
     ]);
     balances.events.add(balance(0));
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current.tokens, isEmpty);
+    expect(stream.current, isEmpty);
     expect(metadata.streams.single.hasListener, isFalse);
     balances.events.add(balance(3));
     expect(await stream.moveNext(), isTrue);

@@ -19,10 +19,12 @@ void main() {
   late HttpServer server;
   late Uri endpoint;
   late http.Client httpClient;
-  late StreamIterator<TokenBalances> balances;
+  late StreamIterator<List<MintBalance>> balances;
   late List<WebSocket> sockets;
   late List<Map<String, dynamic>> requests;
   late Map<String, List<Map<String, Object>>> accounts;
+  StreamIterator<Lamports>? sol;
+  late bool watchingSol;
   late int lamports;
   late bool rejectSocket;
   late bool rejectHttp;
@@ -52,6 +54,8 @@ void main() {
     sockets = [];
     requests = [];
     accounts = {legacy: [], extensions: []};
+    sol = null;
+    watchingSol = false;
     lamports = 123;
     rejectSocket = false;
     rejectHttp = false;
@@ -78,9 +82,11 @@ void main() {
             final params = rpc['params'] as List;
             final int subscriptionId;
             if (rpc['method'] == 'accountSubscribe') {
+              expect(watchingSol, isTrue);
               subscriptionId = 100;
               expect(params.first, ownerText);
             } else {
+              expect(watchingSol, isFalse);
               expect(rpc['method'], 'programSubscribe');
               expect(params.first, isIn([legacy, extensions]));
               subscriptionId = params.first == legacy ? 101 : 102;
@@ -98,7 +104,9 @@ void main() {
                 'result': subscriptionId,
               }),
             );
-            if (subscriptionIds.length == 3) subscribed.complete();
+            if (subscriptionIds.length == (watchingSol ? 1 : 2)) {
+              subscribed.complete();
+            }
           },
           onDone: () {
             if (!disconnected.isCompleted) disconnected.complete();
@@ -132,7 +140,11 @@ void main() {
     });
   });
   tearDown(() async {
-    await balances.cancel();
+    if (watchingSol) {
+      await sol?.cancel();
+    } else {
+      await balances.cancel();
+    }
     httpClient.close();
     for (final socket in sockets) {
       await socket.close();
@@ -163,13 +175,16 @@ void main() {
       ];
       watch();
       expect(await balances.moveNext(), isTrue);
-      expect(balances.current.lamports, Lamports(BigInt.from(123)));
       expect(
-        balances.current.tokens.single.amount,
+        requests.map((r) => r['method']),
+        everyElement('getTokenAccountsByOwner'),
+      );
+      expect(
+        balances.current.single.amount,
         TokenAmount(BigInt.parse('9007199254740995')),
       );
       await subscribed.future;
-      // Wait for the full read after all three subscriptions are acknowledged.
+      // Wait for the full read after both subscriptions are acknowledged.
       expect(await balances.moveNext(), isTrue);
       requests.clear();
       final newMint = base58.encode(Uint8List.fromList(List.filled(32, 1)));
@@ -188,7 +203,7 @@ void main() {
       );
       expect(await balances.moveNext(), isTrue);
       expect(
-        balances.current.tokens.map((t) => base58.encode(t.mint.value.bytes)),
+        balances.current.map((t) => base58.encode(t.mint.value.bytes)),
         contains(newMint),
       );
       expect(
@@ -197,34 +212,11 @@ void main() {
       );
       expect(requests.first['params'].last['minContextSlot'], 42);
 
-      requests.clear();
-      lamports = 222;
-      sockets.single.add(
-        jsonEncode({
-          'jsonrpc': '2.0',
-          'method': 'accountNotification',
-          'params': {
-            'subscription': 100,
-            'result': {
-              'context': {'slot': 43},
-            },
-          },
-        }),
-      );
-      expect(await balances.moveNext(), isTrue);
-      expect(balances.current.lamports, Lamports(BigInt.from(222)));
-      expect(requests.single['method'], 'getBalance');
-
       subscribed = Completer();
       accounts[legacy] = [];
-      lamports = 456;
       await sockets.single.close();
       expect(await balances.moveNext(), isTrue);
-      expect(balances.current.lamports, Lamports(BigInt.from(456)));
-      expect(
-        balances.current.tokens.single.amount,
-        TokenAmount(BigInt.from(50)),
-      );
+      expect(balances.current.single.amount, TokenAmount(BigInt.from(50)));
       expect(sockets.length, 2);
     },
   );
@@ -245,13 +237,62 @@ void main() {
     },
   );
 
+  void watchSol({Duration interval = const Duration(minutes: 1)}) {
+    watchingSol = true;
+    final reader = JsonRpcSolBalanceReader(
+      client: JsonRpcClient(endpoint, client: httpClient),
+      webSocketClient: JsonRpcWebSocketClient(endpoint.replace(scheme: 'ws')),
+      config: JsonRpcSolBalanceReaderConfig(refreshInterval: interval),
+    );
+    sol = StreamIterator(reader.watch(owner));
+  }
+
+  test(
+    'SOL watches only the owner and refreshes at the notified slot',
+    () async {
+      watchSol();
+      expect(await sol!.moveNext(), isTrue);
+      expect(sol!.current, Lamports(BigInt.from(123)));
+      await subscribed.future;
+      expect(await sol!.moveNext(), isTrue);
+      expect(requests.map((r) => r['method']), everyElement('getBalance'));
+      requests.clear();
+      lamports = 222;
+      sockets.single.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'method': 'accountNotification',
+          'params': {
+            'subscription': 100,
+            'result': {
+              'context': {'slot': 43},
+            },
+          },
+        }),
+      );
+      expect(await sol!.moveNext(), isTrue);
+      expect(sol!.current, Lamports(BigInt.from(222)));
+      expect(requests.single['method'], 'getBalance');
+
+      expect(requests.single['params'].last['minContextSlot'], 43);
+      await sol!.cancel();
+      await disconnected.future;
+    },
+  );
+
+  test('reports failed SOL reads', () async {
+    rejectHttp = rejectSocket = true;
+    watchSol();
+    await expectLater(sol!.moveNext(), throwsA(isA<SolBalanceReadFailed>()));
+  });
+
   test('refreshes over HTTP when WebSocket upgrades are denied', () async {
     rejectSocket = true;
     watch(interval: const Duration(milliseconds: 40));
     expect(await balances.moveNext(), isTrue);
-    lamports = 321;
+    accounts[legacy] = [token(ownerText, '321')];
     expect(await balances.moveNext(), isTrue);
-    expect(balances.current.lamports, Lamports(BigInt.from(321)));
+    expect(balances.current.single.amount, TokenAmount(BigInt.from(321)));
   });
 
   for (final (amount, decimals) in [('-1', 9), ('1', 256), ('1', 6)]) {

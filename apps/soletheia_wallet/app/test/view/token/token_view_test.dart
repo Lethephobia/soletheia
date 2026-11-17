@@ -10,31 +10,35 @@ import 'package:soletheia/network.dart';
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
-class _Reader implements TokenBalanceReader {
-  _Reader(this.endpoint, this.customEndpoint);
+class _SolReader implements SolBalanceReader {
+  _SolReader(this.endpoint, this.customEndpoint);
 
   final RpcEndpoint endpoint;
   final RpcEndpoint customEndpoint;
 
   @override
-  Stream<TokenBalances> watch(AccountAddress owner) {
+  Stream<Lamports> watch(AccountAddress owner) {
     final whole = endpoint == customEndpoint
         ? 3
         : endpoint == Cluster.devnet.defaultEndpoint
         ? 2
         : 1;
     return Stream.value(
-      TokenBalances(
-        lamports: Lamports(BigInt.from(whole * 1000000000 + owner.bytes.first)),
-        tokens: [
-          MintBalance(
-            mint: MintAccountAddress(owner),
-            amount: TokenAmount(BigInt.parse('9007199254740993')),
-            decimals: TokenDecimals(2),
-          ),
-        ],
-      ),
+      Lamports(BigInt.from(whole * 1000000000 + owner.bytes.first)),
     );
+  }
+}
+
+class _Tokens implements TokenBalanceReader {
+  @override
+  Stream<List<MintBalance>> watch(AccountAddress owner) {
+    return Stream.value([
+      MintBalance(
+        mint: MintAccountAddress(owner),
+        amount: TokenAmount(BigInt.parse('9007199254740993')),
+        decimals: TokenDecimals(2),
+      ),
+    ]);
   }
 }
 
@@ -51,7 +55,8 @@ void main() {
     }
     final container = await accountTestContainer(
       repository: repository,
-      balanceReader: (endpoint) => _Reader(endpoint, custom),
+      balanceReader: (_) => _Tokens(),
+      solReader: (endpoint) => _SolReader(endpoint, custom),
     );
     await pumpWalletWidget(
       tester,
