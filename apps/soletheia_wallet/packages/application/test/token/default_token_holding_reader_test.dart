@@ -57,7 +57,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     final info = MintAccount(
       address: mint,
-      program: TokenProgram.legacy,
+      program: TokenProgram.original,
       decimals: TokenDecimals(6),
     );
     final other = info.copyWith(address: secondMint);

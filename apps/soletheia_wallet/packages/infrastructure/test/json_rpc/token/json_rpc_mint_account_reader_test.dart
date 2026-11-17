@@ -253,7 +253,7 @@ void main() {
     expect(socket.subscribed, isFalse);
   });
 
-  test('splits over 100 addresses and returns a legacy mint without metadata and omits missing mints', () async {
+  test('splits over 100 addresses and returns a mint owned by the original Token Program without metadata and omits missing mints', () async {
     final requests = <int>[];
     final client = MockClient((request) async {
       final rpc = jsonDecode(request.body) as Map;
@@ -268,7 +268,7 @@ void main() {
               for (final key in rpc['params'][0] as List)
                 if (key == mintAddress)
                   account(
-                    TokenProgram.legacy.programId,
+                    TokenProgram.original.programId,
                     Uint8List(82)
                       ..[44] = 9
                       ..[45] = 1,
@@ -294,7 +294,7 @@ void main() {
     expect(await reader.watchMany(mints).first, {
       mint: MintAccount(
         address: mint,
-        program: TokenProgram.legacy,
+        program: TokenProgram.original,
         decimals: TokenDecimals(9),
       ),
     });

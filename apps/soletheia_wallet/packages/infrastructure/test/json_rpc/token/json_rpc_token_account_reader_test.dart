@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 void main() {
   final owner = AccountAddress(Uint8List(32));
   final ownerText = base58.encode(owner.bytes);
-  const legacy = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+  const original = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
   const extensions = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
   late HttpServer server;
   late Uri endpoint;
@@ -59,7 +59,7 @@ void main() {
     httpClient = http.Client();
     sockets = [];
     requests = [];
-    accounts = {legacy: [], extensions: []};
+    accounts = {original: [], extensions: []};
     sol = null;
     watchingSol = false;
     lamports = 123;
@@ -94,8 +94,8 @@ void main() {
             } else {
               expect(watchingSol, isFalse);
               expect(rpc['method'], 'programSubscribe');
-              expect(params.first, isIn([legacy, extensions]));
-              subscriptionId = params.first == legacy ? 101 : 102;
+              expect(params.first, isIn([original, extensions]));
+              subscriptionId = params.first == original ? 101 : 102;
               expect(params.last['filters'], [
                 {
                   'memcmp': {'offset': 32, 'bytes': ownerText},
@@ -175,7 +175,7 @@ void main() {
   test(
     'loads both programs, discovers a mint, and reconciles after reconnect',
     () async {
-      accounts[legacy] = [
+      accounts[original] = [
         token(ownerText, '9007199254740993'),
         token(ownerText, '2', key: 2),
         token(ownerText, '0', key: 3),
@@ -226,7 +226,7 @@ void main() {
       expect(requests.first['params'].last['minContextSlot'], 42);
 
       subscribed = Completer();
-      accounts[legacy] = [];
+      accounts[original] = [];
       await sockets.single.close();
       expect(await balances.moveNext(), isTrue);
       expect(balances.current.single.amount, TokenAmount(BigInt.zero));
@@ -304,14 +304,14 @@ void main() {
     rejectSocket = true;
     watch(interval: const Duration(milliseconds: 40));
     expect(await balances.moveNext(), isTrue);
-    accounts[legacy] = [token(ownerText, '321')];
+    accounts[original] = [token(ownerText, '321')];
     expect(await balances.moveNext(), isTrue);
     expect(balances.current.single.amount, TokenAmount(BigInt.from(321)));
   });
 
   test('rejects negative raw amounts', () async {
     rejectSocket = true;
-    accounts[legacy] = [token(ownerText, '-1')];
+    accounts[original] = [token(ownerText, '-1')];
     watch();
     await expectLater(
       balances.moveNext(),

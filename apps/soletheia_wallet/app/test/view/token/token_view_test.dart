@@ -36,7 +36,7 @@ class _Tokens implements TokenHoldingReader {
       TokenHolding(
         mintAccount: MintAccount(
           address: MintAccountAddress(owner),
-          program: TokenProgram.legacy,
+          program: TokenProgram.original,
           decimals: TokenDecimals(2),
         ),
         accounts: [
