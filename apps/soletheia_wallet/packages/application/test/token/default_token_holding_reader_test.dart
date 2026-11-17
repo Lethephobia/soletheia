@@ -42,12 +42,14 @@ void main() {
         if (amount > 0)
           MintBalance(
             mint: mint,
+            program: TokenProgram.legacy,
             amount: TokenAmount(BigInt.from(amount)),
             decimals: TokenDecimals(2),
           ),
         if (amount > 0)
           MintBalance(
             mint: secondMint,
+            program: TokenProgram.token2022,
             amount: TokenAmount(BigInt.one),
             decimals: TokenDecimals(0),
           ),

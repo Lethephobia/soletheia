@@ -10,18 +10,15 @@ class TokenBalanceRpc {
   final JsonRpcClient client;
   final String owner;
 
-  static const tokenProgramId = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
-  static const token2022ProgramId =
-      'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
   static const commitment = 'confirmed';
 
   Future<List<MintBalance>> readTokens(int slot) async {
     final responses = await Future.wait([
-      for (final program in const [tokenProgramId, token2022ProgramId])
+      for (final program in TokenProgram.values)
         client.call(
           GetTokenAccountsByOwner(
             owner,
-            programId: program,
+            program: program,
             commitment: commitment,
             minContextSlot: slot,
           ),
@@ -32,7 +29,9 @@ class TokenBalanceRpc {
       for (final account in response.result) {
         final mint = base58.encode(account.mint.value.bytes);
         final previous = balances[mint];
-        if (previous != null && previous.decimals != account.decimals) {
+        if (previous != null &&
+            (previous.decimals != account.decimals ||
+                previous.program != account.program)) {
           throw const TokenBalanceReadFailed();
         }
         balances[mint] = previous == null

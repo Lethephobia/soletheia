@@ -25,13 +25,10 @@ class JsonRpcTokenBalanceReader implements TokenBalanceReader {
     final address = base58.encode(owner.bytes);
     final rpc = TokenBalanceRpc(client, address);
     final events = webSocketClient.subscribe({
-      for (final program in const [
-        TokenBalanceRpc.tokenProgramId,
-        TokenBalanceRpc.token2022ProgramId,
-      ])
+      for (final program in TokenProgram.values)
         program: BalanceSlotSubscription.program(
           address,
-          programId: program,
+          programId: program.programId,
           commitment: TokenBalanceRpc.commitment,
         ),
     });

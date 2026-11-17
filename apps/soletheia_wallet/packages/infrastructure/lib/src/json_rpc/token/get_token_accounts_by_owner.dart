@@ -8,13 +8,13 @@ import '../json_rpc_method.dart';
 class GetTokenAccountsByOwner extends JsonRpcMethod<List<MintBalance>> {
   const GetTokenAccountsByOwner(
     this.owner, {
-    required this.programId,
+    required this.program,
     required this.commitment,
     required this.minContextSlot,
   }) : super('getTokenAccountsByOwner');
 
   final String owner;
-  final String programId;
+  final TokenProgram program;
   final String commitment;
   final int minContextSlot;
 
@@ -22,7 +22,7 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<MintBalance>> {
   List<Object?> get params {
     return [
       owner,
-      {'programId': programId},
+      {'programId': program.programId},
       {
         'encoding': 'jsonParsed',
         'commitment': commitment,
@@ -58,6 +58,7 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<MintBalance>> {
     }) {
       return MintBalance(
         mint: MintAccountAddress(AccountAddress(base58.decode(mint))),
+        program: program,
         amount: TokenAmount(BigInt.parse(raw, radix: 10)),
         decimals: TokenDecimals(decimals),
       );

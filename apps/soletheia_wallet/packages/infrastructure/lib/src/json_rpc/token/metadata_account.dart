@@ -6,8 +6,6 @@ import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
-import 'token_balance_rpc.dart';
-
 class MetadataAccount {
   const MetadataAccount(this.owner, this.bytes);
 
@@ -29,7 +27,7 @@ class MetadataAccount {
 
   /// Extended Token-2022 mints have a padded base, a mint type byte, then TLV.
   Uint8List? _mintExtension(int type) {
-    if (owner != TokenBalanceRpc.token2022ProgramId ||
+    if (owner != TokenProgram.token2022.programId ||
         bytes.length <= 165 ||
         bytes[165] != 1) {
       return null;
@@ -62,7 +60,7 @@ class MetadataAccount {
       if (bytes.isEmpty || bytes.first != 4) return null; // MetadataV1
       return _readFields(bytes, 33, mint);
     }
-    if (owner == TokenBalanceRpc.token2022ProgramId) {
+    if (owner == TokenProgram.token2022.programId) {
       final metadata = _mintExtension(_tokenMetadata);
       return metadata == null ? null : _readFields(metadata, 32, mint);
     }

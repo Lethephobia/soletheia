@@ -35,6 +35,7 @@ class _Tokens implements TokenBalanceReader {
     return Stream.value([
       MintBalance(
         mint: MintAccountAddress(owner),
+        program: TokenProgram.legacy,
         amount: TokenAmount(BigInt.parse('9007199254740993')),
         decimals: TokenDecimals(2),
       ),

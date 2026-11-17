@@ -179,6 +179,7 @@ void main() {
         requests.map((r) => r['method']),
         everyElement('getTokenAccountsByOwner'),
       );
+      expect(balances.current.single.program, TokenProgram.legacy);
       expect(
         balances.current.single.amount,
         TokenAmount(BigInt.parse('9007199254740995')),
@@ -217,6 +218,7 @@ void main() {
       await sockets.single.close();
       expect(await balances.moveNext(), isTrue);
       expect(balances.current.single.amount, TokenAmount(BigInt.from(50)));
+      expect(balances.current.single.program, TokenProgram.token2022);
       expect(sockets.length, 2);
     },
   );
