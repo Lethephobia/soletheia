@@ -72,7 +72,9 @@ void main() {
   Map<String, Object> mintAccount(Uint8List pointer, {String? inline}) {
     final bytes = metadata(inline ?? '');
     return account(program, [
-      ...Uint8List(165),
+      ...(Uint8List(165)
+        ..[44] = 6
+        ..[45] = 1),
       1,
       18,
       0,
@@ -105,7 +107,9 @@ void main() {
     final inline = metadata('Inline');
     inline.setRange(32, 64, other);
     records[selfAddress] = account(program, [
-      ...Uint8List(165),
+      ...(Uint8List(165)
+        ..[44] = 6
+        ..[45] = 1),
       1,
       18,
       0,
@@ -183,24 +187,26 @@ void main() {
         200,
       );
     });
-    final reader = JsonRpcTokenMetadataReader(
+    final reader = JsonRpcMintAccountReader(
       client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
       webSocketClient: socket,
     );
-    final stream = StreamIterator(reader.watch({mint, self}));
+    final stream = StreamIterator(reader.watchMany({mint, self}));
     addTearDown(stream.cancel);
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current[mint]?.name.value, 'External');
-    expect(stream.current[self]?.name.value, 'Inline');
+    expect(stream.current[mint]?.metadata?.name.value, 'External');
+    expect(stream.current[mint]?.program, TokenProgram.token2022);
+    expect(stream.current[mint]?.decimals, TokenDecimals(6));
+    expect(stream.current[self]?.metadata?.name.value, 'Inline');
     expect(
-      stream.current[mint]?.source,
+      stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
         address: AccountAddress(external),
         ownerProgramId: AccountAddress(base58.decode(owner)),
       ),
     );
     expect(
-      stream.current[self]?.source,
+      stream.current[self]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
         address: self.value,
         ownerProgramId: AccountAddress(base58.decode(program)),
@@ -211,20 +217,20 @@ void main() {
     large = true;
     socket.notify(externalAddress);
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current[mint]?.name.value, 'Large');
+    expect(stream.current[mint]?.metadata?.name.value, 'Large');
     emittedBy = program;
     socket.notify(externalAddress);
     expect(await stream.moveNext(), isTrue);
     final pda = requests.first[2];
     expect(
-      stream.current[mint]?.source,
+      stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metaplex(address: AccountAddress(base58.decode(pda))),
     );
     records[mintAddress] = mintAccount(base58.decode(pda));
     socket.notify(mintAddress);
     expect(await stream.moveNext(), isTrue);
     expect(
-      stream.current[mint]?.source,
+      stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
         address: AccountAddress(base58.decode(pda)),
         ownerProgramId: AccountAddress(base58.decode(metaplex)),
@@ -234,11 +240,11 @@ void main() {
     socket.notify(mintAddress);
     expect(await stream.moveNext(), isTrue);
     expect(
-      stream.current[mint]?.name.value,
+      stream.current[mint]?.metadata?.name.value,
       'Fallback',
     ); // Pointer data belongs to another mint.
     expect(
-      stream.current[mint]?.source,
+      stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metaplex(address: AccountAddress(base58.decode(pda))),
     );
     expect(socket.addresses, isNot(contains(externalAddress)));
@@ -247,7 +253,7 @@ void main() {
     expect(socket.subscribed, isFalse);
   });
 
-  test('splits over 100 addresses and omits mints without metadata', () async {
+  test('splits over 100 addresses and returns a legacy mint without metadata and omits missing mints', () async {
     final requests = <int>[];
     final client = MockClient((request) async {
       final rpc = jsonDecode(request.body) as Map;
@@ -257,22 +263,41 @@ void main() {
         jsonEncode({
           'jsonrpc': '2.0',
           'id': rpc['id'],
-          'result': {'value': List<Object?>.filled(count, null)},
+          'result': {
+            'value': [
+              for (final key in rpc['params'][0] as List)
+                if (key == mintAddress)
+                  account(
+                    TokenProgram.legacy.programId,
+                    Uint8List(82)
+                      ..[44] = 9
+                      ..[45] = 1,
+                  )
+                else
+                  null,
+            ],
+          },
         }),
         200,
       );
     });
-    final reader = JsonRpcTokenMetadataReader(
+    final reader = JsonRpcMintAccountReader(
       client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
       webSocketClient: _Socket(),
     );
-    expect(await reader.watch({}).first, isEmpty);
+    expect(await reader.watchMany({}).first, isEmpty);
     expect(requests, isEmpty);
     final mints = {
       for (var i = 0; i < 51; i++)
         MintAccountAddress(AccountAddress(Uint8List(32)..first = i)),
     };
-    expect(await reader.watch(mints).first, isEmpty);
+    expect(await reader.watchMany(mints).first, {
+      mint: MintAccount(
+        address: mint,
+        program: TokenProgram.legacy,
+        decimals: TokenDecimals(9),
+      ),
+    });
     expect(requests, [100, 2]);
   });
 }

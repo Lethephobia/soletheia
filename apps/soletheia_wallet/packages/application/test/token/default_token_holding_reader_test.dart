@@ -5,88 +5,88 @@ import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Balances implements TokenBalanceReader {
-  final events = StreamController<List<MintBalance>>();
+class _Accounts implements TokenAccountReader {
+  final events = StreamController<List<TokenAccount>>();
   @override
-  Stream<List<MintBalance>> watch(AccountAddress owner) => events.stream;
+  Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) =>
+      events.stream;
 }
 
-class _Metadata implements TokenMetadataReader {
+class _Mints implements MintAccountReader {
   final subscriptions = <Set<MintAccountAddress>>[];
-  final streams = <StreamController<Map<MintAccountAddress, TokenMetadata>>>[];
+  final streams = <StreamController<Map<MintAccountAddress, MintAccount>>>[];
   @override
-  Stream<Map<MintAccountAddress, TokenMetadata>> watch(
+  Stream<Map<MintAccountAddress, MintAccount>> watchMany(
     Set<MintAccountAddress> mints,
   ) {
     subscriptions.add(mints);
-    final controller =
-        StreamController<Map<MintAccountAddress, TokenMetadata>>();
+    final controller = StreamController<Map<MintAccountAddress, MintAccount>>();
     streams.add(controller);
     return controller.stream;
   }
 }
 
 void main() {
-  test('joins the latest balance, changes watches only for mint changes and cancels both', () async {
+  test('joins the latest token accounts, changes watches only for mint changes and cancels both', () async {
     final owner = AccountAddress(Uint8List(32));
     final mint = MintAccountAddress(owner);
     final secondMint = MintAccountAddress(
       AccountAddress(Uint8List(32)..first = 1),
     );
-    final balances = _Balances();
-    final metadata = _Metadata();
-    final reader = DefaultTokenHoldingReader(balances, metadata);
-    final stream = StreamIterator(reader.watch(owner));
-    List<MintBalance> balance(int amount) {
-      return [
-        if (amount > 0)
-          MintBalance(
-            mint: mint,
-            program: TokenProgram.legacy,
-            amount: TokenAmount(BigInt.from(amount)),
-            decimals: TokenDecimals(2),
-          ),
-        if (amount > 0)
-          MintBalance(
-            mint: secondMint,
-            program: TokenProgram.token2022,
-            amount: TokenAmount(BigInt.one),
-            decimals: TokenDecimals(0),
-          ),
-      ];
-    }
-
-    balances.events.add(balance(1));
-    expect(await stream.moveNext(), isTrue);
-    expect(stream.current.map((holding) => holding.metadata), [null, null]);
-    metadata.streams.single.addError(
-      TokenMetadataReadFailed(const FormatException()),
+    final accounts = _Accounts();
+    final mints = _Mints();
+    final reader = DefaultTokenHoldingReader(accounts, mints);
+    final stream = StreamIterator(reader.watchByOwner(owner));
+    addTearDown(stream.cancel);
+    final first = TokenAccount(
+      address: TokenAccountAddress(owner),
+      mint: mint,
+      amount: TokenAmount(BigInt.from(3)),
     );
-    balances.events.add(balance(2));
-    expect(await stream.moveNext(), isTrue);
-    final item = TokenMetadata(
-      source: TokenMetadataSource.metaplex(address: owner),
-      name: const TokenName('Mint'),
-      symbol: const TokenSymbol('M'),
+    final second = first.copyWith(
+      address: TokenAccountAddress(AccountAddress(Uint8List(32)..last = 1)),
+      amount: TokenAmount(BigInt.from(4)),
     );
-    metadata.streams.single.add({secondMint: item});
+    final empty = first.copyWith(
+      address: TokenAccountAddress(AccountAddress(Uint8List(32)..last = 2)),
+      mint: secondMint,
+      amount: TokenAmount(BigInt.zero),
+    );
+    accounts.events.add([first, empty, second]);
+    final firstEmission = stream.moveNext();
+    await Future<void>.delayed(Duration.zero);
+    final info = MintAccount(
+      address: mint,
+      program: TokenProgram.legacy,
+      decimals: TokenDecimals(6),
+    );
+    final other = info.copyWith(address: secondMint);
+    mints.streams.single.add({mint: info, secondMint: other});
+    expect(await firstEmission, isTrue);
+    expect(stream.current.first.accounts, [first, second]);
+    expect(stream.current.first.totalAmount, TokenAmount(BigInt.from(7)));
+    expect(stream.current.last.accounts, [empty]);
+    expect(stream.current.last.mintAccount, other);
+    expect(stream.current.first.mintAccount, info);
+    final consolidated = first.copyWith(amount: TokenAmount(BigInt.from(7)));
+    accounts.events.add([consolidated, empty]);
     expect(await stream.moveNext(), isTrue);
-    expect(stream.current, [
-      TokenHolding(balance: balance(2).first),
-      TokenHolding(balance: balance(2).last, metadata: item),
+    expect(stream.current.first.accounts, [consolidated]);
+    expect(stream.current.first.mintAccount, info);
+    expect(mints.subscriptions, [
+      {mint, secondMint},
     ]);
-    balances.events.add(balance(0));
+
+    accounts.events.add([empty]);
+    expect(await stream.moveNext(), isTrue);
+    expect(stream.current.single.accounts, [empty]);
+    expect(mints.streams.first.hasListener, isFalse);
+    expect(mints.subscriptions.last, {secondMint});
+    accounts.events.add([]);
     expect(await stream.moveNext(), isTrue);
     expect(stream.current, isEmpty);
-    expect(metadata.streams.single.hasListener, isFalse);
-    balances.events.add(balance(3));
-    expect(await stream.moveNext(), isTrue);
-    expect(metadata.subscriptions, [
-      {mint, secondMint},
-      {mint, secondMint},
-    ]);
+    expect(mints.streams.last.hasListener, isFalse);
     await stream.cancel();
-    expect(balances.events.hasListener, isFalse);
-    expect(metadata.streams.last.hasListener, isFalse);
+    expect(accounts.events.hasListener, isFalse);
   });
 }

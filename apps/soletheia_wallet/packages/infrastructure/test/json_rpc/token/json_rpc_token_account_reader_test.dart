@@ -19,7 +19,7 @@ void main() {
   late HttpServer server;
   late Uri endpoint;
   late http.Client httpClient;
-  late StreamIterator<List<MintBalance>> balances;
+  late StreamIterator<List<TokenAccount>> balances;
   late List<WebSocket> sockets;
   late List<Map<String, dynamic>> requests;
   late Map<String, List<Map<String, Object>>> accounts;
@@ -31,8 +31,14 @@ void main() {
   late Completer<void> subscribed;
   late Completer<void> disconnected;
 
-  Map<String, Object> token(String mint, String amount, {int decimals = 9}) {
+  Map<String, Object> token(
+    String mint,
+    String amount, {
+    int decimals = 9,
+    int key = 1,
+  }) {
     return {
+      'pubkey': base58.encode(Uint8List(32)..last = key),
       'account': {
         'data': {
           'parsed': {
@@ -153,7 +159,7 @@ void main() {
   });
 
   void watch({Duration interval = const Duration(minutes: 1)}) {
-    final reader = JsonRpcTokenBalanceReader(
+    final reader = JsonRpcTokenAccountReader(
       client: JsonRpcClient(endpoint, client: httpClient),
       webSocketClient: JsonRpcWebSocketClient(
         endpoint.replace(scheme: 'ws'),
@@ -161,9 +167,9 @@ void main() {
           reconnectInterval: Duration(milliseconds: 20),
         ),
       ),
-      config: JsonRpcTokenBalanceReaderConfig(refreshInterval: interval),
+      config: JsonRpcTokenAccountReaderConfig(refreshInterval: interval),
     );
-    balances = StreamIterator(reader.watch(owner));
+    balances = StreamIterator(reader.watchByOwner(owner));
   }
 
   test(
@@ -171,7 +177,8 @@ void main() {
     () async {
       accounts[legacy] = [
         token(ownerText, '9007199254740993'),
-        token(ownerText, '2'),
+        token(ownerText, '2', key: 2),
+        token(ownerText, '0', key: 3),
       ];
       watch();
       expect(await balances.moveNext(), isTrue);
@@ -179,17 +186,22 @@ void main() {
         requests.map((r) => r['method']),
         everyElement('getTokenAccountsByOwner'),
       );
-      expect(balances.current.single.program, TokenProgram.legacy);
-      expect(
-        balances.current.single.amount,
-        TokenAmount(BigInt.parse('9007199254740995')),
-      );
+      expect(balances.current, [
+        for (final (key, raw) in [(1, '9007199254740993'), (2, '2'), (3, '0')])
+          TokenAccount(
+            address: TokenAccountAddress(
+              AccountAddress(Uint8List(32)..last = key),
+            ),
+            mint: MintAccountAddress(owner),
+            amount: TokenAmount(BigInt.parse(raw)),
+          ),
+      ]);
       await subscribed.future;
       // Wait for the full read after both subscriptions are acknowledged.
       expect(await balances.moveNext(), isTrue);
       requests.clear();
       final newMint = base58.encode(Uint8List.fromList(List.filled(32, 1)));
-      accounts[extensions] = [token(newMint, '50')];
+      accounts[extensions] = [token(newMint, '0', key: 4)];
       sockets.single.add(
         jsonEncode({
           'jsonrpc': '2.0',
@@ -217,8 +229,8 @@ void main() {
       accounts[legacy] = [];
       await sockets.single.close();
       expect(await balances.moveNext(), isTrue);
-      expect(balances.current.single.amount, TokenAmount(BigInt.from(50)));
-      expect(balances.current.single.program, TokenProgram.token2022);
+      expect(balances.current.single.amount, TokenAmount(BigInt.zero));
+      expect(base58.encode(balances.current.single.mint.value.bytes), newMint);
       expect(sockets.length, 2);
     },
   );
@@ -297,30 +309,22 @@ void main() {
     expect(balances.current.single.amount, TokenAmount(BigInt.from(321)));
   });
 
-  for (final (amount, decimals) in [('-1', 9), ('1', 256), ('1', 6)]) {
-    test(
-      'rejects invalid or inconsistent token data ($amount, $decimals)',
-      () async {
-        rejectSocket = true;
-        accounts[legacy] = [
-          token(ownerText, '10'),
-          token(ownerText, amount, decimals: decimals),
-        ];
-        watch();
-        await expectLater(
-          balances.moveNext(),
-          throwsA(isA<TokenBalanceReadFailed>()),
-        );
-      },
+  test('rejects negative raw amounts', () async {
+    rejectSocket = true;
+    accounts[legacy] = [token(ownerText, '-1')];
+    watch();
+    await expectLater(
+      balances.moveNext(),
+      throwsA(isA<TokenAccountReadFailed>()),
     );
-  }
+  });
 
   test('reports failed RPC reads as errors', () async {
     rejectHttp = rejectSocket = true;
     watch();
     await expectLater(
       balances.moveNext(),
-      throwsA(isA<TokenBalanceReadFailed>()),
+      throwsA(isA<TokenAccountReadFailed>()),
     );
   });
 }

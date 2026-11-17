@@ -6,34 +6,34 @@ import '../json_rpc_client.dart';
 import '../json_rpc_watch.dart';
 import '../json_rpc_web_socket_client.dart';
 import 'balance_slot_subscription.dart';
-import 'json_rpc_token_balance_reader_config.dart';
-import 'token_balance_rpc.dart';
+import 'json_rpc_token_account_reader_config.dart';
+import 'token_account_rpc.dart';
 
-class JsonRpcTokenBalanceReader implements TokenBalanceReader {
-  const JsonRpcTokenBalanceReader({
+class JsonRpcTokenAccountReader implements TokenAccountReader {
+  const JsonRpcTokenAccountReader({
     required this.client,
     required this.webSocketClient,
-    this.config = const JsonRpcTokenBalanceReaderConfig(),
+    this.config = const JsonRpcTokenAccountReaderConfig(),
   });
 
   final JsonRpcClient client;
   final JsonRpcWebSocketClient webSocketClient;
-  final JsonRpcTokenBalanceReaderConfig config;
+  final JsonRpcTokenAccountReaderConfig config;
 
   @override
-  Stream<List<MintBalance>> watch(AccountAddress owner) {
+  Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) {
     final address = base58.encode(owner.bytes);
-    final rpc = TokenBalanceRpc(client, address);
+    final rpc = TokenAccountRpc(client, address);
     final events = webSocketClient.subscribe({
       for (final program in TokenProgram.values)
         program: BalanceSlotSubscription.program(
           address,
           programId: program.programId,
-          commitment: TokenBalanceRpc.commitment,
+          commitment: TokenAccountRpc.commitment,
         ),
     });
     var slot = 0;
-    return JsonRpcWatch<List<MintBalance>>(
+    return JsonRpcWatch<List<TokenAccount>>(
       refreshInterval: config.refreshInterval,
     ).watch(
       events: events,
@@ -44,7 +44,7 @@ class JsonRpcTokenBalanceReader implements TokenBalanceReader {
         try {
           return await rpc.readTokens(slot);
         } on Exception {
-          throw const TokenBalanceReadFailed();
+          throw const TokenAccountReadFailed();
         }
       },
     );

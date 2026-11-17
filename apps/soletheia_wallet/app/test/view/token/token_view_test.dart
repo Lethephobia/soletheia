@@ -29,15 +29,23 @@ class _SolReader implements SolBalanceReader {
   }
 }
 
-class _Tokens implements TokenBalanceReader {
+class _Tokens implements TokenHoldingReader {
   @override
-  Stream<List<MintBalance>> watch(AccountAddress owner) {
+  Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) {
     return Stream.value([
-      MintBalance(
-        mint: MintAccountAddress(owner),
-        program: TokenProgram.legacy,
-        amount: TokenAmount(BigInt.parse('9007199254740993')),
-        decimals: TokenDecimals(2),
+      TokenHolding(
+        mintAccount: MintAccount(
+          address: MintAccountAddress(owner),
+          program: TokenProgram.legacy,
+          decimals: TokenDecimals(2),
+        ),
+        accounts: [
+          TokenAccount(
+            address: TokenAccountAddress(owner),
+            mint: MintAccountAddress(owner),
+            amount: TokenAmount(BigInt.parse('9007199254740993')),
+          ),
+        ],
       ),
     ]);
   }
@@ -56,7 +64,7 @@ void main() {
     }
     final container = await accountTestContainer(
       repository: repository,
-      balanceReader: (_) => _Tokens(),
+      holdingReader: (_) => _Tokens(),
       solReader: (endpoint) => _SolReader(endpoint, custom),
     );
     await pumpWalletWidget(

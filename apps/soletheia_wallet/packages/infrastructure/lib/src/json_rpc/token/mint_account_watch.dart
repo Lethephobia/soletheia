@@ -12,17 +12,17 @@ import '../json_rpc_web_socket_client.dart';
 import 'balance_slot_subscription.dart';
 import 'get_multiple_accounts.dart';
 import 'get_slot_leader.dart';
-import 'json_rpc_token_metadata_reader_config.dart';
+import 'json_rpc_mint_account_reader_config.dart';
 import 'metadata_account.dart';
-import 'token_balance_rpc.dart';
 import 'simulate_metadata_emit.dart';
+import 'token_account_rpc.dart';
 
-class TokenMetadataWatch {
-  TokenMetadataWatch(this.client, this.socket, this.config, this.mints);
+class MintAccountWatch {
+  MintAccountWatch(this.client, this.socket, this.config, this.mints);
 
   final JsonRpcClient client;
   final JsonRpcWebSocketClient socket;
-  final JsonRpcTokenMetadataReaderConfig config;
+  final JsonRpcMintAccountReaderConfig config;
   final Set<MintAccountAddress> mints;
   late final _addresses = {
     for (final mint in mints) mint: base58.encode(mint.value.bytes),
@@ -44,8 +44,8 @@ class TokenMetadataWatch {
   );
   bool _stopped = false;
 
-  Stream<Map<MintAccountAddress, TokenMetadata>> get stream {
-    return JsonRpcWatch<Map<MintAccountAddress, TokenMetadata>>(
+  Stream<Map<MintAccountAddress, MintAccount>> get stream {
+    return JsonRpcWatch<Map<MintAccountAddress, MintAccount>>(
           refreshInterval: config.refreshInterval,
         )
         .watch<String, int>(
@@ -56,9 +56,7 @@ class TokenMetadataWatch {
           },
           read: _read,
         )
-        .distinct(
-          const MapEquality<MintAccountAddress, TokenMetadata>().equals,
-        );
+        .distinct(const MapEquality<MintAccountAddress, MintAccount>().equals);
   }
 
   Future<void> _subscribe(Set<String> addresses) async {
@@ -74,7 +72,7 @@ class TokenMetadataWatch {
           for (final address in addresses)
             address: BalanceSlotSubscription.account(
               address,
-              commitment: TokenBalanceRpc.commitment,
+              commitment: TokenAccountRpc.commitment,
             ),
         })
         .listen(_events.add, onError: _events.addError);
@@ -88,7 +86,7 @@ class TokenMetadataWatch {
     }
   }
 
-  Future<Map<MintAccountAddress, TokenMetadata>> _read({
+  Future<Map<MintAccountAddress, MintAccount>> _read({
     required bool refreshAll,
   }) async {
     final dirty = Set.of(_dirty);
@@ -116,11 +114,14 @@ class TokenMetadataWatch {
       _accounts.removeWhere(
         (address, _) => !base.contains(address) && !external.contains(address),
       );
-      final result = <MintAccountAddress, TokenMetadata>{};
+      final result = <MintAccountAddress, MintAccount>{};
       String? feePayer;
       for (final mint in mints) {
         final mintAddress = _addresses[mint]!;
-        final pointer = _accounts[mintAddress]?.pointer;
+        final account = _accounts[mintAddress];
+        final baseMint = account?.readMint(mint);
+        if (baseMint == null) continue;
+        final pointer = account?.pointer;
         final target = _accounts[pointer];
         final pda = pdas[mint]!;
         TokenMetadata? metadata;
@@ -166,12 +167,12 @@ class TokenMetadataWatch {
             ),
           );
         }
-        if (metadata != null) result[mint] = metadata;
+        result[mint] = baseMint.copyWith(metadata: metadata);
       }
       return Map.unmodifiable(result);
     } on Exception catch (error) {
       _dirty.addAll(dirty);
-      throw TokenMetadataReadFailed(error);
+      throw MintAccountReadFailed(error);
     }
   }
 }

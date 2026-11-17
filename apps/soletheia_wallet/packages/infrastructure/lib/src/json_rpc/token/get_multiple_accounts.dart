@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
 import 'metadata_account.dart';
-import 'token_balance_rpc.dart';
+import 'token_account_rpc.dart';
 
 class GetMultipleAccounts extends JsonRpcMethod<Map<String, MetadataAccount?>> {
   const GetMultipleAccounts(this.addresses, this.minContextSlot)
@@ -19,7 +19,7 @@ class GetMultipleAccounts extends JsonRpcMethod<Map<String, MetadataAccount?>> {
       addresses,
       {
         'encoding': 'base64',
-        'commitment': TokenBalanceRpc.commitment,
+        'commitment': TokenAccountRpc.commitment,
         'minContextSlot': minContextSlot,
       },
     ];

@@ -7,12 +7,12 @@ import '../../l10n.dart';
 class TokenBalanceTile extends StatelessWidget {
   const TokenBalanceTile.sol(Sol sol, {super.key}) : _sol = sol, _token = null;
 
-  const TokenBalanceTile.mint(MintBalance token, {super.key})
+  const TokenBalanceTile.mint(TokenHolding token, {super.key})
     : _sol = null,
       _token = token;
 
   final Sol? _sol;
-  final MintBalance? _token;
+  final TokenHolding? _token;
   static const _solDecimals = 9;
 
   @override
@@ -24,13 +24,18 @@ class TokenBalanceTile extends StatelessWidget {
       );
     }
     final token = _token!;
-    final address = base58.encode(token.mint.value.bytes);
+    final address = base58.encode(token.mintAccount.address.value.bytes);
     return ListTile(
       title: Tooltip(
         message: address,
         child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
-      subtitle: Text(_formatAmount(token.amount.value, token.decimals.value)),
+      subtitle: Text(
+        _formatAmount(
+          token.totalAmount.value,
+          token.mintAccount.decimals.value,
+        ),
+      ),
     );
   }
 

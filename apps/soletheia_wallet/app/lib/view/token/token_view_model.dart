@@ -19,18 +19,18 @@ Stream<Lamports> _solBalance(
 }
 
 @riverpod
-Stream<List<MintBalance>> _mintBalances(
+Stream<List<TokenHolding>> _tokenHoldings(
   Ref ref,
   RpcEndpoint endpoint,
   AccountAddress owner,
 ) {
-  return ref.watch(tokenBalanceReaderProvider(endpoint)).watch(owner);
+  return ref.watch(tokenHoldingReaderProvider(endpoint)).watchByOwner(owner);
 }
 
 @riverpod
 class TokenViewModel extends _$TokenViewModel {
   @override
-  Future<({Lamports lamports, List<MintBalance> tokens})?> build() async {
+  Future<({Lamports lamports, List<TokenHolding> tokens})?> build() async {
     final owner = ref.watch(currentAccountAddressProvider).requireValue;
     if (owner == null) return null;
     final cluster = ref.watch(currentClusterProvider).requireValue;
@@ -39,14 +39,14 @@ class TokenViewModel extends _$TokenViewModel {
         cluster.defaultEndpoint;
     final (lamports, tokens) = await (
       ref.watch(_solBalanceProvider(endpoint, owner).future),
-      ref.watch(_mintBalancesProvider(endpoint, owner).future),
+      ref.watch(_tokenHoldingsProvider(endpoint, owner).future),
     ).wait;
     return (lamports: lamports, tokens: tokens);
   }
 
   void retry() {
     ref.invalidate(_solBalanceProvider);
-    ref.invalidate(_mintBalancesProvider);
+    ref.invalidate(_tokenHoldingsProvider);
     ref.invalidateSelf();
   }
 }

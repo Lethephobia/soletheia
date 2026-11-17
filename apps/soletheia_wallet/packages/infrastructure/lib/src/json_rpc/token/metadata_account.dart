@@ -46,6 +46,24 @@ class MetadataAccount {
     return null;
   }
 
+  MintAccount? readMint(MintAccountAddress address) {
+    final program = TokenProgram.values.firstWhereOrNull(
+      (value) => value.programId == owner,
+    );
+    if (program == null || bytes.length < 82 || bytes[45] != 1) return null;
+    if (bytes.length != 82 &&
+        (program != TokenProgram.token2022 ||
+            bytes.length <= 165 ||
+            bytes[165] != 1)) {
+      return null;
+    }
+    return MintAccount(
+      address: address,
+      program: program,
+      decimals: TokenDecimals(bytes[44]),
+    );
+  }
+
   String? get pointer {
     final extension = _mintExtension(_metadataPointer);
     if (extension == null || extension.length != 64) return null;

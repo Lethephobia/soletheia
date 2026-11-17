@@ -6,7 +6,7 @@ import 'package:bs58/bs58.dart';
 import '../json_rpc_client.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
-import 'token_balance_rpc.dart';
+import 'token_account_rpc.dart';
 
 class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
   const SimulateMetadataEmit({
@@ -51,7 +51,7 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
       base64Encode(transaction),
       {
         'encoding': 'base64',
-        'commitment': TokenBalanceRpc.commitment,
+        'commitment': TokenAccountRpc.commitment,
         'replaceRecentBlockhash': true,
         'sigVerify': false,
         'minContextSlot': minContextSlot,

@@ -1,83 +1,88 @@
 import 'dart:async';
 
 import '../account/account_address.dart';
+import 'mint_account.dart';
 import 'mint_account_address.dart';
-import 'mint_balance.dart';
-import 'token_balance_reader.dart';
+import 'mint_account_reader.dart';
+import 'token_account.dart';
+import 'token_account_reader.dart';
 import 'token_holding.dart';
 import 'token_holding_reader.dart';
-import 'token_metadata.dart';
-import 'token_metadata_reader.dart';
-import 'token_metadata_reader_exception.dart';
 
 class DefaultTokenHoldingReader implements TokenHoldingReader {
-  const DefaultTokenHoldingReader(this.balanceReader, this.metadataReader);
+  const DefaultTokenHoldingReader(this.accountReader, this.mintReader);
 
-  final TokenBalanceReader balanceReader;
-  final TokenMetadataReader metadataReader;
+  final TokenAccountReader accountReader;
+  final MintAccountReader mintReader;
 
   @override
-  Stream<List<TokenHolding>> watch(AccountAddress owner) {
+  Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) {
     late StreamController<List<TokenHolding>> controller;
-    late StreamSubscription<List<MintBalance>> balancesSubscription;
-    StreamSubscription<Map<MintAccountAddress, TokenMetadata>>?
-    metadataSubscription;
-    late List<MintBalance> balances;
+    late StreamSubscription<List<TokenAccount>> accountsSubscription;
+    StreamSubscription<Map<MintAccountAddress, MintAccount>>? mintSubscription;
+    var groups = <MintAccountAddress, List<TokenAccount>>{};
     var mints = <MintAccountAddress>{};
-    var metadata = <MintAccountAddress, TokenMetadata>{};
+    Map<MintAccountAddress, MintAccount>? mintAccounts = {};
 
     void emit() {
+      final snapshot = mintAccounts;
+      if (snapshot == null) return;
       controller.add([
-        for (final balance in balances)
-          TokenHolding(balance: balance, metadata: metadata[balance.mint]),
+        for (final entry in groups.entries)
+          if (snapshot[entry.key] case final mint?)
+            TokenHolding(mintAccount: mint, accounts: entry.value),
       ]);
     }
 
-    void onBalances(List<MintBalance> value) {
-      balances = value;
-      final next = {for (final token in value) token.mint};
+    void onAccounts(List<TokenAccount> value) {
+      groups = {};
+      for (final account in value) {
+        (groups[account.mint] ??= []).add(account);
+      }
+      final next = groups.keys.toSet();
       final changed = next.length != mints.length || !mints.containsAll(next);
-      metadata.removeWhere((mint, _) => !next.contains(mint));
+      if (next.isEmpty) {
+        mintAccounts = {};
+      } else if (!mints.containsAll(next)) {
+        mintAccounts = null;
+      }
       emit();
       if (!changed) return;
       mints = next;
-      unawaited(metadataSubscription?.cancel());
-      metadataSubscription = null;
+      unawaited(mintSubscription?.cancel());
+      mintSubscription = null;
       if (next.isEmpty) return;
-      metadataSubscription = metadataReader
-          .watch(Set.unmodifiable(next))
+      mintSubscription = mintReader
+          .watchMany(Set.unmodifiable(next))
           .listen(
             (snapshot) {
               if (!identical(mints, next)) return;
-              metadata = Map.of(snapshot);
+              mintAccounts = Map.of(snapshot);
               emit();
             },
             onError: (Object error, StackTrace stack) {
-              // Metadata is optional. Keep the last snapshot while the reader retries.
-              if (error is! TokenMetadataReaderException) {
-                controller.addError(error, stack);
-              }
+              if (identical(mints, next)) controller.addError(error, stack);
             },
           );
     }
 
     controller = StreamController(
       onListen: () {
-        balancesSubscription = balanceReader
-            .watch(owner)
+        accountsSubscription = accountReader
+            .watchByOwner(owner)
             .listen(
-              onBalances,
+              onAccounts,
               onError: controller.addError,
               onDone: () async {
-                await metadataSubscription?.cancel();
+                await mintSubscription?.cancel();
                 await controller.close();
               },
             );
       },
       onCancel: () async {
         await Future.wait([
-          balancesSubscription.cancel(),
-          if (metadataSubscription case final sub?) sub.cancel(),
+          accountsSubscription.cancel(),
+          if (mintSubscription case final sub?) sub.cancel(),
         ]);
       },
     );

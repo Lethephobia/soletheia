@@ -14,9 +14,10 @@ import 'test_account_selection_store.dart';
 import 'test_cluster_selection_store.dart';
 import 'test_network_repository.dart';
 
-class _EmptyBalanceReader implements TokenBalanceReader {
+class _EmptyTokenHoldingReader implements TokenHoldingReader {
   @override
-  Stream<List<MintBalance>> watch(AccountAddress owner) => Stream.value([]);
+  Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) =>
+      Stream.value([]);
 }
 
 class _EmptySolReader implements SolBalanceReader {
@@ -91,7 +92,7 @@ Future<ProviderContainer> accountTestContainer({
   PrivateKeyAccountImporter? privateKeyImporter,
   TestAccountRepository? repository,
   SolBalanceReader Function(RpcEndpoint)? solReader,
-  TokenBalanceReader Function(RpcEndpoint)? balanceReader,
+  TokenHoldingReader Function(RpcEndpoint)? holdingReader,
   RpcEndpointVerifier? verifier,
   AccountSelectionStore? accountStore,
   ClusterSelectionStore? clusterStore,
@@ -105,9 +106,9 @@ Future<ProviderContainer> accountTestContainer({
       solBalanceReaderProvider.overrideWith(
         (ref, endpoint) => solReader?.call(endpoint) ?? _EmptySolReader(),
       ),
-      tokenBalanceReaderProvider.overrideWith(
+      tokenHoldingReaderProvider.overrideWith(
         (ref, endpoint) =>
-            balanceReader?.call(endpoint) ?? _EmptyBalanceReader(),
+            holdingReader?.call(endpoint) ?? _EmptyTokenHoldingReader(),
       ),
       if (clipboard != null)
         secureClipboardProvider.overrideWithValue(clipboard),

@@ -2,5 +2,5 @@ import '../account/account_address.dart';
 import 'token_holding.dart';
 
 abstract interface class TokenHoldingReader {
-  Stream<List<TokenHolding>> watch(AccountAddress owner);
+  Stream<List<TokenHolding>> watchByOwner(AccountAddress owner);
 }
