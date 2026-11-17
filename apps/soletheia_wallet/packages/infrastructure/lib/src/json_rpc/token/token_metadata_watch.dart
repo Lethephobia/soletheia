@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
@@ -10,9 +11,11 @@ import '../json_rpc_watch.dart';
 import '../json_rpc_web_socket_client.dart';
 import 'balance_slot_subscription.dart';
 import 'get_multiple_accounts.dart';
+import 'get_slot_leader.dart';
 import 'json_rpc_token_metadata_reader_config.dart';
 import 'metadata_account.dart';
 import 'token_balance_rpc.dart';
+import 'simulate_metadata_emit.dart';
 
 class TokenMetadataWatch {
   TokenMetadataWatch(this.client, this.socket, this.config, this.mints);
@@ -28,6 +31,7 @@ class TokenMetadataWatch {
     mints.map(MetadataAccount.metaplexAddress),
   );
   final _accounts = <String, MetadataAccount?>{};
+  final _emitted = <MintAccountAddress, TokenMetadata?>{};
   final _dirty = <String>{};
   var _slot = 0;
   var _subscribed = <String>{};
@@ -113,14 +117,55 @@ class TokenMetadataWatch {
         (address, _) => !base.contains(address) && !external.contains(address),
       );
       final result = <MintAccountAddress, TokenMetadata>{};
+      String? feePayer;
       for (final mint in mints) {
-        final pointer = _accounts[_addresses[mint]]?.pointer;
-        final fallback = _accounts[pdas[mint]];
-        final metadata =
-            _accounts[pointer]?.read(mint) ??
-            (fallback?.owner == MetadataAccount.metaplex
-                ? fallback?.read(mint)
-                : null);
+        final mintAddress = _addresses[mint]!;
+        final pointer = _accounts[mintAddress]?.pointer;
+        final target = _accounts[pointer];
+        final pda = pdas[mint]!;
+        TokenMetadata? metadata;
+        if (pointer != null && target != null) {
+          final source = TokenMetadataSource.metadataPointer(
+            address: AccountAddress(base58.decode(pointer)),
+            ownerProgramId: AccountAddress(base58.decode(target.owner)),
+          );
+          if (target.owner == MetadataAccount.metaplex && pointer == pda ||
+              target.owner == TokenProgram.token2022.programId &&
+                  pointer == mintAddress) {
+            metadata = target.read(mint, source);
+          } else if (target.owner != MetadataAccount.metaplex &&
+              target.owner != TokenProgram.token2022.programId) {
+            if (refreshAll ||
+                dirty.contains(pointer) ||
+                dirty.contains(mintAddress) ||
+                !_emitted.containsKey(mint)) {
+              // A validator identity supplies the simulation's fee payer without
+              // requiring a funded wallet or requesting a user signature.
+              feePayer ??= (await client.call(const GetSlotLeader())).result;
+              if (_stopped) break;
+              final method = SimulateMetadataEmit(
+                address: pointer,
+                owner: target.owner,
+                feePayer: feePayer,
+                minContextSlot: _slot,
+              );
+              final bytes = await method.read(client);
+              _emitted[mint] = bytes == null
+                  ? null
+                  : MetadataAccount.readEmitted(bytes, mint, source);
+            }
+            metadata = _emitted[mint];
+          }
+        }
+        if (metadata == null &&
+            _accounts[pda]?.owner == MetadataAccount.metaplex) {
+          metadata = _accounts[pda]!.read(
+            mint,
+            TokenMetadataSource.metaplex(
+              address: AccountAddress(base58.decode(pda)),
+            ),
+          );
+        }
         if (metadata != null) result[mint] = metadata;
       }
       return Map.unmodifiable(result);

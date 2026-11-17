@@ -64,10 +64,10 @@ void main() {
     );
     balances.events.add(balance(2));
     expect(await stream.moveNext(), isTrue);
-    const item = TokenMetadata(
-      source: TokenMetadataSource.metaplex,
-      name: TokenName('Mint'),
-      symbol: TokenSymbol('M'),
+    final item = TokenMetadata(
+      source: TokenMetadataSource.metaplex(address: owner),
+      name: const TokenName('Mint'),
+      symbol: const TokenSymbol('M'),
     );
     metadata.streams.single.add({secondMint: item});
     expect(await stream.moveNext(), isTrue);

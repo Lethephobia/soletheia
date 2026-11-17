@@ -15,7 +15,6 @@ class MetadataAccount {
   static const metaplex = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
   static const _metadataPointer = 18;
   static const _tokenMetadata = 19;
-  static const _interfaceDiscriminator = [112, 132, 90, 90, 11, 88, 157, 87];
 
   static Future<String> metaplexAddress(MintAccountAddress mint) async {
     final (address, _) = await getProgramDerivedAddress(
@@ -55,41 +54,24 @@ class MetadataAccount {
     return base58.encode(address);
   }
 
-  TokenMetadata? read(MintAccountAddress mint) {
+  TokenMetadata? read(MintAccountAddress mint, TokenMetadataSource source) {
     if (owner == metaplex) {
       if (bytes.isEmpty || bytes.first != 4) return null; // MetadataV1
-      return _readFields(bytes, 33, mint, TokenMetadataSource.metaplex);
+      return _readFields(bytes, 33, mint, source);
     }
     if (owner == TokenProgram.token2022.programId) {
       final metadata = _mintExtension(_tokenMetadata);
-      return metadata == null
-          ? null
-          : _readFields(
-              metadata,
-              32,
-              mint,
-              TokenMetadataSource.token2022Extension,
-            );
-    }
-    // The SPL token-metadata interface uses an 8-byte discriminator and u32 length.
-    final data = ByteData.sublistView(bytes);
-    var offset = 0;
-    while (offset + 12 <= bytes.length) {
-      final tag = Uint8List.sublistView(bytes, offset, offset + 8);
-      final length = data.getUint32(offset + 8, Endian.little);
-      offset += 12;
-      if (offset + length > bytes.length) return null;
-      if (const ListEquality<int>().equals(tag, _interfaceDiscriminator)) {
-        return _readFields(
-          Uint8List.sublistView(bytes, offset, offset + length),
-          32,
-          mint,
-          TokenMetadataSource.external,
-        );
-      }
-      offset += length;
+      return metadata == null ? null : _readFields(metadata, 32, mint, source);
     }
     return null;
+  }
+
+  static TokenMetadata? readEmitted(
+    Uint8List bytes,
+    MintAccountAddress mint,
+    TokenMetadataSource source,
+  ) {
+    return _readFields(bytes, 32, mint, source);
   }
 
   static TokenMetadata? _readFields(

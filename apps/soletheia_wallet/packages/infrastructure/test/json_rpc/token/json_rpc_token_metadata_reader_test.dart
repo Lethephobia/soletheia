@@ -94,21 +94,14 @@ void main() {
     final requests = <List<String>>[];
     final externalAddress = base58.encode(external);
     final payload = metadata('External');
-    records[externalAddress] = account('OtherProgram', [
-      112,
-      132,
-      90,
-      90,
-      11,
-      88,
-      157,
-      87,
-      payload.length,
-      0,
-      0,
-      0,
-      ...payload,
-    ]);
+    final owner = base58.encode(Uint8List(32)..first = 42);
+    records[externalAddress] = account(owner, [
+      1,
+      2,
+    ]); // Arbitrary storage layout.
+    var emittedBy = owner;
+    var large = false;
+    final largePayload = [...metadata('Large'), ...Uint8List(1024)];
     final inline = metadata('Inline');
     inline.setRange(32, 64, other);
     records[selfAddress] = account(program, [
@@ -129,6 +122,44 @@ void main() {
     final socket = _Socket();
     final client = MockClient((request) async {
       final rpc = jsonDecode(request.body) as Map;
+      http.Response reply(Object result) => http.Response(
+        jsonEncode({'id': rpc['id'], 'jsonrpc': '2.0', 'result': result}),
+        200,
+      );
+      if (rpc['method'] == 'getSlotLeader') {
+        return reply(base58.encode(Uint8List(32)..first = 12));
+      }
+      if (rpc['method'] == 'simulateTransaction') {
+        final transaction = base64Decode(rpc['params'][0] as String);
+        expect(rpc['params'][1]['sigVerify'], false);
+        expect(rpc['params'][1]['replaceRecentBlockhash'], true);
+        expect(transaction.sublist(101, 133), external);
+        expect(base58.encode(transaction.sublist(133, 165)), owner);
+        final data = transaction.sublist(202);
+        expect(data.sublist(0, 8), [250, 166, 180, 250, 13, 12, 184, 70]);
+        List<int> bytes = payload;
+        if (large) {
+          if (data[8] == 0) {
+            return reply({
+              'value': {'err': 'too large'},
+            });
+          }
+          final offsets = ByteData.sublistView(transaction, 202);
+          bytes = largePayload.sublist(
+            offsets.getUint64(9, Endian.little),
+            offsets.getUint64(18, Endian.little),
+          );
+        }
+        return reply({
+          'value': {
+            'err': null,
+            'returnData': {
+              'programId': emittedBy,
+              'data': [base64Encode(bytes), 'base64'],
+            },
+          },
+        });
+      }
       expect(rpc['method'], 'getMultipleAccounts');
       final addresses = List<String>.from(rpc['params'][0] as List);
       requests.add(addresses);
@@ -161,13 +192,44 @@ void main() {
     expect(await stream.moveNext(), isTrue);
     expect(stream.current[mint]?.name.value, 'External');
     expect(stream.current[self]?.name.value, 'Inline');
-    expect(stream.current[mint]?.source, TokenMetadataSource.external);
+    expect(
+      stream.current[mint]?.source,
+      TokenMetadataSource.metadataPointer(
+        address: AccountAddress(external),
+        ownerProgramId: AccountAddress(base58.decode(owner)),
+      ),
+    );
     expect(
       stream.current[self]?.source,
-      TokenMetadataSource.token2022Extension,
+      TokenMetadataSource.metadataPointer(
+        address: self.value,
+        ownerProgramId: AccountAddress(base58.decode(program)),
+      ),
     );
     expect(requests.first.length, 4);
     expect(requests.last, [externalAddress]);
+    large = true;
+    socket.notify(externalAddress);
+    expect(await stream.moveNext(), isTrue);
+    expect(stream.current[mint]?.name.value, 'Large');
+    emittedBy = program;
+    socket.notify(externalAddress);
+    expect(await stream.moveNext(), isTrue);
+    final pda = requests.first[2];
+    expect(
+      stream.current[mint]?.source,
+      TokenMetadataSource.metaplex(address: AccountAddress(base58.decode(pda))),
+    );
+    records[mintAddress] = mintAccount(base58.decode(pda));
+    socket.notify(mintAddress);
+    expect(await stream.moveNext(), isTrue);
+    expect(
+      stream.current[mint]?.source,
+      TokenMetadataSource.metadataPointer(
+        address: AccountAddress(base58.decode(pda)),
+        ownerProgramId: AccountAddress(base58.decode(metaplex)),
+      ),
+    );
     records[mintAddress] = mintAccount(other);
     socket.notify(mintAddress);
     expect(await stream.moveNext(), isTrue);
@@ -175,7 +237,10 @@ void main() {
       stream.current[mint]?.name.value,
       'Fallback',
     ); // Pointer data belongs to another mint.
-    expect(stream.current[mint]?.source, TokenMetadataSource.metaplex);
+    expect(
+      stream.current[mint]?.source,
+      TokenMetadataSource.metaplex(address: AccountAddress(base58.decode(pda))),
+    );
     expect(socket.addresses, isNot(contains(externalAddress)));
     expect(requests.last, [mintAddress]);
     await stream.cancel();
