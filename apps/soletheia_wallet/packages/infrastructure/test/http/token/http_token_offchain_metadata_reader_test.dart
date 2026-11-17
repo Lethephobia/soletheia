@@ -1,0 +1,99 @@
+import 'dart:convert';
+
+import 'package:application/token.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:infrastructure/http.dart';
+import 'package:test/test.dart';
+
+void main() {
+  final uri = TokenMetadataUri.tryParse('https://example.org/asset/meta.json')!;
+  test(
+    'reads the standard fields and shares requests for the same URI',
+    () async {
+      var count = 0;
+      final reader = HttpTokenOffchainMetadataReader(
+        MockClient((request) async {
+          count++;
+          expect(request.url, uri.value);
+          return http.Response(
+            jsonEncode({
+              'name': 'Coin',
+              'symbol': 'C',
+              'description': 'Demo',
+              'image': 'logo.png',
+              'external_url': 'https://example.org',
+              'animation_url': 'movie.mp4',
+              'attributes': [
+                {'trait_type': 'Category', 'value': 'Utility'},
+              ],
+              'properties': {
+                'category': 'video',
+                'files': [
+                  {'uri': 'movie.mp4', 'type': 'video/mp4', 'cdn': true},
+                ],
+              },
+            }),
+            200,
+          );
+        }),
+      );
+      final metadata = (await Future.wait([reader.read(uri), reader.read(uri)]))
+          .first;
+      expect(
+        metadata,
+        TokenOffchainMetadata(
+          name: const TokenName('Coin'),
+          symbol: const TokenSymbol('C'),
+          description: const TokenDescription('Demo'),
+          image: TokenImageUri(uri.value.resolve('logo.png')),
+          externalUrl: TokenExternalUri(Uri.parse('https://example.org')),
+          animationUrl: TokenAnimationUri(uri.value.resolve('movie.mp4')),
+          attributes: const [
+            TokenMetadataAttribute(
+              traitType: TokenTraitType('Category'),
+              value: TokenTraitValue('Utility'),
+            ),
+          ],
+          properties: TokenMetadataProperties(
+            category: const TokenMediaCategory('video'),
+            files: [
+              TokenMetadataFile(
+                uri: TokenFileUri(uri.value.resolve('movie.mp4')),
+                type: const TokenFileMimeType('video/mp4'),
+                cdn: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(await reader.read(uri), metadata);
+      expect(count, 1);
+    },
+  );
+  test('retries failures and accepts metadata without an image', () async {
+    final responses = [
+      http.Response('', 503),
+      http.Response('[]', 200),
+      http.Response('{"description":"Demo"}', 200),
+    ].iterator;
+    final reader = HttpTokenOffchainMetadataReader(
+      MockClient((_) async {
+        responses.moveNext();
+        return responses.current;
+      }),
+    );
+    await expectLater(
+      reader.read(uri),
+      throwsA(isA<TokenOffchainMetadataReadFailed>()),
+    );
+    await expectLater(
+      reader.read(uri),
+      throwsA(isA<InvalidTokenOffchainMetadata>()),
+    );
+    expect(
+      await reader.read(uri),
+      const TokenOffchainMetadata(description: TokenDescription('Demo')),
+    );
+  });
+}
