@@ -15,8 +15,8 @@ import '../../support/pump_wallet_widget.dart';
 
 class _Verifier implements RpcEndpointVerifier {
   @override
-  Future<void> verify(Cluster cluster, Uri endpoint) async {
-    if (cluster != Cluster.mainnet || endpoint.host != 'custom.example') {
+  Future<void> verify(Cluster cluster, RpcEndpoint endpoint) async {
+    if (cluster != Cluster.mainnet || endpoint.value.host != 'custom.example') {
       throw const RpcClusterMismatch();
     }
   }
@@ -54,7 +54,10 @@ void main() {
     expect(find.text('Mainnet'), findsOneWidget);
     await tap(find.text('Switch cluster'));
     for (final cluster in Cluster.values) {
-      expect(find.text(cluster.defaultEndpoint.toString()), findsOneWidget);
+      expect(
+        find.text(cluster.defaultEndpoint.value.toString()),
+        findsOneWidget,
+      );
     }
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(
@@ -74,7 +77,7 @@ void main() {
     await tap(find.text('Mainnet'));
     await tester.enterText(
       find.byType(TextFormField),
-      Cluster.devnet.defaultEndpoint.toString(),
+      Cluster.devnet.defaultEndpoint.value.toString(),
     );
     await tap(find.text('Save'));
     expect(

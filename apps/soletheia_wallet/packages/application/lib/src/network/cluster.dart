@@ -1,3 +1,5 @@
+import 'rpc_endpoint.dart';
+
 enum Cluster {
   mainnet(
     'https://api.mainnet.solana.com',
@@ -17,5 +19,6 @@ enum Cluster {
   final String _defaultEndpointUrl;
   final String genesisHash;
 
-  Uri get defaultEndpoint => Uri.parse(_defaultEndpointUrl);
+  RpcEndpoint get defaultEndpoint =>
+      RpcEndpoint(Uri.parse(_defaultEndpointUrl));
 }

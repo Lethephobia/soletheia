@@ -1,0 +1,76 @@
+import 'dart:typed_data';
+
+import 'package:application/application.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soletheia/account.dart';
+import 'package:soletheia/app.dart';
+import 'package:soletheia/network.dart';
+
+import '../../support/account_test_container.dart';
+import '../../support/pump_wallet_widget.dart';
+
+class _Reader implements TokenBalanceReader {
+  _Reader(this.endpoint, this.customEndpoint);
+
+  final RpcEndpoint endpoint;
+  final RpcEndpoint customEndpoint;
+
+  @override
+  Stream<TokenBalances> watch(AccountAddress owner) {
+    final whole = endpoint == customEndpoint
+        ? 3
+        : endpoint == Cluster.devnet.defaultEndpoint
+        ? 2
+        : 1;
+    return Stream.value(
+      TokenBalances(
+        lamports: Lamports(BigInt.from(whole * 1000000000 + owner.bytes.first)),
+        tokens: [
+          MintBalance(
+            mint: MintAccountAddress(owner),
+            amount: TokenAmount(BigInt.parse('9007199254740993')),
+            decimals: TokenDecimals(2),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void main() {
+  testWidgets('renders exact amounts for the selected owner and endpoint', (
+    tester,
+  ) async {
+    final first = AccountAddress(Uint8List(32));
+    final second = AccountAddress(Uint8List(32)..[0] = 1);
+    final custom = RpcEndpoint(Uri.parse('https://custom.example/rpc'));
+    final repository = TestAccountRepository();
+    for (final address in [first, second]) {
+      await repository.save(const TestUnitOfWork(), Account(address: address));
+    }
+    final container = await accountTestContainer(
+      repository: repository,
+      balanceReader: (endpoint) => _Reader(endpoint, custom),
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('90071992547409.93'), findsOneWidget);
+    await container.read(currentAccountAddressProvider.notifier).select(second);
+    await tester.pumpAndSettle();
+    expect(find.text('1.000000001'), findsOneWidget);
+    await container
+        .read(currentClusterProvider.notifier)
+        .select(Cluster.devnet);
+    await tester.pumpAndSettle();
+    expect(find.text('2.000000001'), findsOneWidget);
+    await container
+        .read(networkRepositoryProvider)
+        .saveEndpoint(Cluster.devnet, custom);
+    await tester.pumpAndSettle();
+    expect(find.text('3.000000001'), findsOneWidget);
+  });
+}

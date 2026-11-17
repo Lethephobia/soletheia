@@ -8,10 +8,10 @@ class JsonRpcEndpointVerifier implements RpcEndpointVerifier {
   const JsonRpcEndpointVerifier();
 
   @override
-  Future<void> verify(Cluster cluster, Uri endpoint) async {
+  Future<void> verify(Cluster cluster, RpcEndpoint endpoint) async {
     final client = http.Client();
     try {
-      final rpc = JsonRpcClient(endpoint, client: client);
+      final rpc = JsonRpcClient(endpoint.value, client: client);
       final response = await rpc.call(const GetGenesisHash());
       if (response.result != cluster.genesisHash) {
         throw const RpcClusterMismatch();

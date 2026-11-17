@@ -9,3 +9,7 @@ final class RpcClusterMismatch extends RpcEndpointException {
 final class RpcVerificationFailed extends RpcEndpointException {
   const RpcVerificationFailed();
 }
+
+final class InvalidRpcEndpoint extends RpcEndpointException {
+  const InvalidRpcEndpoint();
+}

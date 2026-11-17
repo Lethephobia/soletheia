@@ -16,7 +16,7 @@ class ClusterSwitchListTile extends StatelessWidget {
   static const _inner = Radius.circular(4);
 
   final Cluster cluster;
-  final Uri endpoint;
+  final RpcEndpoint endpoint;
   final bool selected;
   final bool enabled;
 
@@ -38,7 +38,7 @@ class ClusterSwitchListTile extends StatelessWidget {
         value: cluster,
         title: Text(clusterLabel(AppLocalizations.of(context), cluster)),
         subtitle: Text(
-          endpoint.toString(),
+          endpoint.value.toString(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

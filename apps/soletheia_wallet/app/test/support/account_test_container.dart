@@ -7,11 +7,21 @@ import 'package:soletheia/account.dart';
 import 'package:soletheia/clipboard.dart';
 import 'package:soletheia/mnemonic.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/token.dart';
 import 'package:soletheia/unit_of_work.dart';
 
 import 'test_account_selection_store.dart';
 import 'test_cluster_selection_store.dart';
 import 'test_network_repository.dart';
+
+class _EmptyBalanceReader implements TokenBalanceReader {
+  @override
+  Stream<TokenBalances> watch(AccountAddress owner) {
+    return Stream.value(
+      TokenBalances(lamports: Lamports(BigInt.zero), tokens: []),
+    );
+  }
+}
 
 class TestUnitOfWork implements UnitOfWork {
   const TestUnitOfWork();
@@ -78,6 +88,7 @@ Future<ProviderContainer> accountTestContainer({
   MnemonicAccountImporter? importer,
   PrivateKeyAccountImporter? privateKeyImporter,
   TestAccountRepository? repository,
+  TokenBalanceReader Function(RpcEndpoint)? balanceReader,
   RpcEndpointVerifier? verifier,
   AccountSelectionStore? accountStore,
   ClusterSelectionStore? clusterStore,
@@ -88,6 +99,10 @@ Future<ProviderContainer> accountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      tokenBalanceReaderProvider.overrideWith(
+        (ref, endpoint) =>
+            balanceReader?.call(endpoint) ?? _EmptyBalanceReader(),
+      ),
       if (clipboard != null)
         secureClipboardProvider.overrideWithValue(clipboard),
       if (mnemonicExporter != null)

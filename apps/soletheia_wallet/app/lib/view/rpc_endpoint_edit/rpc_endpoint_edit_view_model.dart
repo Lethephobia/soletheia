@@ -13,21 +13,17 @@ class RpcEndpointEditViewModel extends _$RpcEndpointEditViewModel {
 
   Future<void> save(String text) async {
     if (state == RpcEndpointEditStatus.saving) return;
-    final uri = Uri.tryParse(text.trim());
-    if (uri == null ||
-        !uri.hasAuthority ||
-        uri.host.isEmpty ||
-        !(uri.isScheme('https') || uri.isScheme('http')) ||
-        uri.hasFragment) {
+    final endpoint = RpcEndpoint.tryParse(text);
+    if (endpoint == null) {
       state = RpcEndpointEditStatus.invalid;
       return;
     }
 
     state = RpcEndpointEditStatus.saving;
     try {
-      await ref.read(rpcEndpointVerifierProvider).verify(cluster, uri);
+      await ref.read(rpcEndpointVerifierProvider).verify(cluster, endpoint);
       if (!ref.mounted) return;
-      await ref.read(networkRepositoryProvider).saveEndpoint(cluster, uri);
+      await ref.read(networkRepositoryProvider).saveEndpoint(cluster, endpoint);
       if (ref.mounted) state = RpcEndpointEditStatus.saved;
     } on RpcClusterMismatch {
       if (ref.mounted) state = RpcEndpointEditStatus.mismatch;

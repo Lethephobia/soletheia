@@ -10,7 +10,7 @@ void main() {
     addTearDown(() => directory.delete(recursive: true));
     final database = WalletDatabase(directory: directory);
     final repository = SqliteNetworkRepository(database);
-    final endpoint = Uri.https('rpc.example', '/mainnet');
+    final endpoint = RpcEndpoint(Uri.https('rpc.example', '/mainnet'));
     try {
       await repository.saveEndpoint(Cluster.mainnet, endpoint);
     } finally {

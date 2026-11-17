@@ -881,6 +881,62 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  solana_kit_address:
+    dependency: transitive
+    description:
+      name: solana_kit_address
+      sha256: "82b93a19159f5995f633a7925ba7503608f503c63d95415c59ee079cb7776eba"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
+  solana_kit_address_constants:
+    dependency: transitive
+    description:
+      name: solana_kit_address_constants
+      sha256: "5c14cbd0a6367e8ad83b55fc860dc895ecb6310eb204315b453fdec497d9dd1d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
+  solana_kit_addresses:
+    dependency: transitive
+    description:
+      name: solana_kit_addresses
+      sha256: "0d0f4fc63cfda874d619ca4d2ed5b555167df0529e2443d26363c088c25eea33"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
+  solana_kit_codecs_core:
+    dependency: transitive
+    description:
+      name: solana_kit_codecs_core
+      sha256: d4476d6da5136503e81480ae1ffdba7e6c969ee3c3275c8c02abc3f552aa8c23
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
+  solana_kit_codecs_numbers:
+    dependency: transitive
+    description:
+      name: solana_kit_codecs_numbers
+      sha256: "6794076c6fcbbd2177ecdafeb3ac2ec599227f0f05a44ccf41a322099406cdbb"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
+  solana_kit_codecs_strings:
+    dependency: transitive
+    description:
+      name: solana_kit_codecs_strings
+      sha256: e93a7ec15e389b8a8887e69f64b64b8ad99169c62a7194ed7b311c0b4da78e9a
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
+  solana_kit_errors:
+    dependency: transitive
+    description:
+      name: solana_kit_errors
+      sha256: c3327380f5cccc7839efaa06700b4c16d9a9d89d8c8e31408a6fec7d0bfd7284
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.11.1"
   source_gen:
     dependency: transitive
     description:

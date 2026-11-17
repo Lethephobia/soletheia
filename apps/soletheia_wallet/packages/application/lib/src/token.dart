@@ -1,3 +1,4 @@
+export 'token/default_token_portfolio_reader.dart';
 export 'token/lamports.dart';
 export 'token/lamports_exception.dart';
 export 'token/mint_account_address.dart';
@@ -10,3 +11,12 @@ export 'token/token_balance_reader_exception.dart';
 export 'token/token_balances.dart';
 export 'token/token_decimals.dart';
 export 'token/token_decimals_exception.dart';
+export 'token/token_holding.dart';
+export 'token/token_metadata.dart';
+export 'token/token_metadata_reader.dart';
+export 'token/token_metadata_reader_exception.dart';
+export 'token/token_metadata_uri.dart';
+export 'token/token_name.dart';
+export 'token/token_portfolio.dart';
+export 'token/token_portfolio_reader.dart';
+export 'token/token_symbol.dart';

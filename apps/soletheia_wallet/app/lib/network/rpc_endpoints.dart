@@ -6,6 +6,6 @@ import 'network_repository.dart';
 part 'rpc_endpoints.g.dart';
 
 @riverpod
-Stream<Map<Cluster, Uri>> rpcEndpoints(Ref ref) {
+Stream<Map<Cluster, RpcEndpoint>> rpcEndpoints(Ref ref) {
   return ref.watch(networkRepositoryProvider).watchEndpoints();
 }

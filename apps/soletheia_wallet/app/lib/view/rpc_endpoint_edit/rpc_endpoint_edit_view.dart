@@ -31,7 +31,7 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
     final status = ref.watch(provider);
     final busy = status == RpcEndpointEditStatus.saving;
     final endpoints = ref.watch(rpcEndpointsProvider);
-    final current = endpoints.value?[cluster]?.toString();
+    final current = endpoints.value?[cluster]?.value.toString();
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
     ref.listen(provider, (_, next) {
