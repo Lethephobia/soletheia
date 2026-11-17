@@ -58,11 +58,18 @@ class MetadataAccount {
   TokenMetadata? read(MintAccountAddress mint) {
     if (owner == metaplex) {
       if (bytes.isEmpty || bytes.first != 4) return null; // MetadataV1
-      return _readFields(bytes, 33, mint);
+      return _readFields(bytes, 33, mint, TokenMetadataSource.metaplex);
     }
     if (owner == TokenProgram.token2022.programId) {
       final metadata = _mintExtension(_tokenMetadata);
-      return metadata == null ? null : _readFields(metadata, 32, mint);
+      return metadata == null
+          ? null
+          : _readFields(
+              metadata,
+              32,
+              mint,
+              TokenMetadataSource.token2022Extension,
+            );
     }
     // The SPL token-metadata interface uses an 8-byte discriminator and u32 length.
     final data = ByteData.sublistView(bytes);
@@ -77,6 +84,7 @@ class MetadataAccount {
           Uint8List.sublistView(bytes, offset, offset + length),
           32,
           mint,
+          TokenMetadataSource.external,
         );
       }
       offset += length;
@@ -88,6 +96,7 @@ class MetadataAccount {
     Uint8List bytes,
     int mintOffset,
     MintAccountAddress mint,
+    TokenMetadataSource source,
   ) {
     var offset = mintOffset + 32;
     if (bytes.length < offset ||
@@ -112,6 +121,7 @@ class MetadataAccount {
 
     try {
       return TokenMetadata(
+        source: source,
         name: TokenName(readString()),
         symbol: TokenSymbol(readString()),
         uri: TokenMetadataUri.tryParse(readString()),

@@ -161,6 +161,11 @@ void main() {
     expect(await stream.moveNext(), isTrue);
     expect(stream.current[mint]?.name.value, 'External');
     expect(stream.current[self]?.name.value, 'Inline');
+    expect(stream.current[mint]?.source, TokenMetadataSource.external);
+    expect(
+      stream.current[self]?.source,
+      TokenMetadataSource.token2022Extension,
+    );
     expect(requests.first.length, 4);
     expect(requests.last, [externalAddress]);
     records[mintAddress] = mintAccount(other);
@@ -170,6 +175,7 @@ void main() {
       stream.current[mint]?.name.value,
       'Fallback',
     ); // Pointer data belongs to another mint.
+    expect(stream.current[mint]?.source, TokenMetadataSource.metaplex);
     expect(socket.addresses, isNot(contains(externalAddress)));
     expect(requests.last, [mintAddress]);
     await stream.cancel();

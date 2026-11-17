@@ -65,6 +65,7 @@ void main() {
     balances.events.add(balance(2));
     expect(await stream.moveNext(), isTrue);
     const item = TokenMetadata(
+      source: TokenMetadataSource.metaplex,
       name: TokenName('Mint'),
       symbol: TokenSymbol('M'),
     );

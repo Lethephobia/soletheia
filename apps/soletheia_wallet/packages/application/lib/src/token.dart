@@ -17,6 +17,7 @@ export 'token/token_holding_reader.dart';
 export 'token/token_metadata.dart';
 export 'token/token_metadata_reader.dart';
 export 'token/token_metadata_reader_exception.dart';
+export 'token/token_metadata_source.dart';
 export 'token/token_metadata_uri.dart';
 export 'token/token_name.dart';
 export 'token/token_program.dart';
