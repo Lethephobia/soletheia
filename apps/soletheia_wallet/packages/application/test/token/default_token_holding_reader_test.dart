@@ -39,6 +39,8 @@ void main() {
     final stream = StreamIterator(reader.watchByOwner(owner));
     addTearDown(stream.cancel);
     final first = TokenAccount(
+      owner: owner,
+      isAssociated: false,
       address: TokenAccountAddress(owner),
       mint: mint,
       amount: TokenAmount(BigInt.from(3)),

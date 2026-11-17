@@ -41,6 +41,8 @@ class _Tokens implements TokenHoldingReader {
         ),
         accounts: [
           TokenAccount(
+            owner: owner,
+            isAssociated: false,
             address: TokenAccountAddress(owner),
             mint: MintAccountAddress(owner),
             amount: TokenAmount(BigInt.parse('9007199254740993')),

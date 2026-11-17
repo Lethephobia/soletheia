@@ -4,8 +4,9 @@ import 'package:bs58/bs58.dart';
 
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
+import 'token_account_data.dart';
 
-class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccount>> {
+class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccountData>> {
   const GetTokenAccountsByOwner(
     this.owner, {
     required this.program,
@@ -32,14 +33,14 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccount>> {
   }
 
   @override
-  List<TokenAccount> decodeResult(Object? json) {
+  List<TokenAccountData> decodeResult(Object? json) {
     if (json case {'value': final List accounts}) {
       return [for (final entry in accounts) _decodeAccount(entry)];
     }
     throw const JsonRpcInvalidResponse();
   }
 
-  TokenAccount _decodeAccount(Object? json) {
+  TokenAccountData _decodeAccount(Object? json) {
     if (json case {
       'pubkey': final String address,
       'account': {
@@ -47,6 +48,7 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccount>> {
           'parsed': {
             'type': 'account',
             'info': {
+              'owner': final String accountOwner,
               'mint': final String mint,
               'tokenAmount': {'amount': final String raw},
             },
@@ -54,8 +56,9 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccount>> {
         },
       },
     }) {
-      return TokenAccount(
+      return (
         address: TokenAccountAddress(AccountAddress(base58.decode(address))),
+        owner: AccountAddress(base58.decode(accountOwner)),
         mint: MintAccountAddress(AccountAddress(base58.decode(mint))),
         amount: TokenAmount(BigInt.parse(raw, radix: 10)),
       );

@@ -36,6 +36,7 @@ void main() {
     String amount, {
     int decimals = 9,
     int key = 1,
+    String? accountOwner,
   }) {
     return {
       'pubkey': base58.encode(Uint8List(32)..last = key),
@@ -44,6 +45,7 @@ void main() {
           'parsed': {
             'type': 'account',
             'info': {
+              'owner': accountOwner ?? ownerText,
               'mint': mint,
               'tokenAmount': {'amount': amount, 'decimals': decimals},
             },
@@ -172,6 +174,44 @@ void main() {
     balances = StreamIterator(reader.watchByOwner(owner));
   }
 
+  test('identifies the associated address for each token program', () async {
+    // Reference addresses from solana find-program-derived-address.
+    const mint = 'So11111111111111111111111111111111111111112';
+    const originalAta = 'aqxoAhCwpy3oB1BpNw9hL1HdLYLgPpbPjzxDrrQj3Fs';
+    const extensionsAta = '2sZUUBGq1i6aE47ZoxCaCW89jmYm2EXLPPmNMgMDXHMS';
+    const otherOwner = '11111111111111111111111111111112';
+    const otherAta = '5os4kc32895qa1smTDGsAVXRiisXRo4UJWauUePnas1u';
+    accounts[original] = [
+      {...token(mint, '1', accountOwner: otherOwner), 'pubkey': otherAta},
+      {...token(mint, '0'), 'pubkey': originalAta},
+      token(mint, '10'),
+    ];
+    accounts[extensions] = [
+      {...token(mint, '2'), 'pubkey': extensionsAta},
+      token(mint, '3', key: 2),
+    ];
+    watch();
+    expect(await balances.moveNext(), isTrue);
+    await subscribed.future;
+    final other = balances.current.singleWhere(
+      (a) => base58.encode(a.address.value.bytes) == otherAta,
+    );
+    expect(base58.encode(other.owner.bytes), otherOwner);
+    expect(
+      {
+        for (final account in balances.current)
+          base58.encode(account.address.value.bytes): account.isAssociated,
+      },
+      {
+        originalAta: true,
+        otherAta: true,
+        extensionsAta: true,
+        base58.encode(Uint8List(32)..last = 1): false,
+        base58.encode(Uint8List(32)..last = 2): false,
+      },
+    );
+  });
+
   test(
     'loads both programs, discovers a mint, and reconciles after reconnect',
     () async {
@@ -189,6 +229,8 @@ void main() {
       expect(balances.current, [
         for (final (key, raw) in [(1, '9007199254740993'), (2, '2'), (3, '0')])
           TokenAccount(
+            owner: owner,
+            isAssociated: false,
             address: TokenAccountAddress(
               AccountAddress(Uint8List(32)..last = key),
             ),
