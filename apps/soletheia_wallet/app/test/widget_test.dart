@@ -3,10 +3,12 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
@@ -75,6 +77,13 @@ void main() {
         .read(currentAccountAddressProvider.notifier)
         .select(address);
     router.go('/onboarding/licenses');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/tokens');
+
+    router.go('/tokens/scan');
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanView), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/tokens');
 
@@ -233,9 +242,65 @@ void main() {
       );
       expect(find.byType(AccountShell), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
-      await tester.tap(find.text('Scan'));
+      expect(find.text('Scan'), findsNothing);
+      await tester.tap(find.byTooltip('Receive'));
       await tester.pumpAndSettle();
-      expect(container.read(routerProvider).state.uri.path, '/scan');
+      expect(container.read(routerProvider).state.uri.path, '/tokens/receive');
+      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+      expect(find.text('Scan'), findsNothing);
+      await tester.tap(find.byTooltip('Scan QR code'));
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/tokens/scan');
+      final scanner = find.byType(MobileScanner);
+      final appBar = find.widgetWithText(AppBar, 'Scan');
+      expect(tester.getTopLeft(scanner), tester.getBottomLeft(appBar));
+      expect(tester.getBottomRight(scanner), const Offset(390, 844));
+      expect(find.byTooltip('Copy address'), findsNothing);
+      expect(find.byIcon(Icons.qr_code), findsOneWidget);
+      expect(find.text('My address'), findsNothing);
+      expect(find.byTooltip('Show my address'), findsOneWidget);
+      tester.view.physicalSize = const Size(600, 844);
+      await tester.pump();
+      expect(tester.getTopLeft(scanner), tester.getBottomLeft(appBar));
+      expect(tester.getBottomRight(scanner), const Offset(600, 844));
+      expect(
+        find.widgetWithText(FloatingActionButton, 'My address'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Show my address'));
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/tokens/receive');
+      expect(find.widgetWithText(FloatingActionButton, 'Scan'), findsOneWidget);
+      expect(find.byTooltip('Scan QR code'), findsOneWidget);
+      final address = '1' * 32;
+      final wideAddressHeight = tester.getSize(find.text(address)).height;
+      tester.view.physicalSize = const Size(280, 844);
+      await tester.pumpAndSettle();
+      final copyAddress = find.byTooltip('Copy address');
+      expect(copyAddress, findsOneWidget);
+      expect(find.text(address), findsOneWidget);
+      final addressRect = tester.getRect(find.text(address));
+      expect(addressRect.height, greaterThan(wideAddressHeight));
+      final copyRect = tester.getRect(copyAddress);
+      expect(copyRect.center.dy, addressRect.center.dy);
+      expect(copyRect.left - addressRect.right, inInclusiveRange(0, 8));
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = call.arguments['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.tap(copyAddress);
+      await tester.pumpAndSettle();
+      expect(copied, address);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Trade'));
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/trade');
@@ -270,6 +335,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.element(find.byType(TokenView)), same(token));
       expect(find.byType(NavigationRail), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.byTooltip('Receive'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens/receive');
+      await tester.tap(find.byTooltip('Scan QR code'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens/scan');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens');
       await tester.tap(find.text('Trade'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/trade');
@@ -277,6 +356,18 @@ void main() {
       await tester.tap(find.text('Tokens'));
       await tester.pumpAndSettle();
       final menuCenter = tester.getCenter(find.byTooltip('Expand navigation'));
+      final receiveIcon = find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.byIcon(Icons.qr_code),
+      );
+      final receiveCenter = tester.getCenter(receiveIcon);
+      expect(receiveCenter.dx, menuCenter.dx);
+      expect(
+        tester.getTopLeft(find.byType(FloatingActionButton)).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byTooltip('Expand navigation')).dy,
+        ),
+      );
       await tester.tap(find.byTooltip('Expand navigation'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
@@ -284,6 +375,7 @@ void main() {
         tester.getCenter(find.byTooltip('Collapse navigation')),
         menuCenter,
       );
+      expect(tester.getCenter(receiveIcon), receiveCenter);
       await tester.pumpAndSettle();
       expect(
         tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
@@ -293,6 +385,7 @@ void main() {
         tester.getCenter(find.byTooltip('Collapse navigation')),
         menuCenter,
       );
+      expect(tester.getCenter(receiveIcon), receiveCenter);
       await tester.tap(find.byTooltip('Collapse navigation'));
       await tester.pumpAndSettle();
       expect(

@@ -1,49 +1,56 @@
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import 'token_avatar.dart';
+import 'token_display_name.dart';
 
 class TokenBalanceTile extends StatelessWidget {
-  const TokenBalanceTile.sol(Sol sol, {super.key}) : _sol = sol, _token = null;
+  const TokenBalanceTile({
+    super.key,
+    required this.token,
+    required this.selected,
+    required this.onTap,
+  });
 
-  const TokenBalanceTile.mint(TokenHolding token, {super.key})
-    : _sol = null,
-      _token = token;
-
-  final Sol? _sol;
-  final TokenHolding? _token;
-  static const _solDecimals = 9;
+  final TokenHolding token;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (_sol case final sol?) {
-      return ListTile(
-        title: Text(AppLocalizations.of(context).tokenSolBalance),
-        subtitle: Text(_formatAmount(sol.lamports.value, _solDecimals)),
-      );
-    }
-    final token = _token!;
-    final address = base58.encode(token.mintAccount.address.value.bytes);
-    return ListTile(
-      title: Tooltip(
-        message: address,
-        child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      subtitle: Text(
-        _formatAmount(
-          token.totalAmount.value,
-          token.mintAccount.decimals.value,
-        ),
-      ),
+    final mint = token.mintAccount;
+    final symbol = mint.metadata?.symbol.value;
+    final title = tokenDisplayName(mint);
+    final l10n = AppLocalizations.of(context);
+    final program = tokenProgramLabel(l10n, mint.program);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return ListTile(
+          selected: selected,
+          selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+          leading: TokenAvatar(mint),
+          title: Tooltip(
+            message: title,
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          subtitle: Text(
+            symbol == null || symbol.isEmpty
+                ? program
+                : l10n.tokenSymbolAndProgram(symbol, program),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * .4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(token.totalAmount.toDecimalString(mint.decimals)),
+            ),
+          ),
+          onTap: onTap,
+        );
+      },
     );
-  }
-
-  static String _formatAmount(BigInt amount, int decimals) {
-    final digits = amount.toString().padLeft(decimals + 1, '0');
-    final point = digits.length - decimals;
-    final fraction = digits.substring(point).replaceFirst(RegExp(r'0+$'), '');
-    final whole = digits.substring(0, point);
-    return fraction.isEmpty ? whole : '$whole.$fraction';
   }
 }

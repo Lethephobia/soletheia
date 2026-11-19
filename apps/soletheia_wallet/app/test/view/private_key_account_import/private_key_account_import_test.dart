@@ -92,7 +92,7 @@ void main() {
         UncontrolledProviderScope(container: container, child: const App()),
       );
       final router = container.read(routerProvider);
-      router.go('/scan/accounts');
+      router.go('/trade/accounts');
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Add account'));
       await tester.pumpAndSettle();
@@ -105,7 +105,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
       await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/scan/accounts');
+      expect(router.state.uri.path, '/trade/accounts');
       expect(
         await container.read(currentAccountAddressProvider.future),
         importer.account.address,

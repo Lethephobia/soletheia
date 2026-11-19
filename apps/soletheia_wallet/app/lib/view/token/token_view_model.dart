@@ -1,5 +1,3 @@
-import 'package:application/account.dart';
-import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -8,24 +6,6 @@ import '../../network.dart';
 import '../../token.dart';
 
 part 'token_view_model.g.dart';
-
-@riverpod
-Stream<Lamports> _solBalance(
-  Ref ref,
-  RpcEndpoint endpoint,
-  AccountAddress owner,
-) {
-  return ref.watch(solBalanceReaderProvider(endpoint)).watch(owner);
-}
-
-@riverpod
-Stream<List<TokenHolding>> _tokenHoldings(
-  Ref ref,
-  RpcEndpoint endpoint,
-  AccountAddress owner,
-) {
-  return ref.watch(tokenHoldingReaderProvider(endpoint)).watchByOwner(owner);
-}
 
 @riverpod
 class TokenViewModel extends _$TokenViewModel {
@@ -38,15 +18,15 @@ class TokenViewModel extends _$TokenViewModel {
         ref.watch(rpcEndpointsProvider).requireValue[cluster] ??
         cluster.defaultEndpoint;
     final (lamports, tokens) = await (
-      ref.watch(_solBalanceProvider(endpoint, owner).future),
-      ref.watch(_tokenHoldingsProvider(endpoint, owner).future),
+      ref.watch(solBalanceProvider(endpoint, owner).future),
+      ref.watch(tokenHoldingsProvider(endpoint, owner).future),
     ).wait;
     return (lamports: lamports, tokens: tokens);
   }
 
   void retry() {
-    ref.invalidate(_solBalanceProvider);
-    ref.invalidate(_tokenHoldingsProvider);
+    ref.invalidate(solBalanceProvider);
+    ref.invalidate(tokenHoldingsProvider);
     ref.invalidateSelf();
   }
 }

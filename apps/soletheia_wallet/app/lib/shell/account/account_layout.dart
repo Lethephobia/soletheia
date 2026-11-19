@@ -7,11 +7,15 @@ class AccountLayout extends StatefulWidget {
   const AccountLayout({
     super.key,
     required this.selectedIndex,
+    this.primaryActionBuilder,
+    required this.showBottomNavigation,
     required this.onDestinationSelected,
     required this.child,
   });
 
+  final Widget Function(bool extended)? primaryActionBuilder;
   final int selectedIndex;
+  final bool showBottomNavigation;
   final ValueChanged<int> onDestinationSelected;
   final Widget child;
 
@@ -21,6 +25,7 @@ class AccountLayout extends StatefulWidget {
 
 class _AccountLayoutState extends State<AccountLayout> {
   static const _collapsedRailWidth = 80.0;
+  static const _railFabPadding = EdgeInsetsDirectional.only(start: 12, top: 8);
 
   bool _isExtended = false;
 
@@ -29,7 +34,10 @@ class _AccountLayoutState extends State<AccountLayout> {
     final l10n = AppLocalizations.of(context);
     final showsNavigationRail = Bp.of(context).isAtLeast(Bp.medium);
     return Scaffold(
-      bottomNavigationBar: showsNavigationRail
+      floatingActionButton: !showsNavigationRail && widget.showBottomNavigation
+          ? widget.primaryActionBuilder?.call(false)
+          : null,
+      bottomNavigationBar: showsNavigationRail || !widget.showBottomNavigation
           ? null
           : NavigationBar(
               selectedIndex: widget.selectedIndex,
@@ -43,10 +51,6 @@ class _AccountLayoutState extends State<AccountLayout> {
                 NavigationDestination(
                   icon: const Icon(Icons.swap_vert),
                   label: l10n.navigationTradeLabel,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: l10n.navigationScanLabel,
                 ),
               ],
             ),
@@ -63,12 +67,13 @@ class _AccountLayoutState extends State<AccountLayout> {
                       : NavigationRailLabelType.all,
                   selectedIndex: widget.selectedIndex,
                   onDestinationSelected: widget.onDestinationSelected,
-                  leading: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: SizedBox(
+                  leading: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
                           width: _collapsedRailWidth,
                           child: Center(
                             child: IconButton(
@@ -84,8 +89,13 @@ class _AccountLayoutState extends State<AccountLayout> {
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                        if (widget.primaryActionBuilder case final buildAction?)
+                          Padding(
+                            padding: _railFabPadding,
+                            child: buildAction(_isExtended),
+                          ),
+                      ],
+                    ),
                   ),
                   destinations: [
                     NavigationRailDestination(
@@ -96,10 +106,6 @@ class _AccountLayoutState extends State<AccountLayout> {
                     NavigationRailDestination(
                       icon: const Icon(Icons.swap_vert),
                       label: Text(l10n.navigationTradeLabel, softWrap: false),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.qr_code_scanner),
-                      label: Text(l10n.navigationScanLabel, softWrap: false),
                     ),
                   ],
                 ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
@@ -42,7 +43,7 @@ class _Tokens implements TokenHoldingReader {
         accounts: [
           TokenAccount(
             owner: owner,
-            isAssociated: false,
+            isAssociated: true,
             address: TokenAccountAddress(owner),
             mint: MintAccountAddress(owner),
             amount: TokenAmount(BigInt.parse('9007199254740993')),
@@ -54,6 +55,45 @@ class _Tokens implements TokenHoldingReader {
 }
 
 void main() {
+  testWidgets('keeps the open mint when resizing between one and two panes', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final owner = AccountAddress(Uint8List(32));
+    final repository = TestAccountRepository();
+    await repository.save(const TestUnitOfWork(), Account(address: owner));
+    final container = await accountTestContainer(
+      repository: repository,
+      holdingReader: (_) => _Tokens(),
+      solReader: (endpoint) {
+        return _SolReader(endpoint, Cluster.devnet.defaultEndpoint);
+      },
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.tap(find.text('Token Program (Original)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Token details'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('ATA'), findsOneWidget);
+    expect(find.text('Metadata unavailable'), findsOneWidget);
+    tester.view.physicalSize = const Size(1000, 844);
+    await tester.pumpAndSettle();
+    expect(find.text('SPL tokens'), findsOneWidget);
+    expect(find.text('ATA'), findsOneWidget);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('SPL tokens'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
   testWidgets('renders exact amounts for the selected owner and endpoint', (
     tester,
   ) async {

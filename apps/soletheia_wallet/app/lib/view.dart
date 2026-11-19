@@ -1,11 +1,12 @@
 export 'view/account_list.dart';
 export 'view/cluster_switch.dart';
-export 'view/mnemonic_account_list.dart';
 export 'view/mnemonic_account_creation.dart';
 export 'view/mnemonic_account_derivation.dart';
 export 'view/mnemonic_account_import.dart';
+export 'view/mnemonic_account_list.dart';
 export 'view/onboarding.dart';
 export 'view/private_key_account_import.dart';
+export 'view/receive.dart';
 export 'view/rpc_endpoint_edit.dart';
 export 'view/rpc_endpoints.dart';
 export 'view/scan.dart';

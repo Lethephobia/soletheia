@@ -7,10 +7,21 @@ part of '../router.dart';
         TypedGoRoute<TokenRoute>(
           path: '/tokens',
           routes: [
+            _receiveRoute,
+            TypedGoRoute<ScanRoute>(path: 'scan'),
             _clusterSwitchRoute,
             _settingsRoute,
             _accountListShellRoute,
             _addAccountRoute,
+            TypedGoRoute<TokenDetailRoute>(
+              path: 'mint/:mint',
+              routes: [
+                _receiveRoute,
+                _clusterSwitchRoute,
+                _settingsRoute,
+                _accountListShellRoute,
+              ],
+            ),
           ],
         ),
       ],
@@ -19,14 +30,6 @@ part of '../router.dart';
       routes: [
         TypedGoRoute<TradeRoute>(
           path: '/trade',
-          routes: [_clusterSwitchRoute, _settingsRoute, _accountListShellRoute],
-        ),
-      ],
-    ),
-    TypedStatefulShellBranch<ScanBranch>(
-      routes: [
-        TypedGoRoute<ScanRoute>(
-          path: '/scan',
           routes: [_clusterSwitchRoute, _settingsRoute, _accountListShellRoute],
         ),
       ],

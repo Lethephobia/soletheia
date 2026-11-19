@@ -3,6 +3,8 @@ export 'router.dart'
         AddAccountRoute,
         ClusterSwitchRoute,
         LicensesRoute,
+        ReceiveRoute,
+        ScanRoute,
         SettingsRoute,
         RpcEndpointsRoute,
         RpcEndpointEditRoute,

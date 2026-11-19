@@ -1,7 +1,11 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
+import '../../routing/account.dart';
+import '../../routing/root.dart';
+import '../receive/receive_mode_fab.dart';
+import 'scan_camera.dart';
 
 class ScanView extends StatelessWidget {
   const ScanView({super.key});
@@ -9,10 +13,16 @@ class ScanView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        actions: const [AccountMenuButton()],
-        title: Text(AppLocalizations.of(context).scanTitle),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).scanTitle)),
+      floatingActionButton: ReceiveModeFab(
+        showsAddress: false,
+        onPressed: () {
+          context.go(
+            '${const TokenRoute().location}/${const ReceiveRoute().subLocation}',
+          );
+        },
       ),
+      body: const SizedBox.expand(child: ScanCamera()),
     );
   }
 }

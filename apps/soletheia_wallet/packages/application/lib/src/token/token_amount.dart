@@ -1,6 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'decimal_string.dart';
 import 'token_amount_exception.dart';
+import 'token_decimals.dart';
 
 part 'token_amount.freezed.dart';
 
@@ -13,4 +15,8 @@ sealed class TokenAmount with _$TokenAmount {
   }
 
   final BigInt value;
+
+  String toDecimalString(TokenDecimals decimals) {
+    return decimalString(value, decimals.value);
+  }
 }
