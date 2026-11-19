@@ -8,10 +8,16 @@ import '../network.dart';
 import 'account_avatar.dart';
 
 class AccountMenuHeader extends ConsumerWidget {
-  const AccountMenuHeader({super.key, required this.address, this.shape});
+  const AccountMenuHeader({
+    super.key,
+    required this.address,
+    this.shape,
+    this.color,
+  });
 
   final AccountAddress address;
   final ShapeBorder? shape;
+  final Color? color;
   static const _padding = EdgeInsets.all(16);
   static const _gap = SizedBox(width: 12);
 
@@ -21,6 +27,7 @@ class AccountMenuHeader extends ConsumerWidget {
     final encoded = base58.encode(address.bytes);
     final theme = Theme.of(context);
     return Card.filled(
+      color: color,
       margin: EdgeInsets.zero,
       shape: shape,
       child: Padding(

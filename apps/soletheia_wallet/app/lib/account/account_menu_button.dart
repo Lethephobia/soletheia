@@ -113,7 +113,11 @@ class AccountMenuButton extends ConsumerWidget {
         padding: WidgetStatePropertyAll(EdgeInsets.zero),
       ),
       menuChildren: [
-        AccountMenuHeader(address: address, shape: _headerShape),
+        AccountMenuHeader(
+          address: address,
+          shape: _headerShape,
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+        ),
         _groupGap,
         AccountMenuGroup(
           children: [

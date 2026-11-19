@@ -1,14 +1,15 @@
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../account.dart';
-import '../../network.dart';
-import '../../token.dart';
+import '../account.dart';
+import '../network.dart';
+import 'sol_balance.dart';
+import 'token_holdings.dart';
 
-part 'token_view_model.g.dart';
+part 'token_balances.g.dart';
 
 @riverpod
-class TokenViewModel extends _$TokenViewModel {
+class TokenBalances extends _$TokenBalances {
   @override
   Future<({Lamports lamports, List<TokenHolding> tokens})?> build() async {
     final owner = ref.watch(currentAccountAddressProvider).requireValue;

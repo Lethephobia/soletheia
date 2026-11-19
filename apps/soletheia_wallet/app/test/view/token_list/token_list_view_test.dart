@@ -5,8 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart';
+import 'package:soletheia/account/account_menu_header.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/routing.dart';
+import 'package:soletheia/view.dart';
+import 'package:soletheia/view/token_list/sol_balance_card.dart';
 
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
@@ -36,6 +41,14 @@ class _Tokens implements TokenHoldingReader {
     return Stream.value([
       TokenHolding(
         mintAccount: MintAccount(
+          address: MintAccountAddress(AccountAddress(Uint8List(32)..[31] = 5)),
+          program: TokenProgram.token2022,
+          decimals: TokenDecimals(0),
+        ),
+        accounts: const [],
+      ),
+      TokenHolding(
+        mintAccount: MintAccount(
           address: MintAccountAddress(owner),
           program: TokenProgram.original,
           decimals: TokenDecimals(2),
@@ -55,6 +68,75 @@ class _Tokens implements TokenHoldingReader {
 }
 
 void main() {
+  testWidgets(
+    'distinguishes the open account menu from the SOL card beneath it',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(700, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final repository = TestAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        Account(address: AccountAddress(Uint8List(32))),
+      );
+      final container = await accountTestContainer(repository: repository);
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      await tester.tap(find.byTooltip('Account menu'));
+      await tester.pumpAndSettle();
+
+      final menu = find.byType(AccountMenuHeader);
+      final card = find.byType(SolBalanceCard);
+      expect(tester.getRect(menu).overlaps(tester.getRect(card)), isTrue);
+      Color? surfaceColor(Finder widget) {
+        final surface = find
+            .descendant(of: widget, matching: find.byType(Material))
+            .first;
+        return tester.widget<Material>(surface).color;
+      }
+
+      final colors = Theme.of(tester.element(menu)).colorScheme;
+      expect(surfaceColor(menu), colors.surfaceContainerLow);
+      expect(surfaceColor(card), colors.surfaceContainerHighest);
+    },
+  );
+
+  testWidgets('aligns SOL with the amount even when the card is narrow', (
+    tester,
+  ) async {
+    double baselineOf(String text) {
+      final box = tester.renderObject<RenderBox>(find.text(text));
+      final baseline = box.getDryBaseline(
+        box.constraints,
+        TextBaseline.alphabetic,
+      )!;
+      return box.localToGlobal(Offset(0, baseline)).dy;
+    }
+
+    for (final value in [BigInt.zero, BigInt.parse('1234567890123456789')]) {
+      final lamports = Lamports(value);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Center(
+            child: SizedBox(
+              width: 240,
+              child: SolBalanceCard(lamports: lamports),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        baselineOf('SOL'),
+        closeTo(baselineOf(lamports.toSol().toDecimalString()), 0.01),
+      );
+    }
+  });
+
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,
   ) async {
@@ -76,9 +158,25 @@ void main() {
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
+    final router = container.read(routerProvider);
+    tester.view.physicalSize = const Size(840, 844);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/tokens');
+    expect(
+      tester
+          .widget<ListTile>(find.widgetWithText(ListTile, 'Token-2022'))
+          .selected,
+      isTrue,
+    );
+    expect(find.byType(TokenDetailView), findsOneWidget);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(find.byType(TokenDetailView), findsNothing);
     await tester.tap(find.text('Token Program (Original)'));
     await tester.pumpAndSettle();
     expect(find.text('Token details'), findsOneWidget);
+    expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
+    expect(find.byType(TokenListView), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('ATA'), findsOneWidget);
     expect(find.text('Metadata unavailable'), findsOneWidget);
@@ -86,6 +184,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('SPL tokens'), findsOneWidget);
     expect(find.text('ATA'), findsOneWidget);
+    expect(
+      tester
+          .widget<ListTile>(
+            find.widgetWithText(ListTile, 'Token Program (Original)'),
+          )
+          .selected,
+      isTrue,
+    );
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     await tester.pageBack();

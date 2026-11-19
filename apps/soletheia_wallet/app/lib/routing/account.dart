@@ -1,8 +1,2 @@
 export 'router.dart'
-    show
-        AccountShellRoute,
-        TradeBranch,
-        TradeRoute,
-        TokenBranch,
-        TokenRoute,
-        TokenDetailRoute;
+    show AccountShellRoute, TradeBranch, TradeRoute, TokenBranch;

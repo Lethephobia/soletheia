@@ -2,8 +2,7 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import 'token_avatar.dart';
-import 'token_display_name.dart';
+import '../../token.dart';
 
 class TokenBalanceTile extends StatelessWidget {
   const TokenBalanceTile({

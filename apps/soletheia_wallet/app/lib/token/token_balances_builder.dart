@@ -1,0 +1,44 @@
+import 'package:application/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n.dart';
+import 'token_balances.dart';
+
+class TokenBalancesBuilder extends ConsumerWidget {
+  const TokenBalancesBuilder({
+    super.key,
+    required this.builder,
+    this.showStatus = true,
+  });
+
+  final Widget Function(Lamports lamports, List<TokenHolding> tokens) builder;
+  final bool showStatus;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(tokenBalancesProvider);
+    return switch (state) {
+      AsyncData(value: final balances?) => builder(
+        balances.lamports,
+        balances.tokens,
+      ),
+      _ when !showStatus => const SizedBox.shrink(),
+      AsyncError() => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.tokenLoadError),
+            TextButton(
+              onPressed: ref.read(tokenBalancesProvider.notifier).retry,
+              child: Text(l10n.tokenRetry),
+            ),
+          ],
+        ),
+      ),
+      AsyncData() => Center(child: Text(l10n.tokenNoAccount)),
+      AsyncLoading() => const Center(child: CircularProgressIndicator()),
+    };
+  }
+}

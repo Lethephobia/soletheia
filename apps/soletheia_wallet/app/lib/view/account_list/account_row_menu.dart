@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../account.dart';
 import '../../l10n.dart';
 import '../../routing.dart';
-import '../secret_export/secret_export_menu_button.dart';
-import 'private_key_export_dialog.dart';
+import '../../secret_export.dart';
 import 'account_row_view_model.dart';
+import 'private_key_export_dialog.dart';
 
 class AccountRowMenu extends ConsumerWidget {
   const AccountRowMenu({

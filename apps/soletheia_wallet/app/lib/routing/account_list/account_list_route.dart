@@ -21,7 +21,7 @@ class AccountListRoute extends RelativeGoRouteData with $AccountListRoute {
 
   static void afterAddition(BuildContext context, {String? mnemonicId}) {
     if (OnboardingRoute.contains(GoRouterState.of(context).uri)) {
-      const TokenRoute().go(context);
+      const TokenListRoute().go(context);
     } else {
       open(context, mnemonicId: mnemonicId);
     }
@@ -34,7 +34,7 @@ class AccountListRoute extends RelativeGoRouteData with $AccountListRoute {
     if (index > 0) {
       router.go(Uri(pathSegments: ['', ...segments.take(index)]).toString());
     } else {
-      const TokenRoute().go(context);
+      const TokenListRoute().go(context);
     }
   }
 

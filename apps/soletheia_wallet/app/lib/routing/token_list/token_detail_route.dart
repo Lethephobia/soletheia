@@ -7,6 +7,6 @@ class TokenDetailRoute extends GoRouteData with $TokenDetailRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return TokenView(selectedMint: mint);
+    return TokenDetailView(mint: mint);
   }
 }

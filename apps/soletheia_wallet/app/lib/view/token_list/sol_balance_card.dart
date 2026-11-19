@@ -2,7 +2,7 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import 'token_avatar.dart';
+import '../../token.dart';
 
 class SolBalanceCard extends StatelessWidget {
   const SolBalanceCard({super.key, required this.lamports});
@@ -31,14 +31,24 @@ class SolBalanceCard extends StatelessWidget {
             Flexible(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
-                  lamports.toSol().toDecimalString(),
-                  style: theme.textTheme.headlineMedium,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      lamports.toSol().toDecimalString(),
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      AppLocalizations.of(context).tokenSolUnit,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Text(AppLocalizations.of(context).tokenSolUnit),
           ],
         ),
       ),

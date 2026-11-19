@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../clipboard.dart';
-import '../../responsive.dart';
+import '../clipboard.dart';
+import '../responsive.dart';
 
 class SecretExportDialog extends ConsumerWidget {
   const SecretExportDialog({

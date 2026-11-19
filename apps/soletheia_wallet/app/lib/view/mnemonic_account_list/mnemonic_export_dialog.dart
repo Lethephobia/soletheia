@@ -2,7 +2,7 @@ import 'package:application/mnemonic.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../secret_export/secret_export_dialog.dart';
+import '../../secret_export.dart';
 
 class MnemonicExportDialog extends StatelessWidget {
   const MnemonicExportDialog({super.key, required this.mnemonic});

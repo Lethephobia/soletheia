@@ -7,9 +7,9 @@ import '../../l10n.dart';
 import '../../mnemonic.dart';
 import '../../responsive.dart';
 import '../../routing/root.dart';
-import '../account_list/account_list_view_model.dart';
-import '../secret_export/secret_export_menu_button.dart';
+import '../../secret_export.dart';
 import '../account_list/account_list_tile.dart';
+import '../account_list/account_list_view_model.dart';
 import 'mnemonic_export_dialog.dart';
 
 class MnemonicAccountListView extends ConsumerWidget {

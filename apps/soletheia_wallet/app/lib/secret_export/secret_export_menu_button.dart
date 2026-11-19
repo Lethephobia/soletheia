@@ -2,8 +2,8 @@ import 'package:application/application.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n.dart';
-import '../../responsive.dart';
+import '../l10n.dart';
+import '../responsive.dart';
 
 class SecretExportMenuButton<T> extends StatefulWidget {
   const SecretExportMenuButton({

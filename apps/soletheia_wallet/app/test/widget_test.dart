@@ -308,7 +308,7 @@ void main() {
       await tester.tap(find.text('Tokens'));
       await tester.pumpAndSettle();
       expect(find.text('Accounts'), findsNothing);
-      final token = tester.element(find.byType(TokenView));
+      final token = tester.element(find.byType(TokenListLayout));
       expect(find.text('Settings'), findsNothing);
       await tester.tap(find.byTooltip('Account menu'));
       await tester.pumpAndSettle();
@@ -333,7 +333,7 @@ void main() {
       expect(find.byType(NavigationRail), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(tester.element(find.byType(TokenView)), same(token));
+      expect(tester.element(find.byType(TokenListLayout)), same(token));
       expect(find.byType(NavigationRail), findsOneWidget);
       await tester.tap(
         find.descendant(
@@ -405,7 +405,7 @@ void main() {
       expect(find.byIcon(Icons.check), findsNothing);
       await tester.tap(find.byType(ListTile).last);
       await tester.pumpAndSettle();
-      expect(tester.element(find.byType(TokenView)), same(token));
+      expect(tester.element(find.byType(TokenListLayout)), same(token));
       expect(
         await container.read(currentAccountAddressProvider.future),
         second.address,
@@ -422,7 +422,7 @@ void main() {
       );
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(tester.element(find.byType(TokenView)), same(token));
+      expect(tester.element(find.byType(TokenListLayout)), same(token));
       expect(tester.takeException(), isNull);
     },
   );

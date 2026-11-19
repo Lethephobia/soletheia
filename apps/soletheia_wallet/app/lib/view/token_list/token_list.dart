@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../routing/account.dart';
+import '../../routing/token_list.dart';
 import 'sol_balance_card.dart';
 import 'token_balance_tile.dart';
 

@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 
-import '../../support/account_test_container.dart';
-import '../../support/pump_wallet_widget.dart';
+import '../support/account_test_container.dart';
+import '../support/pump_wallet_widget.dart';
 
 class _MnemonicExporter implements MnemonicExporter {
   var result = Completer<Mnemonic>();

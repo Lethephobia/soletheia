@@ -6,8 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../token.dart';
 import 'token_account_tile.dart';
-import 'token_avatar.dart';
-import 'token_display_name.dart';
 
 class TokenDetail extends ConsumerWidget {
   const TokenDetail(this.token, {super.key});

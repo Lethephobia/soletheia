@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../secret_export/secret_export_dialog.dart';
+import '../../secret_export.dart';
 
 class PrivateKeyExportDialog extends StatelessWidget {
   const PrivateKeyExportDialog({super.key, required this.value});

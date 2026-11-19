@@ -2,7 +2,7 @@ import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../token.dart';
+import 'token_offchain_metadata.dart';
 
 class TokenAvatar extends ConsumerWidget {
   const TokenAvatar(this.mint, {super.key});

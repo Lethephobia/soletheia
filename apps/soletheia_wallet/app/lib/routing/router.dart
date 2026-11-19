@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../responsive.dart';
 import '../shell/account.dart';
 import '../shell/account_list.dart';
+import '../shell/token_list.dart';
 import '../view/account_list.dart';
 import '../view/cluster_switch.dart';
 import '../view/mnemonic_account_creation.dart';
@@ -22,12 +23,11 @@ import '../view/rpc_endpoints.dart';
 import '../view/scan.dart';
 import '../view/settings.dart';
 import '../view/swap.dart';
-import '../view/token.dart';
+import '../view/token_detail.dart';
+import '../view/token_list.dart';
 
 part 'account/account_shell_route.dart';
 part 'account/token_branch.dart';
-part 'account/token_detail_route.dart';
-part 'account/token_route.dart';
 part 'account/trade_branch.dart';
 part 'account/trade_route.dart';
 part 'account_list/account_list_route.dart';
@@ -46,6 +46,9 @@ part 'root/rpc_endpoint_edit_route.dart';
 part 'root/rpc_endpoints_route.dart';
 part 'root/scan_route.dart';
 part 'root/settings_route.dart';
+part 'token_list/token_detail_route.dart';
+part 'token_list/token_list_route.dart';
+part 'token_list/token_list_shell_route.dart';
 part 'router.g.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -58,7 +61,7 @@ GoRouter router(Ref ref) {
       .isNotEmpty;
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: const TokenRoute().location,
+    initialLocation: const TokenListRoute().location,
     redirect: (context, state) {
       final selection = ref.read(currentAccountAddressProvider);
       final hasAccounts = selection.hasValue
@@ -66,7 +69,7 @@ GoRouter router(Ref ref) {
           : initiallyHasAccounts;
       final onboarding = OnboardingRoute.contains(state.uri);
       if (!hasAccounts && !onboarding) return const OnboardingRoute().location;
-      if (hasAccounts && onboarding) return const TokenRoute().location;
+      if (hasAccounts && onboarding) return const TokenListRoute().location;
       return null;
     },
     routes: $appRoutes,

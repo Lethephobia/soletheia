@@ -2,30 +2,7 @@ part of '../router.dart';
 
 @TypedStatefulShellRoute<AccountShellRoute>(
   branches: [
-    TypedStatefulShellBranch<TokenBranch>(
-      routes: [
-        TypedGoRoute<TokenRoute>(
-          path: '/tokens',
-          routes: [
-            _receiveRoute,
-            TypedGoRoute<ScanRoute>(path: 'scan'),
-            _clusterSwitchRoute,
-            _settingsRoute,
-            _accountListShellRoute,
-            _addAccountRoute,
-            TypedGoRoute<TokenDetailRoute>(
-              path: 'mint/:mint',
-              routes: [
-                _receiveRoute,
-                _clusterSwitchRoute,
-                _settingsRoute,
-                _accountListShellRoute,
-              ],
-            ),
-          ],
-        ),
-      ],
-    ),
+    TypedStatefulShellBranch<TokenBranch>(routes: [_tokenListShellRoute]),
     TypedStatefulShellBranch<TradeBranch>(
       routes: [
         TypedGoRoute<TradeRoute>(

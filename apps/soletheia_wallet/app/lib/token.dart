@@ -1,5 +1,10 @@
 export 'token/sol_balance.dart';
 export 'token/sol_balance_reader.dart';
+export 'token/token_avatar.dart';
+export 'token/token_balances.dart';
+export 'token/token_balances_builder.dart';
+export 'token/token_display_name.dart';
+export 'token/token_displayed_holding.dart';
 export 'token/token_holding_reader.dart';
 export 'token/token_holdings.dart';
 export 'token/token_offchain_metadata.dart';

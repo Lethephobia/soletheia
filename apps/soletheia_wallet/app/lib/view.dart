@@ -12,4 +12,5 @@ export 'view/rpc_endpoints.dart';
 export 'view/scan.dart';
 export 'view/settings.dart';
 export 'view/swap.dart';
-export 'view/token.dart';
+export 'view/token_detail.dart';
+export 'view/token_list.dart';
