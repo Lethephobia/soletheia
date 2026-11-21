@@ -20,6 +20,20 @@ class JsonRpcClient {
   final JsonRpcClientConfig config;
 
   Future<JsonRpcResponse<T>> call<T>(JsonRpcMethod<T> method) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await _callOnce(method);
+      } on JsonRpcServerError catch (error) {
+        if (error.code != JsonRpcServerError.minContextSlotNotReached ||
+            attempt >= config.minContextSlotRetryDelays.length) {
+          rethrow;
+        }
+        await Future<void>.delayed(config.minContextSlotRetryDelays[attempt]);
+      }
+    }
+  }
+
+  Future<JsonRpcResponse<T>> _callOnce<T>(JsonRpcMethod<T> method) async {
     final id = const Uuid().v4();
     final response = await _client
         .post(

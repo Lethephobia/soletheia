@@ -1,17 +1,14 @@
-import 'package:application/account.dart';
-import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'no_retry.dart';
 import 'sol_balance_reader.dart';
+import 'token_balance_query.dart';
 
 part 'sol_balance.g.dart';
 
-@riverpod
-Stream<Lamports> solBalance(
-  Ref ref,
-  RpcEndpoint endpoint,
-  AccountAddress owner,
-) {
-  return ref.watch(solBalanceReaderProvider(endpoint)).watch(owner);
+// The reader keeps polling and listening for updates after a stream error.
+@Riverpod(retry: noRetry)
+Stream<Lamports> solBalance(Ref ref, TokenBalanceQuery query) {
+  return ref.watch(solBalanceReaderProvider(query.endpoint)).watch(query.owner);
 }

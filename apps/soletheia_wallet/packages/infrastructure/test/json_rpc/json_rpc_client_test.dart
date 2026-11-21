@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/src/json_rpc/token/get_balance.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -38,8 +39,71 @@ void main() {
     expect(responses.map((response) => response.result), [null, 2]);
   });
 
+  for (final catchesUp in [true, false]) {
+    test(
+      'preserves minContextSlot across bounded retries (recovers: $catchesUp)',
+      () async {
+        var attempts = 0;
+        final transport = MockClient((request) async {
+          attempts++;
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['params'], [
+            'owner',
+            {'commitment': 'confirmed', 'minContextSlot': 123},
+          ]);
+          return http.Response(
+            jsonEncode({
+              'jsonrpc': '2.0',
+              'id': body['id'],
+              if (catchesUp && attempts == 3)
+                'result': {'value': 42}
+              else
+                'error': {
+                  'code': -32016,
+                  'message': 'Minimum context slot has not been reached',
+                },
+            }),
+            200,
+          );
+        });
+        addTearDown(transport.close);
+        final rpc = JsonRpcClient(
+          endpoint,
+          client: transport,
+          config: const JsonRpcClientConfig(
+            minContextSlotRetryDelays: [Duration.zero, Duration.zero],
+          ),
+        );
+        final call = rpc.call(
+          const GetBalance(
+            'owner',
+            commitment: 'confirmed',
+            minContextSlot: 123,
+          ),
+        );
+        if (catchesUp) {
+          expect((await call).result.value, BigInt.from(42));
+        } else {
+          await expectLater(
+            call,
+            throwsA(
+              isA<JsonRpcServerError>().having(
+                (error) => error.code,
+                'code',
+                -32016,
+              ),
+            ),
+          );
+        }
+        expect(attempts, 3);
+      },
+    );
+  }
+
   test('rejects unrelated responses and preserves server errors', () async {
+    var calls = 0;
     final transport = MockClient((request) async {
+      calls++;
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       final mismatch = body['method'] == 'mismatch';
       return http.Response(
@@ -66,6 +130,7 @@ void main() {
             .having((e) => e.data, 'data', 42),
       ),
     );
+    expect(calls, 2);
   });
 }
 

@@ -207,6 +207,8 @@
   "@tokenNoAccount": {"description": "Shown when no account is selected."},
   "tokenLoadError": "Could not load balances.",
   "@tokenLoadError": {"description": "Shown when reading balances fails."},
+  "tokenRefreshError": "Could not refresh balances. Showing the last available values.",
+  "@tokenRefreshError": {"description": "Shown alongside previously loaded balances after a refresh fails."},
   "tokenRetry": "Retry",
   "@tokenRetry": {"description": "Retries reading token balances."},
   "tokenTitle": "Tokens",

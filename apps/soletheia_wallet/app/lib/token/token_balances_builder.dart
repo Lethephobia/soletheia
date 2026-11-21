@@ -34,7 +34,7 @@ class TokenBalancesBuilder extends ConsumerWidget {
       final infos = mints.isEmpty
           ? const <MintAccountAddress, TokenDisplayInfo>{}
           : ref.watch(tokenDisplayInfosProvider(query)).value;
-      return builder(
+      final content = builder(
         balances.cluster,
         balances.lamports,
         balances.tokens,
@@ -46,6 +46,22 @@ class TokenBalancesBuilder extends ConsumerWidget {
                   symbol: mint.metadata?.symbol,
                 ),
             },
+      );
+      if (!showStatus) return content;
+      return Column(
+        children: [
+          if (balances.hasRefreshError)
+            Row(
+              children: [
+                Expanded(child: Text(l10n.tokenRefreshError)),
+                TextButton(
+                  onPressed: ref.read(tokenBalancesProvider.notifier).retry,
+                  child: Text(l10n.tokenRetry),
+                ),
+              ],
+            ),
+          Expanded(child: content),
+        ],
       );
     }
     return switch (state) {

@@ -9,6 +9,8 @@ final class JsonRpcInvalidResponse extends JsonRpcException {
 final class JsonRpcServerError extends JsonRpcException {
   const JsonRpcServerError(this.code, this.message, this.data);
 
+  static const minContextSlotNotReached = -32016;
+
   final int code;
   final String message;
   final Object? data;
