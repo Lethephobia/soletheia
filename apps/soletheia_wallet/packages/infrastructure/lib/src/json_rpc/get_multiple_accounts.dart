@@ -1,17 +1,21 @@
 import 'dart:convert';
 
-import '../json_rpc_exception.dart';
-import '../json_rpc_method.dart';
-import 'metadata_account.dart';
-import 'token_account_rpc.dart';
+import 'json_rpc_account_data.dart';
+import 'json_rpc_exception.dart';
+import 'json_rpc_method.dart';
 
-class GetMultipleAccounts extends JsonRpcMethod<Map<String, MetadataAccount?>> {
-  const GetMultipleAccounts(this.addresses, this.minContextSlot)
-    : super('getMultipleAccounts');
+class GetMultipleAccounts
+    extends JsonRpcMethod<Map<String, JsonRpcAccountData?>> {
+  const GetMultipleAccounts(
+    this.addresses,
+    this.minContextSlot, {
+    required this.commitment,
+  }) : super('getMultipleAccounts');
 
   static const maxAddresses = 100;
   final List<String> addresses;
   final int minContextSlot;
+  final String commitment;
 
   @override
   List<Object?> get params {
@@ -19,14 +23,14 @@ class GetMultipleAccounts extends JsonRpcMethod<Map<String, MetadataAccount?>> {
       addresses,
       {
         'encoding': 'base64',
-        'commitment': TokenAccountRpc.commitment,
+        'commitment': commitment,
         'minContextSlot': minContextSlot,
       },
     ];
   }
 
   @override
-  Map<String, MetadataAccount?> decodeResult(Object? json) {
+  Map<String, JsonRpcAccountData?> decodeResult(Object? json) {
     if (json case {'value': final List<dynamic> values}
         when values.length == addresses.length) {
       return {
@@ -37,13 +41,13 @@ class GetMultipleAccounts extends JsonRpcMethod<Map<String, MetadataAccount?>> {
     throw const JsonRpcInvalidResponse();
   }
 
-  static MetadataAccount? _decodeAccount(Object? value) {
+  static JsonRpcAccountData? _decodeAccount(Object? value) {
     if (value == null) return null;
     if (value case {
       'owner': final String owner,
       'data': [final String encoded, 'base64'],
     }) {
-      return MetadataAccount(owner, base64Decode(encoded));
+      return (owner: owner, bytes: base64Decode(encoded));
     }
     throw const JsonRpcInvalidResponse();
   }

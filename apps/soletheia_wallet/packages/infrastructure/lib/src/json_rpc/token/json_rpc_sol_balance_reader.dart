@@ -2,10 +2,10 @@ import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 
+import '../account_slot_subscription.dart';
 import '../json_rpc_client.dart';
 import '../json_rpc_watch.dart';
 import '../json_rpc_web_socket_client.dart';
-import 'balance_slot_subscription.dart';
 import 'get_balance.dart';
 import 'json_rpc_sol_balance_reader_config.dart';
 
@@ -25,7 +25,7 @@ class JsonRpcSolBalanceReader implements SolBalanceReader {
     final address = base58.encode(owner.bytes);
     const commitment = 'confirmed';
     final events = webSocketClient.subscribe({
-      address: BalanceSlotSubscription.account(address, commitment: commitment),
+      address: AccountSlotSubscription.account(address, commitment: commitment),
     });
     var slot = 0;
     return JsonRpcWatch<Lamports>(

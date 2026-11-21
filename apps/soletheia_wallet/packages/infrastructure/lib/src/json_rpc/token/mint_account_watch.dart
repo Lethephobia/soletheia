@@ -5,12 +5,12 @@ import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 
+import '../account_slot_subscription.dart';
+import '../get_multiple_accounts.dart';
 import '../json_rpc_client.dart';
 import '../json_rpc_subscription_event.dart';
 import '../json_rpc_watch.dart';
 import '../json_rpc_web_socket_client.dart';
-import 'balance_slot_subscription.dart';
-import 'get_multiple_accounts.dart';
 import 'get_slot_leader.dart';
 import 'json_rpc_mint_account_reader_config.dart';
 import 'metadata_account.dart';
@@ -84,7 +84,7 @@ class MintAccountWatch {
     _subscription = socket
         .subscribe({
           for (final address in addresses)
-            address: BalanceSlotSubscription.account(
+            address: AccountSlotSubscription.account(
               address,
               commitment: TokenAccountRpc.commitment,
             ),
@@ -95,8 +95,19 @@ class MintAccountWatch {
   Future<void> _fetch(Iterable<String> addresses) async {
     for (final chunk in addresses.slices(GetMultipleAccounts.maxAddresses)) {
       if (_stopped) return;
-      final response = await client.call(GetMultipleAccounts(chunk, _slot));
-      _accounts.addAll(response.result);
+      final response = await client.call(
+        GetMultipleAccounts(
+          chunk,
+          _slot,
+          commitment: TokenAccountRpc.commitment,
+        ),
+      );
+      for (final entry in response.result.entries) {
+        final raw = entry.value;
+        _accounts[entry.key] = raw == null
+            ? null
+            : MetadataAccount(raw.owner, raw.bytes);
+      }
     }
   }
 

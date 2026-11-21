@@ -1,11 +1,11 @@
-import '../json_rpc_exception.dart';
-import '../json_rpc_subscription.dart';
+import 'json_rpc_exception.dart';
+import 'json_rpc_subscription.dart';
 
-class BalanceSlotSubscription extends JsonRpcSubscription<int> {
-  const BalanceSlotSubscription.account(this.owner, {required this.commitment})
+class AccountSlotSubscription extends JsonRpcSubscription<int> {
+  const AccountSlotSubscription.account(this.owner, {required this.commitment})
     : programId = null,
       super('accountSubscribe');
-  const BalanceSlotSubscription.program(
+  const AccountSlotSubscription.program(
     this.owner, {
     required String this.programId,
     required this.commitment,

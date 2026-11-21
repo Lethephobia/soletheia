@@ -2,10 +2,10 @@ import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 
+import '../account_slot_subscription.dart';
 import '../json_rpc_client.dart';
 import '../json_rpc_watch.dart';
 import '../json_rpc_web_socket_client.dart';
-import 'balance_slot_subscription.dart';
 import 'json_rpc_token_account_reader_config.dart';
 import 'token_account_rpc.dart';
 
@@ -26,7 +26,7 @@ class JsonRpcTokenAccountReader implements TokenAccountReader {
     final rpc = TokenAccountRpc(client, address);
     final events = webSocketClient.subscribe({
       for (final program in TokenProgram.values)
-        program: BalanceSlotSubscription.program(
+        program: AccountSlotSubscription.program(
           address,
           programId: program.programId,
           commitment: TokenAccountRpc.commitment,
