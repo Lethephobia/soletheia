@@ -253,6 +253,41 @@ void main() {
     expect(socket.subscribed, isFalse);
   });
 
+  test('emits the first unchanged mint snapshot after a read error', () async {
+    var reads = 0;
+    final client = MockClient((request) async {
+      reads++;
+      if (reads == 2) return http.Response('', 503);
+      final rpc = jsonDecode(request.body) as Map;
+      final bytes = Uint8List(82)
+        ..[44] = reads < 5 ? 6 : 9
+        ..[45] = 1;
+      return http.Response(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': rpc['id'],
+          'result': {
+            'value': [account(TokenProgram.original.programId, bytes), null],
+          },
+        }),
+        200,
+      );
+    });
+    final reader = JsonRpcMintAccountReader(
+      client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+      webSocketClient: _Socket(),
+      config: const JsonRpcMintAccountReaderConfig(
+        refreshInterval: Duration(milliseconds: 10),
+      ),
+    );
+    await expectLater(
+      reader
+          .watchMany({mint})
+          .map((snapshot) => snapshot[mint]!.decimals.value),
+      emitsInOrder([6, emitsError(isA<MintAccountReadFailed>()), 6, 9]),
+    );
+  });
+
   test('splits over 100 addresses and returns a mint owned by the original Token Program without metadata and omits missing mints', () async {
     final requests = <int>[];
     final client = MockClient((request) async {

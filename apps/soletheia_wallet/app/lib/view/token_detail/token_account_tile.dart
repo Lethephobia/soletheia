@@ -19,6 +19,7 @@ class TokenAccountTile extends StatelessWidget {
     final address = base58.encode(account.address.value.bytes);
     return ListTile(
       title: Tooltip(
+        triggerMode: TooltipTriggerMode.manual,
         message: address,
         child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),

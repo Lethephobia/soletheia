@@ -45,18 +45,32 @@ class MintAccountWatch {
   bool _stopped = false;
 
   Stream<Map<MintAccountAddress, MintAccount>> get stream {
-    return JsonRpcWatch<Map<MintAccountAddress, MintAccount>>(
+    final snapshots =
+        JsonRpcWatch<Map<MintAccountAddress, MintAccount>>(
           refreshInterval: config.refreshInterval,
-        )
-        .watch<String, int>(
+        ).watch<String, int>(
           events: _events.stream,
           onNotification: (address, slot) {
             _dirty.add(address);
             if (slot > _slot) _slot = slot;
           },
           read: _read,
-        )
-        .distinct(const MapEquality<MintAccountAddress, MintAccount>().equals);
+        );
+    Map<MintAccountAddress, MintAccount>? previous;
+    const equality = MapEquality<MintAccountAddress, MintAccount>();
+    return snapshots.transform(
+      StreamTransformer.fromHandlers(
+        handleData: (snapshot, sink) {
+          if (equality.equals(previous, snapshot)) return;
+          previous = snapshot;
+          sink.add(snapshot);
+        },
+        handleError: (Object error, StackTrace stack, sink) {
+          previous = null;
+          sink.addError(error, stack);
+        },
+      ),
+    );
   }
 
   Future<void> _subscribe(Set<String> addresses) async {

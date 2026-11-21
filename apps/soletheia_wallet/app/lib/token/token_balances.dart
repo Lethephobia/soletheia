@@ -1,3 +1,4 @@
+import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -11,7 +12,8 @@ part 'token_balances.g.dart';
 @riverpod
 class TokenBalances extends _$TokenBalances {
   @override
-  Future<({Lamports lamports, List<TokenHolding> tokens})?> build() async {
+  Future<({Cluster cluster, Lamports lamports, List<TokenHolding> tokens})?>
+  build() async {
     final owner = ref.watch(currentAccountAddressProvider).requireValue;
     if (owner == null) return null;
     final cluster = ref.watch(currentClusterProvider).requireValue;
@@ -22,7 +24,7 @@ class TokenBalances extends _$TokenBalances {
       ref.watch(solBalanceProvider(endpoint, owner).future),
       ref.watch(tokenHoldingsProvider(endpoint, owner).future),
     ).wait;
-    return (lamports: lamports, tokens: tokens);
+    return (cluster: cluster, lamports: lamports, tokens: tokens);
   }
 
   void retry() {

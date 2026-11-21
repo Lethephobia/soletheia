@@ -23,27 +23,29 @@ class ClusterSwitchListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Material(
-      borderRadius: selected
-          ? const BorderRadius.all(_outer)
-          : BorderRadius.vertical(
-              top: cluster == Cluster.values.first ? _outer : _inner,
-              bottom: cluster == Cluster.values.last ? _outer : _inner,
-            ),
-      clipBehavior: Clip.antiAlias,
-      color: selected
-          ? colors.secondaryContainer
-          : colors.surfaceContainerHighest,
-      child: RadioListTile<Cluster>(
-        value: cluster,
-        title: Text(clusterLabel(AppLocalizations.of(context), cluster)),
-        subtitle: Text(
-          endpoint.value.toString(),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    return SelectionArea(
+      child: Material(
+        borderRadius: selected
+            ? const BorderRadius.all(_outer)
+            : BorderRadius.vertical(
+                top: cluster == Cluster.values.first ? _outer : _inner,
+                bottom: cluster == Cluster.values.last ? _outer : _inner,
+              ),
+        clipBehavior: Clip.antiAlias,
+        color: selected
+            ? colors.secondaryContainer
+            : colors.surfaceContainerHighest,
+        child: RadioListTile<Cluster>(
+          value: cluster,
+          title: Text(clusterLabel(AppLocalizations.of(context), cluster)),
+          subtitle: Text(
+            endpoint.value.toString(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          controlAffinity: ListTileControlAffinity.leading,
+          enabled: enabled,
         ),
-        controlAffinity: ListTileControlAffinity.leading,
-        enabled: enabled,
       ),
     );
   }

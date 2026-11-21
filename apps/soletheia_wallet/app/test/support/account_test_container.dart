@@ -20,6 +20,16 @@ class _EmptyTokenHoldingReader implements TokenHoldingReader {
       Stream.value([]);
 }
 
+class _EmptyTokenRegistry implements TokenRegistry {
+  @override
+  Future<Map<MintAccountAddress, TokenRegistryEntry>> lookupMany(
+    Cluster cluster,
+    Set<MintAccountAddress> mints,
+  ) async {
+    return {};
+  }
+}
+
 class _EmptySolReader implements SolBalanceReader {
   @override
   Stream<Lamports> watch(AccountAddress owner) =>
@@ -93,6 +103,7 @@ Future<ProviderContainer> accountTestContainer({
   TestAccountRepository? repository,
   SolBalanceReader Function(RpcEndpoint)? solReader,
   TokenHoldingReader Function(RpcEndpoint)? holdingReader,
+  TokenRegistry? tokenRegistry,
   RpcEndpointVerifier? verifier,
   AccountSelectionStore? accountStore,
   ClusterSelectionStore? clusterStore,
@@ -103,6 +114,9 @@ Future<ProviderContainer> accountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      tokenRegistryProvider.overrideWithValue(
+        tokenRegistry ?? _EmptyTokenRegistry(),
+      ),
       solBalanceReaderProvider.overrideWith(
         (ref, endpoint) => solReader?.call(endpoint) ?? _EmptySolReader(),
       ),

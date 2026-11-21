@@ -16,9 +16,14 @@ class TokenDetailView extends StatelessWidget {
     final wide = Bp.of(context).isAtLeast(Bp.expanded);
     final body = TokenBalancesBuilder(
       showStatus: !wide,
-      builder: (_, tokens) {
+      builder: (_, _, tokens, displayInfos) {
         final token = tokenDisplayedHolding(tokens, mint);
-        if (token != null) return TokenDetail(token);
+        if (token != null) {
+          return TokenDetail(
+            token,
+            info: displayInfos[token.mintAccount.address]!,
+          );
+        }
         if (mint == null) return const SizedBox.shrink();
         final l10n = AppLocalizations.of(context);
         return Center(

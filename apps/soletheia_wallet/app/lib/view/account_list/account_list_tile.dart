@@ -43,6 +43,7 @@ class AccountListTile extends ConsumerWidget {
           title: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Tooltip(
+              triggerMode: TooltipTriggerMode.manual,
               message: address,
               excludeFromSemantics: true,
               child: Text(
@@ -92,7 +93,10 @@ class AccountListTile extends ConsumerWidget {
       );
     }
 
-    if (groupId != null) return buildTile(const Icon(Icons.chevron_right));
-    return AccountRowMenu(account: account, tileBuilder: buildTile);
+    return SelectionArea(
+      child: groupId == null
+          ? AccountRowMenu(account: account, tileBuilder: buildTile)
+          : buildTile(const Icon(Icons.chevron_right)),
+    );
   }
 }

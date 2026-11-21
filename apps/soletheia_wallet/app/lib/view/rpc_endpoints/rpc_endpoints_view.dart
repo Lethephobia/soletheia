@@ -31,16 +31,18 @@ class RpcEndpointsView extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: _spacing),
                 itemBuilder: (context, index) {
                   final cluster = Cluster.values[index];
-                  return SettingsListTile(
-                    title: clusterLabel(l10n, cluster),
-                    subtitle: value[cluster]!.value.toString(),
-                    trailingIcon: Icons.edit_outlined,
-                    isFirst: index == 0,
-                    isLast: index == Cluster.values.length - 1,
-                    onTap: () {
-                      RpcEndpointEditRoute(cluster: cluster)
-                          .goRelative(context);
-                    },
+                  return SelectionArea(
+                    child: SettingsListTile(
+                      title: clusterLabel(l10n, cluster),
+                      subtitle: value[cluster]!.value.toString(),
+                      trailingIcon: Icons.edit_outlined,
+                      isFirst: index == 0,
+                      isLast: index == Cluster.values.length - 1,
+                      onTap: () {
+                        RpcEndpointEditRoute(cluster: cluster)
+                            .goRelative(context);
+                      },
+                    ),
                   );
                 },
               ),

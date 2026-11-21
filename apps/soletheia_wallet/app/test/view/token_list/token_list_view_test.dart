@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,7 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
+import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
@@ -124,7 +127,10 @@ void main() {
           home: Center(
             child: SizedBox(
               width: 240,
-              child: SolBalanceCard(lamports: lamports),
+              child: SolBalanceCard(
+                cluster: Cluster.mainnet,
+                lamports: lamports,
+              ),
             ),
           ),
         ),
@@ -136,6 +142,110 @@ void main() {
       );
     }
   });
+
+  testWidgets('previews SOL actions for the active cluster and width', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    Future<void> showCard(double width, Cluster cluster, int amount) async {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: SolBalanceCard(
+              cluster: cluster,
+              lamports: Lamports(BigInt.from(amount)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showCard(390, Cluster.devnet, 0);
+    await tester.tap(find.text('Request airdrop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preview: request a Devnet airdrop'), findsOneWidget);
+    await showCard(390, Cluster.devnet, 45);
+    expect(find.text('Request airdrop'), findsNothing);
+    await tester.tap(find.byTooltip('SOL balance actions'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, 'Copy lamports'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Preview: copy 45 lamports'), findsOneWidget);
+
+    await showCard(700, Cluster.mainnet, 0);
+    expect(find.text('Request airdrop'), findsNothing);
+    await tester.tap(find.byTooltip('SOL balance actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'View in Explorer'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Preview: open this account on Mainnet in Explorer'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'selects token quantities by long press or drag without opening the row',
+    (tester) async {
+      final holdings = await _Tokens()
+          .watchByOwner(AccountAddress(Uint8List(32)))
+          .first;
+      var opened = false;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Scaffold(
+              body: TokenBalanceTile(
+                token: holdings.last,
+                info: const TokenDisplayInfo(),
+                selected: false,
+                onTap: () => opened = true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final amount = find.text('90071992547409.93');
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: amount, matching: find.byType(RichText)),
+      );
+      await tester.longPress(amount);
+      await tester.pumpAndSettle();
+      expect(paragraph.selections.single.isCollapsed, isFalse);
+      expect(opened, isFalse);
+
+      await tester.tapAt(const Offset(1, 300));
+      await tester.pumpAndSettle();
+      final bounds = tester.getRect(amount);
+      final drag = await tester.startGesture(
+        bounds.centerLeft + const Offset(1, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveTo(bounds.center);
+      await drag.moveTo(bounds.centerRight);
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(
+        paragraph.selections.single.textInside('90071992547409.93'),
+        '90071992547409.93',
+      );
+      expect(opened, isFalse);
+      await tester.tap(amount);
+      await tester.pumpAndSettle();
+      expect(opened, isTrue);
+    },
+  );
 
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,

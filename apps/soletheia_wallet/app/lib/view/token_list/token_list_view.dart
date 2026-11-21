@@ -15,10 +15,12 @@ class TokenListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = Bp.of(context).isAtLeast(Bp.expanded);
     final body = TokenBalancesBuilder(
-      builder: (lamports, tokens) {
+      builder: (cluster, lamports, tokens, displayInfos) {
         return TokenList(
+          cluster: cluster,
           lamports: lamports,
           tokens: tokens,
+          displayInfos: displayInfos,
           selected: wide
               ? tokenDisplayedHolding(tokens, selectedMint)?.mintAccount.address
               : null,

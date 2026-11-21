@@ -1,3 +1,4 @@
+import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,12 +12,16 @@ import 'token_balance_tile.dart';
 class TokenList extends StatelessWidget {
   const TokenList({
     super.key,
+    required this.cluster,
     required this.lamports,
     required this.tokens,
+    required this.displayInfos,
     this.selected,
   });
+  final Cluster cluster;
   final Lamports lamports;
   final List<TokenHolding> tokens;
+  final Map<MintAccountAddress, TokenDisplayInfo> displayInfos;
   final MintAccountAddress? selected;
 
   @override
@@ -31,7 +36,7 @@ class TokenList extends StatelessWidget {
       itemCount: 2 + (tokens.isEmpty ? 1 : tokens.length),
       itemBuilder: (context, index) {
         if (index == 0) {
-          return SolBalanceCard(lamports: lamports);
+          return SolBalanceCard(cluster: cluster, lamports: lamports);
         }
         if (index == 1) {
           return Padding(
@@ -57,6 +62,7 @@ class TokenList extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: TokenBalanceTile(
               token: token,
+              info: displayInfos[token.mintAccount.address]!,
               selected: token.mintAccount.address == selected,
               onTap: () {
                 TokenDetailRoute(

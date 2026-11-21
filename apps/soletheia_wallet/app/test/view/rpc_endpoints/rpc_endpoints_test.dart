@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account/account_menu_header.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/view/token_list/sol_balance_card.dart';
 
 import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
@@ -48,10 +49,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text('Mainnet'), findsNothing);
+    expect(find.widgetWithText(SolBalanceCard, 'Mainnet'), findsOneWidget);
     await tap(find.byTooltip('Account menu'));
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('Mainnet'), findsOneWidget);
+    expect(find.widgetWithText(AccountMenuHeader, 'Mainnet'), findsOneWidget);
     await tap(find.text('Switch cluster'));
     for (final cluster in Cluster.values) {
       expect(
@@ -70,7 +71,7 @@ void main() {
     expect(container.read(currentClusterProvider).value, Cluster.mainnet);
     await tap(find.text('Apply'));
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Devnet'), findsNothing);
+    expect(find.widgetWithText(SolBalanceCard, 'Devnet'), findsOneWidget);
     await tap(find.byTooltip('Account menu'));
     await tap(find.text('Settings'));
     await tap(find.text('RPC endpoints'));
@@ -100,7 +101,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap(find.byTooltip('Account menu'));
-    expect(find.text('Devnet'), findsOneWidget);
+    expect(find.widgetWithText(AccountMenuHeader, 'Devnet'), findsOneWidget);
     final header = tester.getRect(find.byType(AccountMenuHeader));
     expect(header.width, lessThanOrEqualTo(280));
     expect(header.right, lessThanOrEqualTo(tester.view.physicalSize.width));

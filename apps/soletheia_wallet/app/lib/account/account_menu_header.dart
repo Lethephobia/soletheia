@@ -37,28 +37,31 @@ class AccountMenuHeader extends ConsumerWidget {
             AccountAvatar(address: address),
             _gap,
             Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Tooltip(
-                    message: encoded,
-                    excludeFromSemantics: true,
-                    child: Text(
-                      encoded,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  if (cluster != null)
-                    Text(
-                      clusterLabel(AppLocalizations.of(context), cluster),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+              child: SelectionArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Tooltip(
+                      triggerMode: TooltipTriggerMode.manual,
+                      message: encoded,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        encoded,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
                       ),
                     ),
-                ],
+                    if (cluster != null)
+                      Text(
+                        clusterLabel(AppLocalizations.of(context), cluster),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

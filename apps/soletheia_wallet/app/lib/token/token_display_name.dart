@@ -1,9 +1,9 @@
 import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 
-String tokenDisplayName(MintAccount mint) {
-  final name = mint.metadata?.name.value;
-  return name != null && name.isNotEmpty
+String tokenDisplayName(MintAccountAddress address, TokenDisplayInfo info) {
+  final name = info.name?.value;
+  return name != null && name.trim().isNotEmpty
       ? name
-      : base58.encode(mint.address.value.bytes);
+      : base58.encode(address.value.bytes);
 }
