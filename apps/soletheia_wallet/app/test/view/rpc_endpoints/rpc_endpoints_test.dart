@@ -49,7 +49,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.widgetWithText(SolBalanceCard, 'Mainnet'), findsOneWidget);
+    expect(find.byType(SolBalanceCard), findsOneWidget);
+    expect(find.widgetWithText(SolBalanceCard, 'Mainnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.widgetWithText(AccountMenuHeader, 'Mainnet'), findsOneWidget);
@@ -71,8 +72,9 @@ void main() {
     expect(container.read(currentClusterProvider).value, Cluster.mainnet);
     await tap(find.text('Apply'));
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.widgetWithText(SolBalanceCard, 'Devnet'), findsOneWidget);
+    expect(find.widgetWithText(SolBalanceCard, 'Devnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
+    expect(find.widgetWithText(AccountMenuHeader, 'Devnet'), findsOneWidget);
     await tap(find.text('Settings'));
     await tap(find.text('RPC endpoints'));
     await tap(find.text('Mainnet'));

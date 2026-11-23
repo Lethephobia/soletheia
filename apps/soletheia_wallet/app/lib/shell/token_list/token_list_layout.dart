@@ -30,9 +30,9 @@ class TokenListLayout extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, _padding),
           child: Row(
             children: [
-              Expanded(flex: 46, child: list),
+              ListPane(child: list),
               const SizedBox(width: _padding),
-              Expanded(flex: 54, child: navigator),
+              Expanded(child: navigator),
             ],
           ),
         ),

@@ -107,7 +107,7 @@ void main() {
     },
   );
 
-  testWidgets('aligns SOL with the amount even when the card is narrow', (
+  testWidgets('displays the SOL balance and unit on a narrow card', (
     tester,
   ) async {
     double baselineOf(String text) {
@@ -140,58 +140,54 @@ void main() {
         baselineOf('SOL'),
         closeTo(baselineOf(lamports.toSol().toDecimalString()), 0.01),
       );
+      expect(find.byIcon(Icons.copy), findsNothing);
     }
   });
 
-  testWidgets('previews SOL actions for the active cluster and width', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'previews SOL actions and offers an airdrop for an empty Devnet account',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
 
-    Future<void> showCard(double width, Cluster cluster, int amount) async {
-      tester.view.physicalSize = Size(width, 800);
-      await tester.pumpWidget(
-        MaterialApp(
-          key: UniqueKey(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: SolBalanceCard(
-              cluster: cluster,
-              lamports: Lamports(BigInt.from(amount)),
+      Future<void> showCard(double width, Cluster cluster, int amount) async {
+        tester.view.physicalSize = Size(width, 800);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Scaffold(
+              body: SolBalanceCard(
+                cluster: cluster,
+                lamports: Lamports(BigInt.from(amount)),
+              ),
             ),
           ),
-        ),
-      );
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await showCard(390, Cluster.devnet, 0);
+      await tester.tap(find.text('Request airdrop'));
       await tester.pumpAndSettle();
-    }
+      expect(find.text('Preview: request a Devnet airdrop'), findsOneWidget);
 
-    await showCard(390, Cluster.devnet, 0);
-    await tester.tap(find.text('Request airdrop'));
-    await tester.pumpAndSettle();
-    expect(find.text('Preview: request a Devnet airdrop'), findsOneWidget);
-    await showCard(390, Cluster.devnet, 45);
-    expect(find.text('Request airdrop'), findsNothing);
-    await tester.tap(find.byTooltip('SOL balance actions'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListTile, 'Copy lamports'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text('Preview: copy 45 lamports'), findsOneWidget);
+      await showCard(390, Cluster.devnet, 45);
+      expect(find.text('Request airdrop'), findsNothing);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
 
-    await showCard(700, Cluster.mainnet, 0);
-    expect(find.text('Request airdrop'), findsNothing);
-    await tester.tap(find.byTooltip('SOL balance actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(MenuItemButton, 'View in Explorer'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Preview: open this account on Mainnet in Explorer'),
-      findsOneWidget,
-    );
-  });
+      await showCard(700, Cluster.mainnet, 0);
+      expect(find.text('Request airdrop'), findsNothing);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preview: send SOL'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Swap'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preview: swap SOL'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'selects token quantities by long press or drag without opening the row',
@@ -272,6 +268,7 @@ void main() {
     tester.view.physicalSize = const Size(840, 844);
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/tokens');
+    expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(
       tester
           .widget<ListTile>(find.widgetWithText(ListTile, 'Token-2022'))
@@ -292,6 +289,7 @@ void main() {
     expect(find.text('Metadata unavailable'), findsOneWidget);
     tester.view.physicalSize = const Size(1000, 844);
     await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(find.text('SPL tokens'), findsOneWidget);
     expect(find.text('ATA'), findsOneWidget);
     expect(
@@ -302,6 +300,9 @@ void main() {
           .selected,
       isTrue,
     );
+    tester.view.physicalSize = const Size(1200, 844);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TokenListView)).width, 412);
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     await tester.pageBack();

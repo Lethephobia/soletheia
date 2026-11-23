@@ -14,19 +14,12 @@ class AccountListLayout extends StatelessWidget {
   static const _bodyPadding = EdgeInsets.fromLTRB(24, 4, 24, 0);
   static const _paneSpacing = 24.0;
 
-  static const _expandedListWidth = 360.0;
-  static const _largeListWidth = 412.0;
-
   final Widget list;
   final Widget navigator;
 
   @override
   Widget build(BuildContext context) {
-    final breakpoint = Bp.of(context);
-    if (!breakpoint.isAtLeast(Bp.expanded)) return navigator;
-    final listWidth = breakpoint.isAtLeast(Bp.large)
-        ? _largeListWidth
-        : _expandedListWidth;
+    if (!Bp.of(context).isAtLeast(Bp.expanded)) return navigator;
     return Scaffold(
       appBar: AppBar(
         notificationPredicate: (_) => false,
@@ -40,7 +33,7 @@ class AccountListLayout extends StatelessWidget {
           padding: _bodyPadding,
           child: Row(
             children: [
-              SizedBox(width: listWidth, child: list),
+              ListPane(child: list),
               const SizedBox(width: _paneSpacing),
               Expanded(child: navigator),
             ],

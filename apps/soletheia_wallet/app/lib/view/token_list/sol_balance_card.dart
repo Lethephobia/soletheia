@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
-import 'sol_balance_menu.dart';
+import 'sol_balance_actions.dart';
 
 class SolBalanceCard extends StatelessWidget {
   const SolBalanceCard({
@@ -15,6 +15,9 @@ class SolBalanceCard extends StatelessWidget {
 
   final Cluster cluster;
   final Lamports lamports;
+
+  static const _avatarSpacing = 10.0;
+  static const _actionRowSpacing = 12.0;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,6 @@ class SolBalanceCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const CircleAvatar(
                   radius: TokenAvatar.radius,
@@ -39,44 +41,39 @@ class SolBalanceCard extends StatelessWidget {
                     excludeFromSemantics: true,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
+                const SizedBox(width: _avatarSpacing),
+                Flexible(
                   child: SelectionArea(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                lamports.toSol().toDecimalString(),
-                                style: theme.textTheme.headlineMedium,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                l10n.tokenSolUnit,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ],
+                    child: FittedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            lamports.toSol().toDecimalString(),
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
-                        ),
-                        Text(
-                          clusterLabel(l10n, cluster),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.tokenSolUnit,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                SolBalanceMenu(lamports: lamports, cluster: cluster),
               ],
             ),
+            const SizedBox(height: _actionRowSpacing),
+            const SolBalanceActions(),
             if (cluster == Cluster.devnet && lamports.value == BigInt.zero)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
