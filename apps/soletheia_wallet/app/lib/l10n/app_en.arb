@@ -134,14 +134,9 @@
   "@tokenProgramOriginal": {"description": "Name of the original SPL Token Program that owns the mint."},
   "tokenProgram2022": "Token-2022",
   "@tokenProgram2022": {"description": "Name of the Token-2022 program that owns the mint."},
-  "tokenSymbolAndProgram": "{symbol} · {program}",
-  "@tokenSymbolAndProgram": {
-    "description": "Subtitle of a holding with a known symbol and token program.",
-    "placeholders": {"symbol": {"type": "String"}, "program": {"type": "String"}}
-  },
   "tokenAmountWithSymbol": "{amount} {symbol}",
   "@tokenAmountWithSymbol": {
-    "description": "Exact decimal token amount with its symbol in the holding detail.",
+    "description": "Exact decimal token amount with its symbol in the holdings list and detail.",
     "placeholders": {"amount": {"type": "String"}, "symbol": {"type": "String"}}
   },
   "tokenAttributeValue": "{trait}: {value}",

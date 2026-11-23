@@ -99,8 +99,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Registry token'), findsNWidgets(2));
-    expect(find.text('REG · Token Program (Original)'), findsOneWidget);
-    expect(find.text('125 REG'), findsOneWidget);
+    expect(find.text('125 REG'), findsNWidgets(2));
     expect(
       tester
           .widgetList<TokenAvatar>(find.byType(TokenAvatar))
@@ -111,11 +110,11 @@ void main() {
     holdings.changes.addError(const MintAccountReadFailed(FormatException()));
     await tester.pumpAndSettle();
     expect(find.text('Registry token'), findsNWidgets(2));
-    expect(find.text('125 REG'), findsOneWidget);
+    expect(find.text('125 REG'), findsNWidgets(2));
     expect(find.text('Retry'), findsOneWidget);
     holdings.changes.add(150);
     await tester.pumpAndSettle();
-    expect(find.text('150 REG'), findsOneWidget);
+    expect(find.text('150 REG'), findsNWidgets(2));
     expect(find.text('Retry'), findsNothing);
     expect(registry.requests, [Cluster.mainnet]);
     await container

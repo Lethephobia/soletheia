@@ -21,40 +21,33 @@ class TokenBalanceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mint = token.mintAccount;
-    final symbol = info.symbol?.value;
-    final title = tokenDisplayName(mint.address, info);
+    final symbol = info.symbol?.value.trim() ?? '';
+    final amount = token.totalAmount.toDecimalString(mint.decimals);
     final l10n = AppLocalizations.of(context);
-    final program = tokenProgramLabel(l10n, mint.program);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SelectionArea(
-          child: ListTile(
-            selected: selected,
-            selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-            leading: TokenAvatar(info),
-            title: Tooltip(
-              triggerMode: TooltipTriggerMode.manual,
-              message: title,
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            subtitle: Text(
-              symbol == null || symbol.isEmpty
-                  ? program
-                  : l10n.tokenSymbolAndProgram(symbol, program),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * .4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(token.totalAmount.toDecimalString(mint.decimals)),
-              ),
-            ),
-            onTap: onTap,
+    final subtitle = tokenDisplayName(mint.address, info);
+    return SelectionArea(
+      child: ListTile(
+        selected: selected,
+        selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+        leading: TokenAvatar(info),
+        title: Align(
+          alignment: AlignmentDirectional.centerStart,
+          heightFactor: 1,
+          child: Text(
+            symbol.isEmpty
+                ? amount
+                : l10n.tokenAmountWithSymbol(amount, symbol),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        );
-      },
+        ),
+        subtitle: Tooltip(
+          triggerMode: TooltipTriggerMode.manual,
+          message: subtitle,
+          child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        onTap: onTap,
+      ),
     );
   }
 }

@@ -270,16 +270,14 @@ void main() {
     expect(router.state.uri.path, '/tokens');
     expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(
-      tester
-          .widget<ListTile>(find.widgetWithText(ListTile, 'Token-2022'))
-          .selected,
+      tester.widget<ListTile>(find.widgetWithText(ListTile, '0')).selected,
       isTrue,
     );
     expect(find.byType(TokenDetailView), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     expect(find.byType(TokenDetailView), findsNothing);
-    await tester.tap(find.text('Token Program (Original)'));
+    await tester.tap(find.text('90071992547409.93'));
     await tester.pumpAndSettle();
     expect(find.text('Token details'), findsOneWidget);
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
@@ -295,7 +293,10 @@ void main() {
     expect(
       tester
           .widget<ListTile>(
-            find.widgetWithText(ListTile, 'Token Program (Original)'),
+            find.descendant(
+              of: find.byType(TokenListView),
+              matching: find.widgetWithText(ListTile, '90071992547409.93'),
+            ),
           )
           .selected,
       isTrue,
