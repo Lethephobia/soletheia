@@ -7,13 +7,13 @@ import '../../token.dart';
 import 'token_detail.dart';
 
 class TokenDetailView extends StatelessWidget {
-  const TokenDetailView({super.key, this.mint});
+  const TokenDetailView({super.key, required this.mint});
 
-  final String? mint;
+  final String mint;
 
   @override
   Widget build(BuildContext context) {
-    final wide = Bp.of(context).isAtLeast(Bp.expanded);
+    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final body = TokenBalancesBuilder(
       showStatus: !wide,
       builder: (_, _, tokens, displayInfos) {
@@ -22,9 +22,9 @@ class TokenDetailView extends StatelessWidget {
           return TokenDetail(
             token,
             info: displayInfos[token.mintAccount.address]!,
+            showNameTitle: wide,
           );
         }
-        if (mint == null) return const SizedBox.shrink();
         final l10n = AppLocalizations.of(context);
         return Center(
           child: Text(
@@ -36,7 +36,24 @@ class TokenDetailView extends StatelessWidget {
     if (wide) return body;
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context).tokenDetailsTitle),
+        title: TokenBalancesBuilder(
+          showStatus: false,
+          builder: (_, _, tokens, displayInfos) {
+            final l10n = AppLocalizations.of(context);
+            final token = tokenDisplayedHolding(tokens, mint);
+            if (token == null) return Text(l10n.tokenDetailsTitle);
+            return SelectionArea(
+              child: Text(
+                tokenDisplayName(
+                  token.mintAccount.address,
+                  displayInfos[token.mintAccount.address]!,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          },
+        ),
         actions: const [AccountMenuButton()],
       ),
       body: SafeArea(

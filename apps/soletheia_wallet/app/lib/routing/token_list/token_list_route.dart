@@ -5,7 +5,11 @@ class TokenListRoute extends GoRouteData with $TokenListRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    if (Bp.of(context).isAtLeast(Bp.expanded)) return const TokenDetailView();
+    if (PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) {
+      return Center(
+        child: Text(AppLocalizations.of(context).tokenListSelectPrompt),
+      );
+    }
     return const TokenListView();
   }
 }

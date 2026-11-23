@@ -13,7 +13,7 @@ class TokenListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = Bp.of(context).isAtLeast(Bp.expanded);
+    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final body = TokenBalancesBuilder(
       builder: (cluster, lamports, tokens, displayInfos) {
         return TokenList(

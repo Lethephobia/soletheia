@@ -1,5 +1,6 @@
 export 'token/sol_balance.dart';
 export 'token/sol_balance_reader.dart';
+export 'token/token_amount_label.dart';
 export 'token/token_avatar.dart';
 export 'token/token_balance_query.dart';
 export 'token/token_balances.dart';

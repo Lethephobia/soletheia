@@ -176,6 +176,8 @@
   "@tokenWebsite": {"description": "Label for the external website listed in the token’s off-chain metadata."},
   "tokenAttributes": "Attributes",
   "@tokenAttributes": {"description": "Label for trait names and values from the off-chain metadata document."},
+  "tokenListSelectPrompt": "Select a token",
+  "@tokenListSelectPrompt": {"description": "Prompt in the detail pane before a token is selected."},
   "tokenMissingHolding": "This token is no longer held by this account.",
   "@tokenMissingHolding": {"description": "Shown when the open mint is missing from the selected wallet’s holdings."},
   "solSend": "Send",

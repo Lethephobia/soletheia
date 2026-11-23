@@ -83,7 +83,10 @@ void main() {
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    expect(find.text('100'), findsWidgets);
+    expect(find.text('Select a token'), findsOneWidget);
+    await tester.tap(find.text('100'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select a token'), findsNothing);
     expect(registry.requests, [Cluster.mainnet]);
     holdings.changes.add(125);
     await tester.pumpAndSettle();

@@ -19,7 +19,7 @@ class AccountListLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!Bp.of(context).isAtLeast(Bp.expanded)) return navigator;
+    if (!PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) return navigator;
     return Scaffold(
       appBar: AppBar(
         notificationPredicate: (_) => false,

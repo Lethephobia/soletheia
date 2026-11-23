@@ -23,7 +23,7 @@ class AccountListSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isTwoPane = Bp.of(context).isAtLeast(Bp.expanded);
+    final isTwoPane = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final l10n = AppLocalizations.of(context);
     return SliverMainAxisGroup(
       slivers: [

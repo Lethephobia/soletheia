@@ -17,7 +17,7 @@ class TokenListLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!Bp.of(context).isAtLeast(Bp.expanded)) return navigator;
+    if (!PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) return navigator;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(

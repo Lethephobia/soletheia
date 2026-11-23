@@ -8,9 +8,15 @@ import '../../token.dart';
 import 'token_account_tile.dart';
 
 class TokenDetail extends ConsumerWidget {
-  const TokenDetail(this.token, {super.key, required this.info});
+  const TokenDetail(
+    this.token, {
+    super.key,
+    required this.info,
+    required this.showNameTitle,
+  });
   final TokenHolding token;
   final TokenDisplayInfo info;
+  final bool showNameTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,8 +28,6 @@ class TokenDetail extends ConsumerWidget {
     final extra = uri == null
         ? null
         : ref.watch(tokenOffchainMetadataProvider(uri)).value;
-    final amount = token.totalAmount.toDecimalString(mint.decimals);
-    final symbol = info.symbol?.value ?? '';
     Widget heading(String label) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -53,6 +57,7 @@ class TokenDetail extends ConsumerWidget {
       children: [
         SelectionArea(
           child: Card.filled(
+            color: theme.colorScheme.surfaceContainer,
             margin: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -64,20 +69,26 @@ class TokenDetail extends ConsumerWidget {
                       TokenAvatar(info),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          tokenDisplayName(mint.address, info),
-                          style: theme.textTheme.titleLarge,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (showNameTitle)
+                              Text(
+                                tokenDisplayName(mint.address, info),
+                                style: theme.textTheme.headlineMedium,
+                              ),
+                            Text(
+                              tokenAmountLabel(l10n, token, info),
+                              style: showNameTitle
+                                  ? theme.textTheme.bodyMedium
+                                  : theme.textTheme.titleLarge,
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    symbol.isEmpty
-                        ? amount
-                        : l10n.tokenAmountWithSymbol(amount, symbol),
-                    style: theme.textTheme.headlineMedium,
-                  ),
                   if (extra?.description case final description?)
                     Text(description.value),
                   const Divider(),

@@ -20,7 +20,7 @@ class AccountListView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accountListViewModelProvider);
     final l10n = AppLocalizations.of(context);
-    final isTwoPane = Bp.of(context).isAtLeast(Bp.expanded);
+    final isTwoPane = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     return Scaffold(
       appBar: isTwoPane
           ? null

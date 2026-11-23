@@ -8,10 +8,12 @@ class AccountListShellRoute extends ShellRouteData {
 
   @override
   Widget builder(BuildContext context, GoRouterState state, Widget navigator) {
-    return AccountListLayout(
-      navigator: navigator,
-      list: AccountListView(
-        selectedMnemonicId: state.pathParameters['mnemonicId'],
+    return PaneBreakpoint.measure(
+      child: AccountListLayout(
+        navigator: navigator,
+        list: AccountListView(
+          selectedMnemonicId: state.pathParameters['mnemonicId'],
+        ),
       ),
     );
   }

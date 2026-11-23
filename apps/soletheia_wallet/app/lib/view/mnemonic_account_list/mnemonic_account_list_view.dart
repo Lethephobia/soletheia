@@ -37,7 +37,7 @@ class MnemonicAccountListView extends ConsumerWidget {
     });
     final id = accounts.asData?.value?.first.mnemonicDerivation?.mnemonicId;
     final l10n = AppLocalizations.of(context);
-    final breakpoint = Bp.of(context);
+    final breakpoint = PaneBreakpoint.of(context);
     final wide = breakpoint.isAtLeast(Bp.expanded);
     final surface = Theme.of(context).colorScheme.surfaceContainer;
     final body = switch (accounts) {

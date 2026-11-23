@@ -267,19 +267,28 @@ void main() {
     final router = container.read(routerProvider);
     tester.view.physicalSize = const Size(840, 844);
     await tester.pumpAndSettle();
+    final railWidth = tester.getSize(find.byType(NavigationRail)).width;
+    tester.view.physicalSize = Size(railWidth + 839, 844);
+    await tester.pumpAndSettle();
+    expect(find.byType(TokenListView), findsOneWidget);
+    expect(find.byType(TokenDetailView), findsNothing);
+    tester.view.physicalSize = Size(railWidth + 840, 844);
+    await tester.pumpAndSettle();
     expect(router.state.uri.path, '/tokens');
     expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(
       tester.widget<ListTile>(find.widgetWithText(ListTile, '0')).selected,
-      isTrue,
+      isFalse,
     );
-    expect(find.byType(TokenDetailView), findsOneWidget);
+    expect(find.byType(TokenDetailView), findsNothing);
+    expect(find.text('Select a token'), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
+    expect(find.text('Select a token'), findsNothing);
     expect(find.byType(TokenDetailView), findsNothing);
     await tester.tap(find.text('90071992547409.93'));
     await tester.pumpAndSettle();
-    expect(find.text('Token details'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, '1' * 32), findsOneWidget);
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
     expect(find.byType(TokenListView), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
@@ -301,7 +310,15 @@ void main() {
           .selected,
       isTrue,
     );
-    tester.view.physicalSize = const Size(1200, 844);
+    await tester.tap(find.byTooltip('Expand navigation'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TokenListView), findsNothing);
+    expect(find.byType(TokenDetailView), findsOneWidget);
+    expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
+    await tester.tap(find.byTooltip('Collapse navigation'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TokenListView)).width, 360);
+    tester.view.physicalSize = Size(railWidth + 1200, 844);
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(TokenListView)).width, 412);
     tester.view.physicalSize = const Size(390, 844);

@@ -20,31 +20,26 @@ class TokenBalanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mint = token.mintAccount;
-    final symbol = info.symbol?.value.trim() ?? '';
-    final amount = token.totalAmount.toDecimalString(mint.decimals);
     final l10n = AppLocalizations.of(context);
-    final subtitle = tokenDisplayName(mint.address, info);
+    final name = tokenDisplayName(token.mintAccount.address, info);
     return SelectionArea(
       child: ListTile(
         selected: selected,
         selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
         leading: TokenAvatar(info),
-        title: Align(
+        title: Tooltip(
+          triggerMode: TooltipTriggerMode.manual,
+          message: name,
+          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        subtitle: Align(
           alignment: AlignmentDirectional.centerStart,
           heightFactor: 1,
           child: Text(
-            symbol.isEmpty
-                ? amount
-                : l10n.tokenAmountWithSymbol(amount, symbol),
+            tokenAmountLabel(l10n, token, info),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        ),
-        subtitle: Tooltip(
-          triggerMode: TooltipTriggerMode.manual,
-          message: subtitle,
-          child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         onTap: onTap,
       ),

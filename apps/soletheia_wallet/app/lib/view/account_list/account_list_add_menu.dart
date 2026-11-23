@@ -37,7 +37,7 @@ class AccountListAddMenu extends StatelessWidget {
         if (_floating) {
           // Migrate the single-pane menu to the M3 Expressive FAB menu once
           // Flutter ships it: https://github.com/flutter/flutter/issues/184939
-          if (Bp.of(context) == Bp.medium) {
+          if (PaneBreakpoint.of(context) == Bp.medium) {
             return FloatingActionButton.extended(
               heroTag: null,
               tooltip: l10n.accountListAddAccount,

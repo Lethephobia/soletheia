@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'bp.dart';
+import 'pane_breakpoint.dart';
 
 class ListPane extends StatelessWidget {
   const ListPane({super.key, required this.child});
@@ -12,7 +13,7 @@ class ListPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = Bp.of(context).isAtLeast(Bp.large)
+    final width = PaneBreakpoint.of(context).isAtLeast(Bp.large)
         ? _largeWidth
         : _expandedWidth;
     return SizedBox(width: width, child: child);

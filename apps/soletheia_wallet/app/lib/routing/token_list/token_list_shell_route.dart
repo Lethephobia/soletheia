@@ -5,9 +5,11 @@ class TokenListShellRoute extends ShellRouteData {
 
   @override
   Widget builder(BuildContext context, GoRouterState state, Widget navigator) {
-    return TokenListLayout(
-      list: TokenListView(selectedMint: state.pathParameters['mint']),
-      navigator: navigator,
+    return PaneBreakpoint.measure(
+      child: TokenListLayout(
+        list: TokenListView(selectedMint: state.pathParameters['mint']),
+        navigator: navigator,
+      ),
     );
   }
 }

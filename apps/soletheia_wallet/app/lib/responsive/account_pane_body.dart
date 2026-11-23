@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'bp.dart';
+import 'pane_breakpoint.dart';
 
 class AccountPaneBody extends StatelessWidget {
   const AccountPaneBody({super.key, required this.child});
@@ -12,7 +13,7 @@ class AccountPaneBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final margin = switch (Bp.of(context)) {
+    final margin = switch (PaneBreakpoint.of(context)) {
       Bp.compact => _compactMargin,
       Bp.medium => _mediumMargin,
       _ => EdgeInsets.zero, // The two-pane shell supplies the outer margins.
