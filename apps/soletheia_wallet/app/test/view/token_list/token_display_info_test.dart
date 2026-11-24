@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/responsive.dart';
 import 'package:soletheia/token.dart';
 
 import '../../support/account_test_container.dart';
@@ -83,10 +84,10 @@ void main() {
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    expect(find.text('Select a token'), findsOneWidget);
+    expect(find.byType(DetailPanePlaceholder), findsOneWidget);
     await tester.tap(find.text('100'));
     await tester.pumpAndSettle();
-    expect(find.text('Select a token'), findsNothing);
+    expect(find.byType(DetailPanePlaceholder), findsNothing);
     expect(registry.requests, [Cluster.mainnet]);
     holdings.changes.add(125);
     await tester.pumpAndSettle();

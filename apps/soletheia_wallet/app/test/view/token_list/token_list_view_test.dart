@@ -11,6 +11,7 @@ import 'package:soletheia/account/account_menu_header.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
@@ -281,10 +282,10 @@ void main() {
       isFalse,
     );
     expect(find.byType(TokenDetailView), findsNothing);
-    expect(find.text('Select a token'), findsOneWidget);
+    expect(find.byType(DetailPanePlaceholder), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
-    expect(find.text('Select a token'), findsNothing);
+    expect(find.byType(DetailPanePlaceholder), findsNothing);
     expect(find.byType(TokenDetailView), findsNothing);
     await tester.tap(find.text('90071992547409.93'));
     await tester.pumpAndSettle();

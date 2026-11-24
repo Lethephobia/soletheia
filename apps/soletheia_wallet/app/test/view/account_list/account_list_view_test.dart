@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 
 import '../../support/account_test_container.dart';
@@ -71,6 +72,7 @@ void main() {
     final mnemonicPath = '/trade/accounts/mnemonics/${base58.encode(id.bytes)}';
     expect(router.state.uri.path, mnemonicPath);
     expect(find.widgetWithText(AppBar, 'Mnemonic accounts'), findsOneWidget);
+    expect(find.byType(DetailPanePlaceholder), findsNothing);
     final memberTile = find.widgetWithText(
       ListTile,
       member.mnemonicDerivation!.derivationPath.value,
@@ -85,6 +87,7 @@ void main() {
     );
     router.go('/trade/accounts');
     await tester.pumpAndSettle();
+    expect(find.byType(DetailPanePlaceholder), findsOneWidget);
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,

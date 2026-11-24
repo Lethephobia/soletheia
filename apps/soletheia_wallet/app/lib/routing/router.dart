@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../account.dart';
-import '../l10n.dart';
 import '../responsive.dart';
 import '../shell/account.dart';
 import '../shell/account_list.dart';
