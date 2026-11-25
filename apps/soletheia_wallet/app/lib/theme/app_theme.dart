@@ -6,16 +6,20 @@ abstract final class AppTheme {
     final base = ThemeData(
       brightness: Brightness.dark,
       colorSchemeSeed: Colors.deepPurple,
-      appBarTheme: const AppBarThemeData(
-        centerTitle: false,
-        actionsPadding: EdgeInsetsDirectional.only(end: 8),
-      ),
       inputDecorationTheme: const InputDecorationThemeData(
         border: OutlineInputBorder(),
       ),
     );
 
+    final background = base.colorScheme.surfaceContainer;
     return base.copyWith(
+      scaffoldBackgroundColor: background,
+      appBarTheme: AppBarThemeData(
+        backgroundColor: background,
+        centerTitle: false,
+        actionsPadding: const EdgeInsetsDirectional.only(end: 8),
+      ),
+      navigationRailTheme: NavigationRailThemeData(backgroundColor: background),
       menuButtonTheme: const MenuButtonThemeData(
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(

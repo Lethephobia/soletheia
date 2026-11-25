@@ -24,7 +24,7 @@ class OnboardingOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(isFirst ? _outerCornerRadius : _innerCornerRadius),
         bottom: Radius.circular(

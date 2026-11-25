@@ -156,7 +156,7 @@ void main() {
         final surface = tester.widget<Material>(
           find.descendant(of: view, matching: find.byType(Material)).first,
         );
-        expect(surface.color, colors.surfaceContainer);
+        expect(surface.color, colors.surface);
         expect(surface.borderRadius, BorderRadius.circular(radius));
         final appBar = find.descendant(of: view, matching: find.byType(AppBar));
         expect(tester.widget<AppBar>(appBar).backgroundColor, surface.color);
@@ -166,7 +166,7 @@ void main() {
         final tileSurface = tester.widget<Material>(
           find.ancestor(of: tile, matching: find.byType(Material)).first,
         );
-        expect(tileSurface.color, colors.surfaceContainerHigh);
+        expect(tileSurface.color, colors.surfaceContainerLow);
         expect(tester.getRect(tile).left, tester.getRect(list).left + inset);
         expect(tester.getRect(tile).right, tester.getRect(list).right - inset);
       }

@@ -58,7 +58,6 @@ class MnemonicAccountListView extends ConsumerWidget {
         itemBuilder: (context, index) {
           return AccountListTile(
             key: ValueKey(value[index].address),
-            color: colors.surfaceContainerHigh,
             supportingText:
                 value[index].mnemonicDerivation!.derivationPath.value,
             account: value[index],
@@ -78,7 +77,7 @@ class MnemonicAccountListView extends ConsumerWidget {
     }
 
     final appBar = AppBar(
-      backgroundColor: colors.surfaceContainer,
+      backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
       title: Text(l10n.mnemonicAccountListTitle),
       actions: [
@@ -105,7 +104,7 @@ class MnemonicAccountListView extends ConsumerWidget {
       body: body,
     );
     return Material(
-      color: colors.surfaceContainer,
+      color: colors.surface,
       borderRadius: wide ? const BorderRadius.all(_corner) : BorderRadius.zero,
       clipBehavior: wide ? Clip.antiAlias : Clip.none,
       child: SafeArea(child: scaffold),

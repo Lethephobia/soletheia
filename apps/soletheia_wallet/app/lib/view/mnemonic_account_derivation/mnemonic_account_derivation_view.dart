@@ -57,7 +57,6 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
         }
       },
     );
-    final surface = Theme.of(context).colorScheme.surfaceContainer;
     final isWide = Bp.of(context).isAtLeast(Bp.expanded);
     final material = MaterialLocalizations.of(context);
     final cancel = form.isFormLocked ? null : () => Navigator.of(context).pop();
@@ -77,7 +76,7 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
       ),
     );
     final appBar = AppBar(
-      backgroundColor: surface,
+      backgroundColor: isWide ? Colors.transparent : null,
       automaticallyImplyLeading: false,
       leading: isWide
           ? null
@@ -147,7 +146,6 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
               child: Dialog(
                 constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 clipBehavior: Clip.antiAlias,
-                backgroundColor: surface,
                 child: Stack(
                   children: [
                     Column(
@@ -174,7 +172,6 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
             )
           : Dialog.fullscreen(
               child: Scaffold(
-                backgroundColor: surface,
                 appBar: appBar,
                 body: SafeArea(
                   top: false,

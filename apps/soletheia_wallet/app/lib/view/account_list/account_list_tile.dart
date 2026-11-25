@@ -15,7 +15,6 @@ class AccountListTile extends ConsumerWidget {
     super.key,
     required this.account,
     this.supportingText,
-    required this.color,
     required this.borderRadius,
     this.groupId,
     this.isOpen = false,
@@ -23,7 +22,6 @@ class AccountListTile extends ConsumerWidget {
 
   final Account account;
   final String? supportingText;
-  final Color color;
   final BorderRadius borderRadius;
   final String? groupId;
   final bool isOpen;
@@ -35,7 +33,7 @@ class AccountListTile extends ConsumerWidget {
     final address = base58.encode(account.address.bytes);
     Widget buildTile(Widget trailing, {bool suppressHover = false}) {
       return Material(
-        color: color,
+        color: colors.surfaceContainerLow,
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: ListTile(

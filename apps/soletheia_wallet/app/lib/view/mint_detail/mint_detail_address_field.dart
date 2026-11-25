@@ -26,7 +26,7 @@ class MintDetailAddressField extends StatelessWidget {
     return MintDetailField(
       label: label,
       value: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: _radius,
         textStyle: DefaultTextStyle.of(context).style,
         child: Padding(

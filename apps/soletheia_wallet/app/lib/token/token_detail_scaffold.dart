@@ -45,7 +45,7 @@ class TokenDetailScaffold extends StatelessWidget {
       },
     );
     final theme = Theme.of(context);
-    final surface = theme.colorScheme.surfaceContainer;
+    final surface = theme.colorScheme.surface;
     final scaffold = Scaffold(
       backgroundColor: surface,
       body: SafeArea(

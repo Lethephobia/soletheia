@@ -26,11 +26,8 @@ class AccountListSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isTwoPane = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final theme = Theme.of(context);
-    final surface = isTwoPane
-        ? theme.colorScheme.surfaceContainerLow
-        : theme.colorScheme.surfaceContainer;
+    final surface = theme.colorScheme.surfaceContainerLow;
     final l10n = AppLocalizations.of(context);
     return SliverMainAxisGroup(
       slivers: [
@@ -102,7 +99,6 @@ class AccountListSection extends StatelessWidget {
                     : l10n.accountListMnemonicCount(entry.accounts.length),
                 groupId: mnemonicId,
                 isOpen: mnemonicId != null && mnemonicId == selectedMnemonicId,
-                color: surface,
                 borderRadius: BorderRadius.vertical(
                   bottom: index == entries.length - 1
                       ? _outerRadius

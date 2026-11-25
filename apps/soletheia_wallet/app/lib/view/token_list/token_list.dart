@@ -49,7 +49,7 @@ class TokenList extends StatelessWidget {
             color: theme.scaffoldBackgroundColor,
             child: Padding(
               padding: const EdgeInsets.only(bottom: _rowSpacing),
-              child: TokenSectionHeading(l10n.tokenSplHeading, color: surface),
+              child: TokenSectionHeading(l10n.tokenSplHeading),
             ),
           ),
         ),

@@ -18,7 +18,7 @@ class MintProgramTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: _radius,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -28,7 +28,6 @@ class MintProgramTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(programId, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: const Icon(Icons.chevron_right),
         onTap: () {
           ProgramDetailRoute(programId: programId).goRelative(context);
         },

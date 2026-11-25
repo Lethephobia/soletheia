@@ -46,7 +46,7 @@ class TokenHoldingDetail extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: _groupSpacing),
             child: ColoredBox(
-              color: theme.colorScheme.surfaceContainer,
+              color: theme.colorScheme.surface,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: _rowSpacing),
                 child: TokenSectionHeading(l10n.tokenAccountsHeading),

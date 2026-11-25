@@ -17,7 +17,7 @@ class MintDetailTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final address = base58.encode(mint.value.bytes);
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: _radius,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -28,7 +28,6 @@ class MintDetailTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: const Icon(Icons.chevron_right),
         onTap: () => MintDetailRoute(mint: address).go(context),
       ),
     );

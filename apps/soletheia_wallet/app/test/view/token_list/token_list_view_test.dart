@@ -486,9 +486,7 @@ void main() {
     }
 
     final card = find.descendant(of: detail, matching: find.byType(Card));
-    final surface = Theme.of(tester.element(detail))
-        .colorScheme
-        .surfaceContainer;
+    final surface = Theme.of(tester.element(detail)).colorScheme.surface;
     final scaffold = find.descendant(
       of: detail,
       matching: find.byType(Scaffold),
@@ -526,6 +524,7 @@ void main() {
         of: detail,
         matching: find.widgetWithText(ListTile, 'USD Coin'),
       );
+      expect(tester.widget<ListTile>(tile).trailing, isNull);
       expect(tester.widget<ListTile>(tile).subtitle, isA<Text>());
       final address = tester.widget<ListTile>(tile).subtitle! as Text;
       expect(address.data, '1' * 32);
@@ -772,6 +771,10 @@ void main() {
           .first,
     );
     final initialSurface = tester.widget<Material>(shellSurface);
+    expect(
+      initialSurface.color,
+      Theme.of(tester.element(detail)).colorScheme.surfaceContainer,
+    );
     tester.view.physicalSize = const Size(1000, 400);
     await tester.pumpAndSettle();
     expect(detailScroll.position.maxScrollExtent, greaterThan(32));

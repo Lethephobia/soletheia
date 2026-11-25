@@ -16,7 +16,7 @@ class ProgramDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final surface = Theme.of(context).colorScheme.surfaceContainer;
+    final surface = Theme.of(context).colorScheme.surface;
     final scaffold = Scaffold(
       backgroundColor: surface,
       appBar: AppBar(
