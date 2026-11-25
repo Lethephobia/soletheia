@@ -5,6 +5,7 @@
       "name": "Flutter: macOS",
       "type": "dart",
       "request": "launch",
+      "preLaunchTask": "Ensure macOS debug provisioning",
       "cwd": "${workspaceFolder}/apps/soletheia_wallet/app",
       "program": "${workspaceFolder}/apps/soletheia_wallet/app/lib/main.dart",
       "deviceId": "macos",

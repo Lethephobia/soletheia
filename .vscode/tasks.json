@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Ensure macOS debug provisioning",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["${workspaceFolder}/.vscode/scripts/ensure-macos-debug-provisioning.sh"],
+      "options": {
+        "cwd": "${workspaceFolder}/apps/soletheia_wallet/app"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
