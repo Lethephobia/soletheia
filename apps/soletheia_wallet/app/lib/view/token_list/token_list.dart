@@ -47,7 +47,9 @@ class TokenList extends StatelessWidget {
             ),
           );
         }
-        if (tokens.isEmpty) return Text(l10n.tokenSplEmpty);
+        if (tokens.isEmpty) {
+          return Text(l10n.tokenSplEmpty, textAlign: TextAlign.center);
+        }
         final token = tokens[index - 2];
         const outer = Radius.circular(16);
         const inner = Radius.circular(4);

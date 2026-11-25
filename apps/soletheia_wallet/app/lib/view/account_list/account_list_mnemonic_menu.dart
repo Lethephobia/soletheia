@@ -1,26 +1,66 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../routing/root.dart';
 
 class AccountListMnemonicMenu extends StatelessWidget {
   const AccountListMnemonicMenu({super.key});
 
+  static const _sheetMinimumPadding = EdgeInsets.only(bottom: 16);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final actions = <({String label, VoidCallback onPressed})>[
+      (
+        label: l10n.accountListCreateAccount,
+        onPressed: () =>
+            const MnemonicAccountCreationRoute().goRelative(context),
+      ),
+      (
+        label: l10n.accountListImportMnemonic,
+        onPressed: () => const MnemonicAccountImportRoute().goRelative(context),
+      ),
+    ];
+    if (Bp.of(context) == Bp.compact) {
+      return IconButton(
+        tooltip: l10n.accountListAddMnemonic,
+        icon: const Icon(Icons.add),
+        onPressed: () async {
+          final selected = await showModalBottomSheet<VoidCallback>(
+            context: context,
+            useRootNavigator: true,
+            showDragHandle: true,
+            builder: (sheetContext) {
+              return SafeArea(
+                top: false,
+                minimum: _sheetMinimumPadding,
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final action in actions)
+                      ListTile(
+                        title: Text(action.label),
+                        onTap: () =>
+                            Navigator.pop(sheetContext, action.onPressed),
+                      ),
+                  ],
+                ),
+              );
+            },
+          );
+          if (context.mounted) selected?.call();
+        },
+      );
+    }
     return MenuAnchor(
       menuChildren: [
-        MenuItemButton(
-          onPressed: () =>
-              const MnemonicAccountCreationRoute().goRelative(context),
-          child: Text(l10n.accountListCreateAccount),
-        ),
-        MenuItemButton(
-          onPressed: () =>
-              const MnemonicAccountImportRoute().goRelative(context),
-          child: Text(l10n.accountListImportMnemonic),
-        ),
+        for (final action in actions)
+          MenuItemButton(
+            onPressed: action.onPressed,
+            child: Text(action.label),
+          ),
       ],
       builder: (context, controller, child) {
         final toggle = controller.isOpen ? controller.close : controller.open;

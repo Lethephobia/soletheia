@@ -23,6 +23,8 @@
     "description": "Supporting text for a mnemonic group in the account management list, including the number of saved accounts derived from it.",
     "placeholders": { "count": { "type": "int" } }
   },
+  "accountListSectionEmpty": "No accounts.",
+  "@accountListSectionEmpty": { "description": "Shown below an account list section heading when that section contains no accounts." },
   "accountListMnemonicsTitle": "Derived from mnemonic",
   "@accountListMnemonicsTitle": { "description": "Account list section heading for mnemonic groups." },
   "accountListPrivateKeysTitle": "Imported from private key",

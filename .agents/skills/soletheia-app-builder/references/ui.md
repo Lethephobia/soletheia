@@ -169,6 +169,27 @@ return accounts.when(
 );
 ```
 
+### DO adapt action menus to the window width
+
+When a button offers several actions, present a modal bottom sheet on compact windows
+and a `MenuAnchor` on medium and wider windows. Use `Bp.of(context)` so a narrow pane in
+a wide window still gets an anchored menu. Keep the actions and their order consistent.
+Return the selection from the sheet before opening its dialog. A button with a single
+action can open its destination directly. Secondary-click context menus may open at the pointer.
+
+**Good**
+
+```text
+Compact: tap + → bottom sheet → choose an action → dialog.
+Medium and wider: click + → anchored menu → choose the same action → dialog.
+```
+
+**Bad**
+
+```text
+A section's + always opens an anchored action menu, including on compact windows.
+```
+
 ### PREFER dialogs for creation and editing, and direct controls for simple choices
 
 When selecting an option completes the action, apply the selection on the page. For a form

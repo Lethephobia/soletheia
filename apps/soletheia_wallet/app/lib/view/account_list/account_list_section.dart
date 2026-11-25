@@ -20,6 +20,7 @@ class AccountListSection extends StatelessWidget {
   final String? selectedMnemonicId;
   static const _outerRadius = Radius.circular(16);
   static const _headingPadding = EdgeInsetsDirectional.only(start: 16, end: 4);
+  static const _emptyRowPadding = EdgeInsets.all(16);
   static const _sectionSpacing = 16.0;
   static const _tileSpacing = 2.0;
 
@@ -42,10 +43,7 @@ class AccountListSection extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: _tileSpacing),
                 child: Material(
                   color: surface,
-                  borderRadius: BorderRadius.vertical(
-                    top: _outerRadius,
-                    bottom: entries.isEmpty ? _outerRadius : Radius.zero,
-                  ),
+                  borderRadius: const BorderRadius.vertical(top: _outerRadius),
                   child: Padding(
                     padding: _headingPadding,
                     child: Row(
@@ -68,35 +66,52 @@ class AccountListSection extends StatelessWidget {
             ),
           ),
         ),
-        SliverList.separated(
-          itemCount: entries.length,
-          separatorBuilder: (_, _) => const SizedBox(height: _tileSpacing),
-          itemBuilder: (context, index) {
-            final entry = entries[index];
-            final account = entry.representative;
-            final address = base58.encode(account.address.bytes);
-            final derivation = account.mnemonicDerivation;
-            final mnemonicId = derivation == null
-                ? null
-                : base58.encode(derivation.mnemonicId.bytes);
-            final tile = AccountListTile(
-              key: ValueKey(address),
-              account: account,
-              supportingText: mnemonicId == null
-                  ? null
-                  : l10n.accountListMnemonicCount(entry.accounts.length),
-              groupId: mnemonicId,
-              isOpen: mnemonicId != null && mnemonicId == selectedMnemonicId,
-              color: surface,
-              borderRadius: BorderRadius.vertical(
-                bottom: index == entries.length - 1
-                    ? _outerRadius
-                    : Radius.zero,
+        if (entries.isEmpty)
+          SliverToBoxAdapter(
+            child: AccountPaneBody(
+              child: Material(
+                color: surface,
+                borderRadius: const BorderRadius.vertical(bottom: _outerRadius),
+                child: Padding(
+                  padding: _emptyRowPadding,
+                  child: Text(
+                    l10n.accountListSectionEmpty,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
-            );
-            return AccountPaneBody(child: tile);
-          },
-        ),
+            ),
+          )
+        else
+          SliverList.separated(
+            itemCount: entries.length,
+            separatorBuilder: (_, _) => const SizedBox(height: _tileSpacing),
+            itemBuilder: (context, index) {
+              final entry = entries[index];
+              final account = entry.representative;
+              final address = base58.encode(account.address.bytes);
+              final derivation = account.mnemonicDerivation;
+              final mnemonicId = derivation == null
+                  ? null
+                  : base58.encode(derivation.mnemonicId.bytes);
+              final tile = AccountListTile(
+                key: ValueKey(address),
+                account: account,
+                supportingText: mnemonicId == null
+                    ? null
+                    : l10n.accountListMnemonicCount(entry.accounts.length),
+                groupId: mnemonicId,
+                isOpen: mnemonicId != null && mnemonicId == selectedMnemonicId,
+                color: surface,
+                borderRadius: BorderRadius.vertical(
+                  bottom: index == entries.length - 1
+                      ? _outerRadius
+                      : Radius.zero,
+                ),
+              );
+              return AccountPaneBody(child: tile);
+            },
+          ),
       ],
     );
   }

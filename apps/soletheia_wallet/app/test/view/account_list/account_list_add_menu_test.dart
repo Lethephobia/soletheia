@@ -52,19 +52,35 @@ void main() {
       for (final path in paths) {
         router.go(path);
         await tester.pumpAndSettle();
+        expect(find.text('No accounts.'), findsOneWidget);
         expect(find.byType(FloatingActionButton), findsNothing);
+        final compact = width < 600;
+        if (compact) {
+          await tester.tap(find.byTooltip('Add mnemonic'));
+          await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsOneWidget);
+          await tester.tapAt(const Offset(8, 8));
+          await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsNothing);
+          expect(router.state.uri.path, path);
+        }
         for (final (label, view) in [
           ('Create account', MnemonicAccountCreationView),
           ('Import mnemonic', MnemonicAccountImportView),
         ]) {
           await tester.tap(find.byTooltip('Add mnemonic'));
           await tester.pumpAndSettle();
-          expect(
-            find.widgetWithText(MenuItemButton, 'Import private key'),
-            findsNothing,
-          );
-          await tester.tap(find.widgetWithText(MenuItemButton, label));
+          final sheet = find.byType(BottomSheet);
+          expect(sheet, compact ? findsOneWidget : findsNothing);
+          final option = compact
+              ? find.descendant(
+                  of: sheet,
+                  matching: find.widgetWithText(ListTile, label),
+                )
+              : find.widgetWithText(MenuItemButton, label);
+          await tester.tap(option);
           await tester.pumpAndSettle();
+          expect(sheet, findsNothing);
           expect(find.byType(view), findsOneWidget);
           router.pop();
           await tester.pumpAndSettle();
