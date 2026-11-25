@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/mnemonic_account_creation.dart';
+import 'package:soletheia/view/mnemonic_account_derivation.dart';
 import 'package:soletheia/view/mnemonic_account_import.dart';
 import 'package:soletheia/view/private_key_account_import.dart';
 
@@ -51,17 +52,17 @@ void main() {
       for (final path in paths) {
         router.go(path);
         await tester.pumpAndSettle();
-        expect(
-          find.text('Add account'),
-          width == 720 ? findsOneWidget : findsNothing,
-        );
+        expect(find.byType(FloatingActionButton), findsNothing);
         for (final (label, view) in [
           ('Create account', MnemonicAccountCreationView),
           ('Import mnemonic', MnemonicAccountImportView),
-          ('Import private key', PrivateKeyAccountImportView),
         ]) {
-          await tester.tap(find.byTooltip('Add account'));
+          await tester.tap(find.byTooltip('Add mnemonic'));
           await tester.pumpAndSettle();
+          expect(
+            find.widgetWithText(MenuItemButton, 'Import private key'),
+            findsNothing,
+          );
           await tester.tap(find.widgetWithText(MenuItemButton, label));
           await tester.pumpAndSettle();
           expect(find.byType(view), findsOneWidget);
@@ -69,7 +70,19 @@ void main() {
           await tester.pumpAndSettle();
           expect(router.state.uri.path, path);
         }
+        await tester.tap(find.byTooltip('Import private key'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PrivateKeyAccountImportView), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, path);
       }
+      router.go(mnemonic);
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tester.tap(find.byTooltip('Derive account'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MnemonicAccountDerivationView), findsOneWidget);
     });
   }
 }

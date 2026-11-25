@@ -2,14 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'account_list_add_menu.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../routing/root.dart';
+import 'account_list_mnemonic_menu.dart';
 import 'account_list_section.dart';
 import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
-  static const _fabClearance = 88.0;
   static const _bottomPadding = 16.0;
 
   const AccountListView({super.key, this.selectedMnemonicId});
@@ -28,45 +28,38 @@ class AccountListView extends ConsumerWidget {
               leading: BackButton(onPressed: () => context.pop()),
               title: Text(l10n.accountListTitle),
             ),
-      floatingActionButton: isTwoPane
-          ? null
-          : const AccountListAddMenu.floating(),
       body: SafeArea(
         child: switch (state.entries) {
           AsyncData(:final value) => CustomScrollView(
             primary: isTwoPane ? false : null,
             slivers: [
-              for (final (title, entries) in [
-                (
-                  l10n.accountListMnemonicsTitle,
-                  value
-                      .where(
-                        (entry) =>
-                            entry.representative.mnemonicDerivation != null,
-                      )
-                      .toList(),
-                ),
-                (
-                  l10n.accountListPrivateKeysTitle,
-                  value
-                      .where(
-                        (entry) =>
-                            entry.representative.mnemonicDerivation == null,
-                      )
-                      .toList(),
-                ),
-              ])
-                if (entries.isNotEmpty)
-                  AccountListSection(
-                    title: title,
-                    entries: entries,
-                    selectedMnemonicId: selectedMnemonicId,
-                  ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: isTwoPane ? _bottomPadding : _fabClearance,
-                ),
+              AccountListSection(
+                title: l10n.accountListMnemonicsTitle,
+                action: const AccountListMnemonicMenu(),
+                entries: value
+                    .where(
+                      (entry) =>
+                          entry.representative.mnemonicDerivation != null,
+                    )
+                    .toList(),
+                selectedMnemonicId: selectedMnemonicId,
               ),
+              AccountListSection(
+                title: l10n.accountListPrivateKeysTitle,
+                action: IconButton(
+                  tooltip: l10n.accountListImportPrivateKey,
+                  icon: const Icon(Icons.add),
+                  onPressed: () =>
+                      const PrivateKeyAccountImportRoute().goRelative(context),
+                ),
+                entries: value
+                    .where(
+                      (entry) =>
+                          entry.representative.mnemonicDerivation == null,
+                    )
+                    .toList(),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: _bottomPadding)),
             ],
           ),
           AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),

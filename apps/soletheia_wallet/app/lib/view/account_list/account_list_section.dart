@@ -10,32 +10,59 @@ class AccountListSection extends StatelessWidget {
   const AccountListSection({
     super.key,
     required this.title,
+    required this.action,
     required this.entries,
     this.selectedMnemonicId,
   });
   final String title;
+  final Widget action;
   final List<AccountListEntry> entries;
   final String? selectedMnemonicId;
   static const _outerRadius = Radius.circular(16);
-  static const _innerRadius = Radius.circular(4);
-  static const _headingPadding = EdgeInsets.fromLTRB(16, 16, 16, 8);
+  static const _headingPadding = EdgeInsetsDirectional.only(start: 16, end: 4);
+  static const _sectionSpacing = 16.0;
   static const _tileSpacing = 2.0;
 
   @override
   Widget build(BuildContext context) {
     final isTwoPane = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
+    final theme = Theme.of(context);
+    final surface = isTwoPane
+        ? theme.colorScheme.surfaceContainerLow
+        : theme.colorScheme.surfaceContainer;
     final l10n = AppLocalizations.of(context);
     return SliverMainAxisGroup(
       slivers: [
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(child: SizedBox(height: _sectionSpacing)),
+        PinnedHeaderSliver(
           child: AccountPaneBody(
-            child: Padding(
-              padding: _headingPadding,
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall,
+            child: ColoredBox(
+              color: theme.scaffoldBackgroundColor,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: _tileSpacing),
+                child: Material(
+                  color: surface,
+                  borderRadius: BorderRadius.vertical(
+                    top: _outerRadius,
+                    bottom: entries.isEmpty ? _outerRadius : Radius.zero,
+                  ),
+                  child: Padding(
+                    padding: _headingPadding,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
+                        ),
+                        action,
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -52,7 +79,6 @@ class AccountListSection extends StatelessWidget {
             final mnemonicId = derivation == null
                 ? null
                 : base58.encode(derivation.mnemonicId.bytes);
-            final colors = Theme.of(context).colorScheme;
             final tile = AccountListTile(
               key: ValueKey(address),
               account: account,
@@ -61,14 +87,11 @@ class AccountListSection extends StatelessWidget {
                   : l10n.accountListMnemonicCount(entry.accounts.length),
               groupId: mnemonicId,
               isOpen: mnemonicId != null && mnemonicId == selectedMnemonicId,
-              color: isTwoPane
-                  ? colors.surfaceContainerLow
-                  : colors.surfaceContainer,
+              color: surface,
               borderRadius: BorderRadius.vertical(
-                top: index == 0 ? _outerRadius : _innerRadius,
                 bottom: index == entries.length - 1
                     ? _outerRadius
-                    : _innerRadius,
+                    : Radius.zero,
               ),
             );
             return AccountPaneBody(child: tile);

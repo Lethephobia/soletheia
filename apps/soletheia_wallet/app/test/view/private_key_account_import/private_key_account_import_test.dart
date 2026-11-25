@@ -94,11 +94,7 @@ void main() {
       final router = container.read(routerProvider);
       router.go('/trade/accounts');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add account'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(MenuItemButton, 'Import private key'),
-      );
+      await tester.tap(find.byTooltip('Import private key'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'test-keypair');
       await tester.tap(find.widgetWithText(TextButton, 'Import'));

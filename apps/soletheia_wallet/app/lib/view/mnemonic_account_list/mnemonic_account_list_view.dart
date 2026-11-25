@@ -19,7 +19,6 @@ class MnemonicAccountListView extends ConsumerWidget {
   static const _innerCorner = Radius.circular(4);
   static const _listInset = 16.0;
   static const _mediumListInset = 24.0;
-  static const _fabClearance = 88.0;
   static const _bottomPadding = 16.0;
   static const _rowGap = 4.0;
   static const _appBarActionSpacing = 8.0;
@@ -51,7 +50,7 @@ class MnemonicAccountListView extends ConsumerWidget {
           listInset,
           _rowGap,
           listInset,
-          wide ? _bottomPadding : _fabClearance,
+          _bottomPadding,
         ),
         primary: wide ? false : null,
         itemCount: value.length,
@@ -83,14 +82,12 @@ class MnemonicAccountListView extends ConsumerWidget {
       scrolledUnderElevation: 0,
       title: Text(l10n.mnemonicAccountListTitle),
       actions: [
-        if (wide) ...[
-          IconButton(
-            tooltip: l10n.mnemonicAccountListDeriveAccount,
-            icon: const Icon(Icons.add),
-            onPressed: id == null ? null : deriveAccount,
-          ),
-          const SizedBox(width: _appBarActionSpacing),
-        ],
+        IconButton(
+          tooltip: l10n.mnemonicAccountListDeriveAccount,
+          icon: const Icon(Icons.add),
+          onPressed: id == null ? null : deriveAccount,
+        ),
+        const SizedBox(width: _appBarActionSpacing),
         SecretExportMenuButton<Mnemonic>(
           key: ValueKey(mnemonicId),
           label: l10n.mnemonicAccountListExportMnemonic,
@@ -105,22 +102,6 @@ class MnemonicAccountListView extends ConsumerWidget {
     final scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: appBar,
-      floatingActionButton: switch (breakpoint) {
-        Bp.medium when id != null => FloatingActionButton.extended(
-          heroTag: null,
-          tooltip: l10n.mnemonicAccountListDeriveAccount,
-          onPressed: deriveAccount,
-          icon: const Icon(Icons.add),
-          label: Text(l10n.mnemonicAccountListDeriveAccount),
-        ),
-        Bp.compact when id != null => FloatingActionButton(
-          heroTag: null,
-          tooltip: l10n.mnemonicAccountListDeriveAccount,
-          onPressed: deriveAccount,
-          child: const Icon(Icons.add),
-        ),
-        _ => null,
-      },
       body: body,
     );
     return Material(

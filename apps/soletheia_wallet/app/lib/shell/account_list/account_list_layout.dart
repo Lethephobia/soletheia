@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../view/account_list/account_list_add_menu.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 
@@ -25,7 +24,6 @@ class AccountListLayout extends StatelessWidget {
         notificationPredicate: (_) => false,
         leading: BackButton(onPressed: () => Navigator.of(context).pop()),
         title: Text(AppLocalizations.of(context).accountListTitle),
-        actions: const [AccountListAddMenu()],
       ),
       body: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
