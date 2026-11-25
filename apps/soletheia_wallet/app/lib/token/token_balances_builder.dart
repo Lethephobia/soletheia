@@ -13,7 +13,15 @@ class TokenBalancesBuilder extends ConsumerWidget {
     super.key,
     required this.builder,
     this.showStatus = true,
-  });
+  }) : _isSliver = false;
+
+  const TokenBalancesBuilder.sliver({
+    super.key,
+    required this.builder,
+    this.showStatus = true,
+  }) : _isSliver = true;
+
+  final bool _isSliver;
 
   final Widget Function(
     Cluster cluster,
@@ -48,23 +56,31 @@ class TokenBalancesBuilder extends ConsumerWidget {
             },
       );
       if (!showStatus) return content;
+      final warning = Row(
+        children: [
+          Expanded(child: Text(l10n.tokenRefreshError)),
+          TextButton(
+            onPressed: ref.read(tokenBalancesProvider.notifier).retry,
+            child: Text(l10n.tokenRetry),
+          ),
+        ],
+      );
+      if (_isSliver) {
+        return SliverMainAxisGroup(
+          slivers: [
+            if (balances.hasRefreshError) SliverToBoxAdapter(child: warning),
+            content,
+          ],
+        );
+      }
       return Column(
         children: [
-          if (balances.hasRefreshError)
-            Row(
-              children: [
-                Expanded(child: Text(l10n.tokenRefreshError)),
-                TextButton(
-                  onPressed: ref.read(tokenBalancesProvider.notifier).retry,
-                  child: Text(l10n.tokenRetry),
-                ),
-              ],
-            ),
+          if (balances.hasRefreshError) warning,
           Expanded(child: content),
         ],
       );
     }
-    return switch (state) {
+    final status = switch (state) {
       _ when !showStatus => const SizedBox.shrink(),
       AsyncError() => Center(
         child: Column(
@@ -81,5 +97,8 @@ class TokenBalancesBuilder extends ConsumerWidget {
       AsyncData() => Center(child: Text(l10n.tokenNoAccount)),
       AsyncLoading() => const Center(child: CircularProgressIndicator()),
     };
+    return _isSliver
+        ? SliverFillRemaining(hasScrollBody: false, child: status)
+        : status;
   }
 }

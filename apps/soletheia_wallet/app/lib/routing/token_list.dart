@@ -1,1 +1,7 @@
-export 'router.dart' show TokenListShellRoute, TokenListRoute, TokenDetailRoute;
+export 'router.dart'
+    show
+        TokenListShellRoute,
+        TokenListRoute,
+        TokenHoldingDetailRoute,
+        MintDetailRoute,
+        ProgramDetailRoute;

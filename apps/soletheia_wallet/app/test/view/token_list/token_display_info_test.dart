@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show AppBar, ListTile;
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
@@ -26,6 +27,7 @@ class _Holdings implements TokenHoldingReader {
             address: mint,
             program: TokenProgram.original,
             decimals: TokenDecimals(0),
+            supply: TokenAmount(BigInt.from(amount)),
           ),
           accounts: [
             TokenAccount(
@@ -60,7 +62,7 @@ class _Registry implements TokenRegistry {
 }
 
 void main() {
-  testWidgets('shares display info across panes and balance updates', (
+  testWidgets('shares display info across panes, balance and supply updates', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -103,7 +105,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Registry token'), findsNWidgets(2));
-    expect(find.text('125 REG'), findsNWidgets(2));
+    expect(find.widgetWithText(ListTile, '125 REG'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('125 REG')),
+      findsWidgets,
+    );
     expect(
       tester
           .widgetList<TokenAvatar>(find.byType(TokenAvatar))
@@ -114,11 +120,19 @@ void main() {
     holdings.changes.addError(const MintAccountReadFailed(FormatException()));
     await tester.pumpAndSettle();
     expect(find.text('Registry token'), findsNWidgets(2));
-    expect(find.text('125 REG'), findsNWidgets(2));
+    expect(find.widgetWithText(ListTile, '125 REG'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('125 REG')),
+      findsWidgets,
+    );
     expect(find.text('Retry'), findsOneWidget);
     holdings.changes.add(150);
     await tester.pumpAndSettle();
-    expect(find.text('150 REG'), findsNWidgets(2));
+    expect(find.widgetWithText(ListTile, '150 REG'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('150 REG')),
+      findsWidgets,
+    );
     expect(find.text('Retry'), findsNothing);
     expect(registry.requests, [Cluster.mainnet]);
     await container

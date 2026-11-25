@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
-import 'sol_balance_actions.dart';
 
 class SolBalanceCard extends StatelessWidget {
   const SolBalanceCard({
@@ -73,7 +72,7 @@ class SolBalanceCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: _actionRowSpacing),
-            const SolBalanceActions(),
+            TokenBalanceActions(asset: l10n.tokenSolUnit),
             if (cluster == Cluster.devnet && lamports.value == BigInt.zero)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

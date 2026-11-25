@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
@@ -12,7 +13,7 @@ class MetadataAccount {
   final String owner;
   final Uint8List bytes;
 
-  static const metaplex = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
+  static const metaplex = TokenMetadataSource.metaplexProgramId;
   static const _metadataPointer = 18;
   static const _tokenMetadata = 19;
 
@@ -57,10 +58,24 @@ class MetadataAccount {
             bytes[165] != 1)) {
       return null;
     }
+    final data = ByteData.sublistView(bytes);
+    final mintAuthorityTag = data.getUint32(0, Endian.little);
+    final freezeAuthorityTag = data.getUint32(46, Endian.little);
+    if (mintAuthorityTag > 1 || freezeAuthorityTag > 1) return null;
+
+    final supply = BigInt.from(data.getUint64(36, Endian.little))
+        .toUnsigned(64);
     return MintAccount(
       address: address,
       program: program,
       decimals: TokenDecimals(bytes[44]),
+      supply: TokenAmount(supply),
+      mintAuthority: mintAuthorityTag == 1
+          ? AccountAddress(Uint8List.sublistView(bytes, 4, 36))
+          : null,
+      freezeAuthority: freezeAuthorityTag == 1
+          ? AccountAddress(Uint8List.sublistView(bytes, 50, 82))
+          : null,
     );
   }
 

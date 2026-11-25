@@ -10,7 +10,7 @@ class AccountListLayout extends StatelessWidget {
     required this.navigator,
   });
 
-  static const _bodyPadding = EdgeInsets.fromLTRB(24, 4, 24, 0);
+  static const _bodyPadding = EdgeInsets.fromLTRB(24, 4, 24, 16);
   static const _paneSpacing = 24.0;
 
   final Widget list;

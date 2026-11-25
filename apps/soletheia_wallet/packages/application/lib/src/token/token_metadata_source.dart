@@ -6,6 +6,9 @@ part 'token_metadata_source.freezed.dart';
 
 @freezed
 sealed class TokenMetadataSource with _$TokenMetadataSource {
+  static const metaplexProgramId =
+      'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
+
   const factory TokenMetadataSource.metadataPointer({
     required AccountAddress address,
     required AccountAddress ownerProgramId,
@@ -13,5 +16,6 @@ sealed class TokenMetadataSource with _$TokenMetadataSource {
 
   const factory TokenMetadataSource.metaplex({
     required AccountAddress address,
+    required AccountAddress ownerProgramId,
   }) = MetaplexSource;
 }

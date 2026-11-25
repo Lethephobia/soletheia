@@ -58,6 +58,7 @@ void main() {
       address: MintAccountAddress(AccountAddress(Uint8List(32)..last = index)),
       program: TokenProgram.original,
       decimals: TokenDecimals(6),
+      supply: TokenAmount(BigInt.zero),
       metadata: metadata,
     );
   }
@@ -66,6 +67,7 @@ void main() {
     return TokenMetadata(
       source: TokenMetadataSource.metaplex(
         address: AccountAddress(Uint8List(32)),
+        ownerProgramId: AccountAddress(Uint8List(32)..last = 1),
       ),
       name: TokenName(name),
       symbol: TokenSymbol(symbol),

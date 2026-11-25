@@ -61,6 +61,7 @@ void main() {
       address: mint,
       program: TokenProgram.original,
       decimals: TokenDecimals(6),
+      supply: TokenAmount(BigInt.zero),
     );
     final other = info.copyWith(address: secondMint);
     mints.streams.single.add({mint: info, secondMint: other});

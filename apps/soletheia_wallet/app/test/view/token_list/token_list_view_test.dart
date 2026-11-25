@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:bs58/bs58.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,7 @@ import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
@@ -40,22 +43,35 @@ class _SolReader implements SolBalanceReader {
 }
 
 class _Tokens implements TokenHoldingReader {
+  _Tokens({this.extraAccounts = 0, this.mintCount = 1, this.metadata});
+
+  final int extraAccounts;
+  final int mintCount;
+  final TokenMetadata? metadata;
+
   @override
   Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) {
     return Stream.value([
-      TokenHolding(
-        mintAccount: MintAccount(
-          address: MintAccountAddress(AccountAddress(Uint8List(32)..[31] = 5)),
-          program: TokenProgram.token2022,
-          decimals: TokenDecimals(0),
+      for (var i = 0; i < mintCount; i++)
+        TokenHolding(
+          mintAccount: MintAccount(
+            address: MintAccountAddress(
+              AccountAddress(Uint8List(32)..[31] = 5 + i),
+            ),
+            program: TokenProgram.token2022,
+            decimals: TokenDecimals(0),
+            supply: TokenAmount(BigInt.zero),
+          ),
+          accounts: const [],
         ),
-        accounts: const [],
-      ),
       TokenHolding(
         mintAccount: MintAccount(
           address: MintAccountAddress(owner),
           program: TokenProgram.original,
           decimals: TokenDecimals(2),
+          supply: TokenAmount(BigInt.parse('18446744073709551615')),
+          mintAuthority: AccountAddress(Uint8List(32)..last = 42),
+          metadata: metadata,
         ),
         accounts: [
           TokenAccount(
@@ -65,6 +81,16 @@ class _Tokens implements TokenHoldingReader {
             mint: MintAccountAddress(owner),
             amount: TokenAmount(BigInt.parse('9007199254740993')),
           ),
+          for (var i = 1; i <= extraAccounts; i++)
+            TokenAccount(
+              owner: owner,
+              isAssociated: false,
+              address: TokenAccountAddress(
+                AccountAddress(Uint8List(32)..[31] = i),
+              ),
+              mint: MintAccountAddress(owner),
+              amount: TokenAmount(BigInt.zero),
+            ),
         ],
       ),
     ]);
@@ -72,6 +98,71 @@ class _Tokens implements TokenHoldingReader {
 }
 
 void main() {
+  testWidgets('pins the SPL heading in both pane layouts', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repository = TestAccountRepository();
+    await repository.save(
+      const TestUnitOfWork(),
+      Account(address: AccountAddress(Uint8List(32))),
+    );
+    final container = await accountTestContainer(
+      repository: repository,
+      holdingReader: (_) => _Tokens(mintCount: 24),
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    for (final width in [390.0, 1000.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      final list = find.byKey(const PageStorageKey('token-list'));
+      final scrollable = find.descendant(
+        of: list,
+        matching: find.byType(Scrollable),
+      );
+      final header = find
+          .ancestor(
+            of: find.text('SPL tokens'),
+            matching: find.byType(Material),
+          )
+          .first;
+      final rightBar = find.descendant(
+        of: find.byType(TokenHoldingDetailView),
+        matching: find.byType(AppBar),
+      );
+      if (width == 1000) {
+        await tester.tap(
+          find
+              .descendant(
+                of: list,
+                matching: find.widgetWithText(ListTile, '0'),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(rightBar).height, 112);
+      }
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final top = tester.getRect(list).top;
+      final distance = tester.getRect(header).top - top;
+      expect(distance, greaterThan(0));
+      for (final offset in [distance + 32, distance + 160]) {
+        position.jumpTo(offset);
+        await tester.pump();
+        expect(tester.getRect(header).top, top);
+        expect(find.text('SPL tokens').hitTestable(), findsOneWidget);
+        if (width == 1000) expect(tester.getSize(rightBar).height, 112);
+      }
+      position.jumpTo(0);
+      await tester.pump();
+      expect(tester.getRect(header).top, top + distance);
+    }
+  });
+
   testWidgets(
     'distinguishes the open account menu from the SOL card beneath it',
     (tester) async {
@@ -204,7 +295,7 @@ void main() {
             home: Scaffold(
               body: TokenBalanceTile(
                 token: holdings.last,
-                info: const TokenDisplayInfo(),
+                info: const TokenDisplayInfo(symbol: TokenSymbol('USDC')),
                 selected: false,
                 onTap: () => opened = true,
               ),
@@ -213,7 +304,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final amount = find.text('90071992547409.93');
+      final amount = find.text('90071992547409.93 USDC');
       final paragraph = tester.renderObject<RenderParagraph>(
         find.descendant(of: amount, matching: find.byType(RichText)),
       );
@@ -234,8 +325,8 @@ void main() {
       await drag.up();
       await tester.pumpAndSettle();
       expect(
-        paragraph.selections.single.textInside('90071992547409.93'),
-        '90071992547409.93',
+        paragraph.selections.single.textInside(paragraph.text.toPlainText()),
+        '90071992547409.93 USDC',
       );
       expect(opened, isFalse);
       await tester.tap(amount);
@@ -244,6 +335,69 @@ void main() {
     },
   );
 
+  testWidgets('opens Receive and previews Send and Swap for a holding', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repository = TestAccountRepository();
+    await repository.save(
+      const TestUnitOfWork(),
+      Account(address: AccountAddress(Uint8List(32))),
+    );
+    final container = await accountTestContainer(
+      repository: repository,
+      holdingReader: (_) => _Tokens(
+        extraAccounts: 2,
+        metadata: TokenMetadata(
+          source: TokenMetadataSource.metaplex(
+            address: AccountAddress(Uint8List(32)..last = 8),
+            ownerProgramId: AccountAddress(
+              base58.decode('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'),
+            ),
+          ),
+          name: const TokenName('USD Coin'),
+          symbol: const TokenSymbol('USDC'),
+        ),
+      ),
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final router = container.read(routerProvider);
+    final path = '/tokens/mint/${'1' * 32}';
+    router.go(path);
+    for (final width in [390.0, 1200.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      final detail = find.byType(TokenHoldingDetailView);
+      Finder action(String label) {
+        return find.descendant(
+          of: detail,
+          matching: find.widgetWithText(FilledButton, label),
+        );
+      }
+
+      await tester.tap(action('Receive'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReceiveView), findsOneWidget);
+      expect(router.state.uri.path, '$path/receive');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      for (final label in ['Send', 'Swap']) {
+        await tester.tap(action(label));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Preview: ${label.toLowerCase()} USDC'),
+          findsOneWidget,
+        );
+        expect(router.state.uri.path, path);
+      }
+    }
+  });
+
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,
   ) async {
@@ -251,12 +405,24 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
+    const metaplex = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
+    final metadataAddress = AccountAddress(Uint8List(32)..last = 8);
     final owner = AccountAddress(Uint8List(32));
     final repository = TestAccountRepository();
     await repository.save(const TestUnitOfWork(), Account(address: owner));
     final container = await accountTestContainer(
       repository: repository,
-      holdingReader: (_) => _Tokens(),
+      holdingReader: (_) => _Tokens(
+        extraAccounts: 24,
+        metadata: TokenMetadata(
+          source: TokenMetadataSource.metaplex(
+            address: metadataAddress,
+            ownerProgramId: AccountAddress(base58.decode(metaplex)),
+          ),
+          name: const TokenName('USD Coin'),
+          symbol: const TokenSymbol('USDC'),
+        ),
+      ),
       solReader: (endpoint) {
         return _SolReader(endpoint, Cluster.devnet.defaultEndpoint);
       },
@@ -272,7 +438,7 @@ void main() {
     tester.view.physicalSize = Size(railWidth + 839, 844);
     await tester.pumpAndSettle();
     expect(find.byType(TokenListView), findsOneWidget);
-    expect(find.byType(TokenDetailView), findsNothing);
+    expect(find.byType(TokenHoldingDetailView), findsNothing);
     tester.view.physicalSize = Size(railWidth + 840, 844);
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/tokens');
@@ -281,20 +447,317 @@ void main() {
       tester.widget<ListTile>(find.widgetWithText(ListTile, '0')).selected,
       isFalse,
     );
-    expect(find.byType(TokenDetailView), findsNothing);
+    expect(find.byType(TokenHoldingDetailView), findsNothing);
     expect(find.byType(DetailPanePlaceholder), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     expect(find.byType(DetailPanePlaceholder), findsNothing);
-    expect(find.byType(TokenDetailView), findsNothing);
-    await tester.tap(find.text('90071992547409.93'));
+    expect(find.byType(TokenHoldingDetailView), findsNothing);
+    await tester.tap(find.text('90071992547409.93 USDC'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, '1' * 32), findsOneWidget);
+    final detail = find.byType(TokenHoldingDetailView);
+    Future<void> checkPinnedHeading() async {
+      final appBar = find.descendant(of: detail, matching: find.byType(AppBar));
+      final heading = find
+          .ancestor(
+            of: find.text('Token accounts'),
+            matching: find.byType(Material),
+          )
+          .first;
+      final scrollable = find.descendant(
+        of: detail,
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final expanded = tester.getRect(appBar);
+      expect(expanded.height, 112);
+      final distance = tester.getRect(heading).top - expanded.top;
+      for (final offset in [distance + 32, distance + 160]) {
+        position.jumpTo(offset);
+        await tester.pump();
+        final collapsed = tester.getRect(appBar);
+        expect(collapsed.height, 64);
+        expect(collapsed.top, expanded.top);
+        expect(tester.getRect(heading).top, collapsed.bottom);
+      }
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(appBar), expanded);
+    }
+
+    final card = find.descendant(of: detail, matching: find.byType(Card));
+    final surface = Theme.of(tester.element(detail))
+        .colorScheme
+        .surfaceContainer;
+    final scaffold = find.descendant(
+      of: detail,
+      matching: find.byType(Scaffold),
+    );
+    expect(tester.widget<Scaffold>(scaffold).backgroundColor, surface);
+    expect(
+      tester
+          .widget<AppBar>(
+            find.descendant(of: detail, matching: find.byType(AppBar)),
+          )
+          .backgroundColor,
+      surface,
+    );
+    expect(card, findsNothing);
+    await checkPinnedHeading();
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
     expect(find.byType(TokenListView), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('ATA'), findsOneWidget);
-    expect(find.text('Metadata unavailable'), findsOneWidget);
+    final copied = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    Future<void> checkMintNavigation({required bool twoPanes}) async {
+      expect(find.text('Metaplex PDA'), findsNothing);
+      final tile = find.descendant(
+        of: detail,
+        matching: find.widgetWithText(ListTile, 'USD Coin'),
+      );
+      expect(tester.widget<ListTile>(tile).subtitle, isA<Text>());
+      final address = tester.widget<ListTile>(tile).subtitle! as Text;
+      expect(address.data, '1' * 32);
+      expect(address.maxLines, 1);
+      expect(address.overflow, TextOverflow.ellipsis);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens/mint/${'1' * 32}/details');
+      expect(
+        find.descendant(
+          of: find.byType(MintDetailView),
+          matching: find.text('USD Coin'),
+        ),
+        findsWidgets,
+      );
+      final mintAddressField = find
+          .ancestor(
+            of: find.text('Mint address'),
+            matching: find.byType(Column),
+          )
+          .first;
+      final fullAddress = find.descendant(
+        of: mintAddressField,
+        matching: find.text(address.data!),
+      );
+      expect(tester.widget<Text>(fullAddress).maxLines, isNull);
+      final addressLabel = find.text('Mint address');
+      final addressRect = tester.getRect(fullAddress);
+      final addressSurface = find
+          .ancestor(of: fullAddress, matching: find.byType(Material))
+          .first;
+      expect(
+        tester.getRect(addressSurface).left,
+        tester.getRect(addressLabel).left,
+      );
+      expect(addressRect.left - tester.getRect(addressSurface).left, 16);
+      expect(
+        find.descendant(
+          of: addressSurface,
+          matching: find.byTooltip('Copy mint address'),
+        ),
+        findsOneWidget,
+      );
+      final copyRect = tester.getRect(
+        find.ancestor(
+          of: find.byTooltip('Copy mint address'),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(copyRect.left - addressRect.right, closeTo(4, 0.01));
+      expect(copyRect.center.dy, closeTo(addressRect.center.dy, 0.01));
+      expect(
+        find.ancestor(of: fullAddress, matching: find.byType(SelectionArea)),
+        findsOneWidget,
+      );
+      final programId = TokenProgram.original.programId;
+      expect(find.text('Token Program (Original)'), findsOneWidget);
+      expect(find.text('Decimals'), findsOneWidget);
+      expect(find.text('Supply'), findsOneWidget);
+      expect(find.text('184467440737095516.15'), findsOneWidget);
+      expect(find.text('Mint authority'), findsOneWidget);
+      expect(find.text('Freeze authority'), findsOneWidget);
+      expect(find.text('None'), findsOneWidget);
+      expect(find.byTooltip('Copy freeze authority address'), findsNothing);
+      expect(find.byTooltip('Copy program ID'), findsNothing);
+      copied.clear();
+      final expectedCopies = {
+        'Copy mint address': address.data!,
+        'Copy mint authority address': base58.encode(Uint8List(32)..last = 42),
+        'Copy metadata account address': base58.encode(metadataAddress.bytes),
+      };
+      for (final tooltip in expectedCopies.keys) {
+        final button = find.byTooltip(tooltip);
+        if (button.hitTestable().evaluate().isEmpty) {
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+      }
+      expect(copied, expectedCopies.values.toList());
+      final mintPath = '/tokens/mint/${'1' * 32}/details';
+      expect(router.state.uri.path, mintPath);
+      for (final (label, id) in [
+        ('Token Program (Original)', programId),
+        ('Metaplex Token Metadata', metaplex),
+      ]) {
+        final programTitle = find.text(label);
+        await tester.ensureVisible(programTitle);
+        await tester.pumpAndSettle();
+        final programTile = find.widgetWithText(ListTile, label);
+        expect(
+          find.descendant(of: programTile, matching: find.byType(IconButton)),
+          findsNothing,
+        );
+        final subtitle = tester.widget<ListTile>(programTile).subtitle! as Text;
+        expect(subtitle.data, id);
+        expect(subtitle.maxLines, 1);
+        expect(subtitle.overflow, TextOverflow.ellipsis);
+        await tester.tap(programTitle);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$mintPath/program/$id');
+        final programDetail = find.byType(ProgramDetailView);
+        expect(
+          find.descendant(of: programDetail, matching: find.text(label)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: programDetail, matching: find.text(id)),
+          findsOneWidget,
+        );
+        expect(
+          find.byType(TokenListView),
+          twoPanes ? findsOneWidget : findsNothing,
+        );
+        copied.clear();
+        await tester.tap(find.byTooltip('Copy program ID'));
+        await tester.pumpAndSettle();
+        expect(copied, [id]);
+        await tester.tap(
+          find.descendant(of: programDetail, matching: find.byType(BackButton)),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, mintPath);
+      }
+      final mintScrollable = find.descendant(
+        of: find.byType(MintDetailView),
+        matching: find.byType(Scrollable),
+      );
+      tester.state<ScrollableState>(mintScrollable).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(find.text('Metaplex PDA'), findsOneWidget);
+      expect(find.text('Metadata account'), findsOneWidget);
+      expect(find.text('Token accounts'), findsNothing);
+      final list = find.byType(TokenListView);
+      expect(list, twoPanes ? findsOneWidget : findsNothing);
+      if (twoPanes) {
+        final row = find.descendant(
+          of: list,
+          matching: find.widgetWithText(ListTile, '90071992547409.93 USDC'),
+        );
+        expect(tester.widget<ListTile>(row).selected, isTrue);
+      }
+      final mintView = find.byType(MintDetailView);
+      final mintBar = find.descendant(
+        of: mintView,
+        matching: find.byType(AppBar),
+      );
+      final avatar = find.descendant(
+        of: mintBar,
+        matching: find.byType(TokenAvatar),
+      );
+      expect(tester.getSize(mintBar).height, 136);
+      final expandedTitle = find.byWidget(
+        tester.widget<AppBar>(mintBar).flexibleSpace!,
+      );
+      final visibleTitle = find.descendant(
+        of: expandedTitle,
+        matching: find.text('USD Coin'),
+      );
+      final expandedAvatar = find.descendant(
+        of: expandedTitle,
+        matching: find.byType(TokenAvatar),
+      );
+      final subtitle = find.descendant(
+        of: expandedTitle,
+        matching: find.text('USDC'),
+      );
+      final subtitleText = tester.widget<Text>(subtitle);
+      expect(subtitleText.maxLines, 1);
+      expect(subtitleText.overflow, TextOverflow.ellipsis);
+      expect(tester.getRect(subtitle).left, tester.getRect(visibleTitle).left);
+      expect(
+        tester.getRect(subtitle).top,
+        greaterThanOrEqualTo(tester.getRect(visibleTitle).bottom),
+      );
+      expect(tester.getSize(expandedAvatar), const Size.square(36));
+      expect(
+        tester.getRect(expandedAvatar).right,
+        lessThan(tester.getRect(visibleTitle).left),
+      );
+      if (!twoPanes) {
+        tester.view.physicalSize = const Size(390, 240);
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.descendant(of: mintView, matching: find.byType(Scrollable)),
+          const Offset(0, -120),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(mintBar).height, 64);
+        expect(avatar, findsNothing);
+        expect(
+          find.descendant(of: mintBar, matching: find.text('USDC')),
+          findsNothing,
+        );
+        expect(
+          find
+              .descendant(of: mintBar, matching: find.text('USD Coin'))
+              .hitTestable(),
+          findsOneWidget,
+        );
+        await tester.drag(
+          find.descendant(of: mintView, matching: find.byType(Scrollable)),
+          const Offset(0, 200),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(mintBar).height, 136);
+        expect(avatar, findsWidgets);
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MintDetailView),
+          matching: find.byType(BackButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
+      expect(find.text('Token accounts'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: detail,
+          matching: find.text('90071992547409.93 USDC'),
+        ),
+        findsWidgets,
+      );
+    }
+
+    await checkMintNavigation(twoPanes: false);
     tester.view.physicalSize = const Size(1000, 844);
     await tester.pumpAndSettle();
     final shellSurface = find
@@ -320,6 +783,17 @@ void main() {
     detailScroll.position.jumpTo(0);
     tester.view.physicalSize = const Size(1000, 844);
     await tester.pumpAndSettle();
+    expect(tester.widget<Card>(card).color, surface);
+    await checkMintNavigation(twoPanes: true);
+    await checkPinnedHeading();
+    expect(
+      tester.getRect(card).bottom,
+      tester.getRect(find.byType(TokenListView)).bottom,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(CustomScrollView)),
+      findsOneWidget,
+    );
     expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(find.text('SPL tokens'), findsOneWidget);
     expect(find.text('ATA'), findsOneWidget);
@@ -328,7 +802,7 @@ void main() {
           .widget<ListTile>(
             find.descendant(
               of: find.byType(TokenListView),
-              matching: find.widgetWithText(ListTile, '90071992547409.93'),
+              matching: find.widgetWithText(ListTile, '90071992547409.93 USDC'),
             ),
           )
           .selected,
@@ -337,7 +811,7 @@ void main() {
     await tester.tap(find.byTooltip('Expand navigation'));
     await tester.pumpAndSettle();
     expect(find.byType(TokenListView), findsNothing);
-    expect(find.byType(TokenDetailView), findsOneWidget);
+    expect(find.byType(TokenHoldingDetailView), findsOneWidget);
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
     await tester.tap(find.byTooltip('Collapse navigation'));
     await tester.pumpAndSettle();

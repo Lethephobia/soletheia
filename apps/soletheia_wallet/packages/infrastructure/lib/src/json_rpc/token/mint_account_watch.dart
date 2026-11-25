@@ -183,12 +183,15 @@ class MintAccountWatch {
             metadata = _emitted[mint];
           }
         }
+        final pdaAccount = _accounts[pda];
         if (metadata == null &&
-            _accounts[pda]?.owner == MetadataAccount.metaplex) {
-          metadata = _accounts[pda]!.read(
+            pdaAccount != null &&
+            pdaAccount.owner == MetadataAccount.metaplex) {
+          metadata = pdaAccount.read(
             mint,
             TokenMetadataSource.metaplex(
               address: AccountAddress(base58.decode(pda)),
+              ownerProgramId: AccountAddress(base58.decode(pdaAccount.owner)),
             ),
           );
         }

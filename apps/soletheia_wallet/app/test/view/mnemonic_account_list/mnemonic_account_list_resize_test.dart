@@ -48,6 +48,13 @@ void main() {
         .first;
     final tile = find.descendant(of: view, matching: find.byType(ListTile));
     expect(tester.getRect(surface), tester.getRect(view));
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getRect(surface).bottom, screenHeight - 16);
+    expect(
+      tester.getRect(find.byType(AccountListView)).bottom,
+      screenHeight - 16,
+    );
     expect(
       tester.getRect(tile).bottom,
       lessThan(tester.getRect(surface).bottom - 16),
@@ -55,6 +62,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 800);
     await tester.pumpAndSettle();
     expect(tester.getRect(surface), tester.getRect(view));
+    expect(tester.getRect(surface).bottom, screenHeight);
   });
 
   testWidgets(

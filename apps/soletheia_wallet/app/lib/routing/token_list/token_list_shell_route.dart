@@ -25,9 +25,19 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
         _settingsRoute,
         _accountListShellRoute,
         _addAccountRoute,
-        TypedGoRoute<TokenDetailRoute>(
+        TypedGoRoute<TokenHoldingDetailRoute>(
           path: 'mint/:mint',
           routes: [
+            TypedGoRoute<MintDetailRoute>(
+              path: 'details',
+              routes: [
+                _programDetailRoute,
+                _receiveRoute,
+                _clusterSwitchRoute,
+                _settingsRoute,
+                _accountListShellRoute,
+              ],
+            ),
             _receiveRoute,
             _clusterSwitchRoute,
             _settingsRoute,

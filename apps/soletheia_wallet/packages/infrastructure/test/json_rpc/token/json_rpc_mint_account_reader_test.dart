@@ -224,7 +224,10 @@ void main() {
     final pda = requests.first[2];
     expect(
       stream.current[mint]?.metadata?.source,
-      TokenMetadataSource.metaplex(address: AccountAddress(base58.decode(pda))),
+      TokenMetadataSource.metaplex(
+        address: AccountAddress(base58.decode(pda)),
+        ownerProgramId: AccountAddress(base58.decode(metaplex)),
+      ),
     );
     records[mintAddress] = mintAccount(base58.decode(pda));
     socket.notify(mintAddress);
@@ -245,13 +248,95 @@ void main() {
     ); // Pointer data belongs to another mint.
     expect(
       stream.current[mint]?.metadata?.source,
-      TokenMetadataSource.metaplex(address: AccountAddress(base58.decode(pda))),
+      TokenMetadataSource.metaplex(
+        address: AccountAddress(base58.decode(pda)),
+        ownerProgramId: AccountAddress(base58.decode(metaplex)),
+      ),
     );
     expect(socket.addresses, isNot(contains(externalAddress)));
     expect(requests.last, [mintAddress]);
     await stream.cancel();
     expect(socket.subscribed, isFalse);
   });
+
+  for (final tokenProgram in TokenProgram.values) {
+    test(
+      'watches supply and authority changes for ${tokenProgram.name}',
+      () async {
+        final bytes = tokenProgram == TokenProgram.token2022
+            ? (Uint8List(166)..[165] = 1)
+            : Uint8List(82);
+        bytes
+          ..[45] = 1
+          ..[0] = 1
+          ..setRange(4, 36, other)
+          ..[46] = 1
+          ..setRange(50, 82, external);
+        final socket = _Socket();
+        final client = MockClient((request) async {
+          final rpc = jsonDecode(request.body) as Map;
+          expect(rpc['method'], 'getMultipleAccounts');
+          return http.Response(
+            jsonEncode({
+              'jsonrpc': '2.0',
+              'id': rpc['id'],
+              'result': {
+                'value': [
+                  for (final key in rpc['params'][0] as List)
+                    if (key == mintAddress)
+                      account(tokenProgram.programId, bytes)
+                    else
+                      null,
+                ],
+              },
+            }),
+            200,
+          );
+        });
+        final reader = JsonRpcMintAccountReader(
+          client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+          webSocketClient: socket,
+        );
+        final stream = StreamIterator(reader.watchMany({mint}));
+        addTearDown(stream.cancel);
+        expect(await stream.moveNext(), isTrue);
+        expect(stream.current[mint]!.supply, TokenAmount(BigInt.zero));
+        expect(stream.current[mint]!.mintAuthority, AccountAddress(other));
+        expect(stream.current[mint]!.freezeAuthority, AccountAddress(external));
+
+        bytes[36] = 1;
+        socket.notify(mintAddress);
+        expect(await stream.moveNext(), isTrue);
+        expect(stream.current[mint]!.supply, TokenAmount(BigInt.one));
+
+        bytes.fillRange(36, 44, 255);
+        socket.notify(mintAddress);
+        expect(await stream.moveNext(), isTrue);
+        expect(
+          stream.current[mint]!.supply.value,
+          (BigInt.one << 64) - BigInt.one,
+        );
+
+        // Revoking an authority clears the tag even if its old key is still present.
+        bytes[0] = 0;
+        socket.notify(mintAddress);
+        expect(await stream.moveNext(), isTrue);
+        expect(stream.current[mint]!.mintAuthority, isNull);
+        expect(stream.current[mint]!.freezeAuthority, AccountAddress(external));
+
+        bytes[46] = 0;
+        socket.notify(mintAddress);
+        expect(await stream.moveNext(), isTrue);
+        expect(stream.current[mint]!.freezeAuthority, isNull);
+
+        // Invalid four-byte option discriminants do not represent an absent authority.
+        bytes[47] = 1;
+        socket.notify(mintAddress);
+        expect(await stream.moveNext(), isTrue);
+        expect(stream.current, isEmpty);
+      },
+    );
+  }
 
   test('emits the first unchanged mint snapshot after a read error', () async {
     var reads = 0;
@@ -331,6 +416,7 @@ void main() {
         address: mint,
         program: TokenProgram.original,
         decimals: TokenDecimals(9),
+        supply: TokenAmount(BigInt.zero),
       ),
     });
     expect(requests, [100, 2]);
