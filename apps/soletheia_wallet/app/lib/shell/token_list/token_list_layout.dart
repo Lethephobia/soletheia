@@ -21,6 +21,7 @@ class TokenListLayout extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
+        notificationPredicate: (_) => false,
         automaticallyImplyLeading: false,
         title: Text(l10n.tokenTitle),
         actions: const [AccountMenuButton()],

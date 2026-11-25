@@ -297,6 +297,29 @@ void main() {
     expect(find.text('Metadata unavailable'), findsOneWidget);
     tester.view.physicalSize = const Size(1000, 844);
     await tester.pumpAndSettle();
+    final shellSurface = find
+        .descendant(
+          of: find.widgetWithText(AppBar, 'Tokens'),
+          matching: find.byType(Material),
+        )
+        .first;
+    final detailScroll = tester.state<ScrollableState>(
+      find
+          .ancestor(of: find.text('ATA'), matching: find.byType(Scrollable))
+          .first,
+    );
+    final initialSurface = tester.widget<Material>(shellSurface);
+    tester.view.physicalSize = const Size(1000, 400);
+    await tester.pumpAndSettle();
+    expect(detailScroll.position.maxScrollExtent, greaterThan(32));
+    detailScroll.position.jumpTo(32);
+    await tester.pumpAndSettle();
+    final scrolledSurface = tester.widget<Material>(shellSurface);
+    expect(scrolledSurface.color, initialSurface.color);
+    expect(scrolledSurface.elevation, initialSurface.elevation);
+    detailScroll.position.jumpTo(0);
+    tester.view.physicalSize = const Size(1000, 844);
+    await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(find.text('SPL tokens'), findsOneWidget);
     expect(find.text('ATA'), findsOneWidget);
