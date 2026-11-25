@@ -17,6 +17,48 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 void main() {
+  testWidgets('long pressing an account opens its actions without switching', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repository = TestAccountRepository();
+    final current = Account(address: AccountAddress(Uint8List(32)));
+    final other = Account(address: AccountAddress(Uint8List(32)..[31] = 1));
+    await repository.save(const TestUnitOfWork(), current);
+    await repository.save(const TestUnitOfWork(), other);
+    final container = await accountTestContainer(repository: repository);
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final router = container.read(routerProvider);
+    router.go('/trade/accounts');
+    for (final width in [390.0, 700.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      final address = find.text(base58.encode(other.address.bytes));
+      await tester.longPress(address);
+      await tester.pumpAndSettle();
+      final menuItem = width == 390 ? ListTile : MenuItemButton;
+      for (final action in ['Copy address', 'Export private key', 'Delete']) {
+        expect(find.widgetWithText(menuItem, action), findsOneWidget);
+      }
+      if (width == 390) {
+        expect(find.byType(BottomSheet), findsOneWidget);
+      }
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Export private key'), findsNothing);
+      expect(router.state.uri.path, '/trade/accounts');
+      expect(
+        await container.read(currentAccountAddressProvider.future),
+        current.address,
+      );
+    }
+  });
+
   testWidgets('groups derived accounts and selects the group for a member', (
     tester,
   ) async {
@@ -132,13 +174,14 @@ void main() {
 
     final initialColor = await backgroundPixel();
     final outside = tester.getCenter(group);
-    final pointer = TestPointer(9, PointerDeviceKind.mouse);
-    await tester.sendEventToBinding(pointer.addPointer(location: outside));
-    await tester.sendEventToBinding(pointer.hover(click));
-    await tester.sendEventToBinding(
-      pointer.down(click, buttons: kSecondaryMouseButton),
+    final pointer = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
     );
-    await tester.sendEventToBinding(pointer.up());
+    await pointer.addPointer(location: outside);
+    await pointer.moveTo(click);
+    await pointer.down(click);
+    await pointer.up();
     await tester.pumpAndSettle();
     expect(find.text('Export private key'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
@@ -149,22 +192,18 @@ void main() {
         )
         .first;
     expect(tester.getTopLeft(menuSurface).dx, closeTo(click.dx, 1));
-    await tester.sendEventToBinding(
-      pointer.hover(tester.getCenter(find.text('Copy address'))),
-    );
+    await pointer.moveTo(tester.getCenter(find.text('Copy address')));
     await tester.pumpAndSettle();
-    await tester.sendEventToBinding(pointer.hover(outside));
-    await tester.sendEventToBinding(pointer.down(outside));
-    await tester.sendEventToBinding(pointer.up());
+    await pointer.moveTo(outside);
+    await pointer.down(outside);
+    await pointer.up();
     await tester.pumpAndSettle();
     expect(find.text('Copy address'), findsNothing);
     expect(router.state.uri.path, '/trade/accounts');
     expect(await backgroundPixel(), initialColor);
-    await tester.sendEventToBinding(pointer.hover(click));
-    await tester.sendEventToBinding(
-      pointer.down(click, buttons: kSecondaryMouseButton),
-    );
-    await tester.sendEventToBinding(pointer.up());
+    await pointer.moveTo(click);
+    await pointer.down(click);
+    await pointer.up();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Copy address'));
     await tester.pumpAndSettle();

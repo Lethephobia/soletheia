@@ -1,4 +1,5 @@
 import 'package:application/application.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -104,43 +105,40 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
       ...widget.additionalItems,
     ];
     final tooltip = MaterialLocalizations.of(context).moreButtonTooltip;
+    Future<void> openSheet() async {
+      final selected = await showModalBottomSheet<VoidCallback>(
+        context: context,
+        useRootNavigator: true,
+        showDragHandle: true,
+        builder: (sheetContext) {
+          return SafeArea(
+            top: false,
+            minimum: _sheetMinimumPadding,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final action in actions)
+                  ListTile(
+                    leading: Icon(action.icon),
+                    title: Text(action.label),
+                    enabled: action.onPressed != null,
+                    onTap: action.onPressed == null
+                        ? null
+                        : () => Navigator.pop(sheetContext, action.onPressed),
+                  ),
+              ],
+            ),
+          );
+        },
+      );
+      if (mounted) selected?.call();
+    }
+
     Widget buildSheetButton() {
       return IconButton(
         tooltip: tooltip,
         icon: const Icon(Icons.more_vert),
-        onPressed: _exporting
-            ? null
-            : () async {
-                final selected = await showModalBottomSheet<VoidCallback>(
-                  context: context,
-                  useRootNavigator: true,
-                  showDragHandle: true,
-                  builder: (sheetContext) {
-                    return SafeArea(
-                      top: false,
-                      minimum: _sheetMinimumPadding,
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: [
-                          for (final action in actions)
-                            ListTile(
-                              leading: Icon(action.icon),
-                              title: Text(action.label),
-                              enabled: action.onPressed != null,
-                              onTap: action.onPressed == null
-                                  ? null
-                                  : () => Navigator.pop(
-                                      sheetContext,
-                                      action.onPressed,
-                                    ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-                if (mounted) selected?.call();
-              },
+        onPressed: _exporting ? null : openSheet,
       );
     }
 
@@ -202,7 +200,23 @@ class _SecretExportMenuButtonState<T> extends State<SecretExportMenuButton<T>> {
                 setState(() => _suppressRowHover = false);
               }
             },
-            child: regionBuilder(button, suppressHover: _suppressRowHover),
+            child: GestureDetector(
+              supportedDevices: const {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.stylus,
+                PointerDeviceKind.invertedStylus,
+              },
+              onLongPressStart: _exporting
+                  ? null
+                  : (details) {
+                      if (compact) {
+                        openSheet();
+                      } else {
+                        controller.open(position: details.localPosition);
+                      }
+                    },
+              child: regionBuilder(button, suppressHover: _suppressRowHover),
+            ),
           ),
         );
       },
