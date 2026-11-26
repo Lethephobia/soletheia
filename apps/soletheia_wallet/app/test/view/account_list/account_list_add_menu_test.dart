@@ -73,13 +73,20 @@ void main() {
         expect(closed.shape, isA<RoundedRectangleBorder>());
         expect(closed.backgroundColor, colors.primaryContainer);
         final bounds = tester.getRect(fab);
+        expect(bounds.size, const Size.square(80));
         await tester.tap(fab);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        final shrinking = tester.getRect(fab);
+        expect(shrinking.width, allOf(greaterThan(56), lessThan(80)));
+        expect(shrinking.bottomRight, bounds.bottomRight);
         await tester.pumpAndSettle();
         final opened = tester.widget<FloatingActionButton>(fab);
         expect(opened.shape, isA<CircleBorder>());
         expect(opened.backgroundColor, colors.primary);
         expect(opened.foregroundColor, colors.onPrimary);
-        expect(tester.getRect(fab), bounds);
+        expect(tester.getSize(fab), const Size.square(56));
+        expect(tester.getBottomRight(fab), bounds.bottomRight);
         expect(tester.widget<Icon>(find.byIcon(Icons.close)).size, 20);
         for (final item in find.byType(MenuItemButton).evaluate()) {
           final button = find.byWidget(item.widget);
@@ -125,6 +132,7 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         final restored = tester.widget<FloatingActionButton>(fab);
+        expect(tester.getRect(fab), bounds);
         expect(restored.shape, closed.shape);
         expect(restored.backgroundColor, closed.backgroundColor);
         expect(first, findsNothing);

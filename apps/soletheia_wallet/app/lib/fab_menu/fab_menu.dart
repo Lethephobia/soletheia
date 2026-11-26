@@ -17,11 +17,13 @@ class _FabMenuState extends State<FabMenu> {
   static const _actionHeight = 56.0;
   static const _iconLabelSpacing = 8.0;
   static const _actionPadding = EdgeInsets.symmetric(horizontal: 24);
+  static const _closedSize = 80.0;
+  static const _openSize = 56.0;
   static const _closedShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
+    borderRadius: BorderRadius.all(Radius.circular(20)),
   );
   static const _openShape = CircleBorder();
-  static const _addIconSize = 24.0;
+  static const _addIconSize = 28.0;
   static const _closeIconSize = 20.0;
   final _controller = MenuController();
   final _focus = FocusNode();
@@ -95,21 +97,30 @@ class _FabMenuState extends State<FabMenu> {
         ],
         builder: (context, controller, _) {
           final open = _expanded;
-          return FloatingActionButton(
-            heroTag: null,
-            shape: open ? _openShape : _closedShape,
-            backgroundColor: open ? colors.primary : colors.primaryContainer,
-            foregroundColor: open
-                ? colors.onPrimary
-                : colors.onPrimaryContainer,
-            focusNode: _focus,
-            tooltip: open
-                ? MaterialLocalizations.of(context).closeButtonTooltip
-                : widget.tooltip,
-            onPressed: open ? controller.close : controller.open,
-            child: open
-                ? const Icon(Icons.close, size: _closeIconSize)
-                : const Icon(Icons.add, size: _addIconSize),
+          final size = open ? _openSize : _closedSize;
+          return AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : kThemeAnimationDuration,
+            curve: Curves.easeInOut,
+            width: size,
+            height: size,
+            child: FloatingActionButton(
+              heroTag: null,
+              shape: open ? _openShape : _closedShape,
+              backgroundColor: open ? colors.primary : colors.primaryContainer,
+              foregroundColor: open
+                  ? colors.onPrimary
+                  : colors.onPrimaryContainer,
+              focusNode: _focus,
+              tooltip: open
+                  ? MaterialLocalizations.of(context).closeButtonTooltip
+                  : widget.tooltip,
+              onPressed: open ? controller.close : controller.open,
+              child: open
+                  ? const Icon(Icons.close, size: _closeIconSize)
+                  : const Icon(Icons.add, size: _addIconSize),
+            ),
           );
         },
       ),
