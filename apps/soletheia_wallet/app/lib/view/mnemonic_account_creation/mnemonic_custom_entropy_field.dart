@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import 'mnemonic_account_creation_view_model.dart';
 import 'entropy_validation_error.dart';
+import 'mnemonic_account_creation_view_model.dart';
 
 class MnemonicCustomEntropyField extends ConsumerWidget {
   const MnemonicCustomEntropyField({super.key});
@@ -28,7 +28,7 @@ class MnemonicCustomEntropyField extends ConsumerWidget {
       enableSuggestions: false,
       spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
       decoration: InputDecoration(
-        labelText: l10n.mnemonicAccountCreationCustomEntropyLabel,
+        labelText: l10n.mnemonicAccountCreationEntropyLabel,
         counterText: l10n.mnemonicAccountCreationEntropyCounter(
           form.entropy.characters.length,
           form.hexLength,

@@ -10,6 +10,7 @@ import 'api/account/export_mnemonic.dart';
 import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
 import 'api/account/import_private_key_account_keys.dart';
+import 'api/vanity/measure_vanity_search_rate.dart';
 import 'application/account/account_address.dart';
 import 'application/account/account_key_deleter_error.dart';
 import 'application/account/mnemonic_account.dart';
@@ -36,6 +37,7 @@ import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
+import 'application/vanity/vanity_search_control.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -102,7 +104,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -538409705;
+  int get rustContentHash => 1084458519;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -136,12 +138,28 @@ abstract class RustLibApi extends BaseApi {
     required String suffix,
   });
 
+  BigInt?
+  crateApplicationVanityVanitySearchControlVanitySearchControlActiveAttempts({
+    required VanitySearchControl that,
+  });
+
+  void crateApplicationVanityVanitySearchControlVanitySearchControlCancel({
+    required VanitySearchControl that,
+  });
+
+  Future<VanitySearchControl>
+  crateApplicationVanityVanitySearchControlVanitySearchControlDefault();
+
+  VanitySearchControl
+  crateApplicationVanityVanitySearchControlVanitySearchControlNew();
+
   Future<MnemonicAccount>
   crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys({
     required MnemonicWordlist wordlist,
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
+    required VanitySearchControl search,
   });
 
   Future<void> crateApiAccountDeleteAccountKeysDeleteAccountKeys({
@@ -180,6 +198,9 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiInitInit();
 
+  Future<double?>
+  crateApiVanityMeasureVanitySearchRateMeasureVanitySearchRate();
+
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_DerivationPath;
 
@@ -215,6 +236,15 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_VanityAddressPatternPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_VanitySearchControl;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_VanitySearchControl;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_VanitySearchControlPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -388,12 +418,140 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  BigInt?
+  crateApplicationVanityVanitySearchControlVanitySearchControlActiveAttempts({
+    required VanitySearchControl that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_u_64,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApplicationVanityVanitySearchControlVanitySearchControlActiveAttemptsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApplicationVanityVanitySearchControlVanitySearchControlActiveAttemptsConstMeta =>
+      const TaskConstMeta(
+        debugName: "VanitySearchControl_active_attempts",
+        argNames: ["that"],
+      );
+
+  @override
+  void crateApplicationVanityVanitySearchControlVanitySearchControlCancel({
+    required VanitySearchControl that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApplicationVanityVanitySearchControlVanitySearchControlCancelConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApplicationVanityVanitySearchControlVanitySearchControlCancelConstMeta =>
+      const TaskConstMeta(
+        debugName: "VanitySearchControl_cancel",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<VanitySearchControl>
+  crateApplicationVanityVanitySearchControlVanitySearchControlDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApplicationVanityVanitySearchControlVanitySearchControlDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApplicationVanityVanitySearchControlVanitySearchControlDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "VanitySearchControl_default",
+        argNames: [],
+      );
+
+  @override
+  VanitySearchControl
+  crateApplicationVanityVanitySearchControlVanitySearchControlNew() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApplicationVanityVanitySearchControlVanitySearchControlNewConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApplicationVanityVanitySearchControlVanitySearchControlNewConstMeta =>
+      const TaskConstMeta(debugName: "VanitySearchControl_new", argNames: []);
+
+  @override
   Future<MnemonicAccount>
   crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys({
     required MnemonicWordlist wordlist,
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
+    required VanitySearchControl search,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -412,10 +570,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             derivationPath,
             serializer,
           );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+            search,
+            serializer,
+          );
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 10,
             port: port_,
           );
         },
@@ -425,7 +587,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         ),
         constMeta:
             kCrateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeysConstMeta,
-        argValues: [wordlist, mode, passphrase, derivationPath],
+        argValues: [wordlist, mode, passphrase, derivationPath, search],
         apiImpl: this,
       ),
     );
@@ -435,7 +597,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get kCrateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeysConstMeta =>
       const TaskConstMeta(
         debugName: "create_mnemonic_account_keys",
-        argNames: ["wordlist", "mode", "passphrase", "derivationPath"],
+        argNames: [
+          "wordlist",
+          "mode",
+          "passphrase",
+          "derivationPath",
+          "search",
+        ],
       );
 
   @override
@@ -452,7 +620,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 11,
             port: port_,
           );
         },
@@ -504,7 +672,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 12,
             port: port_,
           );
         },
@@ -551,7 +719,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 13,
             port: port_,
           );
         },
@@ -581,7 +749,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 14,
             port: port_,
           );
         },
@@ -625,7 +793,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 15,
             port: port_,
           );
         },
@@ -661,7 +829,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 16,
             port: port_,
           );
         },
@@ -693,7 +861,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 17,
             port: port_,
           );
         },
@@ -710,6 +878,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiInitInitConstMeta =>
       const TaskConstMeta(debugName: "init", argNames: []);
+
+  @override
+  Future<double?>
+  crateApiVanityMeasureVanitySearchRateMeasureVanitySearchRate() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApiVanityMeasureVanitySearchRateMeasureVanitySearchRateConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiVanityMeasureVanitySearchRateMeasureVanitySearchRateConstMeta =>
+      const TaskConstMeta(
+        debugName: "measure_vanity_search_rate",
+        argNames: [],
+      );
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_DerivationPath => wire
@@ -742,6 +943,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RustArcDecrementStrongCountFnType
   get rust_arc_decrement_strong_count_VanityAddressPattern => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_VanitySearchControl => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_VanitySearchControl => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl;
 
   @protected
   DerivationPath
@@ -780,6 +989,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VanitySearchControl
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VanitySearchControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  VanitySearchControl
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VanitySearchControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   DerivationPath
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     dynamic raw,
@@ -813,6 +1040,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return VanityAddressPatternImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  VanitySearchControl
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VanitySearchControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -853,6 +1089,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AccountAddress dco_decode_box_autoadd_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_account_address(raw);
+  }
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
   }
 
   @protected
@@ -909,6 +1151,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mnemonic_store_load_error(raw);
+  }
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_u_64(raw);
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
   }
 
   @protected
@@ -1004,26 +1258,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return MnemonicAccountKeyCreatorError_UnsupportedPlatform();
       case 1:
+        return MnemonicAccountKeyCreatorError_VanitySearchCancelled();
+      case 2:
         return MnemonicAccountKeyCreatorError_EntropyGeneration(
           dco_decode_mnemonic_entropy_generator_error(raw[1]),
         );
-      case 2:
+      case 3:
         return MnemonicAccountKeyCreatorError_MnemonicGeneration(
           dco_decode_box_autoadd_mnemonic_generator_error(raw[1]),
         );
-      case 3:
+      case 4:
         return MnemonicAccountKeyCreatorError_KeypairDerivation(
           dco_decode_keypair_deriver_error(raw[1]),
         );
-      case 4:
+      case 5:
         return MnemonicAccountKeyCreatorError_MnemonicStorage(
           dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
         );
-      case 5:
+      case 6:
         return MnemonicAccountKeyCreatorError_KeypairStorage(
           dco_decode_box_autoadd_keypair_store_error(raw[1]),
         );
-      case 6:
+      case 7:
         return MnemonicAccountKeyCreatorError_MnemonicCleanup(
           id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
           save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
@@ -1215,9 +1471,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
   MnemonicId? dco_decode_opt_box_autoadd_mnemonic_id(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_mnemonic_id(raw);
+  }
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
   }
 
   @protected
@@ -1255,6 +1523,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
   }
 
   @protected
@@ -1344,6 +1618,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VanitySearchControl
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return VanitySearchControlImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  VanitySearchControl
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return VanitySearchControlImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   DerivationPath
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     SseDeserializer deserializer,
@@ -1386,6 +1684,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return VanityAddressPatternImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  VanitySearchControl
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return VanitySearchControlImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1436,6 +1746,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_account_address(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
   }
 
   @protected
@@ -1500,6 +1816,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mnemonic_store_load_error(deserializer));
+  }
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
   }
 
   @protected
@@ -1612,29 +1940,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return MnemonicAccountKeyCreatorError_UnsupportedPlatform();
       case 1:
+        return MnemonicAccountKeyCreatorError_VanitySearchCancelled();
+      case 2:
         var var_field0 = sse_decode_mnemonic_entropy_generator_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_EntropyGeneration(var_field0);
-      case 2:
+      case 3:
         var var_field0 = sse_decode_box_autoadd_mnemonic_generator_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_MnemonicGeneration(var_field0);
-      case 3:
+      case 4:
         var var_field0 = sse_decode_keypair_deriver_error(deserializer);
         return MnemonicAccountKeyCreatorError_KeypairDerivation(var_field0);
-      case 4:
+      case 5:
         var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_MnemonicStorage(var_field0);
-      case 5:
+      case 6:
         var var_field0 = sse_decode_box_autoadd_keypair_store_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_KeypairStorage(var_field0);
-      case 6:
+      case 7:
         var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
         var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
         var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
@@ -1868,6 +2198,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   MnemonicId? sse_decode_opt_box_autoadd_mnemonic_id(
     SseDeserializer deserializer,
   ) {
@@ -1875,6 +2216,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_mnemonic_id(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_64(deserializer));
     } else {
       return null;
     }
@@ -1925,6 +2277,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
   }
 
   @protected
@@ -2027,6 +2385,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    VanitySearchControl self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as VanitySearchControlImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    VanitySearchControl self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as VanitySearchControlImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     DerivationPath self,
     SseSerializer serializer,
@@ -2078,6 +2462,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    VanitySearchControl self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as VanitySearchControlImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
@@ -2117,6 +2514,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_account_address(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
   }
 
   @protected
@@ -2189,6 +2592,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_mnemonic_store_load_error(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
   }
 
   @protected
@@ -2300,33 +2715,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     switch (self) {
       case MnemonicAccountKeyCreatorError_UnsupportedPlatform():
         sse_encode_i_32(0, serializer);
+      case MnemonicAccountKeyCreatorError_VanitySearchCancelled():
+        sse_encode_i_32(1, serializer);
       case MnemonicAccountKeyCreatorError_EntropyGeneration(
         field0: final field0,
       ):
-        sse_encode_i_32(1, serializer);
+        sse_encode_i_32(2, serializer);
         sse_encode_mnemonic_entropy_generator_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_MnemonicGeneration(
         field0: final field0,
       ):
-        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(3, serializer);
         sse_encode_box_autoadd_mnemonic_generator_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_KeypairDerivation(
         field0: final field0,
       ):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(4, serializer);
         sse_encode_keypair_deriver_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_MnemonicStorage(field0: final field0):
-        sse_encode_i_32(4, serializer);
+        sse_encode_i_32(5, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(6, serializer);
         sse_encode_box_autoadd_keypair_store_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_MnemonicCleanup(
         id: final id,
         save: final save,
         cleanup: final cleanup,
       ):
-        sse_encode_i_32(6, serializer);
+        sse_encode_i_32(7, serializer);
         sse_encode_box_autoadd_mnemonic_id(id, serializer);
         sse_encode_box_autoadd_keypair_store_error(save, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
@@ -2526,6 +2943,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_mnemonic_id(
     MnemonicId? self,
     SseSerializer serializer,
@@ -2535,6 +2962,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_mnemonic_id(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_64(self, serializer);
     }
   }
 
@@ -2574,6 +3011,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case PrivateKeyExporterError_UnsupportedPlatform():
         sse_encode_i_32(4, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
   }
 
   @protected
@@ -2712,4 +3155,44 @@ class VanityAddressPatternImpl extends RustOpaque
         .api
         .rust_arc_decrement_strong_count_VanityAddressPatternPtr,
   );
+}
+
+@sealed
+class VanitySearchControlImpl extends RustOpaque
+    implements VanitySearchControl {
+  // Not to be used by end users
+  VanitySearchControlImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  VanitySearchControlImpl.frbInternalSseDecode(
+    BigInt ptr,
+    int externalSizeOnNative,
+  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_increment_strong_count_VanitySearchControl,
+    rustArcDecrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_VanitySearchControl,
+    rustArcDecrementStrongCountPtr: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_VanitySearchControlPtr,
+  );
+
+  /// Returns the number of checked addresses while the search is active.
+  BigInt? activeAttempts() => RustLib.instance.api
+      .crateApplicationVanityVanitySearchControlVanitySearchControlActiveAttempts(
+        that: this,
+      );
+
+  void cancel() => RustLib.instance.api
+      .crateApplicationVanityVanitySearchControlVanitySearchControlCancel(
+        that: this,
+      );
 }

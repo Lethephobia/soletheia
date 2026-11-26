@@ -9,6 +9,7 @@ import 'package:soletheia/mnemonic.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/unit_of_work.dart';
+import 'package:soletheia/vanity.dart';
 
 import 'test_account_selection_store.dart';
 import 'test_cluster_selection_store.dart';
@@ -92,6 +93,7 @@ class TestAccountRepository implements AccountRepository {
 }
 
 Future<ProviderContainer> accountTestContainer({
+  Future<double?>? vanityRate,
   SecureClipboard? clipboard,
   MnemonicExporter? mnemonicExporter,
   PrivateKeyExporter? privateKeyExporter,
@@ -114,6 +116,7 @@ Future<ProviderContainer> accountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
       tokenRegistryProvider.overrideWithValue(
         tokenRegistry ?? _EmptyTokenRegistry(),
       ),

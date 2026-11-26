@@ -35,6 +35,7 @@ class _TestKeys implements MnemonicAccountKeyCreator {
         )
       >[];
   late Completer<MnemonicAccount> response;
+  void Function(VanitySearchProgress?)? reportProgress;
 
   @override
   Future<MnemonicAccount> create({
@@ -42,9 +43,22 @@ class _TestKeys implements MnemonicAccountKeyCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
+    Future<void>? cancelVanitySearch,
+    void Function(VanitySearchProgress?)? onVanitySearchProgress,
   }) {
+    reportProgress = onVanitySearchProgress;
     calls.add((wordlist, mode, passphrase, derivationPath));
     response = Completer<MnemonicAccount>();
+    if (cancelVanitySearch != null) {
+      final pending = response;
+      unawaited(
+        cancelVanitySearch.then((_) {
+          if (!pending.isCompleted) {
+            pending.completeError(const VanitySearchCancelledException());
+          }
+        }),
+      );
+    }
     return response.future;
   }
 }
@@ -110,6 +124,173 @@ void main() {
     );
   });
 
+  testWidgets(
+    'Vanity validates, estimates, submits the selected pattern and cancels',
+    (tester) async {
+      final keys = _TestKeys();
+      final measuredRate = Completer<double?>();
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(
+          container: await accountTestContainer(
+            keyCreator: keys,
+            vanityRate: measuredRate.future,
+          ),
+          child: const App(),
+        ),
+      );
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('18'));
+      await tester.tap(find.text('Vanity'));
+      await tester.pumpAndSettle();
+      final create = find.widgetWithText(TextButton, 'Create');
+      await tester.tap(create);
+      await tester.pump();
+      expect(find.text('Enter a prefix or suffix.'), findsOneWidget);
+      final prefix = find.widgetWithText(TextFormField, 'Prefix');
+      final suffix = find.widgetWithText(TextFormField, 'Suffix');
+      await tester.enterText(prefix, '0');
+      await tester.tap(create);
+      await tester.pump();
+      expect(find.text('Use only Base58 characters.'), findsOneWidget);
+      await tester.enterText(prefix, 'z' * 44);
+      await tester.tap(create);
+      await tester.pump();
+      expect(
+        find.text('No account address matches this pattern.'),
+        findsOneWidget,
+      );
+      expect(keys.calls, isEmpty);
+      await tester.enterText(prefix, 'So');
+      await tester.enterText(suffix, '99');
+      await tester.pump();
+      expect(find.textContaining('Expected attempts:'), findsOneWidget);
+      expect(find.textContaining('Estimated time:'), findsNothing);
+      measuredRate.complete(1000);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('50% within'), findsOneWidget);
+      expect(find.textContaining('95% within'), findsOneWidget);
+      await tester.enterText(prefix, '');
+      await tester.enterText(suffix, '9');
+      await tester.pump();
+      expect(
+        find.text('Estimated time: 50% within 0.04s · 95% within 0.17s'),
+        findsOneWidget,
+      );
+      await tester.enterText(prefix, 'So');
+      await tester.enterText(suffix, '99');
+      await tester.pump();
+      await tester.tap(create);
+      await tester.pump();
+      expect(
+        keys.calls.single.$2,
+        MnemonicAccountCreationMode.vanity(
+          wordCount: MnemonicWordCount.words18,
+          pattern: VanityAddressPattern(prefix: 'So', suffix: '99'),
+        ),
+      );
+      final stopButton = find.widgetWithText(TextButton, 'Cancel search');
+      final compactPosition = tester.getCenter(stopButton);
+      expect(find.text('0 attempts · 0s'), findsOneWidget);
+      keys.reportProgress!(
+        const VanitySearchProgress(
+          attempts: 1248,
+          elapsed: Duration(seconds: 12),
+        ),
+      );
+      await tester.pump();
+      final progress = find.text('1,248 attempts · 12s');
+      expect(progress, findsOneWidget);
+      expect(
+        tester.getTopLeft(progress).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar).last).dy),
+      );
+      expect(tester.getCenter(stopButton), compactPosition);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 850);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pump();
+      final widePosition = tester.getCenter(stopButton);
+      expect(
+        tester.getRect(progress).right,
+        lessThan(tester.getRect(stopButton).left),
+      );
+      keys.reportProgress!(
+        const VanitySearchProgress(
+          attempts: 12345678,
+          elapsed: Duration(seconds: 156),
+        ),
+      );
+      await tester.pump();
+      expect(tester.getCenter(stopButton), widePosition);
+      await tester.tap(find.text('Cancel search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create'), findsOneWidget);
+      expect(find.textContaining('attempts ·'), findsNothing);
+      await tester.tap(find.text('Random'));
+      await tester.pump();
+      expect(prefix, findsNothing);
+      await tester.tap(create);
+      await tester.pump();
+      expect(
+        keys.calls.last.$2,
+        const MnemonicAccountCreationMode.random(MnemonicWordCount.words18),
+      );
+      keys.response.completeError(Exception('test complete'));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('only the selected mode validates its inputs', (tester) async {
+    final keys = _TestKeys();
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(
+        container: await accountTestContainer(keyCreator: keys),
+        child: const App(),
+      ),
+    );
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    final create = find.widgetWithText(TextButton, 'Create');
+    await tester.tap(find.text('Custom entropy'));
+    await tester.pump();
+    await tester.tap(create);
+    await tester.pump();
+    expect(
+      find.text('Enter exactly 32 hexadecimal characters.'),
+      findsOneWidget,
+    );
+    expect(keys.calls, isEmpty);
+    final entropy = find.widgetWithText(TextFormField, 'Entropy*');
+    await tester.enterText(entropy, 'abcd');
+    await tester.tap(find.text('Vanity'));
+    await tester.pump();
+    expect(entropy, findsNothing);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Prefix'), '0');
+    await tester.tap(find.text('Custom entropy'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(find.widgetWithText(TextField, 'Entropy*'))
+          .controller!
+          .text,
+      'abcd',
+    );
+    await tester.tap(find.text('Random'));
+    await tester.pump();
+    await tester.tap(create);
+    await tester.pump();
+    expect(
+      keys.calls.single.$2,
+      const MnemonicAccountCreationMode.random(MnemonicWordCount.words12),
+    );
+    keys.response.completeError(Exception('test complete'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('reopening the creation screen resets its form', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);
@@ -124,8 +305,11 @@ void main() {
     );
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Custom entropy'));
+    await tester.tap(find.text('Custom entropy'));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Custom entropy'),
+      find.widgetWithText(TextFormField, 'Entropy*'),
       'abcd',
     );
 
@@ -133,9 +317,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
+    expect(find.text('Entropy*'), findsNothing);
+    await tester.ensureVisible(find.text('Custom entropy'));
+    await tester.tap(find.text('Custom entropy'));
+    await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextField>(find.widgetWithText(TextField, 'Custom entropy'))
+          .widget<TextField>(find.widgetWithText(TextField, 'Entropy*'))
           .controller!
           .text,
       isEmpty,
@@ -228,8 +416,11 @@ void main() {
         find.widgetWithText(TextFormField, 'Passphrase'),
         ' test ',
       );
+      await tester.ensureVisible(find.text('Custom entropy'));
+      await tester.tap(find.text('Custom entropy'));
+      await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Custom entropy'),
+        find.widgetWithText(TextFormField, 'Entropy*'),
         '0f',
       );
       await tester.pumpAndSettle();
@@ -244,7 +435,7 @@ void main() {
       expect(keys.calls, hasLength(1));
       final invalidHex = find.text('Use only hexadecimal digits (0–9, A–F).');
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Custom entropy'),
+        find.widgetWithText(TextFormField, 'Entropy*'),
         '   ',
       );
       await tester.pumpAndSettle();
@@ -257,7 +448,7 @@ void main() {
       expect(invalidEntropy, findsNothing);
       expect(keys.calls, hasLength(1));
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Custom entropy'),
+        find.widgetWithText(TextFormField, 'Entropy*'),
         '0102030405060708090A0b0c0d0e0f10',
       );
       await tester.pumpAndSettle();
@@ -268,9 +459,9 @@ void main() {
         final menus = tester.widgetList<DropdownMenu<dynamic>>(
           find.byWidgetPredicate((widget) => widget is DropdownMenu<dynamic>),
         );
-        expect(menus.map((menu) => menu.enabled), [enabled, enabled]);
+        expect(menus.map((menu) => menu.enabled), [enabled]);
         final entropy = tester.widget<TextField>(
-          find.widgetWithText(TextField, 'Custom entropy'),
+          find.widgetWithText(TextField, 'Entropy*'),
         );
         expect(entropy.enabled, enabled);
         expect(tester.widget<TextButton>(submit).onPressed != null, enabled);

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:application/application.dart';
 
 import '../../rust_bridge/api/account/create_mnemonic_account_keys.dart'
     as rust;
 import '../../rust_bridge/application/account/mnemonic_account_creation_mode.dart'
+    as rust;
+import '../../rust_bridge/application/account/mnemonic_account_key_creator_error.dart'
     as rust;
 import '../../rust_bridge/application/keypair/derivation_path.dart' as rust;
 import '../../rust_bridge/application/mnemonic/mnemonic_entropy.dart' as rust;
@@ -13,9 +17,13 @@ import '../../rust_bridge/application/mnemonic/mnemonic_word_count.dart'
 import '../../rust_bridge/application/mnemonic/mnemonic_wordlist.dart' as rust;
 import '../../rust_bridge/application/vanity/vanity_address_pattern.dart'
     as rust;
+import '../../rust_bridge/application/vanity/vanity_search_control.dart'
+    as rust;
 
 final class RustMnemonicAccountKeyCreator implements MnemonicAccountKeyCreator {
   const RustMnemonicAccountKeyCreator();
+
+  static const _progressInterval = Duration(milliseconds: 500);
 
   @override
   Future<MnemonicAccount> create({
@@ -23,17 +31,61 @@ final class RustMnemonicAccountKeyCreator implements MnemonicAccountKeyCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
+    Future<void>? cancelVanitySearch,
+    void Function(VanitySearchProgress?)? onVanitySearchProgress,
   }) async {
-    final account = await rust.createMnemonicAccountKeys(
-      wordlist: _toRustWordlist(wordlist),
-      mode: _toRustMode(mode),
-      passphrase: rust.MnemonicPassphrase(value: passphrase.value),
-      derivationPath: rust.DerivationPath.parse(value: derivationPath.value),
+    final search = rust.VanitySearchControl();
+    Timer? timer;
+    if (mode is VanityMnemonicAccountCreationMode &&
+        onVanitySearchProgress != null) {
+      final watch = Stopwatch()..start();
+      timer = Timer.periodic(_progressInterval, (tick) {
+        final attempts = search.activeAttempts();
+        if (attempts == null) {
+          tick.cancel();
+          onVanitySearchProgress(null);
+        } else {
+          onVanitySearchProgress(
+            VanitySearchProgress(
+              attempts: attempts.toInt(),
+              elapsed: watch.elapsed,
+            ),
+          );
+        }
+      });
+    }
+    var active = true;
+    unawaited(
+      cancelVanitySearch?.then((_) {
+        if (active) {
+          timer?.cancel();
+          search.cancel();
+        }
+      }),
     );
-    return MnemonicAccount(
-      address: AccountAddress(account.address.value.inner),
-      mnemonicId: MnemonicId(account.mnemonicId.value.inner),
-    );
+    try {
+      final account = await rust.createMnemonicAccountKeys(
+        search: search,
+        wordlist: _toRustWordlist(wordlist),
+        mode: _toRustMode(mode),
+        passphrase: rust.MnemonicPassphrase(value: passphrase.value),
+        derivationPath: rust.DerivationPath.parse(value: derivationPath.value),
+      );
+      if (timer?.isActive ?? false) {
+        timer?.cancel();
+        onVanitySearchProgress?.call(null);
+      }
+      return MnemonicAccount(
+        address: AccountAddress(account.address.value.inner),
+        mnemonicId: MnemonicId(account.mnemonicId.value.inner),
+      );
+    } on rust.MnemonicAccountKeyCreatorError_VanitySearchCancelled {
+      throw const VanitySearchCancelledException();
+    } finally {
+      active = false;
+      timer?.cancel();
+      search.dispose();
+    }
   }
 
   static rust.MnemonicWordlist _toRustWordlist(MnemonicWordlist wordlist) {

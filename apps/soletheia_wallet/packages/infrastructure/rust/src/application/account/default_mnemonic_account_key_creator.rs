@@ -7,6 +7,7 @@ use crate::application::{
         MnemonicWordlist,
     },
     storage::{KeypairStore, MnemonicStore},
+    vanity::VanitySearchControl,
 };
 
 pub struct DefaultMnemonicAccountKeyCreator<E, G, D, M, K> {
@@ -47,6 +48,7 @@ where
         mode: MnemonicAccountCreationMode,
         passphrase: &MnemonicPassphrase,
         derivation_path: &DerivationPath,
+        search: &VanitySearchControl,
     ) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError> {
         let derive = |entropy: MnemonicEntropy| -> Result<(Mnemonic, AccountKeypair), MnemonicAccountKeyCreatorError> {
             let mnemonic = self.mnemonic_generator.generate(wordlist, &entropy)?;
@@ -62,8 +64,19 @@ where
                 word_count,
                 pattern,
             } => loop {
+                if search.is_stopped() {
+                    return Err(MnemonicAccountKeyCreatorError::VanitySearchCancelled);
+                }
                 let (mnemonic, keypair) = derive(self.entropy_generator.generate(word_count)?)?;
-                if pattern.matches(keypair.address()) {
+                if search.is_stopped() {
+                    return Err(MnemonicAccountKeyCreatorError::VanitySearchCancelled);
+                }
+                let matched = pattern.matches(keypair.address());
+                search.record_attempt();
+                if matched {
+                    if !search.finish() {
+                        return Err(MnemonicAccountKeyCreatorError::VanitySearchCancelled);
+                    }
                     break (mnemonic, keypair);
                 }
             },

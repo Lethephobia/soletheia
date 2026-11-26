@@ -19,6 +19,7 @@ import '../../application/storage/keypair_store_error.dart';
 import '../../application/storage/mnemonic_id.dart';
 import '../../application/storage/mnemonic_store_error.dart';
 import '../../application/vanity/vanity_address_pattern.dart';
+import '../../application/vanity/vanity_search_control.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 
@@ -29,10 +30,12 @@ Future<MnemonicAccount> createMnemonicAccountKeys({
   required MnemonicAccountCreationMode mode,
   required MnemonicPassphrase passphrase,
   required DerivationPath derivationPath,
+  required VanitySearchControl search,
 }) => RustLib.instance.api
     .crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys(
       wordlist: wordlist,
       mode: mode,
       passphrase: passphrase,
       derivationPath: derivationPath,
+      search: search,
     );

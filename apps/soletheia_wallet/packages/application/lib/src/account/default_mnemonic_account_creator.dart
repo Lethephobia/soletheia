@@ -1,6 +1,7 @@
 import '../mnemonic/mnemonic_passphrase.dart';
 import '../mnemonic/mnemonic_wordlist.dart';
 import '../unit_of_work/unit_of_work_factory.dart';
+import '../vanity/vanity_search_progress.dart';
 import 'account.dart';
 import 'account_repository.dart';
 import 'derivation_path.dart';
@@ -27,12 +28,16 @@ final class DefaultMnemonicAccountCreator implements MnemonicAccountCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
+    Future<void>? cancelVanitySearch,
+    void Function(VanitySearchProgress?)? onVanitySearchProgress,
   }) async {
     final keys = await _keyCreator.create(
       wordlist: wordlist,
       mode: mode,
       passphrase: passphrase,
       derivationPath: derivationPath,
+      cancelVanitySearch: cancelVanitySearch,
+      onVanitySearchProgress: onVanitySearchProgress,
     );
     final account = Account(
       address: keys.address,

@@ -334,9 +334,95 @@
   "@mnemonicAccountCreationWordCountLabel": {
     "description": "Label for the BIP-39 mnemonic length selector."
   },
-  "mnemonicAccountCreationCustomEntropyLabel": "Custom entropy",
-  "@mnemonicAccountCreationCustomEntropyLabel": {
-    "description": "Label for the optional hexadecimal entropy input."
+  "mnemonicAccountCreationModeLabel": "Creation mode",
+  "@mnemonicAccountCreationModeLabel": {
+    "description": "Visible and accessibility label for the account creation mode selector."
+  },
+  "mnemonicAccountCreationRandomMode": "Random",
+  "@mnemonicAccountCreationRandomMode": {
+    "description": "Selects secure random mnemonic generation."
+  },
+  "mnemonicAccountCreationVanityMode": "Vanity",
+  "@mnemonicAccountCreationVanityMode": {
+    "description": "Selects a search for a matching account address."
+  },
+  "mnemonicAccountCreationCustomEntropyMode": "Custom entropy",
+  "@mnemonicAccountCreationCustomEntropyMode": {
+    "description": "Selects account creation with user supplied entropy."
+  },
+  "mnemonicAccountCreationEntropyLabel": "Entropy*",
+  "@mnemonicAccountCreationEntropyLabel": {
+    "description": "Required hexadecimal input in custom entropy mode."
+  },
+  "mnemonicAccountCreationVanityPrefix": "Prefix",
+  "@mnemonicAccountCreationVanityPrefix": {
+    "description": "Beginning of the desired Base58 address."
+  },
+  "mnemonicAccountCreationVanitySuffix": "Suffix",
+  "@mnemonicAccountCreationVanitySuffix": {
+    "description": "End of the desired Base58 address."
+  },
+  "mnemonicAccountCreationVanityHint": "Enter a prefix, a suffix, or both. Base58 is case-sensitive.",
+  "@mnemonicAccountCreationVanityHint": {
+    "description": "Guidance for a vanity address pattern."
+  },
+  "mnemonicAccountCreationVanityMissing": "Enter a prefix or suffix.",
+  "@mnemonicAccountCreationVanityMissing": {
+    "description": "Validation when both parts are empty."
+  },
+  "mnemonicAccountCreationVanityCharacters": "Use only Base58 characters.",
+  "@mnemonicAccountCreationVanityCharacters": {
+    "description": "Validation for non-Base58 characters."
+  },
+  "mnemonicAccountCreationVanityTooLong": "Use at most {length} characters per field.",
+  "@mnemonicAccountCreationVanityTooLong": {
+    "description": "Maximum length of each part of a vanity pattern.",
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "mnemonicAccountCreationVanityImpossible": "No account address matches this pattern.",
+  "@mnemonicAccountCreationVanityImpossible": {
+    "description": "Shown for an impossible vanity pattern."
+  },
+  "mnemonicAccountCreationVanityAttempts": "Expected attempts: ≈ {count}",
+  "@mnemonicAccountCreationVanityAttempts": {
+    "description": "Approximate number of independent address derivations needed.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mnemonicAccountCreationVanityTime": "Estimated time: 50% within {median} · 95% within {percentile95}",
+  "@mnemonicAccountCreationVanityTime": {
+    "description": "Time thresholds for finding a matching address, based on the measured device search rate.",
+    "placeholders": {
+      "median": {"type": "String"},
+      "percentile95": {"type": "String"}
+    }
+  },
+  "mnemonicAccountCreationVanityDuration": "{unit, select, seconds{{value}s} minutes{{value}min} hours{{value}h} days{{value}d} other{{value}yr}}",
+  "@mnemonicAccountCreationVanityDuration": {
+    "description": "Compact duration in seconds, minutes, hours, days or years for the vanity search estimate.",
+    "placeholders": {
+      "unit": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "mnemonicAccountCreationVanityProgress": "{count, plural, =1{1 attempt} other{{count} attempts}} · {seconds}s",
+  "@mnemonicAccountCreationVanityProgress": {
+    "description": "Live completed address checks and elapsed seconds during a vanity search.",
+    "placeholders": {
+      "count": {"type": "int", "format": "decimalPattern"},
+      "seconds": {"type": "int", "format": "decimalPattern"}
+    }
+  },
+  "mnemonicAccountCreationCancelSearch": "Cancel search",
+  "@mnemonicAccountCreationCancelSearch": {
+    "description": "Stops a running vanity search before storing a match."
   },
   "mnemonicAccountCreationSubmitLabel": "Create",
   "@mnemonicAccountCreationSubmitLabel": {
@@ -390,7 +476,7 @@
   "@mnemonicWordlistPortuguese": {
     "description": "Name of the Portuguese BIP-39 wordlist, independent of the app locale."
   },
-  "mnemonicAccountCreationEntropyHint": "Leave blank for random entropy, or enter {length} hex digits.",
+  "mnemonicAccountCreationEntropyHint": "*Required. Enter {length} hex digits.",
   "@mnemonicAccountCreationEntropyHint": {
     "description": "Required entropy size for the selected mnemonic length.",
     "placeholders": {

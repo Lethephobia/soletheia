@@ -9,6 +9,9 @@ pub enum MnemonicAccountKeyCreatorError {
     #[error("account creation requires Apple Keychain")]
     UnsupportedPlatform,
 
+    #[error("vanity search cancelled")]
+    VanitySearchCancelled,
+
     #[error(transparent)]
     EntropyGeneration(#[from] MnemonicEntropyGeneratorError),
 

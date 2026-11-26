@@ -6,11 +6,12 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
 import '../account_list/account_list_view_model.dart';
+import 'account_derivation_path_field.dart';
 import 'mnemonic_account_creation_status.dart';
 import 'mnemonic_account_creation_view_model.dart';
-import 'account_derivation_path_field.dart';
-import 'mnemonic_custom_entropy_field.dart';
+import 'mnemonic_creation_method_field.dart';
 import 'mnemonic_passphrase_field.dart';
+import 'mnemonic_vanity_search_progress.dart';
 import 'mnemonic_word_count_field.dart';
 import 'mnemonic_wordlist_field.dart';
 
@@ -21,7 +22,6 @@ class MnemonicAccountCreationView extends ConsumerWidget {
   static const double _contentPadding = 24;
   static const double _fieldSpacing = 12;
   static const double _sectionSpacing = 24;
-  static const double _wordCountWidth = 144;
   static const double _progressHeight = 4;
 
   @override
@@ -63,10 +63,22 @@ class MnemonicAccountCreationView extends ConsumerWidget {
               .read(mnemonicAccountCreationViewModelProvider.notifier)
               .createAccount
         : null;
+    final progress = switch (form.status) {
+      MnemonicAccountSearching(:final progress) => MnemonicVanitySearchProgress(
+        progress: progress,
+      ),
+      _ => null,
+    };
     final createButton = TextButton(
-      onPressed: onCreate,
+      onPressed: progress != null
+          ? ref
+                .read(mnemonicAccountCreationViewModelProvider.notifier)
+                .cancelVanitySearch
+          : onCreate,
       child: Text(
-        form.status is MnemonicAccountSaveFailed
+        progress != null
+            ? l10n.mnemonicAccountCreationCancelSearch
+            : form.status is MnemonicAccountSaveFailed
             ? l10n.accountSaveRetryLabel
             : l10n.mnemonicAccountCreationSubmitLabel,
       ),
@@ -90,6 +102,7 @@ class MnemonicAccountCreationView extends ConsumerWidget {
           width: double.infinity,
           height: _progressHeight,
           child: switch (form.status) {
+            MnemonicAccountSearching() ||
             MnemonicAccountCreating() ||
             MnemonicAccountSaving() => const LinearProgressIndicator(),
             _ => null,
@@ -106,18 +119,9 @@ class MnemonicAccountCreationView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: _sectionSpacing,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: _fieldSpacing,
-                children: [
-                  Expanded(child: MnemonicWordlistField()),
-                  SizedBox(
-                    width: _wordCountWidth,
-                    child: MnemonicWordCountField(),
-                  ),
-                ],
-              ),
-              MnemonicCustomEntropyField(),
+              MnemonicWordlistField(),
+              MnemonicWordCountField(),
+              MnemonicCreationMethodField(),
               MnemonicPassphraseField(),
               AccountDerivationPathField(),
             ],
@@ -136,10 +140,13 @@ class MnemonicAccountCreationView extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.end,
         spacing: _fieldSpacing,
         children: [
-          TextButton(
-            onPressed: cancel,
-            child: Text(material.cancelButtonLabel),
-          ),
+          if (progress != null)
+            Flexible(child: progress)
+          else
+            TextButton(
+              onPressed: cancel,
+              child: Text(material.cancelButtonLabel),
+            ),
           createButton,
         ],
       ),
@@ -180,7 +187,27 @@ class MnemonicAccountCreationView extends ConsumerWidget {
                 appBar: appBar,
                 body: SafeArea(
                   top: false,
-                  child: Align(alignment: Alignment.topCenter, child: fields),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (progress != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            _contentPadding,
+                            _fieldSpacing,
+                            _contentPadding,
+                            0,
+                          ),
+                          child: progress,
+                        ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: fields,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

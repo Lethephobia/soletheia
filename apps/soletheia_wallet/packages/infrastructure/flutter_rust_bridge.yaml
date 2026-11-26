@@ -1,5 +1,6 @@
 rust_input: >-
   crate::api::init,
+  crate::api::vanity::measure_vanity_search_rate,
   crate::api::account::derive_mnemonic_account_keys,
   crate::api::account::export_mnemonic,
   crate::api::account::export_private_key,
@@ -15,6 +16,7 @@ rust_input: >-
   crate::application::mnemonic::mnemonic_wordlist,
   crate::application::account::mnemonic_account_creation_mode,
   crate::application::vanity::vanity_address_pattern,
+  crate::application::vanity::vanity_search_control,
   crate::application::mnemonic::mnemonic_entropy,
   crate::application::mnemonic::mnemonic_passphrase
 rust_root: rust/

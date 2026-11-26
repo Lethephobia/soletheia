@@ -24,6 +24,8 @@ sealed class MnemonicAccountKeyCreatorError
 
   const factory MnemonicAccountKeyCreatorError.unsupportedPlatform() =
       MnemonicAccountKeyCreatorError_UnsupportedPlatform;
+  const factory MnemonicAccountKeyCreatorError.vanitySearchCancelled() =
+      MnemonicAccountKeyCreatorError_VanitySearchCancelled;
   const factory MnemonicAccountKeyCreatorError.entropyGeneration(
     MnemonicEntropyGeneratorError field0,
   ) = MnemonicAccountKeyCreatorError_EntropyGeneration;

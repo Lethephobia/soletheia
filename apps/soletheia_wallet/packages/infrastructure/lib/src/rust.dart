@@ -28,3 +28,5 @@ export 'rust_bridge/frb_generated.dart' show RustLib;
 export 'rust_bridge/application/account/private_key_account_key_importer_error.dart'
     show PrivateKeyAccountKeyImporterError;
 export 'rust/mnemonic.dart';
+export 'rust_bridge/api/vanity/measure_vanity_search_rate.dart'
+    show measureVanitySearchRate;

@@ -10,6 +10,9 @@ sealed class MnemonicAccountCreationStatus
       MnemonicAccountCreationIdle;
   const factory MnemonicAccountCreationStatus.creating() =
       MnemonicAccountCreating;
+  const factory MnemonicAccountCreationStatus.searching(
+    VanitySearchProgress progress,
+  ) = MnemonicAccountSearching;
   const factory MnemonicAccountCreationStatus.saving(Account account) =
       MnemonicAccountSaving;
   const factory MnemonicAccountCreationStatus.creationFailed() =

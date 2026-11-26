@@ -85,6 +85,7 @@ impl Default for DefaultAccountKeyDeleter<KeychainMnemonicStore, KeychainKeypair
 #[cfg(test)]
 mod tests {
     use crate::application::keypair::KeypairDeriverError;
+    use crate::application::vanity::VanitySearchControl;
     use crate::application::{
         account::{
             AccountAddress, DefaultMnemonicAccountKeyCreator, DefaultMnemonicAccountKeyDeriver,
@@ -302,6 +303,7 @@ mod tests {
                 MnemonicAccountCreationMode::Entropy(vec![0; 16].try_into().unwrap()),
                 &MnemonicPassphrase::new("TREZOR".into()),
                 &"m/44'/501'/0'/0'".parse()?,
+                &VanitySearchControl::new(),
             )
         }
     }
@@ -486,7 +488,8 @@ mod tests {
                 MnemonicWordlist::English,
                 MnemonicAccountCreationMode::Random(MnemonicWordCount::Words12),
                 &MnemonicPassphrase::default(),
-                &"m/44'/501'/0'/0'".parse().unwrap()
+                &"m/44'/501'/0'/0'".parse().unwrap(),
+                &VanitySearchControl::new(),
             ),
             Err(MnemonicAccountKeyCreatorError::EntropyGeneration(
                 MnemonicEntropyGeneratorError::Randomness
@@ -520,6 +523,7 @@ mod tests {
                 MnemonicAccountCreationMode::Random(MnemonicWordCount::Words12),
                 &MnemonicPassphrase::new("TREZOR".into()),
                 &"m/44'/501'/0'/0'".parse().unwrap(),
+                &VanitySearchControl::new(),
             )
             .unwrap();
         assert_eq!(
@@ -532,13 +536,14 @@ mod tests {
     fn vanity_retries_fresh_entropy_and_saves_only_the_matching_pair() {
         use crate::application::vanity::VanityAddressPattern;
 
-        struct CandidateEntropies<'a>(&'a Cell<usize>);
+        struct CandidateEntropies<'a>(&'a Cell<usize>, &'a VanitySearchControl);
         impl MnemonicEntropyGenerator for CandidateEntropies<'_> {
             fn generate(
                 &self,
                 count: MnemonicWordCount,
             ) -> Result<MnemonicEntropy, MnemonicEntropyGeneratorError> {
                 assert_eq!(count, MnemonicWordCount::Words12);
+                assert_eq!(self.1.active_attempts(), Some(self.0.get() as u64));
                 let byte = match self.0.get() {
                     0 => 1,
                     1 => 0,
@@ -549,15 +554,17 @@ mod tests {
             }
         }
 
+        let search = VanitySearchControl::new();
         let attempts = Cell::new(0);
         let mnemonics = TestMnemonics::default();
         let saved_address = Cell::new(None);
         let creator = DefaultMnemonicAccountKeyCreator::new(
-            CandidateEntropies(&attempts),
+            CandidateEntropies(&attempts, &search),
             Bip39MnemonicGenerator,
             SolanaKeypairDeriver,
             &mnemonics,
             TestKeys(|pair: &AccountKeypair| {
+                assert_eq!(search.active_attempts(), None);
                 assert!(saved_address.replace(Some(pair.address())).is_none());
                 Ok(())
             }),
@@ -571,6 +578,7 @@ mod tests {
                 },
                 &MnemonicPassphrase::new("TREZOR".into()),
                 &"m/44'/501'/0'/0'".parse().unwrap(),
+                &search,
             )
             .unwrap();
         assert_eq!(attempts.get(), 2);

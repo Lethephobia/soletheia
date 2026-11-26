@@ -1,8 +1,9 @@
 import 'package:application/application.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'mnemonic_account_creation_status.dart';
 import 'entropy_validation_error.dart';
+import 'mnemonic_account_creation_status.dart';
+import 'mnemonic_creation_method.dart';
 
 part 'mnemonic_account_creation_view_state.freezed.dart';
 
@@ -14,6 +15,11 @@ abstract class MnemonicAccountCreationViewState
   const factory MnemonicAccountCreationViewState({
     @Default(MnemonicWordlist.english) MnemonicWordlist wordlist,
     @Default(MnemonicWordCount.words12) MnemonicWordCount wordCount,
+    @Default(MnemonicCreationMethod.random) MnemonicCreationMethod method,
+    @Default('') String prefix,
+    @Default('') String suffix,
+    VanitySearchEstimate? vanityEstimate,
+    VanityAddressPatternException? patternError,
     @Default('') String entropy,
     EntropyValidationError? entropyError,
     @Default('') String passphrase,
@@ -35,7 +41,10 @@ abstract class MnemonicAccountCreationViewState
   bool get canSubmit => !isFormLocked || status is MnemonicAccountSaveFailed;
 
   EntropyValidationError? validateEntropy() {
-    if (entropy.isEmpty) return null;
+    if (method != MnemonicCreationMethod.customEntropy) return null;
+    if (entropy.isEmpty) {
+      return EntropyValidationError.invalidLength(expectedLength: hexLength);
+    }
     final hex = entropy.trim();
     if (hex.isEmpty || RegExp(r'[^0-9a-fA-F]').hasMatch(hex)) {
       return const EntropyValidationError.invalidHex();

@@ -2,6 +2,7 @@ use super::{MnemonicAccount, MnemonicAccountCreationMode, MnemonicAccountKeyCrea
 use crate::application::{
     keypair::DerivationPath,
     mnemonic::{MnemonicPassphrase, MnemonicWordlist},
+    vanity::VanitySearchControl,
 };
 
 pub trait MnemonicAccountKeyCreator {
@@ -12,5 +13,6 @@ pub trait MnemonicAccountKeyCreator {
         mode: MnemonicAccountCreationMode,
         passphrase: &MnemonicPassphrase,
         derivation_path: &DerivationPath,
+        search: &VanitySearchControl,
     ) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError>;
 }

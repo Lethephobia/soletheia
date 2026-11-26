@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,50 +158,68 @@ void main() {
     expect(find.byType(MnemonicAccountCreationView), findsOneWidget);
     expect(tester.getSize(find.byType(AppBar)).width, 390);
     final wordlist = find.byType(DropdownMenuFormField<MnemonicWordlist>);
-    final count = find.byType(DropdownMenuFormField<MnemonicWordCount>);
-    expect(tester.getTopLeft(wordlist).dy, tester.getTopLeft(count).dy);
-    final label = tester.renderObject<RenderParagraph>(find.text('Word count'));
-    final boxes = label.getBoxesForSelection(
-      const TextSelection(baseOffset: 0, extentOffset: 10),
-    );
-    expect(boxes.map((box) => box.top).toSet(), hasLength(1));
     expect(
-      find.text('Leave blank for random entropy, or enter 32 hex digits.'),
-      findsOneWidget,
+      tester.getTopLeft(wordlist).dy,
+      lessThan(tester.getTopLeft(find.text('Word count')).dy),
     );
+    expect(
+      tester.getCenter(find.text('12')).dy,
+      tester.getCenter(find.text('24')).dy,
+    );
+    void expectCentered(String label, {required bool selected}) {
+      final button = find.widgetWithText(FilledButton, label);
+      final check = find.descendant(
+        of: button,
+        matching: find.byIcon(Icons.check),
+      );
+      expect(check, selected ? findsOneWidget : findsNothing);
+      final text = tester.getRect(find.text(label));
+      final content = selected
+          ? text.expandToInclude(tester.getRect(check))
+          : text;
+      expect(content.center.dx, closeTo(tester.getCenter(button).dx, 0.01));
+    }
+
+    expectCentered('12', selected: true);
+    expectCentered('24', selected: false);
+    expectCentered('Random', selected: true);
+    expectCentered('Custom entropy', selected: false);
+    expect(find.text('Entropy*'), findsNothing);
+    await tester.tap(find.text('Custom entropy'));
+    await tester.pumpAndSettle();
     expect(find.text('0/32'), findsOneWidget);
     final entropy = 'a' * 33;
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Custom entropy'),
+      find.widgetWithText(TextFormField, 'Entropy*'),
       entropy,
     );
     await tester.pumpAndSettle();
     expect(find.text('33/32'), findsOneWidget);
     expect(find.text('Enter exactly 32 hexadecimal characters.'), findsNothing);
-    await tester.tap(
-      find.descendant(of: count, matching: find.byType(TextField)),
-    );
-    await tester.pumpAndSettle();
     await tester.tap(find.text('24').last);
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextField>(find.widgetWithText(TextField, 'Custom entropy'))
+          .widget<TextField>(find.widgetWithText(TextField, 'Entropy*'))
           .decoration
           ?.helperText,
-      'Leave blank for random entropy, or enter 64 hex digits.',
+      '*Required. Enter 64 hex digits.',
     );
     expect(find.text('Enter exactly 64 hexadecimal characters.'), findsNothing);
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
+    expectCentered('12', selected: false);
+    expectCentered('24', selected: true);
+    expectCentered('Random', selected: false);
+    expectCentered('Custom entropy', selected: true);
     expect(tester.getSize(find.byType(AppBar)).width, 560);
     expect(tester.getTopLeft(wordlist).dx, greaterThan(300));
     expect(
       tester
-          .widget<TextField>(find.widgetWithText(TextField, 'Custom entropy'))
+          .widget<TextField>(find.widgetWithText(TextField, 'Entropy*'))
           .decoration
           ?.helperText,
-      'Leave blank for random entropy, or enter 64 hex digits.',
+      '*Required. Enter 64 hex digits.',
     );
     expect(find.text(entropy), findsOneWidget);
     expect(find.text('33/64'), findsOneWidget);
@@ -214,7 +231,10 @@ void main() {
     );
     tester.view.physicalSize = const Size(320, 568);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(wordlist).dy, tester.getTopLeft(count).dy);
+    expect(
+      tester.getCenter(find.text('12')).dy,
+      tester.getCenter(find.text('24')).dy,
+    );
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();

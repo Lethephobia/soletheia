@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart' as app;
@@ -32,6 +33,51 @@ void main() {
       throwsA(isA<KeypairDeriverError>()),
     );
   });
+
+  test('the native vanity calibration returns a usable device rate', () async {
+    final rate = await measureVanitySearchRate();
+    expect(rate, isNotNull);
+    expect(rate!.isFinite, isTrue);
+    expect(rate, greaterThan(0));
+  });
+
+  test('a running native vanity search can be stopped before saving', () async {
+    final cancel = Completer<void>();
+    final samples = <app.VanitySearchProgress>[];
+    final operation = const RustMnemonicAccountKeyCreator().create(
+      wordlist: app.MnemonicWordlist.english,
+      mode: app.MnemonicAccountCreationMode.vanity(
+        wordCount: app.MnemonicWordCount.words12,
+        pattern: app.VanityAddressPattern(prefix: 'z' * 44),
+      ),
+      passphrase: app.MnemonicPassphrase.empty(),
+      derivationPath: app.DerivationPath.parse('m/44/501/0/0'),
+      cancelVanitySearch: cancel.future,
+      onVanitySearchProgress: (progress) {
+        if (progress == null) return;
+        samples.add(progress);
+        if (samples.length >= 2 &&
+            progress.attempts > 0 &&
+            !cancel.isCompleted) {
+          cancel.complete();
+        }
+      },
+    );
+    final result = expectLater(
+      operation,
+      throwsA(isA<app.VanitySearchCancelledException>()),
+    );
+    try {
+      await result.timeout(const Duration(seconds: 10));
+    } finally {
+      if (!cancel.isCompleted) cancel.complete();
+    }
+    expect(samples.last.attempts, greaterThanOrEqualTo(samples.first.attempts));
+    expect(samples.last.elapsed, greaterThan(samples.first.elapsed));
+    final count = samples.length;
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(samples, hasLength(count));
+  }, testOn: 'mac-os');
 
   test(
     'derivation reports a missing or inaccessible mnemonic through the bridge',
