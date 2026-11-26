@@ -22,7 +22,7 @@ class TokenAccountTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final address = base58.encode(account.address.value.bytes);
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
       borderRadius: BorderRadius.vertical(
         bottom: isLast ? _outerCorner : Radius.zero,
       ),

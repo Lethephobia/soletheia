@@ -46,7 +46,7 @@ class ReceiveAddress extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   Material(
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
                     borderRadius: _borderRadius,
                     child: Padding(
                       padding: _addressPadding,

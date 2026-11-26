@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/address_copy_button.dart';
+import '../../account/copyable_address.dart';
 import 'mint_detail_field.dart';
 
 class MintDetailAddressField extends StatelessWidget {
@@ -12,10 +12,6 @@ class MintDetailAddressField extends StatelessWidget {
     required this.copiedMessage,
   });
 
-  static const _radius = BorderRadius.all(Radius.circular(16));
-  static const _padding = EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4);
-  static const _spacing = 4.0;
-
   final String label;
   final String address;
   final String copyTooltip;
@@ -25,25 +21,10 @@ class MintDetailAddressField extends StatelessWidget {
   Widget build(BuildContext context) {
     return MintDetailField(
       label: label,
-      value: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: _radius,
-        textStyle: DefaultTextStyle.of(context).style,
-        child: Padding(
-          padding: _padding,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: _spacing,
-            children: [
-              Flexible(child: Text(address)),
-              AddressCopyButton(
-                address: address,
-                tooltip: copyTooltip,
-                copiedMessage: copiedMessage,
-              ),
-            ],
-          ),
-        ),
+      value: CopyableAddress(
+        address: address,
+        copyTooltip: copyTooltip,
+        copiedMessage: copiedMessage,
       ),
     );
   }

@@ -12,7 +12,7 @@ class TokenSectionHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.surfaceContainerLow,
+      color: theme.colorScheme.surfaceContainerLowest,
       borderRadius: _radius,
       child: Padding(
         padding: _padding,

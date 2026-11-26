@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../account/account_menu_button.dart';
-import '../../account/address_copy_button.dart';
+import '../../account/copyable_address.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 
@@ -9,14 +9,14 @@ class ProgramDetailView extends StatelessWidget {
   const ProgramDetailView({super.key, required this.programId});
 
   static const _padding = EdgeInsets.all(16);
-  static const _spacing = 4.0;
   final String programId;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final surface = Theme.of(context).colorScheme.surface;
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
     final scaffold = Scaffold(
       backgroundColor: surface,
       appBar: AppBar(
@@ -31,18 +31,17 @@ class ProgramDetailView extends StatelessWidget {
             children: [
               Text(
                 l10n.programDetailProgramId,
-                style: Theme.of(context).textTheme.labelLarge,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-              Row(
-                spacing: _spacing,
-                children: [
-                  Flexible(child: Text(programId)),
-                  AddressCopyButton(
-                    address: programId,
-                    tooltip: l10n.programCopyId,
-                    copiedMessage: l10n.programIdCopied,
-                  ),
-                ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: CopyableAddress(
+                  address: programId,
+                  copyTooltip: l10n.programCopyId,
+                  copiedMessage: l10n.programIdCopied,
+                ),
               ),
             ],
           ),

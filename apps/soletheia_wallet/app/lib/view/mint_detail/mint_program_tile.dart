@@ -17,9 +17,9 @@ class MintProgramTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: _radius,
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: const RoundedRectangleBorder(borderRadius: _radius),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         title: Text(

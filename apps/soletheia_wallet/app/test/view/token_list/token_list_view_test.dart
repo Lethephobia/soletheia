@@ -257,41 +257,42 @@ void main() {
     expect(find.ancestor(of: empty, matching: listMaterials), findsNothing);
   });
 
-  testWidgets(
-    'distinguishes the open account menu from the SOL card beneath it',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(700, 800);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      final repository = TestAccountRepository();
-      await repository.save(
-        const TestUnitOfWork(),
-        Account(address: AccountAddress(Uint8List(32))),
-      );
-      final container = await accountTestContainer(repository: repository);
-      await pumpWalletWidget(
-        tester,
-        UncontrolledProviderScope(container: container, child: const App()),
-      );
-      await tester.tap(find.byTooltip('Account menu'));
-      await tester.pumpAndSettle();
+  testWidgets('shows the account menu over an elevated SOL card', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(700, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repository = TestAccountRepository();
+    await repository.save(
+      const TestUnitOfWork(),
+      Account(address: AccountAddress(Uint8List(32))),
+    );
+    final container = await accountTestContainer(repository: repository);
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.tap(find.byTooltip('Account menu'));
+    await tester.pumpAndSettle();
 
-      final menu = find.byType(AccountMenuHeader);
-      final card = find.byType(SolBalanceCard);
-      expect(tester.getRect(menu).overlaps(tester.getRect(card)), isTrue);
-      Color? surfaceColor(Finder widget) {
-        final surface = find
-            .descendant(of: widget, matching: find.byType(Material))
-            .first;
-        return tester.widget<Material>(surface).color;
-      }
+    final menu = find.byType(AccountMenuHeader);
+    final card = find.byType(SolBalanceCard);
+    expect(tester.getRect(menu).overlaps(tester.getRect(card)), isTrue);
+    Material surfaceOf(Finder widget) {
+      final surface = find
+          .descendant(of: widget, matching: find.byType(Material))
+          .first;
+      return tester.widget<Material>(surface);
+    }
 
-      final colors = Theme.of(tester.element(menu)).colorScheme;
-      expect(surfaceColor(menu), colors.surfaceContainerLow);
-      expect(surfaceColor(card), colors.surfaceContainerHighest);
-    },
-  );
+    final colors = Theme.of(tester.element(menu)).colorScheme;
+    expect(surfaceOf(menu).color, colors.surfaceContainerLow);
+    final cardSurface = surfaceOf(card);
+    expect(cardSurface.color, colors.surfaceContainerLow);
+    expect(cardSurface.elevation, 1.0);
+  });
 
   testWidgets('displays the SOL balance and unit on a narrow card', (
     tester,
@@ -579,7 +580,10 @@ void main() {
       expect(tester.getRect(appBar), expanded);
     }
 
-    final card = find.descendant(of: detail, matching: find.byType(Card));
+    final card = find.ancestor(
+      of: find.descendant(of: detail, matching: find.byType(CustomScrollView)),
+      matching: find.descendant(of: detail, matching: find.byType(Card)),
+    );
     final surface = Theme.of(tester.element(detail)).colorScheme.surface;
     final scaffold = find.descendant(
       of: detail,

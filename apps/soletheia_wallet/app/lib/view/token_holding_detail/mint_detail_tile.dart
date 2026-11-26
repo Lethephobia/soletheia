@@ -16,9 +16,9 @@ class MintDetailTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final address = base58.encode(mint.value.bytes);
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: _radius,
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: const RoundedRectangleBorder(borderRadius: _radius),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: TokenAvatar(info),

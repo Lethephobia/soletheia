@@ -15,7 +15,7 @@ class PrivateKeyExportDialog extends StatelessWidget {
       copySuccess: l10n.privateKeyCopySuccess,
       copyFailure: l10n.privateKeyCopyFailure,
       copyText: value,
-      contentColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      contentColor: Theme.of(context).colorScheme.surfaceContainerLowest,
       content: Text(value),
     );
   }
