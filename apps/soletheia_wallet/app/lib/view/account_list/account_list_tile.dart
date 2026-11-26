@@ -16,15 +16,11 @@ class AccountListTile extends ConsumerWidget {
     required this.account,
     this.supportingText,
     required this.borderRadius,
-    this.groupId,
-    this.isOpen = false,
   });
 
   final Account account;
   final String? supportingText;
   final BorderRadius borderRadius;
-  final String? groupId;
-  final bool isOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,9 +48,7 @@ class AccountListTile extends ConsumerWidget {
             ),
           ),
           subtitle: supportingText == null ? null : Text(supportingText!),
-          selected: groupId == null
-              ? state.selectedAddress == account.address
-              : isOpen,
+          selected: state.selectedAddress == account.address,
           hoverColor: suppressHover ? Colors.transparent : null,
           selectedColor: colors.onSecondaryContainer,
           selectedTileColor: colors.secondaryContainer,
@@ -62,15 +56,6 @@ class AccountListTile extends ConsumerWidget {
           onTap: state.status == AccountSwitchStatus.selecting
               ? null
               : () async {
-                  if (groupId case final id?) {
-                    if (!isOpen) {
-                      ref
-                          .read(accountListViewModelProvider.notifier)
-                          .clearSelection();
-                    }
-                    AccountListRoute.open(context, mnemonicId: id);
-                    return;
-                  }
                   final selected = await ref
                       .read(accountListViewModelProvider.notifier)
                       .selectAccount(account.address);
@@ -92,9 +77,7 @@ class AccountListTile extends ConsumerWidget {
     }
 
     return SelectionArea(
-      child: groupId == null
-          ? AccountRowMenu(account: account, tileBuilder: buildTile)
-          : buildTile(const Icon(Icons.chevron_right)),
+      child: AccountRowMenu(account: account, tileBuilder: buildTile),
     );
   }
 }

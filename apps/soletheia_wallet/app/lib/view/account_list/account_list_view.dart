@@ -4,17 +4,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../routing/root.dart';
+import 'account_group_tile.dart';
 import 'account_list_mnemonic_menu.dart';
-import 'account_list_section.dart';
 import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
-  static const _bottomPadding = 16.0;
+  static const _listPadding = EdgeInsets.symmetric(vertical: 16);
+  static const _groupGap = 8.0;
+  static const _tileGap = 2.0;
+  static const _outerCorner = Radius.circular(16);
 
-  const AccountListView({super.key, this.selectedMnemonicId});
+  const AccountListView({
+    super.key,
+    this.selectedMnemonicId,
+    this.privateKeysOpen = false,
+  });
 
   final String? selectedMnemonicId;
+  final bool privateKeysOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,40 +34,37 @@ class AccountListView extends ConsumerWidget {
           : AppBar(
               leading: BackButton(onPressed: () => context.pop()),
               title: Text(l10n.accountListTitle),
+              actions: const [AccountListMnemonicMenu()],
             ),
       body: SafeArea(
         child: switch (state.entries) {
-          AsyncData(:final value) => CustomScrollView(
+          AsyncData(:final value) => ListView.separated(
+            padding: _listPadding,
             primary: isTwoPane ? false : null,
-            slivers: [
-              AccountListSection(
-                title: l10n.accountListMnemonicsTitle,
-                action: const AccountListMnemonicMenu(),
-                entries: value
-                    .where(
-                      (entry) =>
-                          entry.representative.mnemonicDerivation != null,
-                    )
-                    .toList(),
-                selectedMnemonicId: selectedMnemonicId,
-              ),
-              AccountListSection(
-                title: l10n.accountListPrivateKeysTitle,
-                action: IconButton(
-                  tooltip: l10n.accountListImportPrivateKey,
-                  icon: const Icon(Icons.add),
-                  onPressed: () =>
-                      const PrivateKeyAccountImportRoute().goRelative(context),
+            itemCount: value.length,
+            separatorBuilder: (_, index) {
+              final nextIsMnemonic = value[index + 1].mnemonicId != null;
+              return SizedBox(height: nextIsMnemonic ? _tileGap : _groupGap);
+            },
+            itemBuilder: (context, index) {
+              final isPrivateKeys = value[index].mnemonicId == null;
+              final roundBottom =
+                  index == value.length - 1 ||
+                  value[index + 1].mnemonicId == null;
+              return AccountPaneBody(
+                child: AccountGroupTile(
+                  entry: value[index],
+                  borderRadius: BorderRadius.vertical(
+                    top: index == 0 || isPrivateKeys
+                        ? _outerCorner
+                        : Radius.zero,
+                    bottom: roundBottom ? _outerCorner : Radius.zero,
+                  ),
+                  selectedMnemonicId: selectedMnemonicId,
+                  privateKeysOpen: privateKeysOpen,
                 ),
-                entries: value
-                    .where(
-                      (entry) =>
-                          entry.representative.mnemonicDerivation == null,
-                    )
-                    .toList(),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: _bottomPadding)),
-            ],
+              );
+            },
           ),
           AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),

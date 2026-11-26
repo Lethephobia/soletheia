@@ -17,6 +17,54 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 void main() {
+  testWidgets(
+    'rounds the mnemonic list as a group and private keys separately',
+    (tester) async {
+      final repository = TestAccountRepository();
+      for (var index = 0; index < 3; index++) {
+        await repository.save(
+          const TestUnitOfWork(),
+          Account(
+            address: AccountAddress(Uint8List(32)..[31] = index),
+            mnemonicDerivation: MnemonicDerivation(
+              mnemonicId: MnemonicId(Uint8List(16)..[0] = index),
+              derivationPath: DerivationPath.parse('m/44/501/0/0'),
+            ),
+          ),
+        );
+      }
+      final container = await accountTestContainer(repository: repository);
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      container.read(routerProvider).go('/trade/accounts');
+      await tester.pumpAndSettle();
+      const corner = Radius.circular(16);
+      final mnemonics = find.widgetWithText(ListTile, 'Mnemonic · 1 account');
+      final tiles = [
+        mnemonics.at(0),
+        mnemonics.at(1),
+        mnemonics.at(2),
+        find.widgetWithText(ListTile, 'Accounts imported from private keys'),
+      ];
+      expect(
+        tiles.map((tile) {
+          final surface = find
+              .ancestor(of: tile, matching: find.byType(Material))
+              .first;
+          return tester.widget<Material>(surface).borderRadius;
+        }),
+        [
+          const BorderRadius.vertical(top: corner),
+          BorderRadius.zero,
+          const BorderRadius.vertical(bottom: corner),
+          const BorderRadius.all(corner),
+        ],
+      );
+    },
+  );
+
   testWidgets('long pressing an account opens its actions without switching', (
     tester,
   ) async {
@@ -34,7 +82,7 @@ void main() {
       UncontrolledProviderScope(container: container, child: const App()),
     );
     final router = container.read(routerProvider);
-    router.go('/trade/accounts');
+    router.go('/trade/accounts/private-keys');
     for (final width in [390.0, 700.0]) {
       tester.view.physicalSize = Size(width, 844);
       await tester.pumpAndSettle();
@@ -51,7 +99,7 @@ void main() {
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();
       expect(find.text('Export private key'), findsNothing);
-      expect(router.state.uri.path, '/trade/accounts');
+      expect(router.state.uri.path, '/trade/accounts/private-keys');
       expect(
         await container.read(currentAccountAddressProvider.future),
         current.address,
@@ -100,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Switch account'));
     await tester.pumpAndSettle();
-    final group = find.widgetWithText(ListTile, '3 accounts');
+    final group = find.widgetWithText(ListTile, 'Mnemonic · 3 accounts');
     expect(tester.widget<ListTile>(group).selected, isTrue);
     expect(
       find.descendant(
@@ -109,8 +157,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Derived from mnemonic'), findsOneWidget);
-    expect(find.text('Imported from private key'), findsOneWidget);
+    expect(
+      find.widgetWithText(ListTile, 'Accounts imported from private keys'),
+      findsOneWidget,
+    );
     final mnemonicPath = '/trade/accounts/mnemonics/${base58.encode(id.bytes)}';
     expect(router.state.uri.path, mnemonicPath);
     expect(find.widgetWithText(AppBar, 'Mnemonic accounts'), findsOneWidget);
@@ -130,6 +180,26 @@ void main() {
     router.go('/trade/accounts');
     await tester.pumpAndSettle();
     expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+    final imported = find.widgetWithText(
+      ListTile,
+      'Accounts imported from private keys',
+    );
+    for (final tile in [group, imported]) {
+      final surface = find
+          .ancestor(of: tile, matching: find.byType(Material))
+          .first;
+      expect(
+        tester.widget<Material>(surface).borderRadius,
+        BorderRadius.circular(16),
+      );
+    }
+    expect(
+      tester.getTopLeft(imported).dy,
+      greaterThan(tester.getBottomLeft(group).dy),
+    );
+    await tester.tap(find.text('Accounts imported from private keys'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/trade/accounts/private-keys');
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -199,7 +269,7 @@ void main() {
     await pointer.up();
     await tester.pumpAndSettle();
     expect(find.text('Copy address'), findsNothing);
-    expect(router.state.uri.path, '/trade/accounts');
+    expect(router.state.uri.path, '/trade/accounts/private-keys');
     expect(await backgroundPixel(), initialColor);
     await pointer.moveTo(click);
     await pointer.down(click);
@@ -212,7 +282,7 @@ void main() {
       await container.read(currentAccountAddressProvider.future),
       member.address,
     );
-    expect(router.state.uri.path, '/trade/accounts');
+    expect(router.state.uri.path, '/trade/accounts/private-keys');
     await tester.tap(find.text(base58.encode(Uint8List(32))));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/trade');
@@ -235,7 +305,7 @@ void main() {
     expect(tester.widget<ListTile>(privateTile).selected, isTrue);
     await tester.tap(group);
     await tester.pumpAndSettle();
-    expect(tester.widget<ListTile>(privateTile).selected, isFalse);
+    expect(privateTile, findsNothing);
     expect(tester.widget<ListTile>(group).selected, isTrue);
     expect(tester.widget<ListTile>(memberTile).selected, isFalse);
     expect(

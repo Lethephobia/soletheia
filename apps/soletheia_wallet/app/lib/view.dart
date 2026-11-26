@@ -7,6 +7,7 @@ export 'view/mnemonic_account_import.dart';
 export 'view/mnemonic_account_list.dart';
 export 'view/onboarding.dart';
 export 'view/private_key_account_import.dart';
+export 'view/private_key_account_list.dart';
 export 'view/program_detail.dart';
 export 'view/receive.dart';
 export 'view/rpc_endpoint_edit.dart';

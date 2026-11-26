@@ -47,12 +47,12 @@ void main() {
       final mnemonic = '$list/mnemonics/${base58.encode(id.bytes)}';
       final paths = [
         list,
-        if (width == 1024) ...[mnemonic],
+        if (width == 1024) ...[mnemonic, '$list/private-keys'],
       ];
       for (final path in paths) {
         router.go(path);
         await tester.pumpAndSettle();
-        expect(find.text('No accounts.'), findsOneWidget);
+        expect(find.text('0 accounts'), findsOneWidget);
         expect(find.byType(FloatingActionButton), findsNothing);
         final compact = width < 600;
         if (compact) {
@@ -86,13 +86,19 @@ void main() {
           await tester.pumpAndSettle();
           expect(router.state.uri.path, path);
         }
-        await tester.tap(find.byTooltip('Import private key'));
-        await tester.pumpAndSettle();
-        expect(find.byType(PrivateKeyAccountImportView), findsOneWidget);
-        router.pop();
-        await tester.pumpAndSettle();
-        expect(router.state.uri.path, path);
       }
+      router.go(list);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Accounts imported from private keys'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$list/private-keys');
+      expect(find.text('No accounts.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Import private key'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivateKeyAccountImportView), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$list/private-keys');
       router.go(mnemonic);
       await tester.pumpAndSettle();
       expect(find.byType(FloatingActionButton), findsNothing);

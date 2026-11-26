@@ -5,81 +5,38 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../mnemonic.dart';
-import '../../responsive.dart';
 import '../../routing/root.dart';
 import '../../secret_export.dart';
-import '../account_list/account_list_tile.dart';
+import '../account_list/account_group_pane.dart';
 import '../account_list/account_list_view_model.dart';
 import 'mnemonic_export_dialog.dart';
 
 class MnemonicAccountListView extends ConsumerWidget {
   const MnemonicAccountListView({super.key, required this.mnemonicId});
 
-  static const _corner = Radius.circular(16);
-  static const _innerCorner = Radius.circular(4);
-  static const _listInset = 16.0;
-  static const _mediumListInset = 24.0;
-  static const _bottomPadding = 16.0;
-  static const _rowGap = 4.0;
   static const _appBarActionSpacing = 8.0;
   final String mnemonicId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(accountListViewModelProvider).entries;
-    final accounts = entries.whenData((groups) {
+    final group = entries.whenData((groups) {
       for (final group in groups) {
-        final derivation = group.representative.mnemonicDerivation;
-        if (derivation != null &&
-            base58.encode(derivation.mnemonicId.bytes) == mnemonicId) {
-          return group.accounts;
-        }
+        final id = group.mnemonicId;
+        if (id != null && base58.encode(id.bytes) == mnemonicId) return group;
       }
       return null;
     });
-    final id = accounts.asData?.value?.first.mnemonicDerivation?.mnemonicId;
+    final id = group.asData?.value?.mnemonicId;
     final l10n = AppLocalizations.of(context);
-    final breakpoint = PaneBreakpoint.of(context);
-    final wide = breakpoint.isAtLeast(Bp.expanded);
-    final colors = Theme.of(context).colorScheme;
-    final listInset = breakpoint == Bp.medium ? _mediumListInset : _listInset;
-    final body = switch (accounts) {
-      AsyncData(:final value?) => ListView.separated(
-        key: ValueKey(wide),
-        padding: EdgeInsets.fromLTRB(
-          listInset,
-          _rowGap,
-          listInset,
-          _bottomPadding,
-        ),
-        primary: wide ? false : null,
-        itemCount: value.length,
-        separatorBuilder: (context, index) => const SizedBox(height: _rowGap),
-        itemBuilder: (context, index) {
-          return AccountListTile(
-            key: ValueKey(value[index].address),
-            supportingText:
-                value[index].mnemonicDerivation!.derivationPath.value,
-            account: value[index],
-            borderRadius: BorderRadius.vertical(
-              top: index == 0 ? _corner : _innerCorner,
-              bottom: index == value.length - 1 ? _corner : _innerCorner,
-            ),
-          );
-        },
-      ),
-      AsyncData() => Center(child: Text(l10n.mnemonicAccountListNotFound)),
-      AsyncError() => Center(child: Text(l10n.accountsLoadFailure)),
-      AsyncLoading() => const Center(child: CircularProgressIndicator()),
-    };
     void deriveAccount() {
       const MnemonicAccountDerivationRoute().goRelative(context);
     }
 
-    final appBar = AppBar(
-      backgroundColor: colors.surface,
-      scrolledUnderElevation: 0,
-      title: Text(l10n.mnemonicAccountListTitle),
+    return AccountGroupPane(
+      title: l10n.mnemonicAccountListTitle,
+      emptyLabel: l10n.mnemonicAccountListNotFound,
+      accounts: group.whenData((entry) => entry?.accounts),
       actions: [
         IconButton(
           tooltip: l10n.mnemonicAccountListDeriveAccount,
@@ -97,17 +54,6 @@ class MnemonicAccountListView extends ConsumerWidget {
               : () => ref.read(mnemonicExporterProvider).export(id),
         ),
       ],
-    );
-    final scaffold = Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: appBar,
-      body: body,
-    );
-    return Material(
-      color: colors.surface,
-      borderRadius: wide ? const BorderRadius.all(_corner) : BorderRadius.zero,
-      clipBehavior: wide ? Clip.antiAlias : Clip.none,
-      child: SafeArea(child: scaffold),
     );
   }
 }

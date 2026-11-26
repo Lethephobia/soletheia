@@ -1,0 +1,83 @@
+import 'package:application/account.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n.dart';
+import '../../responsive.dart';
+import 'account_list_tile.dart';
+
+class AccountGroupPane extends StatelessWidget {
+  const AccountGroupPane({
+    super.key,
+    required this.title,
+    required this.actions,
+    required this.accounts,
+    required this.emptyLabel,
+  });
+
+  final String title;
+  final List<Widget> actions;
+  final AsyncValue<List<Account>?> accounts;
+  final String emptyLabel;
+  static const _corner = Radius.circular(16);
+  static const _listInset = 16.0;
+  static const _mediumListInset = 24.0;
+  static const _bottomPadding = 16.0;
+  static const _rowGap = 4.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final breakpoint = PaneBreakpoint.of(context);
+    final wide = breakpoint.isAtLeast(Bp.expanded);
+    final colors = Theme.of(context).colorScheme;
+    final listInset = breakpoint == Bp.medium ? _mediumListInset : _listInset;
+    final body = switch (accounts) {
+      AsyncData(:final value?) when value.isNotEmpty => ListView.separated(
+        key: ValueKey(wide),
+        padding: EdgeInsets.fromLTRB(
+          listInset,
+          _rowGap,
+          listInset,
+          _bottomPadding,
+        ),
+        primary: wide ? false : null,
+        itemCount: value.length,
+        separatorBuilder: (context, index) => const SizedBox(height: _rowGap),
+        itemBuilder: (context, index) {
+          return AccountListTile(
+            key: ValueKey(value[index].address),
+            supportingText:
+                value[index].mnemonicDerivation?.derivationPath.value,
+            account: value[index],
+            borderRadius: BorderRadius.vertical(
+              top: index == 0 ? _corner : Radius.zero,
+              bottom: index == value.length - 1 ? _corner : Radius.zero,
+            ),
+          );
+        },
+      ),
+      AsyncData() => Center(child: Text(emptyLabel)),
+      AsyncError() => Center(
+        child: Text(AppLocalizations.of(context).accountsLoadFailure),
+      ),
+      AsyncLoading() => const Center(child: CircularProgressIndicator()),
+    };
+    final appBar = AppBar(
+      backgroundColor: colors.surface,
+      scrolledUnderElevation: 0,
+      title: Text(title),
+      actions: actions,
+    );
+    final scaffold = Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: appBar,
+      body: body,
+    );
+    return Material(
+      color: colors.surface,
+      borderRadius: wide ? const BorderRadius.all(_corner) : BorderRadius.zero,
+      clipBehavior: wide ? Clip.antiAlias : Clip.none,
+      child: SafeArea(child: scaffold),
+    );
+  }
+}

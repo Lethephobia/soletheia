@@ -3,7 +3,7 @@ part of '../router.dart';
 class AccountListRoute extends RelativeGoRouteData with $AccountListRoute {
   const AccountListRoute();
 
-  static void open(BuildContext context, {String? mnemonicId}) {
+  static void open(BuildContext context, {required String? mnemonicId}) {
     final router = GoRouter.of(context);
     final list = const AccountListRoute().subLocation;
     final add = const AddAccountRoute().subLocation;
@@ -11,12 +11,10 @@ class AccountListRoute extends RelativeGoRouteData with $AccountListRoute {
       (segment) => segment != list && segment != add,
     );
     final listUri = Uri(pathSegments: ['', ...parent, list]);
-    if (mnemonicId == null) {
-      router.go(listUri.toString());
-    } else {
-      final route = MnemonicAccountListRoute(mnemonicId: mnemonicId);
-      router.go('$listUri/${route.subLocation}');
-    }
+    final group = mnemonicId == null
+        ? const PrivateKeyAccountListRoute().subLocation
+        : MnemonicAccountListRoute(mnemonicId: mnemonicId).subLocation;
+    router.go('$listUri/$group');
   }
 
   static void afterAddition(BuildContext context, {String? mnemonicId}) {
@@ -55,5 +53,9 @@ const _accountAdditionRoutes = [
 
 const _accountListRoute = TypedRelativeGoRoute<AccountListRoute>(
   path: 'accounts',
-  routes: [..._accountAdditionRoutes, _mnemonicAccountListRoute],
+  routes: [
+    ..._accountAdditionRoutes,
+    _mnemonicAccountListRoute,
+    _privateKeyAccountListRoute,
+  ],
 );

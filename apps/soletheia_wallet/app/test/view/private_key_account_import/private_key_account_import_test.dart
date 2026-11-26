@@ -94,6 +94,8 @@ void main() {
       final router = container.read(routerProvider);
       router.go('/trade/accounts');
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Accounts imported from private keys'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Import private key'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'test-keypair');
@@ -101,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
       await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/trade/accounts');
+      expect(router.state.uri.path, '/trade/accounts/private-keys');
       expect(
         await container.read(currentAccountAddressProvider.future),
         importer.account.address,

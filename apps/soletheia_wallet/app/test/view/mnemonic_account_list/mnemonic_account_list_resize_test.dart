@@ -94,6 +94,10 @@ void main() {
                 ..[0] = 1
                 ..[31] = index,
             ),
+            mnemonicDerivation: MnemonicDerivation(
+              mnemonicId: MnemonicId(Uint8List(16)..[0] = index + 1),
+              derivationPath: DerivationPath.parse('m/44/501/0/0'),
+            ),
           ),
         );
       }
@@ -106,43 +110,6 @@ void main() {
       final location = '/tokens/accounts/mnemonics/${base58.encode(id.bytes)}';
       router.go('/tokens/accounts');
       await tester.pumpAndSettle();
-      final accountList = find.descendant(
-        of: find.byType(AccountListView),
-        matching: find.byType(CustomScrollView),
-      );
-      Finder headingSurface(String title) {
-        return find
-            .ancestor(of: find.text(title), matching: find.byType(Material))
-            .first;
-      }
-
-      for (final width in [390.0, 1024.0]) {
-        tester.view.physicalSize = Size(width, 640);
-        await tester.pumpAndSettle();
-        final position = tester
-            .state<ScrollableState>(
-              find.descendant(
-                of: accountList,
-                matching: find.byType(Scrollable),
-              ),
-            )
-            .position;
-        final first = headingSurface('Derived from mnemonic');
-        final next = headingSurface('Imported from private key');
-        final top = tester.getTopLeft(accountList).dy;
-        position.jumpTo(0);
-        await tester.pump();
-        expect(tester.getTopLeft(first).dy, top + 16);
-        position.jumpTo(40);
-        await tester.pump();
-        expect(tester.getTopLeft(first).dy, top);
-        position.jumpTo(250);
-        await tester.pump();
-        expect(tester.getTopLeft(next).dy, top);
-        expect(find.text('Derived from mnemonic').hitTestable(), findsNothing);
-        position.jumpTo(0);
-        await tester.pump();
-      }
       router.go(location);
       await tester.pumpAndSettle();
 
@@ -201,11 +168,9 @@ void main() {
         expectListSurface(inset: 16, radius: 16);
         final left = find.descendant(
           of: find.byType(AccountListView),
-          matching: find.byType(CustomScrollView),
+          matching: find.byType(ListView),
         );
         final leftStart = offset(left);
-        final sectionHeader = find.text('Imported from private key');
-        if (cycle == 0) expect(sectionHeader.hitTestable(), findsOneWidget);
         expect(tester.getSize(left).width, 360);
         final header = find.text('Accounts').hitTestable();
         final headerTop = tester.getTopLeft(header).dy;
@@ -229,7 +194,6 @@ void main() {
         await tester.drag(left, const Offset(0, -220));
         await tester.pumpAndSettle();
         expect(offset(left), greaterThan(leftStart));
-        expect(sectionHeader.hitTestable(), findsOneWidget);
         expect(offset(list), rightStart);
         expect(tester.getTopLeft(header).dy, headerTop);
         await tester.drag(left, const Offset(0, 120));

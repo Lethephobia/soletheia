@@ -12,6 +12,9 @@ class AccountListShellRoute extends ShellRouteData {
       child: AccountListLayout(
         navigator: navigator,
         list: AccountListView(
+          privateKeysOpen: state.uri.pathSegments.contains(
+            const PrivateKeyAccountListRoute().subLocation,
+          ),
           selectedMnemonicId: state.pathParameters['mnemonicId'],
         ),
       ),

@@ -1,25 +1,30 @@
 import 'package:application/account.dart';
+import 'package:application/mnemonic.dart';
 import 'package:collection/collection.dart';
 
 class AccountListEntry {
-  const AccountListEntry._({required this.accounts});
+  const AccountListEntry._({required this.mnemonicId, required this.accounts});
 
-  Account get representative => accounts.first;
+  final MnemonicId? mnemonicId;
   final List<Account> accounts;
 
   static List<AccountListEntry> group(List<Account> accounts) {
-    final groups = accounts.groupListsBy<Object>(
-      (account) => account.mnemonicDerivation?.mnemonicId ?? account.address,
+    final groups = accounts.groupListsBy<MnemonicId?>(
+      (account) => account.mnemonicDerivation?.mnemonicId,
     );
     return [
-      for (final members in groups.values)
+      for (final id in groups.keys.nonNulls)
         AccountListEntry._(
-          accounts: List.unmodifiable(members.sorted(_comparePaths)),
+          mnemonicId: id,
+          accounts: List.unmodifiable(groups[id]!.sorted(_comparePaths)),
         ),
+      AccountListEntry._(
+        mnemonicId: null,
+        accounts: List.unmodifiable(groups[null] ?? const <Account>[]),
+      ),
     ];
   }
 
-  // Only mnemonic groups can have more than one member.
   static int _comparePaths(Account first, Account next) {
     return compareNatural(
       first.mnemonicDerivation!.derivationPath.value,

@@ -420,7 +420,12 @@ void main() {
         tester.widget<ListTile>(find.byType(ListTile).last).selected,
         isTrue,
       );
-      await tester.pageBack();
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(AppBar, 'Accounts'),
+          matching: find.byType(BackButton),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.element(find.byType(TokenListLayout)), same(token));
       expect(tester.takeException(), isNull);
@@ -450,7 +455,7 @@ void main() {
       const listPath = '/tokens/accounts';
       router.go(listPath);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1 account'));
+      await tester.tap(find.text('Mnemonic · 1 account'));
       await tester.pumpAndSettle();
       Future<void> openDeletion(String address) async {
         await tester.tap(
@@ -492,6 +497,8 @@ void main() {
             await container.read(currentAccountAddressProvider.future),
             second.address,
           );
+          await tester.tap(find.text('Accounts imported from private keys'));
+          await tester.pumpAndSettle();
         }
       }
       expect(find.byType(OnboardingView), findsOneWidget);
