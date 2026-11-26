@@ -8,14 +8,16 @@ use crate::application::{
 
 pub struct DefaultMnemonicAccountKeyImporter<P, D, M, K> {
     parser: P,
-    writer: MnemonicAccountKeyWriter<D, M, K>,
+    deriver: D,
+    writer: MnemonicAccountKeyWriter<M, K>,
 }
 
 impl<P, D, M, K> DefaultMnemonicAccountKeyImporter<P, D, M, K> {
     pub fn new(parser: P, deriver: D, mnemonic_store: M, keypair_store: K) -> Self {
         Self {
             parser,
-            writer: MnemonicAccountKeyWriter::new(deriver, mnemonic_store, keypair_store),
+            deriver,
+            writer: MnemonicAccountKeyWriter::new(mnemonic_store, keypair_store),
         }
     }
 }
@@ -30,6 +32,9 @@ impl<P: MnemonicParser, D: KeypairDeriver, M: MnemonicStore, K: KeypairStore>
         derivation_path: &DerivationPath,
     ) -> Result<MnemonicAccount, MnemonicAccountKeyImporterError> {
         let mnemonic = self.parser.parse(phrase)?;
-        Ok(self.writer.save(&mnemonic, passphrase, derivation_path)?)
+        let keypair = self
+            .deriver
+            .derive(&mnemonic, passphrase, derivation_path)?;
+        Ok(self.writer.save(&mnemonic, &keypair)?)
     }
 }

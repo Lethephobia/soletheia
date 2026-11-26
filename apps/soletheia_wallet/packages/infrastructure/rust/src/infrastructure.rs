@@ -248,6 +248,20 @@ mod tests {
         ));
     }
 
+    struct CountingDeriver<'a>(&'a Cell<u32>);
+
+    impl KeypairDeriver for CountingDeriver<'_> {
+        fn derive(
+            &self,
+            mnemonic: &Mnemonic,
+            passphrase: &MnemonicPassphrase,
+            path: &DerivationPath,
+        ) -> Result<AccountKeypair, KeypairDeriverError> {
+            self.0.set(self.0.get() + 1);
+            SolanaKeypairDeriver.derive(mnemonic, passphrase, path)
+        }
+    }
+
     struct UnexpectedStorage;
 
     impl MnemonicStore for UnexpectedStorage {
@@ -294,6 +308,7 @@ mod tests {
     fn returns_the_saved_address_and_propagates_duplicate_errors() {
         let mnemonics = TestMnemonics::default();
         let saved = Cell::new(None);
+        let derivations = Cell::new(0);
         let keys = TestKeys(|keypair: &AccountKeypair| {
             if saved.get().is_some() {
                 return Err(KeypairStoreError::AlreadyExists);
@@ -303,7 +318,7 @@ mod tests {
         });
         let creator = DefaultMnemonicAccountKeyCreator::new(
             Bip39MnemonicGenerator,
-            SolanaKeypairDeriver,
+            CountingDeriver(&derivations),
             &mnemonics,
             keys,
         );
@@ -311,6 +326,7 @@ mod tests {
             address,
             mnemonic_id,
         } = creator.create_test_account().unwrap();
+        assert_eq!(derivations.get(), 1);
         assert_eq!(
             solana_keypair::Address::new_from_array(*address.value()).to_string(),
             "7zSmbu6gKkb6HB7UDPtHYjwCWuBHU1D4TpNZFm4sndQe"
@@ -341,6 +357,7 @@ mod tests {
         let path = "m/44'/501'/0'/0'".parse().unwrap();
         let mnemonics = TestMnemonics::default();
         let saved = Cell::new(None);
+        let derivations = Cell::new(0);
         let keys = TestKeys(|keypair: &AccountKeypair| {
             if saved.get().is_some() {
                 return Err(KeypairStoreError::AlreadyExists);
@@ -350,11 +367,12 @@ mod tests {
         });
         let importer = DefaultMnemonicAccountKeyImporter::new(
             Bip39MnemonicParser,
-            SolanaKeypairDeriver,
+            CountingDeriver(&derivations),
             &mnemonics,
             keys,
         );
         let account = importer.import(&phrase, &passphrase, &path).unwrap();
+        assert_eq!(derivations.get(), 1);
         assert_eq!(
             solana_keypair::Address::new_from_array(*account.address.value()).to_string(),
             "7zSmbu6gKkb6HB7UDPtHYjwCWuBHU1D4TpNZFm4sndQe"
@@ -468,7 +486,13 @@ mod tests {
     }
 
     #[test]
-    fn derivation_errors_stop_creation_before_storage() {
+    fn derivation_errors_stop_creation_and_import_before_storage() {
+        use crate::application::account::{
+            DefaultMnemonicAccountKeyImporter, MnemonicAccountKeyImporter,
+            MnemonicAccountKeyImporterError,
+        };
+        use crate::infrastructure::bip39::Bip39MnemonicParser;
+
         struct FailingDeriver;
 
         impl KeypairDeriver for FailingDeriver {
@@ -490,6 +514,23 @@ mod tests {
         assert!(matches!(
             creator.create_test_account(),
             Err(MnemonicAccountKeyCreatorError::KeypairDerivation(
+                KeypairDeriverError::DerivationFailed
+            ))
+        ));
+
+        let importer = DefaultMnemonicAccountKeyImporter::new(
+            Bip39MnemonicParser,
+            FailingDeriver,
+            UnexpectedStorage,
+            UnexpectedStorage,
+        );
+        assert!(matches!(
+            importer.import(
+                &format!("{} about", ["abandon"; 11].join(" ")),
+                &MnemonicPassphrase::default(),
+                &"m/44'/501'/0'/0'".parse().unwrap(),
+            ),
+            Err(MnemonicAccountKeyImporterError::KeypairDerivation(
                 KeypairDeriverError::DerivationFailed
             ))
         ));

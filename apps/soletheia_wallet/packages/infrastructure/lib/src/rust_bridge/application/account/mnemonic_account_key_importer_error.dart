@@ -27,6 +27,9 @@ sealed class MnemonicAccountKeyImporterError
   const factory MnemonicAccountKeyImporterError.mnemonicParsing(
     MnemonicParserError field0,
   ) = MnemonicAccountKeyImporterError_MnemonicParsing;
+  const factory MnemonicAccountKeyImporterError.keypairDerivation(
+    KeypairDeriverError field0,
+  ) = MnemonicAccountKeyImporterError_KeypairDerivation;
   const factory MnemonicAccountKeyImporterError.accountWrite(
     MnemonicAccountKeyWriterError field0,
   ) = MnemonicAccountKeyImporterError_AccountWrite;

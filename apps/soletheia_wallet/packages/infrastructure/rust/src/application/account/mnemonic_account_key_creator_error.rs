@@ -33,7 +33,6 @@ impl From<super::MnemonicAccountKeyWriterError> for MnemonicAccountKeyCreatorErr
     fn from(error: super::MnemonicAccountKeyWriterError) -> Self {
         use super::MnemonicAccountKeyWriterError as E;
         match error {
-            E::KeypairDerivation(error) => Self::KeypairDerivation(error),
             E::MnemonicStorage(error) => Self::MnemonicStorage(error),
             E::KeypairStorage(error) => Self::KeypairStorage(error),
             E::MnemonicCleanup { id, save, cleanup } => Self::MnemonicCleanup { id, save, cleanup },

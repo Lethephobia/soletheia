@@ -5,7 +5,6 @@
 
 import '../../frb_generated.dart';
 import '../../lib.dart';
-import '../keypair/keypair_deriver_error.dart';
 import '../storage/keypair_store_error.dart';
 import '../storage/mnemonic_id.dart';
 import '../storage/mnemonic_store_error.dart';
@@ -19,9 +18,6 @@ sealed class MnemonicAccountKeyWriterError
     with _$MnemonicAccountKeyWriterError {
   const MnemonicAccountKeyWriterError._();
 
-  const factory MnemonicAccountKeyWriterError.keypairDerivation(
-    KeypairDeriverError field0,
-  ) = MnemonicAccountKeyWriterError_KeypairDerivation;
   const factory MnemonicAccountKeyWriterError.mnemonicStorage(
     MnemonicStoreError field0,
   ) = MnemonicAccountKeyWriterError_MnemonicStorage;

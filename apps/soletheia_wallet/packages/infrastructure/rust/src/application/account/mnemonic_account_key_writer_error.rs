@@ -1,13 +1,7 @@
-use crate::application::{
-    keypair::KeypairDeriverError,
-    storage::{KeypairStoreError, MnemonicId, MnemonicStoreError},
-};
+use crate::application::storage::{KeypairStoreError, MnemonicId, MnemonicStoreError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum MnemonicAccountKeyWriterError {
-    #[error(transparent)]
-    KeypairDerivation(#[from] KeypairDeriverError),
-
     #[error("could not save mnemonic: {0}")]
     MnemonicStorage(#[source] MnemonicStoreError),
 

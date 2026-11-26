@@ -8,14 +8,16 @@ use crate::application::{
 
 pub struct DefaultMnemonicAccountKeyCreator<G, D, M, K> {
     generator: G,
-    writer: MnemonicAccountKeyWriter<D, M, K>,
+    deriver: D,
+    writer: MnemonicAccountKeyWriter<M, K>,
 }
 
 impl<G, D, M, K> DefaultMnemonicAccountKeyCreator<G, D, M, K> {
     pub fn new(generator: G, deriver: D, mnemonic_store: M, keypair_store: K) -> Self {
         Self {
             generator,
-            writer: MnemonicAccountKeyWriter::new(deriver, mnemonic_store, keypair_store),
+            deriver,
+            writer: MnemonicAccountKeyWriter::new(mnemonic_store, keypair_store),
         }
     }
 }
@@ -31,6 +33,9 @@ impl<G: MnemonicGenerator, D: KeypairDeriver, M: MnemonicStore, K: KeypairStore>
         derivation_path: &DerivationPath,
     ) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError> {
         let mnemonic = self.generator.generate(wordlist, source)?;
-        Ok(self.writer.save(&mnemonic, passphrase, derivation_path)?)
+        let keypair = self
+            .deriver
+            .derive(&mnemonic, passphrase, derivation_path)?;
+        Ok(self.writer.save(&mnemonic, &keypair)?)
     }
 }

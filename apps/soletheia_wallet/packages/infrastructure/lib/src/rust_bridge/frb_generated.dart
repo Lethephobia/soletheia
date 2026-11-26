@@ -960,6 +960,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           dco_decode_box_autoadd_mnemonic_parser_error(raw[1]),
         );
       case 2:
+        return MnemonicAccountKeyImporterError_KeypairDerivation(
+          dco_decode_keypair_deriver_error(raw[1]),
+        );
+      case 3:
         return MnemonicAccountKeyImporterError_AccountWrite(
           dco_decode_box_autoadd_mnemonic_account_key_writer_error(raw[1]),
         );
@@ -975,18 +979,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
-        return MnemonicAccountKeyWriterError_KeypairDerivation(
-          dco_decode_keypair_deriver_error(raw[1]),
-        );
-      case 1:
         return MnemonicAccountKeyWriterError_MnemonicStorage(
           dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
         );
-      case 2:
+      case 1:
         return MnemonicAccountKeyWriterError_KeypairStorage(
           dco_decode_box_autoadd_keypair_store_error(raw[1]),
         );
-      case 3:
+      case 2:
         return MnemonicAccountKeyWriterError_MnemonicCleanup(
           id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
           save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
@@ -1529,6 +1529,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
         return MnemonicAccountKeyImporterError_MnemonicParsing(var_field0);
       case 2:
+        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
+        return MnemonicAccountKeyImporterError_KeypairDerivation(var_field0);
+      case 3:
         var var_field0 =
             sse_decode_box_autoadd_mnemonic_account_key_writer_error(
               deserializer,
@@ -1548,19 +1551,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var tag_ = sse_decode_i_32(deserializer);
     switch (tag_) {
       case 0:
-        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
-        return MnemonicAccountKeyWriterError_KeypairDerivation(var_field0);
-      case 1:
         var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
           deserializer,
         );
         return MnemonicAccountKeyWriterError_MnemonicStorage(var_field0);
-      case 2:
+      case 1:
         var var_field0 = sse_decode_box_autoadd_keypair_store_error(
           deserializer,
         );
         return MnemonicAccountKeyWriterError_KeypairStorage(var_field0);
-      case 3:
+      case 2:
         var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
         var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
         var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
@@ -2161,8 +2161,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ):
         sse_encode_i_32(1, serializer);
         sse_encode_box_autoadd_mnemonic_parser_error(field0, serializer);
-      case MnemonicAccountKeyImporterError_AccountWrite(field0: final field0):
+      case MnemonicAccountKeyImporterError_KeypairDerivation(
+        field0: final field0,
+      ):
         sse_encode_i_32(2, serializer);
+        sse_encode_keypair_deriver_error(field0, serializer);
+      case MnemonicAccountKeyImporterError_AccountWrite(field0: final field0):
+        sse_encode_i_32(3, serializer);
         sse_encode_box_autoadd_mnemonic_account_key_writer_error(
           field0,
           serializer,
@@ -2177,23 +2182,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
-      case MnemonicAccountKeyWriterError_KeypairDerivation(
-        field0: final field0,
-      ):
-        sse_encode_i_32(0, serializer);
-        sse_encode_keypair_deriver_error(field0, serializer);
       case MnemonicAccountKeyWriterError_MnemonicStorage(field0: final field0):
-        sse_encode_i_32(1, serializer);
+        sse_encode_i_32(0, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
       case MnemonicAccountKeyWriterError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(1, serializer);
         sse_encode_box_autoadd_keypair_store_error(field0, serializer);
       case MnemonicAccountKeyWriterError_MnemonicCleanup(
         id: final id,
         save: final save,
         cleanup: final cleanup,
       ):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(2, serializer);
         sse_encode_box_autoadd_mnemonic_id(id, serializer);
         sse_encode_box_autoadd_keypair_store_error(save, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);

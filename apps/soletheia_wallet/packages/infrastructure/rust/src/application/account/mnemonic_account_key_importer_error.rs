@@ -1,5 +1,5 @@
 use super::MnemonicAccountKeyWriterError;
-use crate::application::mnemonic::MnemonicParserError;
+use crate::application::{keypair::KeypairDeriverError, mnemonic::MnemonicParserError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum MnemonicAccountKeyImporterError {
@@ -8,6 +8,9 @@ pub enum MnemonicAccountKeyImporterError {
 
     #[error(transparent)]
     MnemonicParsing(#[from] MnemonicParserError),
+
+    #[error(transparent)]
+    KeypairDerivation(#[from] KeypairDeriverError),
 
     #[error(transparent)]
     AccountWrite(#[from] MnemonicAccountKeyWriterError),
