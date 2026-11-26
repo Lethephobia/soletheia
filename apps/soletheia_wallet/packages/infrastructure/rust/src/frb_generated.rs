@@ -30,6 +30,7 @@
 use crate::application::keypair::derivation_path::*;
 use crate::application::mnemonic::mnemonic_entropy::*;
 use crate::application::mnemonic::mnemonic_passphrase::*;
+use crate::application::vanity::vanity_address_pattern::*;
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
 use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
@@ -42,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -8876240;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -538409705;
 
 // Section: executor
 
@@ -169,6 +170,43 @@ fn wire__crate__application__mnemonic__mnemonic_passphrase__MnemonicPassphrase_n
         },
     )
 }
+fn wire__crate__application__vanity__vanity_address_pattern__VanityAddressPattern_new_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "VanityAddressPattern_new",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_prefix = <String>::sse_decode(&mut deserializer);
+            let api_suffix = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<
+                _,
+                crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError,
+            >((move || {
+                let output_ok =
+                    crate::application::vanity::vanity_address_pattern::VanityAddressPattern::new(
+                        api_prefix, api_suffix,
+                    )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -179,11 +217,11 @@ fn wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_acco
             let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_wordlist = <crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist>::sse_decode(&mut deserializer);
-let api_source = <crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource>::sse_decode(&mut deserializer);
+let api_mode = <crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode>::sse_decode(&mut deserializer);
 let api_passphrase = <MnemonicPassphrase>::sse_decode(&mut deserializer);
 let api_derivation_path = <DerivationPath>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
                     transform_result_sse::<_, crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError>((move ||  {
-                         let output_ok = crate::api::account::create_mnemonic_account_keys::create_mnemonic_account_keys(api_wordlist, api_source, api_passphrase, api_derivation_path)?;   std::result::Result::Ok(output_ok)
+                         let output_ok = crate::api::account::create_mnemonic_account_keys::create_mnemonic_account_keys(api_wordlist, api_mode, api_passphrase, api_derivation_path)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
@@ -383,6 +421,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MnemonicPassphrase>
 );
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>
+);
 
 // Section: dart2rust
 
@@ -416,6 +457,16 @@ impl SseDecode for MnemonicPassphrase {
     }
 }
 
+impl SseDecode for VanityAddressPattern {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DerivationPath>>
 {
@@ -438,6 +489,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MnemonicPassphrase>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -563,6 +624,33 @@ impl SseDecode for crate::application::account::mnemonic_account::MnemonicAccoun
     }
 }
 
+impl SseDecode
+    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_field0 = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
+                return crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Random(var_field0);
+            }
+            1 => {
+                let mut var_field0 = <MnemonicEntropy>::sse_decode(deserializer);
+                return crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Entropy(var_field0);
+            }
+            2 => {
+                let mut var_wordCount = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
+                let mut var_pattern = <VanityAddressPattern>::sse_decode(deserializer);
+                return crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Vanity{word_count: var_wordCount, pattern: var_pattern};
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
@@ -654,28 +742,6 @@ impl SseDecode for crate::application::mnemonic::mnemonic_exporter_error::Mnemon
             }
             4 => {
                 return crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::UnsupportedPlatform;
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
-    }
-}
-
-impl SseDecode
-    for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
-{
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut tag_ = <i32>::sse_decode(deserializer);
-        match tag_ {
-            0 => {
-                let mut var_field0 = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
-                return crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource::Random(var_field0);
-            }
-            1 => {
-                let mut var_field0 = <MnemonicEntropy>::sse_decode(deserializer);
-                return crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource::Entropy(var_field0);
             }
             _ => {
                 unimplemented!("");
@@ -891,6 +957,21 @@ impl SseDecode for usize {
     }
 }
 
+impl SseDecode
+    for crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError::Empty,
+1 => crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError::TooLong,
+2 => crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError::InvalidCharacters,
+            _ => unreachable!("Invalid variant for VanityAddressPatternError: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -908,14 +989,14 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
                         3 => wire__crate__application__mnemonic__mnemonic_passphrase__MnemonicPassphrase_default_impl(port, ptr, rust_vec_len, data_len),
-5 => wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-6 => wire__crate__api__account__delete_account_keys__delete_account_keys_impl(port, ptr, rust_vec_len, data_len),
-7 => wire__crate__api__account__derive_mnemonic_account_keys__derive_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-8 => wire__crate__api__account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
-9 => wire__crate__api__account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
-10 => wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-11 => wire__crate__api__account__import_private_key_account_keys__import_private_key_account_keys_impl(port, ptr, rust_vec_len, data_len),
-12 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
+6 => wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
+7 => wire__crate__api__account__delete_account_keys__delete_account_keys_impl(port, ptr, rust_vec_len, data_len),
+8 => wire__crate__api__account__derive_mnemonic_account_keys__derive_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
+9 => wire__crate__api__account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
+10 => wire__crate__api__account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
+11 => wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
+12 => wire__crate__api__account__import_private_key_account_keys__import_private_key_account_keys_impl(port, ptr, rust_vec_len, data_len),
+13 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -943,6 +1024,13 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
+        5 => {
+            wire__crate__application__vanity__vanity_address_pattern__VanityAddressPattern_new_impl(
+                ptr,
+                rust_vec_len,
+                data_len,
+            )
+        }
         _ => unreachable!(),
     }
 }
@@ -993,6 +1081,24 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<MnemonicPassphrase>> for MnemonicPassphrase {
     fn into_into_dart(self) -> FrbWrapper<MnemonicPassphrase> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<VanityAddressPattern> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<VanityAddressPattern>
+{
+}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<VanityAddressPattern>> for VanityAddressPattern {
+    fn into_into_dart(self) -> FrbWrapper<VanityAddressPattern> {
         self.into()
     }
 }
@@ -1128,6 +1234,37 @@ impl
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Random(field0) => { [0.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Entropy(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Vanity{word_count,pattern} => { [2.into_dart(),
+word_count.into_into_dart().into_dart(),
+pattern.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode,
+    > for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
+    {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
                 fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
                     match self {crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
@@ -1254,33 +1391,6 @@ impl
     fn into_into_dart(
         self,
     ) -> crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart
-    for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
-{
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource::Random(field0) => { [0.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource::Entropy(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
-{
-}
-impl
-    flutter_rust_bridge::IntoIntoDart<
-        crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource,
-    > for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
-{
-    fn into_into_dart(
-        self,
-    ) -> crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource {
         self
     }
 }
@@ -1513,6 +1623,34 @@ impl
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Empty => 0.into_dart(),
+            Self::TooLong => 1.into_dart(),
+            Self::InvalidCharacters => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError,
+    > for crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError {
+        self
+    }
+}
 
 impl SseEncode for DerivationPath {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1532,6 +1670,18 @@ impl SseEncode for MnemonicPassphrase {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MnemonicPassphrase>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
+impl SseEncode for VanityAddressPattern {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>,
+        >>::sse_encode(
+            flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self),
+            serializer,
+        );
     }
 }
 
@@ -1559,6 +1709,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MnemonicPassphrase>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1664,6 +1825,22 @@ impl SseEncode for crate::application::account::mnemonic_account::MnemonicAccoun
     }
 }
 
+impl SseEncode
+    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Random(field0) => { <i32>::sse_encode(0, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(field0, serializer);
+ }
+crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Entropy(field0) => { <i32>::sse_encode(1, serializer); <MnemonicEntropy>::sse_encode(field0, serializer);
+ }
+crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Vanity{word_count,pattern} => { <i32>::sse_encode(2, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(word_count, serializer);
+<VanityAddressPattern>::sse_encode(pattern, serializer);
+ }
+ _ => { unimplemented!(""); }}
+    }
+}
+
 impl SseEncode for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
@@ -1737,19 +1914,6 @@ crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::In
 crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::Keychain(field0) => { <i32>::sse_encode(3, serializer); <i32>::sse_encode(field0, serializer);
  }
 crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError::UnsupportedPlatform => { <i32>::sse_encode(4, serializer);  }
- _ => { unimplemented!(""); }}
-    }
-}
-
-impl SseEncode
-    for crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource
-{
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource::Random(field0) => { <i32>::sse_encode(0, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(field0, serializer);
- }
-crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSource::Entropy(field0) => { <i32>::sse_encode(1, serializer); <MnemonicEntropy>::sse_encode(field0, serializer);
- }
  _ => { unimplemented!(""); }}
     }
 }
@@ -1919,6 +2083,18 @@ impl SseEncode for usize {
     }
 }
 
+impl SseEncode
+    for crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(match self {crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError::Empty => { 0 }
+crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError::TooLong => { 1 }
+crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError::InvalidCharacters => { 2 }
+ _ => { unimplemented!(""); }}, serializer);
+    }
+}
+
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1937,6 +2113,7 @@ mod io {
     use crate::application::keypair::derivation_path::*;
     use crate::application::mnemonic::mnemonic_entropy::*;
     use crate::application::mnemonic::mnemonic_passphrase::*;
+    use crate::application::vanity::vanity_address_pattern::*;
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
@@ -1987,6 +2164,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MnemonicPassphrase>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_infrastructure_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_infrastructure_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanityAddressPattern>>::decrement_strong_count(ptr as _);
     }
 }
 #[cfg(not(target_family = "wasm"))]

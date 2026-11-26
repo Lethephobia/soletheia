@@ -1,9 +1,9 @@
-use super::{MnemonicAccount, MnemonicAccountKeyWriter};
+use super::{MnemonicAccount, MnemonicAccountCreationMode, MnemonicAccountKeyWriter};
 use super::{MnemonicAccountKeyCreator, MnemonicAccountKeyCreatorError};
 use crate::application::{
-    keypair::{DerivationPath, KeypairDeriver},
+    keypair::{AccountKeypair, DerivationPath, KeypairDeriver},
     mnemonic::{
-        MnemonicEntropyGenerator, MnemonicGenerationSource, MnemonicGenerator, MnemonicPassphrase,
+        Mnemonic, MnemonicEntropy, MnemonicEntropyGenerator, MnemonicGenerator, MnemonicPassphrase,
         MnemonicWordlist,
     },
     storage::{KeypairStore, MnemonicStore},
@@ -44,22 +44,30 @@ where
     fn create(
         &self,
         wordlist: MnemonicWordlist,
-        source: MnemonicGenerationSource,
+        mode: MnemonicAccountCreationMode,
         passphrase: &MnemonicPassphrase,
         derivation_path: &DerivationPath,
     ) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError> {
-        let mnemonic = {
-            let entropy = match source {
-                MnemonicGenerationSource::Random(count) => {
-                    self.entropy_generator.generate(count)?
-                }
-                MnemonicGenerationSource::Entropy(entropy) => entropy,
-            };
-            self.mnemonic_generator.generate(wordlist, &entropy)?
+        let derive = |entropy: MnemonicEntropy| -> Result<(Mnemonic, AccountKeypair), MnemonicAccountKeyCreatorError> {
+            let mnemonic = self.mnemonic_generator.generate(wordlist, &entropy)?;
+            let keypair = self.deriver.derive(&mnemonic, passphrase, derivation_path)?;
+            Ok((mnemonic, keypair))
         };
-        let keypair = self
-            .deriver
-            .derive(&mnemonic, passphrase, derivation_path)?;
+        let (mnemonic, keypair) = match mode {
+            MnemonicAccountCreationMode::Entropy(entropy) => derive(entropy)?,
+            MnemonicAccountCreationMode::Random(word_count) => {
+                derive(self.entropy_generator.generate(word_count)?)?
+            }
+            MnemonicAccountCreationMode::Vanity {
+                word_count,
+                pattern,
+            } => loop {
+                let (mnemonic, keypair) = derive(self.entropy_generator.generate(word_count)?)?;
+                if pattern.matches(keypair.address()) {
+                    break (mnemonic, keypair);
+                }
+            },
+        };
         Ok(self.writer.save(&mnemonic, &keypair)?)
     }
 }

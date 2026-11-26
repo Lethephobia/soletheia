@@ -5,12 +5,12 @@
 
 import '../../application/account/account_address.dart';
 import '../../application/account/mnemonic_account.dart';
+import '../../application/account/mnemonic_account_creation_mode.dart';
 import '../../application/account/mnemonic_account_key_creator_error.dart';
 import '../../application/keypair/derivation_path.dart';
 import '../../application/keypair/keypair_deriver_error.dart';
 import '../../application/mnemonic/mnemonic_entropy.dart';
 import '../../application/mnemonic/mnemonic_entropy_generator_error.dart';
-import '../../application/mnemonic/mnemonic_generation_source.dart';
 import '../../application/mnemonic/mnemonic_generator_error.dart';
 import '../../application/mnemonic/mnemonic_passphrase.dart';
 import '../../application/mnemonic/mnemonic_word_count.dart';
@@ -18,6 +18,7 @@ import '../../application/mnemonic/mnemonic_wordlist.dart';
 import '../../application/storage/keypair_store_error.dart';
 import '../../application/storage/mnemonic_id.dart';
 import '../../application/storage/mnemonic_store_error.dart';
+import '../../application/vanity/vanity_address_pattern.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 
@@ -25,13 +26,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 Future<MnemonicAccount> createMnemonicAccountKeys({
   required MnemonicWordlist wordlist,
-  required MnemonicGenerationSource source,
+  required MnemonicAccountCreationMode mode,
   required MnemonicPassphrase passphrase,
   required DerivationPath derivationPath,
 }) => RustLib.instance.api
     .crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys(
       wordlist: wordlist,
-      source: source,
+      mode: mode,
       passphrase: passphrase,
       derivationPath: derivationPath,
     );

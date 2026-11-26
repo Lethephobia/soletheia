@@ -1,12 +1,12 @@
-import '../mnemonic/mnemonic_generation_source.dart';
 import '../mnemonic/mnemonic_passphrase.dart';
 import '../mnemonic/mnemonic_wordlist.dart';
 import '../unit_of_work/unit_of_work_factory.dart';
 import 'account.dart';
 import 'account_repository.dart';
-import 'mnemonic_account_creator_exception.dart';
 import 'derivation_path.dart';
+import 'mnemonic_account_creation_mode.dart';
 import 'mnemonic_account_creator.dart';
+import 'mnemonic_account_creator_exception.dart';
 import 'mnemonic_account_key_creator.dart';
 import 'mnemonic_derivation.dart';
 
@@ -24,13 +24,13 @@ final class DefaultMnemonicAccountCreator implements MnemonicAccountCreator {
   @override
   Future<Account> create({
     required MnemonicWordlist wordlist,
-    required MnemonicGenerationSource source,
+    required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
   }) async {
     final keys = await _keyCreator.create(
       wordlist: wordlist,
-      source: source,
+      mode: mode,
       passphrase: passphrase,
       derivationPath: derivationPath,
     );

@@ -4,6 +4,8 @@ import 'package:application/application.dart' as app;
 import 'package:infrastructure/infrastructure.dart';
 import 'package:infrastructure/src/rust_bridge/application/keypair/derivation_path.dart';
 import 'package:infrastructure/src/rust_bridge/application/mnemonic/mnemonic_entropy.dart';
+import 'package:infrastructure/src/rust_bridge/application/vanity/vanity_address_pattern.dart';
+import 'package:infrastructure/src/rust_bridge/application/vanity/vanity_address_pattern_error.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -20,6 +22,10 @@ void main() {
           BigInt.from(15),
         ),
       ),
+    );
+    expect(
+      () => VanityAddressPattern(prefix: '0', suffix: ''),
+      throwsA(VanityAddressPatternError.invalidCharacters),
     );
     expect(
       () => DerivationPath.parse(value: 'invalid'),

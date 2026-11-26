@@ -29,7 +29,7 @@ class _TestKeys implements MnemonicAccountKeyCreator {
       <
         (
           MnemonicWordlist,
-          MnemonicGenerationSource,
+          MnemonicAccountCreationMode,
           MnemonicPassphrase,
           DerivationPath,
         )
@@ -39,11 +39,11 @@ class _TestKeys implements MnemonicAccountKeyCreator {
   @override
   Future<MnemonicAccount> create({
     required MnemonicWordlist wordlist,
-    required MnemonicGenerationSource source,
+    required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
   }) {
-    calls.add((wordlist, source, passphrase, derivationPath));
+    calls.add((wordlist, mode, passphrase, derivationPath));
     response = Completer<MnemonicAccount>();
     return response.future;
   }
@@ -171,7 +171,7 @@ void main() {
       await tester.pump();
       expect(keys.calls.single, (
         MnemonicWordlist.english,
-        const MnemonicGenerationSource.random(MnemonicWordCount.words12),
+        const MnemonicAccountCreationMode.random(MnemonicWordCount.words12),
         const MnemonicPassphrase.empty(),
         DerivationPath.parse("m/44'/501'/0'/0'"),
       ));
@@ -279,8 +279,8 @@ void main() {
       expectFormEnabled(false);
       expect(keys.calls.last.$3.value, ' test ');
       expect(keys.calls.last.$4.value, "m/44'/501'/7'/0'");
-      final source = keys.calls.last.$2 as EntropyMnemonicGenerationSource;
-      expect(source.entropy.bytes, List.generate(16, (i) => i + 1));
+      final mode = keys.calls.last.$2 as EntropyMnemonicAccountCreationMode;
+      expect(mode.entropy.bytes, List.generate(16, (i) => i + 1));
       final created = MnemonicAccount(
         address: AccountAddress(Uint8List(32)),
         mnemonicId: MnemonicId(Uint8List(16)),

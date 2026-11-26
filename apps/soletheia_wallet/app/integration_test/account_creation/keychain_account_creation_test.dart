@@ -35,13 +35,15 @@ void main() {
       final entropy = Uint8List.fromList(
         List.generate(16, (_) => random.nextInt(256)),
       );
-      final source = MnemonicGenerationSource.entropy(MnemonicEntropy(entropy));
+      final mode = MnemonicAccountCreationMode.entropy(
+        MnemonicEntropy(entropy),
+      );
       // Each test run derives a different address, then retries that exact address.
       final passphrase = const MnemonicPassphrase('integration test');
       Future<Account> create() {
         return creator.create(
           wordlist: MnemonicWordlist.english,
-          source: source,
+          mode: mode,
           passphrase: passphrase,
           derivationPath: path,
         );

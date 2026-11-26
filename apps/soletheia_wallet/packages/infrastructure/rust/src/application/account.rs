@@ -1,10 +1,12 @@
 mod default_mnemonic_account_key_creator;
 pub(crate) mod mnemonic_account;
+pub(crate) mod mnemonic_account_creation_mode;
 mod mnemonic_account_key_creator;
 pub(crate) mod mnemonic_account_key_creator_error;
 
 pub use default_mnemonic_account_key_creator::DefaultMnemonicAccountKeyCreator;
 pub use mnemonic_account::MnemonicAccount;
+pub use mnemonic_account_creation_mode::MnemonicAccountCreationMode;
 pub use mnemonic_account_key_creator::MnemonicAccountKeyCreator;
 pub use mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError;
 

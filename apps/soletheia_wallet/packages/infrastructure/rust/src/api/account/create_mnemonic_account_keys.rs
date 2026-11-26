@@ -1,12 +1,12 @@
 use crate::application::{
-    account::{MnemonicAccount, MnemonicAccountKeyCreatorError},
+    account::{MnemonicAccount, MnemonicAccountCreationMode, MnemonicAccountKeyCreatorError},
     keypair::DerivationPath,
-    mnemonic::{MnemonicGenerationSource, MnemonicPassphrase, MnemonicWordlist},
+    mnemonic::{MnemonicPassphrase, MnemonicWordlist},
 };
 
 pub fn create_mnemonic_account_keys(
     wordlist: MnemonicWordlist,
-    source: MnemonicGenerationSource,
+    mode: MnemonicAccountCreationMode,
     passphrase: MnemonicPassphrase,
     derivation_path: DerivationPath,
 ) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError> {
@@ -17,7 +17,7 @@ pub fn create_mnemonic_account_keys(
         };
         DefaultMnemonicAccountKeyCreator::default().create(
             wordlist,
-            source,
+            mode,
             &passphrase,
             &derivation_path,
         )
@@ -25,7 +25,7 @@ pub fn create_mnemonic_account_keys(
 
     #[cfg(not(any(target_os = "ios", target_os = "macos")))]
     {
-        let _ = (wordlist, source, passphrase, derivation_path);
+        let _ = (wordlist, mode, passphrase, derivation_path);
         Err(MnemonicAccountKeyCreatorError::UnsupportedPlatform)
     }
 }

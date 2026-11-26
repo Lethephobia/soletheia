@@ -13,6 +13,7 @@ import 'api/account/import_private_key_account_keys.dart';
 import 'application/account/account_address.dart';
 import 'application/account/account_key_deleter_error.dart';
 import 'application/account/mnemonic_account.dart';
+import 'application/account/mnemonic_account_creation_mode.dart';
 import 'application/account/mnemonic_account_key_creator_error.dart';
 import 'application/account/mnemonic_account_key_deriver_error.dart';
 import 'application/account/mnemonic_account_key_importer_error.dart';
@@ -24,7 +25,6 @@ import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
 import 'application/mnemonic/mnemonic_entropy_generator_error.dart';
 import 'application/mnemonic/mnemonic_exporter_error.dart';
-import 'application/mnemonic/mnemonic_generation_source.dart';
 import 'application/mnemonic/mnemonic_generator_error.dart';
 import 'application/mnemonic/mnemonic_parser_error.dart';
 import 'application/mnemonic/mnemonic_passphrase.dart';
@@ -34,6 +34,8 @@ import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
+import 'application/vanity/vanity_address_pattern.dart';
+import 'application/vanity/vanity_address_pattern_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -100,7 +102,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -8876240;
+  int get rustContentHash => -538409705;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -128,10 +130,16 @@ abstract class RustLibApi extends BaseApi {
     required String value,
   });
 
+  VanityAddressPattern
+  crateApplicationVanityVanityAddressPatternVanityAddressPatternNew({
+    required String prefix,
+    required String suffix,
+  });
+
   Future<MnemonicAccount>
   crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys({
     required MnemonicWordlist wordlist,
-    required MnemonicGenerationSource source,
+    required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
   });
@@ -198,6 +206,15 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_MnemonicPassphrasePtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_VanityAddressPattern;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_VanityAddressPattern;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_VanityAddressPatternPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -337,10 +354,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  VanityAddressPattern
+  crateApplicationVanityVanityAddressPatternVanityAddressPatternNew({
+    required String prefix,
+    required String suffix,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(prefix, serializer);
+          sse_encode_String(suffix, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern,
+          decodeErrorData: sse_decode_vanity_address_pattern_error,
+        ),
+        constMeta:
+            kCrateApplicationVanityVanityAddressPatternVanityAddressPatternNewConstMeta,
+        argValues: [prefix, suffix],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApplicationVanityVanityAddressPatternVanityAddressPatternNewConstMeta =>
+      const TaskConstMeta(
+        debugName: "VanityAddressPattern_new",
+        argNames: ["prefix", "suffix"],
+      );
+
+  @override
   Future<MnemonicAccount>
   crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys({
     required MnemonicWordlist wordlist,
-    required MnemonicGenerationSource source,
+    required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
   }) {
@@ -349,7 +400,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_mnemonic_wordlist(wordlist, serializer);
-          sse_encode_box_autoadd_mnemonic_generation_source(source, serializer);
+          sse_encode_box_autoadd_mnemonic_account_creation_mode(
+            mode,
+            serializer,
+          );
           sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase(
             passphrase,
             serializer,
@@ -361,7 +415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
@@ -371,7 +425,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         ),
         constMeta:
             kCrateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeysConstMeta,
-        argValues: [wordlist, source, passphrase, derivationPath],
+        argValues: [wordlist, mode, passphrase, derivationPath],
         apiImpl: this,
       ),
     );
@@ -381,7 +435,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get kCrateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeysConstMeta =>
       const TaskConstMeta(
         debugName: "create_mnemonic_account_keys",
-        argNames: ["wordlist", "source", "passphrase", "derivationPath"],
+        argNames: ["wordlist", "mode", "passphrase", "derivationPath"],
       );
 
   @override
@@ -398,7 +452,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -450,7 +504,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -497,7 +551,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 9,
             port: port_,
           );
         },
@@ -527,7 +581,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -571,7 +625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -607,7 +661,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -639,7 +693,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -681,6 +735,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get rust_arc_decrement_strong_count_MnemonicPassphrase => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase;
 
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_VanityAddressPattern => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_VanityAddressPattern => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern;
+
   @protected
   DerivationPath
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
@@ -709,6 +771,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VanityAddressPattern
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VanityAddressPatternImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   DerivationPath
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     dynamic raw,
@@ -733,6 +804,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MnemonicPassphraseImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  VanityAddressPattern
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VanityAddressPatternImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -782,18 +862,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicAccountCreationMode
+  dco_decode_box_autoadd_mnemonic_account_creation_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mnemonic_account_creation_mode(raw);
+  }
+
+  @protected
   MnemonicAccountKeyWriterError
   dco_decode_box_autoadd_mnemonic_account_key_writer_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mnemonic_account_key_writer_error(raw);
-  }
-
-  @protected
-  MnemonicGenerationSource dco_decode_box_autoadd_mnemonic_generation_source(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_mnemonic_generation_source(raw);
   }
 
   @protected
@@ -885,6 +964,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       address: dco_decode_account_address(arr[0]),
       mnemonicId: dco_decode_mnemonic_id(arr[1]),
     );
+  }
+
+  @protected
+  MnemonicAccountCreationMode dco_decode_mnemonic_account_creation_mode(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicAccountCreationMode_Random(
+          dco_decode_mnemonic_word_count(raw[1]),
+        );
+      case 1:
+        return MnemonicAccountCreationMode_Entropy(
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
+            raw[1],
+          ),
+        );
+      case 2:
+        return MnemonicAccountCreationMode_Vanity(
+          wordCount: dco_decode_mnemonic_word_count(raw[1]),
+          pattern:
+              dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+                raw[2],
+              ),
+        );
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -1024,25 +1132,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return MnemonicExporterError_Keychain(dco_decode_i_32(raw[1]));
       case 4:
         return MnemonicExporterError_UnsupportedPlatform();
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  MnemonicGenerationSource dco_decode_mnemonic_generation_source(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicGenerationSource_Random(
-          dco_decode_mnemonic_word_count(raw[1]),
-        );
-      case 1:
-        return MnemonicGenerationSource_Entropy(
-          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
-            raw[1],
-          ),
-        );
       default:
         throw Exception("unreachable");
     }
@@ -1199,6 +1288,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VanityAddressPatternError dco_decode_vanity_address_pattern_error(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VanityAddressPatternError.values[raw as int];
+  }
+
+  @protected
   DerivationPath
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     SseDeserializer deserializer,
@@ -1235,6 +1332,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VanityAddressPattern
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return VanityAddressPatternImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   DerivationPath
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     SseDeserializer deserializer,
@@ -1265,6 +1374,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return MnemonicPassphraseImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  VanityAddressPattern
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return VanityAddressPatternImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1326,20 +1447,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicAccountCreationMode
+  sse_decode_box_autoadd_mnemonic_account_creation_mode(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mnemonic_account_creation_mode(deserializer));
+  }
+
+  @protected
   MnemonicAccountKeyWriterError
   sse_decode_box_autoadd_mnemonic_account_key_writer_error(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mnemonic_account_key_writer_error(deserializer));
-  }
-
-  @protected
-  MnemonicGenerationSource sse_decode_box_autoadd_mnemonic_generation_source(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_mnemonic_generation_source(deserializer));
   }
 
   @protected
@@ -1445,6 +1567,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_address = sse_decode_account_address(deserializer);
     var var_mnemonicId = sse_decode_mnemonic_id(deserializer);
     return MnemonicAccount(address: var_address, mnemonicId: var_mnemonicId);
+  }
+
+  @protected
+  MnemonicAccountCreationMode sse_decode_mnemonic_account_creation_mode(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_mnemonic_word_count(deserializer);
+        return MnemonicAccountCreationMode_Random(var_field0);
+      case 1:
+        var var_field0 =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
+              deserializer,
+            );
+        return MnemonicAccountCreationMode_Entropy(var_field0);
+      case 2:
+        var var_wordCount = sse_decode_mnemonic_word_count(deserializer);
+        var var_pattern =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+              deserializer,
+            );
+        return MnemonicAccountCreationMode_Vanity(
+          wordCount: var_wordCount,
+          pattern: var_pattern,
+        );
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -1616,28 +1770,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return MnemonicExporterError_Keychain(var_field0);
       case 4:
         return MnemonicExporterError_UnsupportedPlatform();
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  MnemonicGenerationSource sse_decode_mnemonic_generation_source(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_field0 = sse_decode_mnemonic_word_count(deserializer);
-        return MnemonicGenerationSource_Random(var_field0);
-      case 1:
-        var var_field0 =
-            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
-              deserializer,
-            );
-        return MnemonicGenerationSource_Entropy(var_field0);
       default:
         throw UnimplementedError('');
     }
@@ -1827,6 +1959,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  VanityAddressPatternError sse_decode_vanity_address_pattern_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return VanityAddressPatternError.values[inner];
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
@@ -1873,6 +2014,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    VanityAddressPattern self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as VanityAddressPatternImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     DerivationPath self,
     SseSerializer serializer,
@@ -1906,6 +2060,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
       (self as MnemonicPassphraseImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    VanityAddressPattern self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as VanityAddressPatternImpl).frbInternalSseEncode(move: null),
       serializer,
     );
   }
@@ -1962,21 +2129,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_mnemonic_account_creation_mode(
+    MnemonicAccountCreationMode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mnemonic_account_creation_mode(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_mnemonic_account_key_writer_error(
     MnemonicAccountKeyWriterError self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_mnemonic_account_key_writer_error(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_mnemonic_generation_source(
-    MnemonicGenerationSource self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_mnemonic_generation_source(self, serializer);
   }
 
   @protected
@@ -2093,6 +2260,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_account_address(self.address, serializer);
     sse_encode_mnemonic_id(self.mnemonicId, serializer);
+  }
+
+  @protected
+  void sse_encode_mnemonic_account_creation_mode(
+    MnemonicAccountCreationMode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicAccountCreationMode_Random(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_mnemonic_word_count(field0, serializer);
+      case MnemonicAccountCreationMode_Entropy(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
+          field0,
+          serializer,
+        );
+      case MnemonicAccountCreationMode_Vanity(
+        wordCount: final wordCount,
+        pattern: final pattern,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_mnemonic_word_count(wordCount, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+          pattern,
+          serializer,
+        );
+    }
   }
 
   @protected
@@ -2242,25 +2438,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(field0, serializer);
       case MnemonicExporterError_UnsupportedPlatform():
         sse_encode_i_32(4, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_mnemonic_generation_source(
-    MnemonicGenerationSource self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicGenerationSource_Random(field0: final field0):
-        sse_encode_i_32(0, serializer);
-        sse_encode_mnemonic_word_count(field0, serializer);
-      case MnemonicGenerationSource_Entropy(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
-          field0,
-          serializer,
-        );
     }
   }
 
@@ -2429,6 +2606,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_vanity_address_pattern_error(
+    VanityAddressPatternError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
@@ -2496,5 +2682,34 @@ class MnemonicPassphraseImpl extends RustOpaque implements MnemonicPassphrase {
         .instance
         .api
         .rust_arc_decrement_strong_count_MnemonicPassphrasePtr,
+  );
+}
+
+@sealed
+class VanityAddressPatternImpl extends RustOpaque
+    implements VanityAddressPattern {
+  // Not to be used by end users
+  VanityAddressPatternImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  VanityAddressPatternImpl.frbInternalSseDecode(
+    BigInt ptr,
+    int externalSizeOnNative,
+  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_increment_strong_count_VanityAddressPattern,
+    rustArcDecrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_VanityAddressPattern,
+    rustArcDecrementStrongCountPtr: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_VanityAddressPatternPtr,
   );
 }

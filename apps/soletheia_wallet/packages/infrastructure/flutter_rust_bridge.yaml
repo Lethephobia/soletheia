@@ -13,7 +13,8 @@ rust_input: >-
   crate::application::keypair::derivation_path,
   crate::application::mnemonic::mnemonic_word_count,
   crate::application::mnemonic::mnemonic_wordlist,
-  crate::application::mnemonic::mnemonic_generation_source,
+  crate::application::account::mnemonic_account_creation_mode,
+  crate::application::vanity::vanity_address_pattern,
   crate::application::mnemonic::mnemonic_entropy,
   crate::application::mnemonic::mnemonic_passphrase
 rust_root: rust/

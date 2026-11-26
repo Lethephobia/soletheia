@@ -1,7 +1,7 @@
-use super::{MnemonicAccount, MnemonicAccountKeyCreatorError};
+use super::{MnemonicAccount, MnemonicAccountCreationMode, MnemonicAccountKeyCreatorError};
 use crate::application::{
     keypair::DerivationPath,
-    mnemonic::{MnemonicGenerationSource, MnemonicPassphrase, MnemonicWordlist},
+    mnemonic::{MnemonicPassphrase, MnemonicWordlist},
 };
 
 pub trait MnemonicAccountKeyCreator {
@@ -9,7 +9,7 @@ pub trait MnemonicAccountKeyCreator {
     fn create(
         &self,
         wordlist: MnemonicWordlist,
-        source: MnemonicGenerationSource,
+        mode: MnemonicAccountCreationMode,
         passphrase: &MnemonicPassphrase,
         derivation_path: &DerivationPath,
     ) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError>;

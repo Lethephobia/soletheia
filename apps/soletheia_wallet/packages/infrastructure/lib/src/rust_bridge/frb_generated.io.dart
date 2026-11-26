@@ -13,6 +13,7 @@ import 'api/account/import_private_key_account_keys.dart';
 import 'application/account/account_address.dart';
 import 'application/account/account_key_deleter_error.dart';
 import 'application/account/mnemonic_account.dart';
+import 'application/account/mnemonic_account_creation_mode.dart';
 import 'application/account/mnemonic_account_key_creator_error.dart';
 import 'application/account/mnemonic_account_key_deriver_error.dart';
 import 'application/account/mnemonic_account_key_importer_error.dart';
@@ -24,7 +25,6 @@ import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
 import 'application/mnemonic/mnemonic_entropy_generator_error.dart';
 import 'application/mnemonic/mnemonic_exporter_error.dart';
-import 'application/mnemonic/mnemonic_generation_source.dart';
 import 'application/mnemonic/mnemonic_generator_error.dart';
 import 'application/mnemonic/mnemonic_parser_error.dart';
 import 'application/mnemonic/mnemonic_passphrase.dart';
@@ -34,6 +34,8 @@ import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
+import 'application/vanity/vanity_address_pattern.dart';
+import 'application/vanity/vanity_address_pattern_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -64,6 +66,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   get rust_arc_decrement_strong_count_MnemonicPassphrasePtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrasePtr;
 
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_VanityAddressPatternPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPatternPtr;
+
   @protected
   DerivationPath
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
@@ -79,6 +85,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   MnemonicPassphrase
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase(
+    dynamic raw,
+  );
+
+  @protected
+  VanityAddressPattern
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
     dynamic raw,
   );
 
@@ -101,6 +113,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  VanityAddressPattern
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -116,13 +134,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   KeypairStoreError dco_decode_box_autoadd_keypair_store_error(dynamic raw);
 
   @protected
-  MnemonicAccountKeyWriterError
-  dco_decode_box_autoadd_mnemonic_account_key_writer_error(dynamic raw);
+  MnemonicAccountCreationMode
+  dco_decode_box_autoadd_mnemonic_account_creation_mode(dynamic raw);
 
   @protected
-  MnemonicGenerationSource dco_decode_box_autoadd_mnemonic_generation_source(
-    dynamic raw,
-  );
+  MnemonicAccountKeyWriterError
+  dco_decode_box_autoadd_mnemonic_account_key_writer_error(dynamic raw);
 
   @protected
   MnemonicGeneratorError dco_decode_box_autoadd_mnemonic_generator_error(
@@ -165,6 +182,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicAccount dco_decode_mnemonic_account(dynamic raw);
 
   @protected
+  MnemonicAccountCreationMode dco_decode_mnemonic_account_creation_mode(
+    dynamic raw,
+  );
+
+  @protected
   MnemonicAccountKeyCreatorError dco_decode_mnemonic_account_key_creator_error(
     dynamic raw,
   );
@@ -190,9 +212,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicExporterError dco_decode_mnemonic_exporter_error(dynamic raw);
-
-  @protected
-  MnemonicGenerationSource dco_decode_mnemonic_generation_source(dynamic raw);
 
   @protected
   MnemonicGeneratorError dco_decode_mnemonic_generator_error(dynamic raw);
@@ -241,6 +260,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  VanityAddressPatternError dco_decode_vanity_address_pattern_error(
+    dynamic raw,
+  );
+
+  @protected
   DerivationPath
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     SseDeserializer deserializer,
@@ -259,6 +283,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  VanityAddressPattern
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DerivationPath
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     SseDeserializer deserializer,
@@ -273,6 +303,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   MnemonicPassphrase
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  VanityAddressPattern
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
     SseDeserializer deserializer,
   );
 
@@ -298,13 +334,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  MnemonicAccountKeyWriterError
-  sse_decode_box_autoadd_mnemonic_account_key_writer_error(
+  MnemonicAccountCreationMode
+  sse_decode_box_autoadd_mnemonic_account_creation_mode(
     SseDeserializer deserializer,
   );
 
   @protected
-  MnemonicGenerationSource sse_decode_box_autoadd_mnemonic_generation_source(
+  MnemonicAccountKeyWriterError
+  sse_decode_box_autoadd_mnemonic_account_key_writer_error(
     SseDeserializer deserializer,
   );
 
@@ -357,6 +394,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicAccount sse_decode_mnemonic_account(SseDeserializer deserializer);
 
   @protected
+  MnemonicAccountCreationMode sse_decode_mnemonic_account_creation_mode(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MnemonicAccountKeyCreatorError sse_decode_mnemonic_account_key_creator_error(
     SseDeserializer deserializer,
   );
@@ -382,11 +424,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicExporterError sse_decode_mnemonic_exporter_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  MnemonicGenerationSource sse_decode_mnemonic_generation_source(
     SseDeserializer deserializer,
   );
 
@@ -453,6 +490,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
+  VanityAddressPatternError sse_decode_vanity_address_pattern_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -478,6 +520,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    VanityAddressPattern self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(
     DerivationPath self,
     SseSerializer serializer,
@@ -494,6 +543,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase(
     MnemonicPassphrase self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    VanityAddressPattern self,
     SseSerializer serializer,
   );
 
@@ -525,14 +581,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_mnemonic_account_key_writer_error(
-    MnemonicAccountKeyWriterError self,
+  void sse_encode_box_autoadd_mnemonic_account_creation_mode(
+    MnemonicAccountCreationMode self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_box_autoadd_mnemonic_generation_source(
-    MnemonicGenerationSource self,
+  void sse_encode_box_autoadd_mnemonic_account_key_writer_error(
+    MnemonicAccountKeyWriterError self,
     SseSerializer serializer,
   );
 
@@ -600,6 +656,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_mnemonic_account_creation_mode(
+    MnemonicAccountCreationMode self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mnemonic_account_key_creator_error(
     MnemonicAccountKeyCreatorError self,
     SseSerializer serializer,
@@ -632,12 +694,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_mnemonic_exporter_error(
     MnemonicExporterError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_mnemonic_generation_source(
-    MnemonicGenerationSource self,
     SseSerializer serializer,
   );
 
@@ -712,6 +768,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vanity_address_pattern_error(
+    VanityAddressPatternError self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -831,5 +893,39 @@ class RustLibWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrase =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicPassphrasePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPatternPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_infrastructure_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPatternPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPatternPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_infrastructure_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPatternPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

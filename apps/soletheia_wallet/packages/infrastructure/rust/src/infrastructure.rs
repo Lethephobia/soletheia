@@ -88,14 +88,14 @@ mod tests {
     use crate::application::{
         account::{
             AccountAddress, DefaultMnemonicAccountKeyCreator, DefaultMnemonicAccountKeyDeriver,
-            MnemonicAccount, MnemonicAccountKeyCreator, MnemonicAccountKeyCreatorError,
-            MnemonicAccountKeyDeriver, MnemonicAccountKeyDeriverError,
+            MnemonicAccount, MnemonicAccountCreationMode, MnemonicAccountKeyCreator,
+            MnemonicAccountKeyCreatorError, MnemonicAccountKeyDeriver,
+            MnemonicAccountKeyDeriverError,
         },
         keypair::{AccountKeypair, DerivationPath, KeypairDeriver},
         mnemonic::{
             Mnemonic, MnemonicEntropy, MnemonicEntropyGenerator, MnemonicEntropyGeneratorError,
-            MnemonicGenerationSource, MnemonicGenerator, MnemonicPassphrase, MnemonicWordCount,
-            MnemonicWordlist,
+            MnemonicGenerator, MnemonicPassphrase, MnemonicWordCount, MnemonicWordlist,
         },
         storage::{
             KeypairStore, KeypairStoreError, KeypairStoreLoadError, MnemonicId, MnemonicStore,
@@ -299,7 +299,7 @@ mod tests {
         fn create_test_account(&self) -> Result<MnemonicAccount, MnemonicAccountKeyCreatorError> {
             self.create(
                 MnemonicWordlist::English,
-                MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
+                MnemonicAccountCreationMode::Entropy(vec![0; 16].try_into().unwrap()),
                 &MnemonicPassphrase::new("TREZOR".into()),
                 &"m/44'/501'/0'/0'".parse()?,
             )
@@ -484,7 +484,7 @@ mod tests {
         assert!(matches!(
             creator.create(
                 MnemonicWordlist::English,
-                MnemonicGenerationSource::Random(MnemonicWordCount::Words12),
+                MnemonicAccountCreationMode::Random(MnemonicWordCount::Words12),
                 &MnemonicPassphrase::default(),
                 &"m/44'/501'/0'/0'".parse().unwrap()
             ),
@@ -517,11 +517,66 @@ mod tests {
         let account = creator
             .create(
                 MnemonicWordlist::English,
-                MnemonicGenerationSource::Random(MnemonicWordCount::Words12),
+                MnemonicAccountCreationMode::Random(MnemonicWordCount::Words12),
                 &MnemonicPassphrase::new("TREZOR".into()),
                 &"m/44'/501'/0'/0'".parse().unwrap(),
             )
             .unwrap();
+        assert_eq!(
+            solana_keypair::Address::new_from_array(*account.address.value()).to_string(),
+            "7zSmbu6gKkb6HB7UDPtHYjwCWuBHU1D4TpNZFm4sndQe"
+        );
+    }
+
+    #[test]
+    fn vanity_retries_fresh_entropy_and_saves_only_the_matching_pair() {
+        use crate::application::vanity::VanityAddressPattern;
+
+        struct CandidateEntropies<'a>(&'a Cell<usize>);
+        impl MnemonicEntropyGenerator for CandidateEntropies<'_> {
+            fn generate(
+                &self,
+                count: MnemonicWordCount,
+            ) -> Result<MnemonicEntropy, MnemonicEntropyGeneratorError> {
+                assert_eq!(count, MnemonicWordCount::Words12);
+                let byte = match self.0.get() {
+                    0 => 1,
+                    1 => 0,
+                    _ => return Err(MnemonicEntropyGeneratorError::Randomness),
+                };
+                self.0.set(self.0.get() + 1);
+                Ok(vec![byte; 16].try_into().unwrap())
+            }
+        }
+
+        let attempts = Cell::new(0);
+        let mnemonics = TestMnemonics::default();
+        let saved_address = Cell::new(None);
+        let creator = DefaultMnemonicAccountKeyCreator::new(
+            CandidateEntropies(&attempts),
+            Bip39MnemonicGenerator,
+            SolanaKeypairDeriver,
+            &mnemonics,
+            TestKeys(|pair: &AccountKeypair| {
+                assert!(saved_address.replace(Some(pair.address())).is_none());
+                Ok(())
+            }),
+        );
+        let account = creator
+            .create(
+                MnemonicWordlist::English,
+                MnemonicAccountCreationMode::Vanity {
+                    word_count: MnemonicWordCount::Words12,
+                    pattern: VanityAddressPattern::new("7zSm".into(), "ndQe".into()).unwrap(),
+                },
+                &MnemonicPassphrase::new("TREZOR".into()),
+                &"m/44'/501'/0'/0'".parse().unwrap(),
+            )
+            .unwrap();
+        assert_eq!(attempts.get(), 2);
+        assert_eq!(mnemonics.next.get(), 1);
+        assert!(mnemonics.entries.borrow().contains(&account.mnemonic_id));
+        assert_eq!(saved_address.get(), Some(account.address));
         assert_eq!(
             solana_keypair::Address::new_from_array(*account.address.value()).to_string(),
             "7zSmbu6gKkb6HB7UDPtHYjwCWuBHU1D4TpNZFm4sndQe"

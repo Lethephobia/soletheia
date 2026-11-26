@@ -90,14 +90,14 @@ class MnemonicAccountCreationViewModel
       status: const MnemonicAccountCreationStatus.creating(),
     );
     await _completeCreation(() async {
-      final source = pending.entropy.isNotEmpty
-          ? MnemonicGenerationSource.entropy(_parseEntropy(pending))
-          : MnemonicGenerationSource.random(pending.wordCount);
+      final mode = pending.entropy.isNotEmpty
+          ? MnemonicAccountCreationMode.entropy(_parseEntropy(pending))
+          : MnemonicAccountCreationMode.random(pending.wordCount);
       return ref
           .read(mnemonicAccountCreatorProvider)
           .create(
             wordlist: pending.wordlist,
-            source: source,
+            mode: mode,
             passphrase: MnemonicPassphrase(pending.passphrase),
             derivationPath: path,
           );

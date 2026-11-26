@@ -15,7 +15,7 @@ void main() {
       final path = DerivationPath.parse("m/44'/501'/0'/0'");
       final account = await const RustMnemonicAccountKeyCreator().create(
         wordlist: MnemonicWordlist.english,
-        source: const MnemonicGenerationSource.random(
+        mode: const MnemonicAccountCreationMode.random(
           MnemonicWordCount.words12,
         ),
         passphrase: passphrase,
