@@ -26,7 +26,7 @@ class AccountGroupTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = entry.mnemonicId;
-    final mnemonicId = id == null ? null : base58.encode(id.bytes);
+    final mnemonicId = entry.encodedMnemonicId;
     final selected = mnemonicId == null
         ? privateKeysOpen
         : selectedMnemonicId == mnemonicId;

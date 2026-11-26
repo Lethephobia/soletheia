@@ -1,5 +1,4 @@
 import 'package:application/mnemonic.dart';
-import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,18 +13,15 @@ import 'mnemonic_export_dialog.dart';
 class MnemonicAccountListView extends ConsumerWidget {
   const MnemonicAccountListView({super.key, required this.mnemonicId});
 
-  static const _appBarActionSpacing = 8.0;
   final String mnemonicId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(accountListViewModelProvider).entries;
     final group = entries.whenData((groups) {
-      for (final group in groups) {
-        final id = group.mnemonicId;
-        if (id != null && base58.encode(id.bytes) == mnemonicId) return group;
-      }
-      return null;
+      return groups
+          .where((entry) => entry.encodedMnemonicId == mnemonicId)
+          .firstOrNull;
     });
     final id = group.asData?.value?.mnemonicId;
     final l10n = AppLocalizations.of(context);
@@ -37,13 +33,15 @@ class MnemonicAccountListView extends ConsumerWidget {
       title: l10n.mnemonicAccountListTitle,
       emptyLabel: l10n.mnemonicAccountListNotFound,
       accounts: group.whenData((entry) => entry?.accounts),
+      floatingActionButton: id == null
+          ? null
+          : FloatingActionButton(
+              heroTag: null,
+              tooltip: l10n.mnemonicAccountListDeriveAccount,
+              onPressed: deriveAccount,
+              child: const Icon(Icons.add),
+            ),
       actions: [
-        IconButton(
-          tooltip: l10n.mnemonicAccountListDeriveAccount,
-          icon: const Icon(Icons.add),
-          onPressed: id == null ? null : deriveAccount,
-        ),
-        const SizedBox(width: _appBarActionSpacing),
         SecretExportMenuButton<Mnemonic>(
           key: ValueKey(mnemonicId),
           label: l10n.mnemonicAccountListExportMnemonic,

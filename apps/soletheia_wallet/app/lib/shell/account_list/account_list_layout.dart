@@ -9,6 +9,7 @@ class AccountListLayout extends StatelessWidget {
     super.key,
     required this.list,
     required this.navigator,
+    this.selectedMnemonicId,
   });
 
   static const _bodyPadding = EdgeInsets.fromLTRB(24, 4, 24, 16);
@@ -16,6 +17,7 @@ class AccountListLayout extends StatelessWidget {
 
   final Widget list;
   final Widget navigator;
+  final String? selectedMnemonicId;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +27,8 @@ class AccountListLayout extends StatelessWidget {
         notificationPredicate: (_) => false,
         leading: BackButton(onPressed: () => Navigator.of(context).pop()),
         title: Text(AppLocalizations.of(context).accountListTitle),
-        actions: const [AccountListAddMenu()],
       ),
+      floatingActionButton: AccountListAddMenu(mnemonicId: selectedMnemonicId),
       body: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: Padding(

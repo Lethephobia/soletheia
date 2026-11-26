@@ -10,19 +10,21 @@ class AccountGroupPane extends StatelessWidget {
   const AccountGroupPane({
     super.key,
     required this.title,
-    required this.actions,
+    this.actions = const [],
+    this.floatingActionButton,
     required this.accounts,
     this.emptyLabel,
   });
 
   final String title;
   final List<Widget> actions;
+  final Widget? floatingActionButton;
   final AsyncValue<List<Account>?> accounts;
   final String? emptyLabel;
   static const _corner = Radius.circular(16);
   static const _listInset = 16.0;
   static const _mediumListInset = 24.0;
-  static const _bottomPadding = 16.0;
+  static const _bottomPadding = 88.0;
   static const _rowGap = 4.0;
 
   @override
@@ -75,6 +77,7 @@ class AccountGroupPane extends StatelessWidget {
       backgroundColor: Colors.transparent,
       appBar: appBar,
       body: body,
+      floatingActionButton: wide ? null : floatingActionButton,
     );
     return Material(
       color: colors.surface,

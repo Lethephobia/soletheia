@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:bs58/bs58.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,10 @@ void main() {
           ),
         ),
       );
+      await repository.save(
+        const TestUnitOfWork(),
+        Account(address: AccountAddress(Uint8List(32)..[0] = 2)),
+      );
       final container = await accountTestContainer(repository: repository);
       await pumpWalletWidget(
         tester,
@@ -45,55 +50,134 @@ void main() {
       final router = container.read(routerProvider);
       const list = '/tokens/accounts';
       final mnemonic = '$list/mnemonics/${base58.encode(id.bytes)}';
-      final paths = [list, if (width == 1024) mnemonic];
-      for (final path in paths) {
+      final privateKeys = '$list/private-keys';
+      final wide = width == 1024;
+      final fab = find.byType(FloatingActionButton);
+      for (final path in [
+        list,
+        if (wide) ...[mnemonic, privateKeys],
+      ]) {
         router.go(path);
         await tester.pumpAndSettle();
-        expect(find.text('Private key imports'), findsNothing);
-        expect(find.byType(FloatingActionButton), findsNothing);
-        final compact = width < 600;
-        if (compact) {
-          await tester.tap(find.byTooltip('Add account'));
-          await tester.pumpAndSettle();
-          expect(find.byType(BottomSheet), findsOneWidget);
-          await tester.tapAt(const Offset(8, 8));
-          await tester.pumpAndSettle();
-          expect(find.byType(BottomSheet), findsNothing);
-          expect(router.state.uri.path, path);
+        expect(fab, findsOneWidget);
+        expect(tester.widget<FloatingActionButton>(fab).isExtended, isFalse);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byIcon(Icons.add),
+          ),
+          findsNothing,
+        );
+        final colors = Theme.of(tester.element(fab)).colorScheme;
+        final closed = tester.widget<FloatingActionButton>(fab);
+        expect(closed.shape, isA<RoundedRectangleBorder>());
+        expect(closed.backgroundColor, colors.primaryContainer);
+        final bounds = tester.getRect(fab);
+        await tester.tap(fab);
+        await tester.pumpAndSettle();
+        final opened = tester.widget<FloatingActionButton>(fab);
+        expect(opened.shape, isA<CircleBorder>());
+        expect(opened.backgroundColor, colors.primary);
+        expect(opened.foregroundColor, colors.onPrimary);
+        expect(tester.getRect(fab), bounds);
+        expect(tester.widget<Icon>(find.byIcon(Icons.close)).size, 20);
+        for (final item in find.byType(MenuItemButton).evaluate()) {
+          final button = find.byWidget(item.widget);
+          final rect = tester.getRect(button);
+          final label = find.descendant(
+            of: button,
+            matching: find.byType(Text),
+          );
+          final icon = find.descendant(of: button, matching: find.byType(Icon));
+          expect(rect.right, closeTo(bounds.right, 0.01));
+          expect(tester.getTopLeft(icon).dx - rect.left, closeTo(24, 0.01));
+          expect(
+            tester.getTopLeft(label).dx - tester.getTopRight(icon).dx,
+            closeTo(8, 0.01),
+          );
+          expect(rect.right - tester.getTopRight(label).dx, closeTo(24, 0.01));
         }
+        final first = find.widgetWithText(MenuItemButton, 'Create account');
+        expect(
+          tester.getSize(first).width,
+          lessThan(
+            tester
+                .getSize(
+                  find.widgetWithText(MenuItemButton, 'Import private key'),
+                )
+                .width,
+          ),
+        );
+        expect(
+          tester.getBottomRight(first).dy,
+          lessThan(tester.getTopLeft(fab).dy),
+        );
+        expect(
+          find.text('Derive account'),
+          path == mnemonic ? findsOneWidget : findsNothing,
+        );
+        await tester.tapAt(const Offset(8, 8));
+        await tester.pumpAndSettle();
+        expect(first, findsNothing);
+        expect(router.state.uri.path, path);
+        await tester.tap(fab);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        final restored = tester.widget<FloatingActionButton>(fab);
+        expect(restored.shape, closed.shape);
+        expect(restored.backgroundColor, closed.backgroundColor);
+        expect(first, findsNothing);
+
+        await tester.tap(fab);
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(first, findsNothing);
+        expect(router.state.uri.path, path);
+
         for (final (label, view) in [
           ('Create account', MnemonicAccountCreationView),
           ('Import mnemonic', MnemonicAccountImportView),
           ('Import private key', PrivateKeyAccountImportView),
+          if (path == mnemonic)
+            ('Derive account', MnemonicAccountDerivationView),
         ]) {
           await tester.tap(find.byTooltip('Add account'));
           await tester.pumpAndSettle();
-          final sheet = find.byType(BottomSheet);
-          expect(sheet, compact ? findsOneWidget : findsNothing);
-          final option = compact
-              ? find.descendant(
-                  of: sheet,
-                  matching: find.widgetWithText(ListTile, label),
-                )
-              : find.widgetWithText(MenuItemButton, label);
-          await tester.tap(option);
+          await tester.tap(find.widgetWithText(MenuItemButton, label));
           await tester.pumpAndSettle();
-          expect(sheet, findsNothing);
+          expect(find.byType(view), findsOneWidget);
+          if (view == MnemonicAccountDerivationView) {
+            expect(
+              tester
+                  .widget<MnemonicAccountDerivationView>(find.byType(view))
+                  .mnemonicId,
+              base58.encode(id.bytes),
+            );
+          }
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, path);
+        }
+      }
+      if (!wide) {
+        for (final (path, label, view) in [
+          (mnemonic, 'Derive account', MnemonicAccountDerivationView),
+          (privateKeys, 'Import private key', PrivateKeyAccountImportView),
+        ]) {
+          router.go(path);
+          await tester.pumpAndSettle();
+          expect(fab, findsOneWidget);
+          expect(tester.widget<FloatingActionButton>(fab).isExtended, isFalse);
+          await tester.tap(find.byTooltip(label));
+          await tester.pumpAndSettle();
           expect(find.byType(view), findsOneWidget);
           router.pop();
           await tester.pumpAndSettle();
           expect(router.state.uri.path, path);
         }
       }
-      router.go('$list/private-keys');
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, list);
-      router.go(mnemonic);
-      await tester.pumpAndSettle();
-      expect(find.byType(FloatingActionButton), findsNothing);
-      await tester.tap(find.byTooltip('Derive account'));
-      await tester.pumpAndSettle();
-      expect(find.byType(MnemonicAccountDerivationView), findsOneWidget);
     });
   }
 }

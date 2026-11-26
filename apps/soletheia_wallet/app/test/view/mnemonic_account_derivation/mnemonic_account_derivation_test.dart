@@ -48,7 +48,13 @@ void main() {
       final path = '/tokens/accounts/mnemonics/${base58.encode(id.bytes)}';
       router.go(path);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Derive account'));
+      if (width == 1024) {
+        await tester.tap(find.byTooltip('Add account'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Derive account'));
+      } else {
+        await tester.tap(find.byTooltip('Derive account'));
+      }
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '$path/add');
       final fields = find.byType(TextFormField);

@@ -1,5 +1,6 @@
 import 'package:application/account.dart';
 import 'package:application/mnemonic.dart';
+import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 
 class AccountListEntry {
@@ -7,6 +8,11 @@ class AccountListEntry {
 
   final MnemonicId? mnemonicId;
   final List<Account> accounts;
+
+  String? get encodedMnemonicId {
+    final id = mnemonicId;
+    return id == null ? null : base58.encode(id.bytes);
+  }
 
   static List<AccountListEntry> group(List<Account> accounts) {
     final groups = accounts.groupListsBy<MnemonicId?>(

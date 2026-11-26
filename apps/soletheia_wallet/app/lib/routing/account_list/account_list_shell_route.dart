@@ -11,6 +11,7 @@ class AccountListShellRoute extends ShellRouteData {
     return PaneBreakpoint.measure(
       child: AccountListLayout(
         navigator: navigator,
+        selectedMnemonicId: state.pathParameters['mnemonicId'],
         list: AccountListView(
           privateKeysOpen: state.uri.pathSegments.contains(
             const PrivateKeyAccountListRoute().subLocation,

@@ -22,14 +22,13 @@ class PrivateKeyAccountListView extends ConsumerWidget {
     return AccountGroupPane(
       title: l10n.privateKeyAccountListTitle,
       accounts: accounts,
-      actions: [
-        IconButton(
-          tooltip: l10n.privateKeyAccountListImport,
-          icon: const Icon(Icons.add),
-          onPressed: () =>
-              const PrivateKeyAccountImportRoute().goRelative(context),
-        ),
-      ],
+      floatingActionButton: FloatingActionButton(
+        heroTag: null,
+        tooltip: l10n.privateKeyAccountListImport,
+        onPressed: () =>
+            const PrivateKeyAccountImportRoute().goRelative(context),
+        child: const Icon(Icons.add),
+      ),
     );
   }
 }

@@ -10,6 +10,7 @@ import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
   static const _listPadding = EdgeInsets.symmetric(vertical: 16);
+  static const _singlePaneListPadding = EdgeInsets.only(top: 16, bottom: 88);
   static const _groupGap = 8.0;
   static const _tileGap = 2.0;
   static const _outerCorner = Radius.circular(16);
@@ -34,12 +35,12 @@ class AccountListView extends ConsumerWidget {
           : AppBar(
               leading: BackButton(onPressed: () => context.pop()),
               title: Text(l10n.accountListTitle),
-              actions: const [AccountListAddMenu()],
             ),
+      floatingActionButton: isTwoPane ? null : const AccountListAddMenu(),
       body: SafeArea(
         child: switch (state.entries) {
           AsyncData(:final value) => ListView.separated(
-            padding: _listPadding,
+            padding: isTwoPane ? _listPadding : _singlePaneListPadding,
             primary: isTwoPane ? false : null,
             itemCount: value.length,
             separatorBuilder: (_, index) {
