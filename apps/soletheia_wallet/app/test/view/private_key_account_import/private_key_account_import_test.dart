@@ -80,7 +80,13 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = TestAccountRepository();
-      final original = Account(address: AccountAddress(Uint8List(32)..[0] = 1));
+      final original = Account(
+        address: AccountAddress(Uint8List(32)..[0] = 1),
+        mnemonicDerivation: MnemonicDerivation(
+          mnemonicId: MnemonicId(Uint8List(16)),
+          derivationPath: DerivationPath.parse("m/0'"),
+        ),
+      );
       await repository.save(const TestUnitOfWork(), original);
       final importer = _Importer(repository);
       final container = await accountTestContainer(
@@ -94,9 +100,12 @@ void main() {
       final router = container.read(routerProvider);
       router.go('/trade/accounts');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Accounts imported from private keys'));
+      expect(find.text('Private key imports'), findsNothing);
+      await tester.tap(find.byTooltip('Add account'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Import private key'));
+      await tester.tap(
+        find.widgetWithText(MenuItemButton, 'Import private key'),
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'test-keypair');
       await tester.tap(find.widgetWithText(TextButton, 'Import'));

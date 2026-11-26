@@ -188,7 +188,7 @@ void main() {
         if (!onboarding) {
           router.go('/tokens/accounts');
           await tester.pumpAndSettle();
-          await tester.tap(find.byTooltip('Add mnemonic'));
+          await tester.tap(find.byTooltip('Add account'));
           await tester.pumpAndSettle();
         }
         await tester.tap(find.text('Import mnemonic'));

@@ -67,7 +67,6 @@ class AccountGroupTile extends ConsumerWidget {
                 ? l10n.accountListPrivateKeyCount(entry.accounts.length)
                 : l10n.accountListMnemonicCount(entry.accounts.length),
           ),
-          trailing: const Icon(Icons.chevron_right),
           onTap: selecting
               ? null
               : () {

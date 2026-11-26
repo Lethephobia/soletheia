@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import 'account_group_tile.dart';
-import 'account_list_mnemonic_menu.dart';
+import 'account_list_add_menu.dart';
 import 'account_list_view_model.dart';
 
 class AccountListView extends ConsumerWidget {
@@ -34,7 +34,7 @@ class AccountListView extends ConsumerWidget {
           : AppBar(
               leading: BackButton(onPressed: () => context.pop()),
               title: Text(l10n.accountListTitle),
-              actions: const [AccountListMnemonicMenu()],
+              actions: const [AccountListAddMenu()],
             ),
       body: SafeArea(
         child: switch (state.entries) {

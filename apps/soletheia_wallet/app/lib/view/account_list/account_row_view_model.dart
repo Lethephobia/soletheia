@@ -19,7 +19,7 @@ class AccountRowViewModel extends _$AccountRowViewModel {
       final selection = ref.read(currentAccountAddressProvider.notifier);
       final empty = await ref.read(accountDeleterProvider).delete(address);
       await selection.restore();
-      if (empty || mnemonicId == null) {
+      if (empty) {
         return (empty: empty, removedGroup: false);
       }
       final remaining = await repository.watchAll().first;

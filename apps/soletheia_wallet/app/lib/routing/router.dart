@@ -1,4 +1,6 @@
+import 'package:application/account.dart' show AccountAddress;
 import 'package:application/network.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -64,6 +66,7 @@ GoRouter router(Ref ref) {
       .read(accountsProvider)
       .requireValue
       .isNotEmpty;
+  AccountAddress? holdingOwner;
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: const TokenListRoute().location,
@@ -75,6 +78,32 @@ GoRouter router(Ref ref) {
       final onboarding = OnboardingRoute.contains(state.uri);
       if (!hasAccounts && !onboarding) return const OnboardingRoute().location;
       if (hasAccounts && onboarding) return const TokenListRoute().location;
+
+      final owner = selection.value;
+      final tokens = const TokenListRoute().location;
+      if (state.uri.path == tokens) {
+        holdingOwner = null;
+      } else if (state.pathParameters.containsKey('mint') && owner != null) {
+        if (holdingOwner != null && holdingOwner != owner) {
+          holdingOwner = null;
+          final segments = state.uri.pathSegments;
+          final accounts = segments.indexOf(
+            const AccountListRoute().subLocation,
+          );
+          if (accounts < 0) return tokens;
+          // Keep an open account picker, but detach it from the old holding.
+          return state.uri
+              .replace(
+                pathSegments: [
+                  '',
+                  ...Uri.parse(tokens).pathSegments,
+                  ...segments.skip(accounts),
+                ],
+              )
+              .toString();
+        }
+        holdingOwner = owner;
+      }
       return null;
     },
     routes: $appRoutes,

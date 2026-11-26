@@ -12,13 +12,13 @@ class AccountGroupPane extends StatelessWidget {
     required this.title,
     required this.actions,
     required this.accounts,
-    required this.emptyLabel,
+    this.emptyLabel,
   });
 
   final String title;
   final List<Widget> actions;
   final AsyncValue<List<Account>?> accounts;
-  final String emptyLabel;
+  final String? emptyLabel;
   static const _corner = Radius.circular(16);
   static const _listInset = 16.0;
   static const _mediumListInset = 24.0;
@@ -56,7 +56,10 @@ class AccountGroupPane extends StatelessWidget {
           );
         },
       ),
-      AsyncData() => Center(child: Text(emptyLabel)),
+      AsyncData() =>
+        emptyLabel == null
+            ? const SizedBox.shrink()
+            : Center(child: Text(emptyLabel!)),
       AsyncError() => Center(
         child: Text(AppLocalizations.of(context).accountsLoadFailure),
       ),

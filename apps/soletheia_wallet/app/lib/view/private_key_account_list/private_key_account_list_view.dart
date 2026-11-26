@@ -13,12 +13,14 @@ class PrivateKeyAccountListView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(accountListViewModelProvider).entries;
     final accounts = entries.whenData((groups) {
-      return groups.firstWhere((group) => group.mnemonicId == null).accounts;
+      return groups
+          .where((group) => group.mnemonicId == null)
+          .firstOrNull
+          ?.accounts;
     });
     final l10n = AppLocalizations.of(context);
     return AccountGroupPane(
       title: l10n.privateKeyAccountListTitle,
-      emptyLabel: l10n.privateKeyAccountListEmpty,
       accounts: accounts,
       actions: [
         IconButton(

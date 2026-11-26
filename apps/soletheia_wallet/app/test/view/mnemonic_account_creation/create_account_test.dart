@@ -87,7 +87,7 @@ void main() {
     );
     container.read(routerProvider).go('/tokens/accounts');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add mnemonic'));
+    await tester.tap(find.byTooltip('Add account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();

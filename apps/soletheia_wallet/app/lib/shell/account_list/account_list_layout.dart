@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../view/account_list/account_list_mnemonic_menu.dart';
+import '../../view/account_list/account_list_add_menu.dart';
 
 class AccountListLayout extends StatelessWidget {
   const AccountListLayout({
@@ -25,7 +25,7 @@ class AccountListLayout extends StatelessWidget {
         notificationPredicate: (_) => false,
         leading: BackButton(onPressed: () => Navigator.of(context).pop()),
         title: Text(AppLocalizations.of(context).accountListTitle),
-        actions: const [AccountListMnemonicMenu()],
+        actions: const [AccountListAddMenu()],
       ),
       body: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),

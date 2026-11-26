@@ -18,10 +18,11 @@ class AccountListEntry {
           mnemonicId: id,
           accounts: List.unmodifiable(groups[id]!.sorted(_comparePaths)),
         ),
-      AccountListEntry._(
-        mnemonicId: null,
-        accounts: List.unmodifiable(groups[null] ?? const <Account>[]),
-      ),
+      if (groups[null] case final imported?)
+        AccountListEntry._(
+          mnemonicId: null,
+          accounts: List.unmodifiable(imported),
+        ),
     ];
   }
 

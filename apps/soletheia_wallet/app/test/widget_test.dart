@@ -455,7 +455,7 @@ void main() {
       const listPath = '/tokens/accounts';
       router.go(listPath);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mnemonic · 1 account'));
+      await tester.tap(find.text('Private key imports'));
       await tester.pumpAndSettle();
       Future<void> openDeletion(String address) async {
         await tester.tap(
@@ -469,7 +469,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      for (final address in ['1' * 32, '${'1' * 31}2']) {
+      for (final address in ['${'1' * 31}2', '1' * 32]) {
         final beforeDeletion = router.state.uri.path;
         await openDeletion(address);
         expect(
@@ -491,13 +491,14 @@ void main() {
         await openDeletion(address);
         await tester.tap(find.widgetWithText(TextButton, 'Delete'));
         await tester.pumpAndSettle();
-        if (address == '1' * 32) {
+        if (address == '${'1' * 31}2') {
           expect(router.state.uri.path, listPath);
           expect(
             await container.read(currentAccountAddressProvider.future),
-            second.address,
+            first.address,
           );
-          await tester.tap(find.text('Accounts imported from private keys'));
+          expect(find.text('Private key imports'), findsNothing);
+          await tester.tap(find.text('Mnemonic · 1 account'));
           await tester.pumpAndSettle();
         }
       }

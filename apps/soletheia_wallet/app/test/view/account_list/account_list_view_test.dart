@@ -33,6 +33,10 @@ void main() {
           ),
         );
       }
+      await repository.save(
+        const TestUnitOfWork(),
+        Account(address: AccountAddress(Uint8List(32)..[0] = 1)),
+      );
       final container = await accountTestContainer(repository: repository);
       await pumpWalletWidget(
         tester,
@@ -46,7 +50,7 @@ void main() {
         mnemonics.at(0),
         mnemonics.at(1),
         mnemonics.at(2),
-        find.widgetWithText(ListTile, 'Accounts imported from private keys'),
+        find.widgetWithText(ListTile, 'Private key imports'),
       ];
       expect(
         tiles.map((tile) {
@@ -158,7 +162,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.widgetWithText(ListTile, 'Accounts imported from private keys'),
+      find.widgetWithText(ListTile, 'Private key imports'),
       findsOneWidget,
     );
     final mnemonicPath = '/trade/accounts/mnemonics/${base58.encode(id.bytes)}';
@@ -180,11 +184,9 @@ void main() {
     router.go('/trade/accounts');
     await tester.pumpAndSettle();
     expect(find.byType(DetailPanePlaceholder), findsOneWidget);
-    final imported = find.widgetWithText(
-      ListTile,
-      'Accounts imported from private keys',
-    );
+    final imported = find.widgetWithText(ListTile, 'Private key imports');
     for (final tile in [group, imported]) {
+      expect(tester.widget<ListTile>(tile).trailing, isNull);
       final surface = find
           .ancestor(of: tile, matching: find.byType(Material))
           .first;
@@ -197,7 +199,7 @@ void main() {
       tester.getTopLeft(imported).dy,
       greaterThan(tester.getBottomLeft(group).dy),
     );
-    await tester.tap(find.text('Accounts imported from private keys'));
+    await tester.tap(find.text('Private key imports'));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/trade/accounts/private-keys');
     String? copied;

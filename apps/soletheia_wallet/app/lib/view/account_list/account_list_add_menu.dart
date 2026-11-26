@@ -4,8 +4,8 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/root.dart';
 
-class AccountListMnemonicMenu extends StatelessWidget {
-  const AccountListMnemonicMenu({super.key});
+class AccountListAddMenu extends StatelessWidget {
+  const AccountListAddMenu({super.key});
 
   static const _sheetMinimumPadding = EdgeInsets.only(bottom: 16);
 
@@ -22,10 +22,15 @@ class AccountListMnemonicMenu extends StatelessWidget {
         label: l10n.accountListImportMnemonic,
         onPressed: () => const MnemonicAccountImportRoute().goRelative(context),
       ),
+      (
+        label: l10n.accountListImportPrivateKey,
+        onPressed: () =>
+            const PrivateKeyAccountImportRoute().goRelative(context),
+      ),
     ];
     if (Bp.of(context) == Bp.compact) {
       return IconButton(
-        tooltip: l10n.accountListAddMnemonic,
+        tooltip: l10n.accountListAddAccount,
         icon: const Icon(Icons.add),
         onPressed: () async {
           final selected = await showModalBottomSheet<VoidCallback>(
@@ -65,7 +70,7 @@ class AccountListMnemonicMenu extends StatelessWidget {
       builder: (context, controller, child) {
         final toggle = controller.isOpen ? controller.close : controller.open;
         return IconButton(
-          tooltip: l10n.accountListAddMnemonic,
+          tooltip: l10n.accountListAddAccount,
           icon: const Icon(Icons.add),
           onPressed: toggle,
         );

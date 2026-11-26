@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/token_list.dart';
-import '../../token.dart';
 import 'sol_balance_card.dart';
 import 'token_balance_tile.dart';
 
@@ -21,6 +20,7 @@ class TokenList extends StatelessWidget {
   });
 
   static const _outerCorner = Radius.circular(16);
+  static const _emptyPadding = EdgeInsets.symmetric(vertical: 16);
   static const _rowSpacing = 2.0;
 
   final Cluster cluster;
@@ -32,8 +32,7 @@ class TokenList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final surface = theme.colorScheme.surfaceContainerLow;
+    final colors = Theme.of(context).colorScheme;
     return CustomScrollView(
       key: const PageStorageKey('token-list'),
       primary: false,
@@ -44,41 +43,36 @@ class TokenList extends StatelessWidget {
             child: SolBalanceCard(cluster: cluster, lamports: lamports),
           ),
         ),
-        PinnedHeaderSliver(
-          child: ColoredBox(
-            color: theme.scaffoldBackgroundColor,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: _rowSpacing),
-              child: TokenSectionHeading(l10n.tokenSplHeading),
-            ),
-          ),
-        ),
         SliverPadding(
           padding: Bp.of(context) == Bp.compact
               ? const EdgeInsets.only(bottom: 80)
               : EdgeInsets.zero,
-          sliver: SliverList.builder(
-            itemCount: tokens.isEmpty ? 1 : tokens.length,
-            itemBuilder: (context, index) {
-              final isLast = tokens.isEmpty || index == tokens.length - 1;
-              final token = tokens.isEmpty ? null : tokens[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: _rowSpacing),
-                child: Material(
-                  color: surface,
-                  borderRadius: BorderRadius.vertical(
-                    bottom: isLast ? _outerCorner : Radius.zero,
+          sliver: tokens.isEmpty
+              ? SliverToBoxAdapter(
+                  child: Padding(
+                    padding: _emptyPadding,
+                    child: Text(
+                      l10n.tokenSplEmpty,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: token == null
-                      ? Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            l10n.tokenSplEmpty,
-                            textAlign: TextAlign.center,
-                          ),
-                        )
-                      : TokenBalanceTile(
+                )
+              : SliverList.builder(
+                  itemCount: tokens.length,
+                  itemBuilder: (context, index) {
+                    final isLast = index == tokens.length - 1;
+                    final token = tokens[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: _rowSpacing),
+                      child: Material(
+                        color: colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.vertical(
+                          top: index == 0 ? _outerCorner : Radius.zero,
+                          bottom: isLast ? _outerCorner : Radius.zero,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: TokenBalanceTile(
                           token: token,
                           info: displayInfos[token.mintAccount.address]!,
                           selected: token.mintAccount.address == selected,
@@ -90,10 +84,10 @@ class TokenList extends StatelessWidget {
                             ).go(context);
                           },
                         ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ],
     );

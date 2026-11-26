@@ -98,69 +98,163 @@ class _Tokens implements TokenHoldingReader {
 }
 
 void main() {
-  testWidgets('pins the SPL heading in both pane layouts', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
+  for (final width in [390.0, 1200.0]) {
+    testWidgets('switching accounts clears the holding at ${width}dp', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final first = AccountAddress(Uint8List(32));
+      final second = AccountAddress(Uint8List(32)..[0] = 1);
+      final repository = TestAccountRepository();
+      for (final address in [first, second]) {
+        await repository.save(
+          const TestUnitOfWork(),
+          Account(address: address),
+        );
+      }
+      final container = await accountTestContainer(
+        repository: repository,
+        holdingReader: (_) => _Tokens(),
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final detail = TokenHoldingDetailRoute(mint: base58.encode(first.bytes))
+          .location;
+      router.go(detail);
+      await tester.pumpAndSettle();
+      Future<void> switchTo(AccountAddress address) async {
+        await tester.tap(find.byTooltip('Account menu').hitTestable().first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Switch account'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(ListTile, base58.encode(address.bytes)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await switchTo(first);
+      expect(router.state.uri.path, detail);
+      await switchTo(second);
+      expect(container.read(currentAccountAddressProvider).value, second);
+      expect(router.state.uri.path, const TokenListRoute().location);
+      expect(find.byType(TokenListView), findsOneWidget);
+      expect(find.byType(TokenHoldingDetailView), findsNothing);
+      if (width == 1200) {
+        expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+        router.go(
+          TokenHoldingDetailRoute(mint: base58.encode(second.bytes)).location,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Trade'));
+        await tester.pumpAndSettle();
+        await switchTo(first);
+        expect(router.state.uri.path, const TradeRoute().location);
+        await tester.tap(find.text('Tokens'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, const TokenListRoute().location);
+        expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+      }
+    });
+  }
+
+  testWidgets(
+    'scrolls token rows without a pinned heading in both pane layouts',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final repository = TestAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        Account(address: AccountAddress(Uint8List(32))),
+      );
+      final container = await accountTestContainer(
+        repository: repository,
+        holdingReader: (_) => _Tokens(mintCount: 24),
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      for (final width in [390.0, 1000.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        final list = find.byKey(const PageStorageKey('token-list'));
+        final scrollable = find.descendant(
+          of: list,
+          matching: find.byType(Scrollable),
+        );
+        final firstRow = find
+            .descendant(of: list, matching: find.byType(ListTile))
+            .first;
+        final surface = find
+            .ancestor(of: firstRow, matching: find.byType(Material))
+            .first;
+        expect(
+          tester.widget<Material>(surface).borderRadius,
+          const BorderRadius.vertical(top: Radius.circular(16)),
+        );
+        expect(
+          find.descendant(of: list, matching: find.byType(PinnedHeaderSliver)),
+          findsNothing,
+        );
+        final rightBar = find.descendant(
+          of: find.byType(TokenHoldingDetailView),
+          matching: find.byType(AppBar),
+        );
+        if (width == 1000) {
+          await tester.tap(
+            find
+                .descendant(
+                  of: list,
+                  matching: find.widgetWithText(ListTile, '0'),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getSize(rightBar).height, 112);
+        }
+        final position = tester.state<ScrollableState>(scrollable).position;
+        final firstTop = tester.getTopLeft(firstRow).dy;
+        position.jumpTo(32);
+        await tester.pump();
+        expect(tester.getTopLeft(firstRow).dy, firstTop - 32);
+        if (width == 1000) expect(tester.getSize(rightBar).height, 112);
+        position.jumpTo(0);
+        await tester.pump();
+      }
+    },
+  );
+
+  testWidgets('shows the empty SPL message directly on the list background', (
+    tester,
+  ) async {
     final repository = TestAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
       Account(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(
-      repository: repository,
-      holdingReader: (_) => _Tokens(mintCount: 24),
-    );
+    final container = await accountTestContainer(repository: repository);
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    for (final width in [390.0, 1000.0]) {
-      tester.view.physicalSize = Size(width, 844);
-      await tester.pumpAndSettle();
-      final list = find.byKey(const PageStorageKey('token-list'));
-      final scrollable = find.descendant(
-        of: list,
-        matching: find.byType(Scrollable),
-      );
-      final header = find
-          .ancestor(
-            of: find.text('SPL tokens'),
-            matching: find.byType(Material),
-          )
-          .first;
-      final rightBar = find.descendant(
-        of: find.byType(TokenHoldingDetailView),
-        matching: find.byType(AppBar),
-      );
-      if (width == 1000) {
-        await tester.tap(
-          find
-              .descendant(
-                of: list,
-                matching: find.widgetWithText(ListTile, '0'),
-              )
-              .first,
-        );
-        await tester.pumpAndSettle();
-        expect(tester.getSize(rightBar).height, 112);
-      }
-      final position = tester.state<ScrollableState>(scrollable).position;
-      final top = tester.getRect(list).top;
-      final distance = tester.getRect(header).top - top;
-      expect(distance, greaterThan(0));
-      for (final offset in [distance + 32, distance + 160]) {
-        position.jumpTo(offset);
-        await tester.pump();
-        expect(tester.getRect(header).top, top);
-        expect(find.text('SPL tokens').hitTestable(), findsOneWidget);
-        if (width == 1000) expect(tester.getSize(rightBar).height, 112);
-      }
-      position.jumpTo(0);
-      await tester.pump();
-      expect(tester.getRect(header).top, top + distance);
-    }
+    final empty = find.text('No SPL tokens.');
+    expect(tester.widget<Text>(empty).textAlign, TextAlign.center);
+    final list = find.byKey(const PageStorageKey('token-list'));
+    final listMaterials = find.descendant(
+      of: list,
+      matching: find.byType(Material),
+    );
+    expect(find.ancestor(of: empty, matching: listMaterials), findsNothing);
   });
 
   testWidgets(
@@ -798,7 +892,7 @@ void main() {
       findsOneWidget,
     );
     expect(tester.getSize(find.byType(TokenListView)).width, 360);
-    expect(find.text('SPL tokens'), findsOneWidget);
+    expect(find.byType(TokenListView), findsOneWidget);
     expect(find.text('ATA'), findsOneWidget);
     expect(
       tester
@@ -826,7 +920,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('SPL tokens'), findsOneWidget);
+    expect(find.byType(TokenListView), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
