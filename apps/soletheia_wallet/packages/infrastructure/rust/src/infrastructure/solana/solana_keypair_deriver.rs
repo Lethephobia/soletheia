@@ -48,9 +48,7 @@ impl KeypairDeriver for SolanaKeypairDeriver {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::mnemonic::{
-        MnemonicGenerationSource, MnemonicGenerator, MnemonicWordlist,
-    };
+    use crate::application::mnemonic::{MnemonicGenerator, MnemonicWordlist};
     use crate::infrastructure::bip39::Bip39MnemonicGenerator;
 
     #[test]
@@ -58,10 +56,7 @@ mod tests {
         // Public BIP-39 zero-entropy vector. Addresses from solana-keygen pubkey
         // with prompt://?key=0 or prompt://?key=0/0 and the indicated passphrase.
         let mnemonic = Bip39MnemonicGenerator
-            .generate(
-                MnemonicWordlist::English,
-                MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
-            )
+            .generate(MnemonicWordlist::English, &vec![0; 16].try_into().unwrap())
             .unwrap();
         for (path, passphrase, expected) in [
             (

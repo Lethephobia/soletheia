@@ -6,18 +6,19 @@
 import '../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
-part 'mnemonic_generator_error.freezed.dart';
 
-@freezed
-sealed class MnemonicGeneratorError
-    with _$MnemonicGeneratorError
-    implements FrbException {
-  const MnemonicGeneratorError._();
+class MnemonicGeneratorError implements FrbException {
+  final BigInt actualBytes;
 
-  const factory MnemonicGeneratorError.invalidEntropyLength({
-    required BigInt actualBytes,
-  }) = MnemonicGeneratorError_InvalidEntropyLength;
-  const factory MnemonicGeneratorError.randomness() =
-      MnemonicGeneratorError_Randomness;
+  const MnemonicGeneratorError({required this.actualBytes});
+
+  @override
+  int get hashCode => actualBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MnemonicGeneratorError &&
+          runtimeType == other.runtimeType &&
+          actualBytes == other.actualBytes;
 }

@@ -1,9 +1,9 @@
-use super::{Mnemonic, MnemonicGenerationSource, MnemonicGeneratorError, MnemonicWordlist};
+use super::{Mnemonic, MnemonicEntropy, MnemonicGeneratorError, MnemonicWordlist};
 
 pub trait MnemonicGenerator {
     fn generate(
         &self,
         wordlist: MnemonicWordlist,
-        source: MnemonicGenerationSource,
+        entropy: &MnemonicEntropy,
     ) -> Result<Mnemonic, MnemonicGeneratorError>;
 }

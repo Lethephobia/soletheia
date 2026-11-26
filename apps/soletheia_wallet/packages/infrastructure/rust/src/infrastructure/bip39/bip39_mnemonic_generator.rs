@@ -1,6 +1,6 @@
 use crate::application::mnemonic::{
-    Mnemonic, MnemonicGenerationSource, MnemonicGenerator, MnemonicGeneratorError, MnemonicWord,
-    MnemonicWordCount, MnemonicWordlist,
+    Mnemonic, MnemonicEntropy, MnemonicGenerator, MnemonicGeneratorError, MnemonicWord,
+    MnemonicWordlist,
 };
 
 pub struct Bip39MnemonicGenerator;
@@ -28,31 +28,10 @@ impl MnemonicGenerator for Bip39MnemonicGenerator {
     fn generate(
         &self,
         wordlist: MnemonicWordlist,
-        source: MnemonicGenerationSource,
+        entropy: &MnemonicEntropy,
     ) -> Result<Mnemonic, MnemonicGeneratorError> {
-        let entropy = match source {
-            MnemonicGenerationSource::Entropy(bytes) => bytes,
-            MnemonicGenerationSource::Random(count) => {
-                let length = match count {
-                    MnemonicWordCount::Words12 => 16,
-                    MnemonicWordCount::Words15 => 20,
-                    MnemonicWordCount::Words18 => 24,
-                    MnemonicWordCount::Words21 => 28,
-                    MnemonicWordCount::Words24 => 32,
-                };
-                let mut bytes = vec![0; length];
-                if getrandom::fill(&mut bytes).is_err() {
-                    use zeroize::Zeroize;
-
-                    bytes.zeroize();
-                    return Err(MnemonicGeneratorError::Randomness);
-                }
-                bytes.try_into()?
-            }
-        };
-
         let phrase = ::bip39::Mnemonic::from_entropy_in(Self::language(wordlist), entropy.value())
-            .map_err(|_| MnemonicGeneratorError::InvalidEntropyLength {
+            .map_err(|_| MnemonicGeneratorError {
                 actual_bytes: entropy.value().len(),
             })?;
 
@@ -78,10 +57,7 @@ mod tests {
             (Japanese, "あいこくしん", "あおぞら"),
         ] {
             let phrase = Bip39MnemonicGenerator
-                .generate(
-                    language,
-                    MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
-                )
+                .generate(language, &vec![0; 16].try_into().unwrap())
                 .unwrap();
             let mut expected = vec![first; 11];
             expected.push(last);
@@ -91,8 +67,6 @@ mod tests {
 
     #[test]
     fn generates_valid_phrases_for_every_word_count_and_wordlist() {
-        use MnemonicWordCount::*;
-
         for language in [
             English,
             Japanese,
@@ -105,29 +79,16 @@ mod tests {
             Czech,
             Portuguese,
         ] {
-            for (count, words) in [
-                (Words12, 12),
-                (Words15, 15),
-                (Words18, 18),
-                (Words21, 21),
-                (Words24, 24),
-            ] {
-                let phrase = Bip39MnemonicGenerator
-                    .generate(language, MnemonicGenerationSource::Random(count))
-                    .unwrap();
+            for (bytes, words) in [(16, 12), (20, 15), (24, 18), (28, 21), (32, 24)] {
+                let entropy = MnemonicEntropy::new(vec![0xa5; bytes]).unwrap();
+                let phrase = Bip39MnemonicGenerator.generate(language, &entropy).unwrap();
                 let parsed = ::bip39::Mnemonic::parse_in(
                     Bip39MnemonicGenerator::language(language),
                     phrase.to_phrase().as_str(),
                 )
                 .unwrap();
                 assert_eq!(parsed.word_count(), words);
-                let restored = Bip39MnemonicGenerator
-                    .generate(
-                        language,
-                        MnemonicGenerationSource::Entropy(parsed.to_entropy().try_into().unwrap()),
-                    )
-                    .unwrap();
-                assert!(restored.words() == phrase.words());
+                assert!(parsed.to_entropy() == entropy.value());
             }
         }
     }

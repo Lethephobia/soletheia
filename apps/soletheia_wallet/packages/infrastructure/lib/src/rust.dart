@@ -14,6 +14,8 @@ export 'rust_bridge/application/account/mnemonic_account_key_writer_error.dart'
     show MnemonicAccountKeyWriterError;
 export 'rust_bridge/application/keypair/keypair_deriver_error.dart'
     show KeypairDeriverError;
+export 'rust_bridge/application/mnemonic/mnemonic_entropy_generator_error.dart'
+    show MnemonicEntropyGeneratorError;
 export 'rust_bridge/application/mnemonic/mnemonic_generator_error.dart'
     show MnemonicGeneratorError;
 export 'rust_bridge/application/mnemonic/mnemonic_parser_error.dart'

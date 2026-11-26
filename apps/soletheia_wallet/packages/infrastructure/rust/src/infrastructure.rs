@@ -1,4 +1,5 @@
 pub mod bip39;
+pub mod getrandom;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod keychain;
 pub mod solana;
@@ -11,6 +12,7 @@ use crate::{
     },
     infrastructure::{
         bip39::{Bip39MnemonicGenerator, Bip39MnemonicParser},
+        getrandom::GetrandomMnemonicEntropyGenerator,
         keychain::{KeychainKeypairStore, KeychainMnemonicStore},
         solana::SolanaKeypairDeriver,
     },
@@ -19,6 +21,7 @@ use crate::{
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 impl Default
     for DefaultMnemonicAccountKeyCreator<
+        GetrandomMnemonicEntropyGenerator,
         Bip39MnemonicGenerator,
         SolanaKeypairDeriver,
         KeychainMnemonicStore,
@@ -27,6 +30,7 @@ impl Default
 {
     fn default() -> Self {
         Self::new(
+            GetrandomMnemonicEntropyGenerator,
             Bip39MnemonicGenerator,
             SolanaKeypairDeriver,
             KeychainMnemonicStore,
@@ -89,7 +93,8 @@ mod tests {
         },
         keypair::{AccountKeypair, DerivationPath, KeypairDeriver},
         mnemonic::{
-            Mnemonic, MnemonicGenerationSource, MnemonicGenerator, MnemonicPassphrase,
+            Mnemonic, MnemonicEntropy, MnemonicEntropyGenerator, MnemonicEntropyGeneratorError,
+            MnemonicGenerationSource, MnemonicGenerator, MnemonicPassphrase, MnemonicWordCount,
             MnemonicWordlist,
         },
         storage::{
@@ -158,10 +163,7 @@ mod tests {
                 return Err(MnemonicStoreLoadError::NotFound);
             }
             Ok(Bip39MnemonicGenerator
-                .generate(
-                    MnemonicWordlist::English,
-                    MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
-                )
+                .generate(MnemonicWordlist::English, &vec![0; 16].try_into().unwrap())
                 .unwrap())
         }
 
@@ -290,7 +292,7 @@ mod tests {
         }
     }
 
-    impl<G, D, M, K> DefaultMnemonicAccountKeyCreator<G, D, M, K>
+    impl<E, G, D, M, K> DefaultMnemonicAccountKeyCreator<E, G, D, M, K>
     where
         Self: MnemonicAccountKeyCreator,
     {
@@ -317,6 +319,7 @@ mod tests {
             Ok(())
         });
         let creator = DefaultMnemonicAccountKeyCreator::new(
+            FailingEntropyGenerator,
             Bip39MnemonicGenerator,
             CountingDeriver(&derivations),
             &mnemonics,
@@ -423,6 +426,7 @@ mod tests {
         let existing = MnemonicId { value: [0; 16] };
         mnemonics.entries.borrow_mut().insert(existing);
         let creator = DefaultMnemonicAccountKeyCreator::new(
+            FailingEntropyGenerator,
             Bip39MnemonicGenerator,
             SolanaKeypairDeriver,
             &mnemonics,
@@ -445,6 +449,7 @@ mod tests {
         };
         let keys = TestKeys(|_: &AccountKeypair| Err(KeypairStoreError::AlreadyExists));
         let creator = DefaultMnemonicAccountKeyCreator::new(
+            FailingEntropyGenerator,
             Bip39MnemonicGenerator,
             SolanaKeypairDeriver,
             &mnemonics,
@@ -453,6 +458,73 @@ mod tests {
         let error = creator.create_test_account().unwrap_err();
         assert!(
             matches!(error, MnemonicAccountKeyCreatorError::MnemonicCleanup { id, save: KeypairStoreError::AlreadyExists, cleanup: MnemonicStoreError::Keychain(-1) } if mnemonics.entries.borrow().contains(&id))
+        );
+    }
+
+    struct FailingEntropyGenerator;
+
+    impl MnemonicEntropyGenerator for FailingEntropyGenerator {
+        fn generate(
+            &self,
+            _: MnemonicWordCount,
+        ) -> Result<MnemonicEntropy, MnemonicEntropyGeneratorError> {
+            Err(MnemonicEntropyGeneratorError::Randomness)
+        }
+    }
+
+    #[test]
+    fn random_entropy_failure_stops_creation_before_storage() {
+        let creator = DefaultMnemonicAccountKeyCreator::new(
+            FailingEntropyGenerator,
+            Bip39MnemonicGenerator,
+            SolanaKeypairDeriver,
+            UnexpectedStorage,
+            UnexpectedStorage,
+        );
+        assert!(matches!(
+            creator.create(
+                MnemonicWordlist::English,
+                MnemonicGenerationSource::Random(MnemonicWordCount::Words12),
+                &MnemonicPassphrase::default(),
+                &"m/44'/501'/0'/0'".parse().unwrap()
+            ),
+            Err(MnemonicAccountKeyCreatorError::EntropyGeneration(
+                MnemonicEntropyGeneratorError::Randomness
+            ))
+        ));
+    }
+
+    #[test]
+    fn creates_from_the_injected_random_entropy() {
+        struct FixedEntropyGenerator;
+        impl MnemonicEntropyGenerator for FixedEntropyGenerator {
+            fn generate(
+                &self,
+                count: MnemonicWordCount,
+            ) -> Result<MnemonicEntropy, MnemonicEntropyGeneratorError> {
+                assert_eq!(count, MnemonicWordCount::Words12);
+                Ok(vec![0; 16].try_into().unwrap())
+            }
+        }
+        let mnemonics = TestMnemonics::default();
+        let creator = DefaultMnemonicAccountKeyCreator::new(
+            FixedEntropyGenerator,
+            Bip39MnemonicGenerator,
+            SolanaKeypairDeriver,
+            &mnemonics,
+            TestKeys(|_: &AccountKeypair| Ok(())),
+        );
+        let account = creator
+            .create(
+                MnemonicWordlist::English,
+                MnemonicGenerationSource::Random(MnemonicWordCount::Words12),
+                &MnemonicPassphrase::new("TREZOR".into()),
+                &"m/44'/501'/0'/0'".parse().unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            solana_keypair::Address::new_from_array(*account.address.value()).to_string(),
+            "7zSmbu6gKkb6HB7UDPtHYjwCWuBHU1D4TpNZFm4sndQe"
         );
     }
 
@@ -466,12 +538,13 @@ mod tests {
             fn generate(
                 &self,
                 _: MnemonicWordlist,
-                _: MnemonicGenerationSource,
+                _: &MnemonicEntropy,
             ) -> Result<Mnemonic, MnemonicGeneratorError> {
-                Err(MnemonicGeneratorError::Randomness)
+                Err(MnemonicGeneratorError { actual_bytes: 0 })
             }
         }
         let creator = DefaultMnemonicAccountKeyCreator::new(
+            FailingEntropyGenerator,
             FailingGenerator,
             SolanaKeypairDeriver,
             UnexpectedStorage,
@@ -480,7 +553,7 @@ mod tests {
         assert!(matches!(
             creator.create_test_account(),
             Err(MnemonicAccountKeyCreatorError::MnemonicGeneration(
-                MnemonicGeneratorError::Randomness
+                MnemonicGeneratorError { actual_bytes: 0 }
             ))
         ));
     }
@@ -506,6 +579,7 @@ mod tests {
             }
         }
         let creator = DefaultMnemonicAccountKeyCreator::new(
+            FailingEntropyGenerator,
             Bip39MnemonicGenerator,
             FailingDeriver,
             UnexpectedStorage,

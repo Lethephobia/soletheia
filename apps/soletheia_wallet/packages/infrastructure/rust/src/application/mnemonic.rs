@@ -1,4 +1,6 @@
 pub(crate) mod mnemonic_entropy;
+mod mnemonic_entropy_generator;
+pub(crate) mod mnemonic_entropy_generator_error;
 pub(crate) mod mnemonic_generation_source;
 mod mnemonic_generator;
 pub(crate) mod mnemonic_generator_error;
@@ -11,6 +13,8 @@ pub mod mnemonic_word_count;
 pub mod mnemonic_wordlist;
 
 pub use mnemonic_entropy::MnemonicEntropy;
+pub use mnemonic_entropy_generator::MnemonicEntropyGenerator;
+pub use mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError;
 pub use mnemonic_generation_source::MnemonicGenerationSource;
 pub use mnemonic_generator::MnemonicGenerator;
 pub use mnemonic_generator_error::MnemonicGeneratorError;

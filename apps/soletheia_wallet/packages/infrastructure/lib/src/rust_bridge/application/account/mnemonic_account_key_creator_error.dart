@@ -6,6 +6,7 @@
 import '../../frb_generated.dart';
 import '../../lib.dart';
 import '../keypair/keypair_deriver_error.dart';
+import '../mnemonic/mnemonic_entropy_generator_error.dart';
 import '../mnemonic/mnemonic_generator_error.dart';
 import '../storage/keypair_store_error.dart';
 import '../storage/mnemonic_id.dart';
@@ -23,6 +24,9 @@ sealed class MnemonicAccountKeyCreatorError
 
   const factory MnemonicAccountKeyCreatorError.unsupportedPlatform() =
       MnemonicAccountKeyCreatorError_UnsupportedPlatform;
+  const factory MnemonicAccountKeyCreatorError.entropyGeneration(
+    MnemonicEntropyGeneratorError field0,
+  ) = MnemonicAccountKeyCreatorError_EntropyGeneration;
   const factory MnemonicAccountKeyCreatorError.mnemonicGeneration(
     MnemonicGeneratorError field0,
   ) = MnemonicAccountKeyCreatorError_MnemonicGeneration;

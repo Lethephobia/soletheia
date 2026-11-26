@@ -9,6 +9,7 @@ import '../../application/account/mnemonic_account_key_creator_error.dart';
 import '../../application/keypair/derivation_path.dart';
 import '../../application/keypair/keypair_deriver_error.dart';
 import '../../application/mnemonic/mnemonic_entropy.dart';
+import '../../application/mnemonic/mnemonic_entropy_generator_error.dart';
 import '../../application/mnemonic/mnemonic_generation_source.dart';
 import '../../application/mnemonic/mnemonic_generator_error.dart';
 import '../../application/mnemonic/mnemonic_passphrase.dart';

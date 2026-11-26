@@ -567,15 +567,17 @@ impl SseDecode for crate::application::account::mnemonic_account_key_creator_err
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
             match tag_ {0 => { return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform; }
-1 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_decode(deserializer);
+1 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError>::sse_decode(deserializer);
+return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::EntropyGeneration(var_field0); }
+2 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(var_field0); }
-2 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
+3 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(var_field0); }
-3 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
+4 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(var_field0); }
-4 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+5 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(var_field0); }
-5 => { let mut var_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
+6 => { let mut var_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
 let mut var_save = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
 let mut var_cleanup = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
@@ -621,6 +623,15 @@ let mut var_save = <crate::application::storage::keypair_store_error::KeypairSto
 let mut var_cleanup = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
 return crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
  _ => { unimplemented!(""); }}}
+                }
+
+impl SseDecode for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError::Randomness,
+            _ => unreachable!("Invalid variant for MnemonicEntropyGeneratorError: {}", inner),
+        };}
                 }
 
 impl SseDecode for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError {
@@ -676,19 +687,10 @@ impl SseDecode
 impl SseDecode for crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut tag_ = <i32>::sse_decode(deserializer);
-        match tag_ {
-            0 => {
-                let mut var_actualBytes = <usize>::sse_decode(deserializer);
-                return crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError::InvalidEntropyLength{actual_bytes: var_actualBytes};
-            }
-            1 => {
-                return crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError::Randomness;
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
+        let mut var_actualBytes = <usize>::sse_decode(deserializer);
+        return crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError {
+            actual_bytes: var_actualBytes,
+        };
     }
 }
 
@@ -1129,15 +1131,17 @@ impl
 impl flutter_rust_bridge::IntoDart for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
                 fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
                     match self {crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(field0) => { [1.into_dart(),
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::EntropyGeneration(field0) => { [1.into_dart(),
 field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(field0) => { [2.into_dart(),
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(field0) => { [2.into_dart(),
 field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(field0) => { [3.into_dart(),
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(field0) => { [3.into_dart(),
 field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(field0) => { [4.into_dart(),
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(field0) => { [4.into_dart(),
 field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { [5.into_dart(),
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(field0) => { [5.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { [6.into_dart(),
 id.into_into_dart().into_dart(),
 save.into_into_dart().into_dart(),
 cleanup.into_into_dart().into_dart()].into_dart() }
@@ -1210,6 +1214,21 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::account::mnemonic_acc
             }
         }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {
+                    Self::Randomness => 0.into_dart(),
+                    _ => unreachable!(),
+                }
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError> for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
+            fn into_into_dart(self) -> crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
     for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError
 {
@@ -1270,10 +1289,7 @@ impl flutter_rust_bridge::IntoDart
     for crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError::InvalidEntropyLength{actual_bytes} => { [0.into_dart(),
-actual_bytes.into_into_dart().into_dart()].into_dart() }
-crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError::Randomness => { [1.into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
+        [self.actual_bytes.into_into_dart().into_dart()].into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
@@ -1651,15 +1667,17 @@ impl SseEncode for crate::application::account::mnemonic_account::MnemonicAccoun
 impl SseEncode for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(field0) => { <i32>::sse_encode(1, serializer); <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_encode(field0, serializer);
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::EntropyGeneration(field0) => { <i32>::sse_encode(1, serializer); <crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError>::sse_encode(field0, serializer);
  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(field0) => { <i32>::sse_encode(2, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(field0) => { <i32>::sse_encode(2, serializer); <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_encode(field0, serializer);
  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(field0) => { <i32>::sse_encode(3, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(field0) => { <i32>::sse_encode(3, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(field0) => { <i32>::sse_encode(4, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(field0) => { <i32>::sse_encode(4, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { <i32>::sse_encode(5, serializer); <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(id, serializer);
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(field0) => { <i32>::sse_encode(5, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { <i32>::sse_encode(6, serializer); <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(id, serializer);
 <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(save, serializer);
 <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(cleanup, serializer);
  }
@@ -1704,6 +1722,12 @@ crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountK
  _ => { unimplemented!(""); }}}
                 }
 
+impl SseEncode for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {<i32>::sse_encode(match self {crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError::Randomness => { 0 }
+ _ => { unimplemented!(""); }}, serializer);}
+                }
+
 impl SseEncode for crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1733,10 +1757,7 @@ crate::application::mnemonic::mnemonic_generation_source::MnemonicGenerationSour
 impl SseEncode for crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError::InvalidEntropyLength{actual_bytes} => { <i32>::sse_encode(0, serializer); <usize>::sse_encode(actual_bytes, serializer);
- }
-crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError::Randomness => { <i32>::sse_encode(1, serializer);  }
- _ => { unimplemented!(""); }}
+        <usize>::sse_encode(self.actual_bytes, serializer);
     }
 }
 

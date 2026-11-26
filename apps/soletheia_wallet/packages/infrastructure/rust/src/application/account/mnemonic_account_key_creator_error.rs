@@ -1,6 +1,6 @@
 use crate::application::{
     keypair::KeypairDeriverError,
-    mnemonic::MnemonicGeneratorError,
+    mnemonic::{MnemonicEntropyGeneratorError, MnemonicGeneratorError},
     storage::{KeypairStoreError, MnemonicId, MnemonicStoreError},
 };
 
@@ -8,6 +8,9 @@ use crate::application::{
 pub enum MnemonicAccountKeyCreatorError {
     #[error("account creation requires Apple Keychain")]
     UnsupportedPlatform,
+
+    #[error(transparent)]
+    EntropyGeneration(#[from] MnemonicEntropyGeneratorError),
 
     #[error(transparent)]
     MnemonicGeneration(#[from] MnemonicGeneratorError),

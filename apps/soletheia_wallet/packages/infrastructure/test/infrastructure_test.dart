@@ -13,7 +13,13 @@ void main() {
   test('the bridge validates inputs using the Rust value objects', () {
     expect(
       () => MnemonicEntropy(bytes: Uint8List(15)),
-      throwsA(isA<MnemonicGeneratorError>()),
+      throwsA(
+        isA<MnemonicGeneratorError>().having(
+          (error) => error.actualBytes,
+          'actualBytes',
+          BigInt.from(15),
+        ),
+      ),
     );
     expect(
       () => DerivationPath.parse(value: 'invalid'),

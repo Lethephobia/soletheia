@@ -1,0 +1,3 @@
+mod getrandom_mnemonic_entropy_generator;
+
+pub use getrandom_mnemonic_entropy_generator::GetrandomMnemonicEntropyGenerator;

@@ -107,16 +107,13 @@ impl MnemonicStore for KeychainMnemonicStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::mnemonic::{MnemonicGenerationSource, MnemonicGenerator};
+    use crate::application::mnemonic::MnemonicGenerator;
     use crate::infrastructure::bip39::Bip39MnemonicGenerator;
 
     #[test]
     fn stores_original_utf8_words_with_their_wordlist() {
         let mnemonic = Bip39MnemonicGenerator
-            .generate(
-                MnemonicWordlist::Japanese,
-                MnemonicGenerationSource::Entropy(vec![0; 16].try_into().unwrap()),
-            )
+            .generate(MnemonicWordlist::Japanese, &vec![0; 16].try_into().unwrap())
             .unwrap();
         let mut record = KeychainMnemonicStore::encode_mnemonic(&mnemonic);
         let expected = ["あいこくしん"; 11].join(" ") + " あおぞら";

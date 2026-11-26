@@ -22,6 +22,7 @@ import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
+import 'application/mnemonic/mnemonic_entropy_generator_error.dart';
 import 'application/mnemonic/mnemonic_exporter_error.dart';
 import 'application/mnemonic/mnemonic_generation_source.dart';
 import 'application/mnemonic/mnemonic_generator_error.dart';
@@ -895,22 +896,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return MnemonicAccountKeyCreatorError_UnsupportedPlatform();
       case 1:
+        return MnemonicAccountKeyCreatorError_EntropyGeneration(
+          dco_decode_mnemonic_entropy_generator_error(raw[1]),
+        );
+      case 2:
         return MnemonicAccountKeyCreatorError_MnemonicGeneration(
           dco_decode_box_autoadd_mnemonic_generator_error(raw[1]),
         );
-      case 2:
+      case 3:
         return MnemonicAccountKeyCreatorError_KeypairDerivation(
           dco_decode_keypair_deriver_error(raw[1]),
         );
-      case 3:
+      case 4:
         return MnemonicAccountKeyCreatorError_MnemonicStorage(
           dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
         );
-      case 4:
+      case 5:
         return MnemonicAccountKeyCreatorError_KeypairStorage(
           dco_decode_box_autoadd_keypair_store_error(raw[1]),
         );
-      case 5:
+      case 6:
         return MnemonicAccountKeyCreatorError_MnemonicCleanup(
           id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
           save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
@@ -998,6 +1003,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicEntropyGeneratorError dco_decode_mnemonic_entropy_generator_error(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MnemonicEntropyGeneratorError.values[raw as int];
+  }
+
+  @protected
   MnemonicExporterError dco_decode_mnemonic_exporter_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -1038,16 +1051,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   MnemonicGeneratorError dco_decode_mnemonic_generator_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicGeneratorError_InvalidEntropyLength(
-          actualBytes: dco_decode_usize(raw[1]),
-        );
-      case 1:
-        return MnemonicGeneratorError_Randomness();
-      default:
-        throw Exception("unreachable");
-    }
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return MnemonicGeneratorError(actualBytes: dco_decode_usize(arr[0]));
   }
 
   @protected
@@ -1451,24 +1458,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return MnemonicAccountKeyCreatorError_UnsupportedPlatform();
       case 1:
+        var var_field0 = sse_decode_mnemonic_entropy_generator_error(
+          deserializer,
+        );
+        return MnemonicAccountKeyCreatorError_EntropyGeneration(var_field0);
+      case 2:
         var var_field0 = sse_decode_box_autoadd_mnemonic_generator_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_MnemonicGeneration(var_field0);
-      case 2:
+      case 3:
         var var_field0 = sse_decode_keypair_deriver_error(deserializer);
         return MnemonicAccountKeyCreatorError_KeypairDerivation(var_field0);
-      case 3:
+      case 4:
         var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_MnemonicStorage(var_field0);
-      case 4:
+      case 5:
         var var_field0 = sse_decode_box_autoadd_keypair_store_error(
           deserializer,
         );
         return MnemonicAccountKeyCreatorError_KeypairStorage(var_field0);
-      case 5:
+      case 6:
         var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
         var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
         var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
@@ -1577,6 +1589,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicEntropyGeneratorError sse_decode_mnemonic_entropy_generator_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return MnemonicEntropyGeneratorError.values[inner];
+  }
+
+  @protected
   MnemonicExporterError sse_decode_mnemonic_exporter_error(
     SseDeserializer deserializer,
   ) {
@@ -1627,19 +1648,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_actualBytes = sse_decode_usize(deserializer);
-        return MnemonicGeneratorError_InvalidEntropyLength(
-          actualBytes: var_actualBytes,
-        );
-      case 1:
-        return MnemonicGeneratorError_Randomness();
-      default:
-        throw UnimplementedError('');
-    }
+    var var_actualBytes = sse_decode_usize(deserializer);
+    return MnemonicGeneratorError(actualBytes: var_actualBytes);
   }
 
   @protected
@@ -2094,28 +2104,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     switch (self) {
       case MnemonicAccountKeyCreatorError_UnsupportedPlatform():
         sse_encode_i_32(0, serializer);
-      case MnemonicAccountKeyCreatorError_MnemonicGeneration(
+      case MnemonicAccountKeyCreatorError_EntropyGeneration(
         field0: final field0,
       ):
         sse_encode_i_32(1, serializer);
+        sse_encode_mnemonic_entropy_generator_error(field0, serializer);
+      case MnemonicAccountKeyCreatorError_MnemonicGeneration(
+        field0: final field0,
+      ):
+        sse_encode_i_32(2, serializer);
         sse_encode_box_autoadd_mnemonic_generator_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_KeypairDerivation(
         field0: final field0,
       ):
-        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(3, serializer);
         sse_encode_keypair_deriver_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_MnemonicStorage(field0: final field0):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(4, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(4, serializer);
+        sse_encode_i_32(5, serializer);
         sse_encode_box_autoadd_keypair_store_error(field0, serializer);
       case MnemonicAccountKeyCreatorError_MnemonicCleanup(
         id: final id,
         save: final save,
         cleanup: final cleanup,
       ):
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(6, serializer);
         sse_encode_box_autoadd_mnemonic_id(id, serializer);
         sse_encode_box_autoadd_keypair_store_error(save, serializer);
         sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
@@ -2201,6 +2216,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_mnemonic_entropy_generator_error(
+    MnemonicEntropyGeneratorError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_mnemonic_exporter_error(
     MnemonicExporterError self,
     SseSerializer serializer,
@@ -2246,15 +2270,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicGeneratorError_InvalidEntropyLength(
-        actualBytes: final actualBytes,
-      ):
-        sse_encode_i_32(0, serializer);
-        sse_encode_usize(actualBytes, serializer);
-      case MnemonicGeneratorError_Randomness():
-        sse_encode_i_32(1, serializer);
-    }
+    sse_encode_usize(self.actualBytes, serializer);
   }
 
   @protected

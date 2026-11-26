@@ -22,6 +22,7 @@ import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
+import 'application/mnemonic/mnemonic_entropy_generator_error.dart';
 import 'application/mnemonic/mnemonic_exporter_error.dart';
 import 'application/mnemonic/mnemonic_generation_source.dart';
 import 'application/mnemonic/mnemonic_generator_error.dart';
@@ -179,6 +180,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicAccountKeyWriterError dco_decode_mnemonic_account_key_writer_error(
+    dynamic raw,
+  );
+
+  @protected
+  MnemonicEntropyGeneratorError dco_decode_mnemonic_entropy_generator_error(
     dynamic raw,
   );
 
@@ -366,6 +372,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicAccountKeyWriterError sse_decode_mnemonic_account_key_writer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicEntropyGeneratorError sse_decode_mnemonic_entropy_generator_error(
     SseDeserializer deserializer,
   );
 
@@ -609,6 +620,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_mnemonic_account_key_writer_error(
     MnemonicAccountKeyWriterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_entropy_generator_error(
+    MnemonicEntropyGeneratorError self,
     SseSerializer serializer,
   );
 
