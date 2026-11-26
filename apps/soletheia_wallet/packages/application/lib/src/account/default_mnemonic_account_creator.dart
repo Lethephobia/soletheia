@@ -28,7 +28,7 @@ final class DefaultMnemonicAccountCreator implements MnemonicAccountCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
-    Future<void>? cancelVanitySearch,
+    Future<void>? vanitySearchCancellation,
     void Function(VanitySearchProgress?)? onVanitySearchProgress,
   }) async {
     final keys = await _keyCreator.create(
@@ -36,7 +36,7 @@ final class DefaultMnemonicAccountCreator implements MnemonicAccountCreator {
       mode: mode,
       passphrase: passphrase,
       derivationPath: derivationPath,
-      cancelVanitySearch: cancelVanitySearch,
+      vanitySearchCancellation: vanitySearchCancellation,
       onVanitySearchProgress: onVanitySearchProgress,
     );
     final account = Account(

@@ -17,7 +17,7 @@ part 'mnemonic_account_creation_view_model.g.dart';
 @riverpod
 class MnemonicAccountCreationViewModel
     extends _$MnemonicAccountCreationViewModel {
-  Completer<void>? _cancelVanitySearch;
+  Completer<void>? _vanitySearchCancellation;
   ProviderSubscription<AsyncValue<double?>>? _rateSubscription;
 
   @override
@@ -27,7 +27,7 @@ class MnemonicAccountCreationViewModel
   }
 
   void cancelVanitySearch() {
-    final cancellation = _cancelVanitySearch;
+    final cancellation = _vanitySearchCancellation;
     if (cancellation != null && !cancellation.isCompleted) {
       cancellation.complete();
     }
@@ -192,7 +192,7 @@ class MnemonicAccountCreationViewModel
     final cancellation = mode is VanityMnemonicAccountCreationMode
         ? Completer<void>()
         : null;
-    _cancelVanitySearch = cancellation;
+    _vanitySearchCancellation = cancellation;
     state = pending.copyWith(
       status: cancellation == null
           ? const MnemonicAccountCreationStatus.creating()
@@ -210,13 +210,13 @@ class MnemonicAccountCreationViewModel
             mode: creationMode,
             passphrase: MnemonicPassphrase(pending.passphrase),
             derivationPath: derivationPath,
-            cancelVanitySearch: cancellation?.future,
+            vanitySearchCancellation: cancellation?.future,
             onVanitySearchProgress: cancellation == null
                 ? null
                 : _updateSearchProgress,
           );
     });
-    _cancelVanitySearch = null;
+    _vanitySearchCancellation = null;
   }
 
   void _updateSearchProgress(VanitySearchProgress? progress) {

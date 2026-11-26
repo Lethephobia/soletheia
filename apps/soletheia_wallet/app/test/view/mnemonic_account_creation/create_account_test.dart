@@ -43,16 +43,16 @@ class _TestKeys implements MnemonicAccountKeyCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
-    Future<void>? cancelVanitySearch,
+    Future<void>? vanitySearchCancellation,
     void Function(VanitySearchProgress?)? onVanitySearchProgress,
   }) {
     reportProgress = onVanitySearchProgress;
     calls.add((wordlist, mode, passphrase, derivationPath));
     response = Completer<MnemonicAccount>();
-    if (cancelVanitySearch != null) {
+    if (vanitySearchCancellation != null) {
       final pending = response;
       unawaited(
-        cancelVanitySearch.then((_) {
+        vanitySearchCancellation.then((_) {
           if (!pending.isCompleted) {
             pending.completeError(const VanitySearchCancelledException());
           }

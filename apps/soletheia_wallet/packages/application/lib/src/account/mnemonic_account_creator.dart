@@ -12,7 +12,7 @@ abstract interface class MnemonicAccountCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
-    Future<void>? cancelVanitySearch,
+    Future<void>? vanitySearchCancellation,
     void Function(VanitySearchProgress?)? onVanitySearchProgress,
   });
 

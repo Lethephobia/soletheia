@@ -52,7 +52,7 @@ void main() {
       ),
       passphrase: app.MnemonicPassphrase.empty(),
       derivationPath: app.DerivationPath.parse('m/44/501/0/0'),
-      cancelVanitySearch: cancel.future,
+      vanitySearchCancellation: cancel.future,
       onVanitySearchProgress: (progress) {
         if (progress == null) return;
         samples.add(progress);

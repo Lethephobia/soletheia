@@ -31,7 +31,7 @@ final class RustMnemonicAccountKeyCreator implements MnemonicAccountKeyCreator {
     required MnemonicAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
-    Future<void>? cancelVanitySearch,
+    Future<void>? vanitySearchCancellation,
     void Function(VanitySearchProgress?)? onVanitySearchProgress,
   }) async {
     final search = rust.VanitySearchControl();
@@ -56,7 +56,7 @@ final class RustMnemonicAccountKeyCreator implements MnemonicAccountKeyCreator {
     }
     var active = true;
     unawaited(
-      cancelVanitySearch?.then((_) {
+      vanitySearchCancellation?.then((_) {
         if (active) {
           timer?.cancel();
           search.cancel();
