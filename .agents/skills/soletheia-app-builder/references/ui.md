@@ -6,26 +6,23 @@ Use for developer-wallet screen design, layout ownership, themes, and responsive
 
 OnboardingView owns a standalone scaffold with centered choices and no AppBar.
 AccountCreationView owns the form scaffold and AppBar on the root navigator.
-AccountShell/AccountLayout host normal account functionality with responsive NavigationBar/Rail
-and a menu button to expand the rail. Page-specific AppBars remain in Views inside that shell.
+AccountShell owns the responsive NavigationBar and NavigationRail, including rail expansion. Page-specific AppBars remain in Views inside that shell.
 Nested Scaffolds are allowed for this separation; verify insets and overlay ownership.
-The shell supplies the current branch's primaryAction; the layout places it as a floating action
-on compact screens or in the rail on wider screens. A branch without an implemented action has
-no FAB. Do not make the layout inspect concrete View types or local View state.
+The shell chooses the primary action from the active branch and places it alongside the bottom
+navigation or in the rail. Only branches with an implemented action show a FAB.
 
 **Good**
 
 ```text
 OnboardingView: safe, centered and constrained first-account choices
-AccountShell: branch selection and branch-specific action
-AccountLayout: navigation, rail expansion, placement of the supplied action
+AccountShell places the active branch’s action according to the available width.
 AccountListView: page AppBar and body
 ```
 
 **Bad**
 
 ```text
-AccountLayout checks child is AccountListView to invent an action.
+The shell inspects a child View’s type or local state to choose a branch action.
 A disabled or no-op FAB pretends an unimplemented workflow exists.
 ```
 

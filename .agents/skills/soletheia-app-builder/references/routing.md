@@ -35,19 +35,20 @@ Read persisted state -> choose initial typed destination.
 Treat loading as empty and briefly show the wrong flow.
 ```
 
-### DO keep router mechanics in the shell and presentation in the layout
+### DO let the shell own branch navigation
 
-Use `goBranch` for stateful branches. Preserve their navigation stacks when switching branches
-or resizing. Let the shell supply branch actions and the layout choose their placement.
+Read the active branch from `StatefulNavigationShell.currentIndex` and switch with `goBranch`.
+Keep the same navigation shell mounted across breakpoints to preserve branch stacks. The shell
+can build its responsive UI directly. Extract a layout when another shell needs the same presentation.
 
 **Good**
 
 ```text
-The shell passes the current branch and its action to the responsive layout.
+The navigation bar and rail both select the active branch and call goBranch on the same navigator.
 ```
 
 **Bad**
 
 ```text
-The layout inspects the child widget's runtime type to decide where to navigate.
+The shell inspects the child widget’s runtime type to infer the active branch.
 ```
