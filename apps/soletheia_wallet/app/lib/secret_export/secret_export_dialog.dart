@@ -9,6 +9,7 @@ class SecretExportDialog extends ConsumerWidget {
     super.key,
     required this.title,
     required this.content,
+    this.contentColor,
     required this.copyText,
     required this.copySuccess,
     required this.copyFailure,
@@ -23,6 +24,7 @@ class SecretExportDialog extends ConsumerWidget {
 
   final String title;
   final Widget content;
+  final Color? contentColor;
   final String copyText;
   final String copySuccess;
   final String copyFailure;
@@ -42,7 +44,9 @@ class SecretExportDialog extends ConsumerWidget {
                 title: Text(title),
                 scrollable: true,
                 content: Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  color:
+                      contentColor ??
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: _surfaceRadius,
                   child: Padding(
                     padding: compact ? _compactSurfacePadding : _surfacePadding,
