@@ -17,7 +17,14 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 void main() {
-  for (final width in [390.0, 720.0, 1024.0]) {
+  for (final (width, closedSize, margin) in [
+    (390.0, 56.0, 16.0),
+    (599.0, 56.0, 16.0),
+    (600.0, 80.0, 16.0),
+    (1199.0, 80.0, 16.0),
+    (1200.0, 96.0, 24.0),
+    (1600.0, 96.0, 24.0),
+  ]) {
     testWidgets('opens account dialogs from Accounts at width $width', (
       tester,
     ) async {
@@ -51,7 +58,7 @@ void main() {
       const list = '/tokens/accounts';
       final mnemonic = '$list/mnemonics/${base58.encode(id.bytes)}';
       final privateKeys = '$list/private-keys';
-      final wide = width == 1024;
+      final wide = width >= 840;
       final fab = find.byType(FloatingActionButton);
       for (final path in [
         list,
@@ -73,20 +80,25 @@ void main() {
         expect(closed.shape, isA<RoundedRectangleBorder>());
         expect(closed.backgroundColor, colors.primaryContainer);
         final bounds = tester.getRect(fab);
-        expect(bounds.size, const Size.square(80));
+        expect(bounds.size, Size.square(closedSize));
+        expect(bounds.bottomRight, Offset(width - margin, 844 - margin));
         await tester.tap(fab);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 80));
         final shrinking = tester.getRect(fab);
-        expect(shrinking.width, allOf(greaterThan(56), lessThan(80)));
-        expect(shrinking.bottomRight, bounds.bottomRight);
+        if (closedSize == 56) {
+          expect(shrinking.size, bounds.size);
+        } else {
+          expect(shrinking.width, allOf(greaterThan(56), lessThan(closedSize)));
+        }
+        expect(shrinking.topRight, bounds.topRight);
         await tester.pumpAndSettle();
         final opened = tester.widget<FloatingActionButton>(fab);
         expect(opened.shape, isA<CircleBorder>());
         expect(opened.backgroundColor, colors.primary);
         expect(opened.foregroundColor, colors.onPrimary);
         expect(tester.getSize(fab), const Size.square(56));
-        expect(tester.getBottomRight(fab), bounds.bottomRight);
+        expect(tester.getTopRight(fab), bounds.topRight);
         expect(tester.widget<Icon>(find.byIcon(Icons.close)).size, 20);
         for (final item in find.byType(MenuItemButton).evaluate()) {
           final button = find.byWidget(item.widget);
