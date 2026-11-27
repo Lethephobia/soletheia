@@ -321,6 +321,10 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/transactions');
+      expect(find.text('Transaction history'), findsOneWidget);
       await tester.tap(find.text('Trade'));
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/trade');
@@ -369,6 +373,10 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/tokens');
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/transactions');
+      expect(find.text('Transaction history'), findsOneWidget);
       await tester.tap(find.text('Trade'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/trade');
@@ -381,6 +389,8 @@ void main() {
         matching: find.byIcon(Icons.qr_code),
       );
       final receiveCenter = tester.getCenter(receiveIcon);
+      final rail = find.byType(NavigationRail);
+      expect(menuCenter.dx, tester.getCenter(rail).dx);
       expect(receiveCenter.dx, menuCenter.dx);
       expect(
         tester.getTopLeft(find.byType(FloatingActionButton)).dy,
@@ -407,6 +417,20 @@ void main() {
       );
       expect(tester.getCenter(receiveIcon), receiveCenter);
       await tester.tap(find.byTooltip('Collapse navigation'));
+      await tester.pumpAndSettle();
+      final defaultRailWidth = tester.getSize(rail).width;
+      final display = tester.platformDispatcher;
+      addTearDown(display.clearTextScaleFactorTestValue);
+      display.textScaleFactorTestValue = 2.0;
+      await tester.pumpAndSettle();
+      expect(tester.getSize(rail).width, greaterThan(defaultRailWidth));
+      final railCenter = tester.getCenter(rail).dx;
+      expect(
+        tester.getCenter(find.byTooltip('Expand navigation')).dx,
+        railCenter,
+      );
+      expect(tester.getCenter(receiveIcon).dx, railCenter);
+      display.clearTextScaleFactorTestValue();
       await tester.pumpAndSettle();
       expect(
         find

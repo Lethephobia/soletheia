@@ -16,7 +16,10 @@ class AccountShell extends StatefulWidget {
 
 class _AccountShellState extends State<AccountShell> {
   static const _collapsedRailWidth = 80.0;
-  static const _railFabPadding = EdgeInsetsDirectional.only(start: 12, top: 8);
+  static const _extendedFabPadding = EdgeInsetsDirectional.only(
+    start: 12,
+    top: 8,
+  );
 
   bool _isExtended = false;
 
@@ -47,6 +50,10 @@ class _AccountShellState extends State<AccountShell> {
                   label: l10n.navigationTokenLabel,
                 ),
                 NavigationDestination(
+                  icon: const Icon(Icons.history),
+                  label: l10n.navigationHistoryLabel,
+                ),
+                NavigationDestination(
                   icon: const Icon(Icons.swap_vert),
                   label: l10n.navigationTradeLabel,
                 ),
@@ -66,10 +73,14 @@ class _AccountShellState extends State<AccountShell> {
                   selectedIndex: navigationShell.currentIndex,
                   onDestinationSelected: navigationShell.goBranch,
                   leading: Align(
-                    alignment: AlignmentDirectional.centerStart,
+                    alignment: _isExtended
+                        ? AlignmentDirectional.centerStart
+                        : Alignment.center,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: _isExtended
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.center,
                       children: [
                         SizedBox(
                           width: _collapsedRailWidth,
@@ -89,7 +100,9 @@ class _AccountShellState extends State<AccountShell> {
                         ),
                         if (isTokenBranch)
                           Padding(
-                            padding: _railFabPadding,
+                            padding: _isExtended
+                                ? _extendedFabPadding
+                                : const EdgeInsets.only(top: 8),
                             child: ReceiveFab(extended: _isExtended),
                           ),
                       ],
@@ -100,6 +113,10 @@ class _AccountShellState extends State<AccountShell> {
                       icon: const Icon(Icons.token_outlined),
                       selectedIcon: const Icon(Icons.token),
                       label: Text(l10n.navigationTokenLabel, softWrap: false),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.history),
+                      label: Text(l10n.navigationHistoryLabel, softWrap: false),
                     ),
                     NavigationRailDestination(
                       icon: const Icon(Icons.swap_vert),

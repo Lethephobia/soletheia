@@ -18,3 +18,4 @@ export 'view/settings.dart';
 export 'view/swap.dart';
 export 'view/token_holding_detail.dart';
 export 'view/token_list.dart';
+export 'view/transaction_history.dart';

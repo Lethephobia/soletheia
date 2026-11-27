@@ -32,11 +32,14 @@ import '../view/settings.dart';
 import '../view/swap.dart';
 import '../view/token_holding_detail.dart';
 import '../view/token_list.dart';
+import '../view/transaction_history.dart';
 
 part 'account/account_shell_route.dart';
 part 'account/token_branch.dart';
 part 'account/trade_branch.dart';
 part 'account/trade_route.dart';
+part 'account/transaction_history_branch.dart';
+part 'account/transaction_history_route.dart';
 part 'account_list/account_list_route.dart';
 part 'account_list/account_list_shell_route.dart';
 part 'account_list/mnemonic_account_list_route.dart';
