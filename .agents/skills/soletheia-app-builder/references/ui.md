@@ -53,6 +53,7 @@ Build bespoke animated buttons solely to imitate an unsupported Expressive demo.
 
 ### DO verify designs against current official Material 3 guidance
 
+Use the [Material Design 3 skill](../../material-design-3/SKILL.md) for its offline articles and browser verification workflow.
 For both mockups and implementation, read the relevant component's current guidelines, specs,
 and accessibility guidance on [Material Design 3](https://m3.material.io/). Check applicable
 Expressive updates before choosing a component or pattern. Do not base new designs on archived

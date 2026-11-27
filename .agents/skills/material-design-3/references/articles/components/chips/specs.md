@@ -1,0 +1,279 @@
+# Chips — Specs
+
+[Official article](https://m3.material.io/components/chips/specs) · [Topic index](../../../components.md)
+
+Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-11-27.
+
+### Tokens & specs
+
+Select a component variant below to see its elements, attributes, tokens, and values.
+
+Close
+
+### Assist chip
+
+*Illustration: Assist chip diagram numbering 3 elements.*
+
+- Container
+
+- Label text
+
+- Leading icon
+
+#### Assist chip color
+
+Color values are implemented through   design tokens  Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.   More on tokens  . For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value. Learn more about design tokens
+
+*Illustration: Assist chip diagram numbering 4 color elements.*
+
+Assist chip color roles used for light and dark themes:
+
+- Surface container low (optional)
+
+- On surface
+
+- Outline
+
+- Primary
+
+#### Assist chip states
+
+States  States show the interaction status of a component or UI element.   More on states   are visual representations used to communicate the status of a component or interactive element. Learn more about interaction states
+
+*Illustration: 36 assist chips illustrating combinations of styles, selection and non-selection, and 6 interaction states.*
+
+Selected and unselected assist chip states:
+
+- Enabled
+
+- Disabled
+
+- Hovered
+
+- Focused
+
+- Pressed
+
+- Dragged
+
+#### Assist chip measurements
+
+*Illustration: 3 assist chips with measurements shown for variants with and without a leading icon.*
+
+Assist chip padding and size measurements
+
+| Attribute | Value |
+| --- | --- |
+| Height | 32dp |
+| Shape | 8dp corner radius |
+| Icon size | 18dp |
+| Vertical label text alignment | Center-aligned |
+| Horizontal label text alignment | Start-aligned |
+| Left/right padding | 16dp |
+| Left/right padding with icon | 8dp |
+| Padding between elements | 8dp |
+
+### Filter chip
+
+*Illustration: Filter chip diagram numbering 4 elements.*
+
+- Container
+
+- Label text
+
+- Leading icon
+
+- Trailing icon
+
+#### Filter chip color
+
+Color values are implemented through   design tokens  Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.   More on tokens  . For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value. Learn more about design tokens
+
+*Illustration: Filter chip diagram numbering 4 color elements.*
+
+Filter chip color roles used for light and dark themes:
+
+- On surface variant
+
+- On secondary container
+
+- Secondary container
+
+- Outline variant
+
+- Surface container low (optional)
+
+#### Filter chip states
+
+States  States show the interaction status of a component or UI element.   More on states   are visual representations used to communicate the status of a component or interactive element. Learn more about interaction states
+
+*Illustration: 24 filter chips showing combinations of elevated, non-elevated, selected, and non-selected styles, and 6 interaction states.*
+
+Selected and unselected filter chip states:
+
+- Enabled
+
+- Disabled
+
+- Hovered
+
+- Focused
+
+- Pressed
+
+- Dragged
+
+#### Filter chip measurements
+
+*Illustration: 3 filter chips with measurements shown for types with and without a leading icon and trailing icon.*
+
+Filter chip padding and size measurements
+
+| Attribute | Value |
+| --- | --- |
+| Container height | 32dp |
+| Container shape | 8dp corner radius |
+| Icon size | 18dp |
+| Vertical label text alignment | Center-aligned |
+| Horizontal label text alignment | Start-aligned |
+| Left/right padding | 16dp |
+| Left/right padding with icon | 8dp |
+| Padding between elements | 8dp |
+
+### Input chip
+
+*Illustration: Input chip diagram numbering 4 elements.*
+
+- Container
+
+- Label text
+
+- Trailing icon
+
+- Leading icon
+
+#### Input chip color
+
+Color values are implemented through   design tokens  Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.   More on tokens  . For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value. Learn more about design tokens
+
+*Illustration: Input chip diagram numbering 5 color elements.*
+
+Input chip color roles used for light and dark themes:
+
+- On surface variant
+
+- Surface container low (optional)
+
+- On surface variant
+
+- On surface variant
+
+- Outline variant
+
+- Primary
+
+- Secondary container
+
+- On secondary container
+
+- On secondary container
+
+#### Input chip states
+
+States  States show the interaction status of a component or UI element.   More on states   are visual representations used to communicate the status of a component or interactive element. Learn more about interaction states
+
+*Illustration: 33 input chips illustrating combinations of styles, selection and non-selection, and 6 interaction states.*
+
+Selected and unselected input chip states:
+
+- Enabled
+
+- Disabled
+
+- Hovered
+
+- Focused
+
+- Pressed
+
+- Dragged
+
+#### Input chip measurements
+
+*Illustration: 2 input chips with measurements: 1 with a trailing icon only; 1 with an avatar as a leading icon and a trailing icon.*
+
+Input chip padding and size measurements
+
+| Attribute | Value |
+| --- | --- |
+| Container height | 32dp |
+| Container shape | 8dp corner radius |
+| Icon size | 18dp |
+| Avatar shape | 12dp corner radius |
+| Avatar size | 24dp |
+| Vertical label text alignment | Center-aligned |
+| Horizontal label text alignment | Start-aligned |
+| Left padding for avatar | 4dp |
+| Right padding for avatar | 8dp |
+| Left/right padding for icon | 8dp |
+| Padding between elements | 8dp |
+| Target size for close icon | Min 48dp |
+
+### Suggestion chip
+
+*Illustration: Suggestion chip diagram numbering 2 elements.*
+
+- Container
+
+- Label text
+
+#### Suggestion chip color
+
+Color values are implemented through   design tokens  Design tokens are the building blocks of all UI elements. The same tokens are used in designs, tools, and code.   More on tokens  . For design, this means working with color values that correspond with tokens. For implementation, a color value will be a token that references a value. Learn more about design tokens
+
+*Illustration: Suggestion chip diagram numbering 3 color elements.*
+
+Suggestion chip color roles used for light and dark themes:
+
+- Outline
+
+- Surface container low (optional)
+
+- On surface variant
+
+#### Suggestion chip states
+
+States  States show the interaction status of a component or UI element.   More on states   are visual representations used to communicate the status of a component or interactive element. Learn more about interaction states
+
+*Illustration: 24 suggestion chips illustrating combinations of styles across 6 interaction states.*
+
+Selected and unselected suggestion chip states:
+
+- Enabled
+
+- Disabled
+
+- Hovered
+
+- Focused
+
+- Pressed
+
+- Dragged
+
+#### Suggestion chip measurements
+
+*Illustration: 2 suggestion chips with measurements shown for variants with and without a leading icon.*
+
+Suggestion chip padding and size measurements
+
+| Attribute | Value |
+| --- | --- |
+| Container height | 32dp |
+| Container shape | 8dp corner radius |
+| Icon size | 18dp |
+| Vertical label text alignment | Center-aligned |
+| Horizontal label text alignment | Start-aligned |
+| Left/right padding without icon | 16dp |
+| Left/right padding with icon | 8dp |
+| Padding between elements | 8dp |
