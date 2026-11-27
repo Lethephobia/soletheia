@@ -70,10 +70,7 @@ class _TokenListState extends ConsumerState<TokenList> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(bottom: _sectionSpacing),
-              child: SolBalanceCard(
-                cluster: balances.cluster,
-                lamports: balances.lamports,
-              ),
+              child: SolBalanceCard(lamports: balances.lamports),
             ),
           ),
         PinnedHeaderSliver(

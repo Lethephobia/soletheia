@@ -1,4 +1,3 @@
-import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,13 +5,8 @@ import '../../l10n.dart';
 import '../../token.dart';
 
 class SolBalanceCard extends StatelessWidget {
-  const SolBalanceCard({
-    super.key,
-    required this.cluster,
-    required this.lamports,
-  });
+  const SolBalanceCard({super.key, required this.lamports});
 
-  final Cluster cluster;
   final Lamports lamports;
 
   static const _avatarSpacing = 10.0;
@@ -73,21 +67,6 @@ class SolBalanceCard extends StatelessWidget {
             ),
             const SizedBox(height: _actionRowSpacing),
             TokenBalanceActions(asset: l10n.tokenSolUnit),
-            if (cluster == Cluster.devnet && lamports.value == BigInt.zero)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.solAirdropPreview)),
-                      );
-                    },
-                    child: Text(l10n.solRequestAirdrop),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

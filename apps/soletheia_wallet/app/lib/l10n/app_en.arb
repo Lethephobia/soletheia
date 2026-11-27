@@ -222,10 +222,6 @@
     "description": "Snackbar shown when previewing the swap action for a holding.",
     "placeholders": {"asset": {"type": "String", "example": "USDC"}}
   },
-  "solRequestAirdrop": "Request airdrop",
-  "@solRequestAirdrop": {"description": "SOL card action for an unfunded account on Devnet."},
-  "solAirdropPreview": "Preview: request a Devnet airdrop",
-  "@solAirdropPreview": {"description": "Snackbar preview of the airdrop action. No transaction is requested."},
   "tokenSolUnit": "SOL",
   "@tokenSolUnit": {"description": "Symbol displayed after the native Solana balance."},
   "tokenFungibleTab": "Fungible",

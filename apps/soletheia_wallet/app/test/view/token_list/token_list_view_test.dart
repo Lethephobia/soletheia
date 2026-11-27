@@ -398,10 +398,7 @@ void main() {
           home: Center(
             child: SizedBox(
               width: 240,
-              child: SolBalanceCard(
-                cluster: Cluster.mainnet,
-                lamports: lamports,
-              ),
+              child: SolBalanceCard(lamports: lamports),
             ),
           ),
         ),
@@ -415,50 +412,20 @@ void main() {
     }
   });
 
-  testWidgets(
-    'previews SOL actions and offers an airdrop for an empty Devnet account',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-
-      Future<void> showCard(double width, Cluster cluster, int amount) async {
-        tester.view.physicalSize = Size(width, 800);
-        await tester.pumpWidget(
-          MaterialApp(
-            key: UniqueKey(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: SolBalanceCard(
-                cluster: cluster,
-                lamports: Lamports(BigInt.from(amount)),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-      }
-
-      await showCard(390, Cluster.devnet, 0);
-      await tester.tap(find.text('Request airdrop'));
+  testWidgets('previews Send and Swap on the SOL card', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(body: SolBalanceCard(lamports: Lamports(BigInt.zero))),
+      ),
+    );
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+    for (final label in ['Send', 'Swap']) {
+      await tester.tap(find.widgetWithText(FilledButton, label));
       await tester.pumpAndSettle();
-      expect(find.text('Preview: request a Devnet airdrop'), findsOneWidget);
-
-      await showCard(390, Cluster.devnet, 45);
-      expect(find.text('Request airdrop'), findsNothing);
-      expect(find.byIcon(Icons.more_vert), findsNothing);
-
-      await showCard(700, Cluster.mainnet, 0);
-      expect(find.text('Request airdrop'), findsNothing);
-      expect(find.byIcon(Icons.more_vert), findsNothing);
-      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
-      await tester.pumpAndSettle();
-      expect(find.text('Preview: send SOL'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Swap'));
-      await tester.pumpAndSettle();
-      expect(find.text('Preview: swap SOL'), findsOneWidget);
-    },
-  );
+      expect(find.text('Preview: ${label.toLowerCase()} SOL'), findsOneWidget);
+    }
+  });
 
   testWidgets(
     'selects token quantities by long press or drag without opening the row',
