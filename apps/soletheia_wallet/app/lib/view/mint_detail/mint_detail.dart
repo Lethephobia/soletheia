@@ -66,14 +66,22 @@ class MintDetail extends ConsumerWidget {
           ],
           overview,
           const SizedBox(height: _groupSpacing),
+          Semantics(
+            header: true,
+            child: TokenFieldLabel(l10n.mintDetailTokenProgramHeading),
+          ),
           TokenProgramTile(
             fallbackTitle: l10n.programDetailTitle,
             programId: mint.program.programId,
           ),
           const SizedBox(height: _groupSpacing),
+          Semantics(
+            header: true,
+            child: TokenFieldLabel(l10n.mintDetailMetadataHeading),
+          ),
           if (metadata == null)
             Text(
-              l10n.tokenMetadataUnavailable,
+              l10n.mintDetailMetadataUnavailable,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
+import 'metadata_uri_link.dart';
 
 class MetadataAccountDetail extends ConsumerWidget {
   const MetadataAccountDetail({super.key, required this.metadata});
@@ -34,12 +35,12 @@ class MetadataAccountDetail extends ConsumerWidget {
               if (uri != null)
                 TokenDetailField(
                   label: l10n.tokenMetadataUri,
-                  value: Text(uri.value.toString()),
+                  value: MetadataUriLink(uri.value),
                 ),
               if (extra?.externalUrl case final website?)
                 TokenDetailField(
                   label: l10n.tokenWebsite,
-                  value: Text(website.value.toString()),
+                  value: MetadataUriLink(website.value),
                 ),
               if (extra != null)
                 for (final attribute in extra.attributes)
@@ -50,6 +51,10 @@ class MetadataAccountDetail extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: _groupSpacing),
+          Semantics(
+            header: true,
+            child: TokenFieldLabel(l10n.metadataAccountDetailOwnerHeading),
+          ),
           TokenProgramTile(
             fallbackTitle: l10n.metadataAccountDetailOwnerProgram,
             programId: base58.encode(metadata.source.ownerProgramId.bytes),

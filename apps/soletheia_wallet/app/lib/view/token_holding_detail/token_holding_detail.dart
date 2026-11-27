@@ -37,6 +37,10 @@ class TokenHoldingDetail extends StatelessWidget {
                   onReceive: () => const ReceiveRoute().goRelative(context),
                 ),
                 const SizedBox(height: _groupSpacing),
+                Semantics(
+                  header: true,
+                  child: TokenFieldLabel(l10n.tokenHoldingMintHeading),
+                ),
                 MintDetailTile(mint: mint.address, info: info),
               ],
             ),

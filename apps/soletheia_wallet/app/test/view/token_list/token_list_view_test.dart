@@ -17,6 +17,7 @@ import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/view/mint_detail/mint_detail.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
@@ -670,8 +671,16 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Sample mint'));
       await tester.pumpAndSettle();
       final tile = find.widgetWithText(ListTile, 'Metadata pointer');
-      await tester.ensureVisible(tile);
+      await tester.scrollUntilVisible(
+        tile,
+        160,
+        scrollable: find.descendant(
+          of: find.byType(MintDetailView),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.pumpAndSettle();
+      expect(find.text('Metadata'), findsOneWidget);
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(
@@ -692,6 +701,36 @@ void main() {
       expect(find.byTooltip('Copy metadata account address'), findsNothing);
     },
   );
+
+  testWidgets('shows unavailable metadata as plain text below its heading', (
+    tester,
+  ) async {
+    final holdings = await _Tokens()
+        .watchByOwner(AccountAddress(Uint8List(32)))
+        .first;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [MintDetail(holdings.first.mintAccount)],
+            ),
+          ),
+        ),
+      ),
+    );
+    final unavailable = find.text('Unavailable');
+    await tester.scrollUntilVisible(unavailable, 160);
+    final heading = tester.getRect(find.text('Metadata'));
+    final value = tester.getRect(unavailable);
+    expect(value.left, heading.left);
+    expect(value.top - heading.bottom, 4);
+    expect(
+      find.ancestor(of: unavailable, matching: find.byType(Card)),
+      findsNothing,
+    );
+  });
 
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,
@@ -908,6 +947,7 @@ void main() {
         findsOneWidget,
       );
       final programId = TokenProgram.original.programId;
+      expect(find.text('Token program'), findsOneWidget);
       expect(find.text('Token Program (Original)'), findsOneWidget);
       expect(find.text('Decimals'), findsOneWidget);
       expect(find.text('Supply'), findsOneWidget);
@@ -1001,6 +1041,7 @@ void main() {
         find.descendant(of: metadataView, matching: find.byType(Scaffold)),
       );
       final metadataBar = metadataScaffold.appBar! as AppBar;
+      expect(find.text('Owner'), findsOneWidget);
       expect((metadataBar.title! as Text).data, 'Metadata account');
       expect(metadataBar.centerTitle, isFalse);
       expect(find.text('https://example.test/metadata.json'), findsOneWidget);
