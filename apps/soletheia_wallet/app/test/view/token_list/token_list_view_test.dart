@@ -214,16 +214,23 @@ void main() {
           expect(find.byType(TokenHoldingDetailView), findsOneWidget);
           expect(find.text('90071992547409.93 · ATA'), findsOneWidget);
         }
-        final card = tester.element(find.byType(SolBalanceCard));
-        final listPage = ModalRoute.of(card);
-        final tabBar = tester.element(find.byType(TabBar));
+        final listView = tester.element(find.byType(TokenListView));
+        final listPage = ModalRoute.of(listView);
+        final tabs = DefaultTabController.of(listView);
         final initialUri = router.state.uri;
         await tester.tap(find.text('Non-fungible'));
         await tester.pumpAndSettle();
         expect(router.state.uri, initialUri);
-        expect(tester.element(find.byType(SolBalanceCard)), same(card));
-        expect(tester.element(find.byType(TabBar)), same(tabBar));
-        expect(ModalRoute.of(card), same(listPage));
+        expect(tester.element(find.byType(TokenListView)), same(listView));
+        expect(
+          ModalRoute.of(tester.element(find.byType(SolBalanceCard))),
+          same(listPage),
+        );
+        expect(
+          DefaultTabController.of(tester.element(find.byType(TabBar))),
+          same(tabs),
+        );
+        expect(tabs.index, 1);
         expect(find.byType(TokenBalanceTile), findsNothing);
         if (width == 1200) {
           expect(find.byType(TokenHoldingDetailView), findsOneWidget);
@@ -257,38 +264,42 @@ void main() {
     );
   }
 
-  testWidgets(
-    'pins the category tabs while token rows scroll in both pane layouts',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 844);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      final repository = TestAccountRepository();
-      await repository.save(
-        const TestUnitOfWork(),
-        Account(address: AccountAddress(Uint8List(32))),
-      );
-      final container = await accountTestContainer(
-        repository: repository,
-        holdingReader: (_) => _Tokens(mintCount: 24),
-      );
-      await pumpWalletWidget(
-        tester,
-        UncontrolledProviderScope(container: container, child: const App()),
-      );
-      for (final width in [390.0, 1000.0]) {
+  for (final width in [390.0, 1000.0]) {
+    testWidgets(
+      'pins the tabs and restores each scroll position at ${width}dp',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 420);
-        await tester.pumpAndSettle();
-        final list = find.byKey(const PageStorageKey('token-list'));
-        final scrollable = find.descendant(
-          of: list,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is Scrollable &&
-                widget.axisDirection == AxisDirection.down,
-          ),
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final repository = TestAccountRepository();
+        await repository.save(
+          const TestUnitOfWork(),
+          Account(address: AccountAddress(Uint8List(32))),
         );
+        final container = await accountTestContainer(
+          repository: repository,
+          holdingReader: (_) => _Tokens(mintCount: 24),
+        );
+        await pumpWalletWidget(
+          tester,
+          UncontrolledProviderScope(container: container, child: const App()),
+        );
+
+        final list = find.byKey(const PageStorageKey('fungible-tokens'));
+        final nftList = find.byKey(const PageStorageKey('non-fungible-tokens'));
+        ScrollPosition scrollPosition(Finder tabList) {
+          final scrollable = find.descendant(
+            of: tabList,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  widget.axisDirection == AxisDirection.down,
+            ),
+          );
+          return tester.state<ScrollableState>(scrollable).position;
+        }
+
         final firstRow = find
             .descendant(of: list, matching: find.byType(ListTile))
             .first;
@@ -319,7 +330,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.getSize(rightBar).height, 112);
         }
-        final position = tester.state<ScrollableState>(scrollable).position;
+        final position = scrollPosition(list);
         final firstTop = tester.getTopLeft(firstRow).dy;
         position.jumpTo(32);
         await tester.pump();
@@ -333,26 +344,21 @@ void main() {
         );
         await tester.tap(find.text('Non-fungible'));
         await tester.pumpAndSettle();
-        expect(position.pixels, 0);
+        final nftPosition = scrollPosition(nftList);
+        expect(nftPosition.pixels, 0);
         const nftOffset = 48.0;
-        expect(position.maxScrollExtent, greaterThanOrEqualTo(nftOffset));
-        position.jumpTo(nftOffset);
+        expect(nftPosition.maxScrollExtent, greaterThanOrEqualTo(nftOffset));
+        nftPosition.jumpTo(nftOffset);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Fungible'));
         await tester.pumpAndSettle();
-        expect(position.pixels, 300);
+        expect(scrollPosition(list).pixels, 300);
         await tester.tap(find.text('Non-fungible'));
         await tester.pumpAndSettle();
-        expect(position.pixels, nftOffset);
-        await tester.tap(find.text('Fungible'));
-        await tester.pumpAndSettle();
-        final restored = tester.state<ScrollableState>(scrollable).position;
-        expect(restored.pixels, 300);
-        restored.jumpTo(0);
-        await tester.pump();
-      }
-    },
-  );
+        expect(scrollPosition(nftList).pixels, nftOffset);
+      },
+    );
+  }
 
   testWidgets('shows the empty SPL message directly on the list background', (
     tester,
@@ -369,7 +375,7 @@ void main() {
     );
     final empty = find.text('No SPL tokens.');
     expect(tester.widget<Text>(empty).textAlign, TextAlign.center);
-    final list = find.byKey(const PageStorageKey('token-list'));
+    final list = find.byKey(const PageStorageKey('fungible-tokens'));
     final listMaterials = find.descendant(
       of: list,
       matching: find.byType(Material),
