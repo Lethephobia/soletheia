@@ -16,6 +16,7 @@ export 'view/rpc_endpoints.dart';
 export 'view/scan.dart';
 export 'view/settings.dart';
 export 'view/swap.dart';
+export 'view/token_account_detail.dart';
 export 'view/token_holding_detail.dart';
 export 'view/token_list.dart';
 export 'view/transaction_history.dart';

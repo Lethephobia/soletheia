@@ -3,6 +3,7 @@ import 'package:bs58/bs58.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../routing/token_list.dart';
 
 class TokenAccountTile extends StatelessWidget {
   const TokenAccountTile({
@@ -10,14 +11,10 @@ class TokenAccountTile extends StatelessWidget {
     required this.account,
     required this.decimals,
     required this.symbol,
-    required this.isFirst,
-    required this.isLast,
   });
 
-  static const _outerCorner = Radius.circular(16);
+  static const _radius = BorderRadius.all(Radius.circular(16));
 
-  final bool isFirst;
-  final bool isLast;
   final TokenAccount account;
   final TokenDecimals decimals;
   final String symbol;
@@ -30,14 +27,17 @@ class TokenAccountTile extends StatelessWidget {
     final balance = symbol.isEmpty
         ? amount
         : l10n.tokenAmountWithSymbol(amount, symbol);
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      borderRadius: BorderRadius.vertical(
-        top: isFirst ? _outerCorner : Radius.zero,
-        bottom: isLast ? _outerCorner : Radius.zero,
-      ),
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: const RoundedRectangleBorder(borderRadius: _radius),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
+        onTap: () {
+          TokenAccountDetailRoute(
+            mint: base58.encode(account.mint.value.bytes),
+            tokenAccountAddress: address,
+          ).go(context);
+        },
         title: Tooltip(
           triggerMode: TooltipTriggerMode.manual,
           message: address,

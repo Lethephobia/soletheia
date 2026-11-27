@@ -10,7 +10,7 @@ import 'token_account_tile.dart';
 class TokenHoldingDetail extends StatelessWidget {
   const TokenHoldingDetail(this.token, {super.key, required this.info});
 
-  static const _rowSpacing = 2.0;
+  static const _cardSpacing = 8.0;
   static const _groupSpacing = 16.0;
 
   final TokenHolding token;
@@ -67,14 +67,12 @@ class TokenHoldingDetail extends StatelessWidget {
           ),
           sliver: SliverList.separated(
             itemCount: token.accounts.length,
-            separatorBuilder: (_, _) => const SizedBox(height: _rowSpacing),
+            separatorBuilder: (_, _) => const SizedBox(height: _cardSpacing),
             itemBuilder: (context, index) {
               return TokenAccountTile(
                 account: token.accounts[index],
                 decimals: mint.decimals,
                 symbol: symbol,
-                isFirst: index == 0,
-                isLast: index == token.accounts.length - 1,
               );
             },
           ),

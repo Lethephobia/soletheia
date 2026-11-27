@@ -4,6 +4,7 @@ export 'router.dart'
         TokenListRoute,
         SampleNftDetailRoute,
         TokenHoldingDetailRoute,
+        TokenAccountDetailRoute,
         MintDetailRoute,
         MetadataAccountDetailRoute,
         ProgramDetailRoute;

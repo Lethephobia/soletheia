@@ -122,6 +122,94 @@ class _Tokens implements TokenHoldingReader {
 
 void main() {
   for (final width in [390.0, 1200.0]) {
+    testWidgets('opens and returns from a token account at ${width}dp', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final owner = AccountAddress(Uint8List(32));
+      final repository = TestAccountRepository();
+      await repository.save(const TestUnitOfWork(), Account(address: owner));
+      final container = await accountTestContainer(
+        repository: repository,
+        holdingReader: (_) => _Tokens(extraAccounts: 1),
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final mint = base58.encode(owner.bytes);
+      final parent = TokenHoldingDetailRoute(mint: mint).location;
+      router.go(parent);
+      await tester.pumpAndSettle();
+      final page = find.byType(TokenAccountDetailView);
+      for (final (address, amount, associated) in [
+        (mint, '90071992547409.93', 'Yes'),
+        (base58.encode(Uint8List(32)..last = 1), '0', 'No'),
+      ]) {
+        final row = find.widgetWithText(TokenAccountTile, address);
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/token-accounts/$address');
+        expect(page, findsOneWidget);
+        expect(
+          find.byType(TokenListView),
+          width == 1200 ? findsOneWidget : findsNothing,
+        );
+        for (final value in [
+          'Token account',
+          'Owner',
+          'Mint',
+          'Balance',
+          amount,
+          associated,
+        ]) {
+          expect(
+            find.descendant(of: page, matching: find.text(value)),
+            findsOneWidget,
+          );
+        }
+        final copy = find.byTooltip('Copy token account address');
+        expect(copy, findsOneWidget);
+        String? copied;
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        });
+        try {
+          await tester.tap(copy);
+          await tester.pumpAndSettle();
+          expect(copied, address);
+        } finally {
+          messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        }
+        await tester.tap(
+          find.descendant(of: page, matching: find.byType(BackButton)),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, parent);
+        expect(find.byType(TokenHoldingDetailView), findsOneWidget);
+      }
+      router.go(
+        TokenAccountDetailRoute(
+          mint: mint,
+          tokenAccountAddress: base58.encode(Uint8List(32)..last = 99),
+        ).location,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Token account not found.'), findsOneWidget);
+      expect(find.byTooltip('Copy token account address'), findsNothing);
+    });
+
     testWidgets('switching accounts clears the holding at ${width}dp', (
       tester,
     ) async {
