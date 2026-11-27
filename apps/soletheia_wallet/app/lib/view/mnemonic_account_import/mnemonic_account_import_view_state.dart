@@ -22,6 +22,10 @@ abstract class MnemonicAccountImportViewState
 
   static const defaultPath = "m/44'/501'/0'/0'";
 
+  bool get hasChanges {
+    return phrase.isNotEmpty || passphrase.isNotEmpty || path != defaultPath;
+  }
+
   bool get isFormLocked {
     return status is! MnemonicAccountImportIdle &&
         status is! MnemonicAccountImportFailed;

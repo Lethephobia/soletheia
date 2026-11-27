@@ -33,6 +33,18 @@ abstract class MnemonicAccountCreationViewState
 
   int get hexLength => wordCount.entropyBytes * 2;
 
+  bool get hasChanges {
+    const initial = MnemonicAccountCreationViewState();
+    return wordlist != initial.wordlist ||
+        wordCount != initial.wordCount ||
+        method != initial.method ||
+        entropy.isNotEmpty ||
+        prefix.isNotEmpty ||
+        suffix.isNotEmpty ||
+        passphrase.isNotEmpty ||
+        path != initial.path;
+  }
+
   bool get isFormLocked {
     return status is! MnemonicAccountCreationIdle &&
         status is! MnemonicAccountCreationFailed;

@@ -315,6 +315,8 @@ void main() {
 
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
     expect(find.text('Entropy*'), findsNothing);

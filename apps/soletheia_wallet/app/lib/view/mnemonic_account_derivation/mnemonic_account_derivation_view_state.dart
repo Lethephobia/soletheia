@@ -21,6 +21,10 @@ abstract class MnemonicAccountDerivationViewState
   }) = _MnemonicAccountDerivationViewState;
 
   bool get isBusy => status == MnemonicAccountDerivationStatus.busy;
+  bool get hasChanges {
+    return passphrase.isNotEmpty || path != suggestedPaths.first;
+  }
+
   bool get isFormLocked => isBusy || pendingAccount != null;
   bool get canSubmit =>
       !isBusy && status != MnemonicAccountDerivationStatus.succeeded;

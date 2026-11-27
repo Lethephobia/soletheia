@@ -2,6 +2,7 @@ import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing.dart';
@@ -55,9 +56,11 @@ class MnemonicAccountCreationView extends ConsumerWidget {
         }
       },
     );
-    final isWide = Bp.of(context).isAtLeast(Bp.expanded);
+    final isWide = Bp.of(context).isAtLeast(Bp.medium);
     final material = MaterialLocalizations.of(context);
-    final cancel = form.isFormLocked ? null : () => Navigator.of(context).pop();
+    final cancel = form.isFormLocked
+        ? null
+        : () => Navigator.of(context).maybePop();
     final onCreate = form.canSubmit
         ? ref
               .read(mnemonicAccountCreationViewModelProvider.notifier)
@@ -151,8 +154,9 @@ class MnemonicAccountCreationView extends ConsumerWidget {
         ],
       ),
     );
-    return PopScope(
-      canPop: !form.isFormLocked,
+    return DiscardChangesScope(
+      hasChanges: form.hasChanges,
+      locked: form.isFormLocked,
       child: isWide
           ? SafeArea(
               child: Dialog(

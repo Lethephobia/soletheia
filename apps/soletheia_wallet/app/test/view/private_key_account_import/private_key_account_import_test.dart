@@ -36,6 +36,49 @@ class _Importer implements PrivateKeyAccountImporter {
 }
 
 void main() {
+  testWidgets('protects the draft across dismissal and the 600dp breakpoint', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(599, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final container = await accountTestContainer();
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Import private key'));
+    await tap(find.byTooltip('Close'));
+    expect(find.byType(TextField), findsNothing);
+    await tap(find.text('Import private key'));
+    await tester.enterText(find.byType(TextField), 'test-draft');
+    await tester.pump();
+    await tap(find.byTooltip('Close'));
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tap(find.text('Keep editing'));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'test-draft',
+    );
+    tester.view.physicalSize = const Size(600, 844);
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'test-draft',
+    );
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await tap(find.text('Discard'));
+    expect(find.byType(TextField), findsNothing);
+  });
+
   testWidgets('validates the form and retries saving without importing twice', (
     tester,
   ) async {

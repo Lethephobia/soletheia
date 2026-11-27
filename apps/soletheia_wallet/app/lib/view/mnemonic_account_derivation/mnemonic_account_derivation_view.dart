@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/account_list.dart';
@@ -57,9 +58,11 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
         }
       },
     );
-    final isWide = Bp.of(context).isAtLeast(Bp.expanded);
+    final isWide = Bp.of(context).isAtLeast(Bp.medium);
     final material = MaterialLocalizations.of(context);
-    final cancel = form.isFormLocked ? null : () => Navigator.of(context).pop();
+    final cancel = form.isFormLocked
+        ? null
+        : () => Navigator.of(context).maybePop();
     final onAdd = form.canSubmit
         ? ref
               .read(
@@ -139,8 +142,9 @@ class MnemonicAccountDerivationView extends ConsumerWidget {
         ],
       ),
     );
-    return PopScope(
-      canPop: !form.isFormLocked,
+    return DiscardChangesScope(
+      hasChanges: form.hasChanges,
+      locked: form.isFormLocked,
       child: isWide
           ? SafeArea(
               child: Dialog(

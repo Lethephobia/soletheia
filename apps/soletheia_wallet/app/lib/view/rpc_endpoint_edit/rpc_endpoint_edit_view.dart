@@ -2,6 +2,7 @@ import 'package:application/network.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../form.dart';
 import '../../l10n.dart';
 import '../../network.dart';
 import '../../responsive.dart';
@@ -47,7 +48,7 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
           : () => ref.read(provider.notifier).save(_draft ?? current),
       child: Text(l10n.rpcEndpointSaveLabel),
     );
-    final cancel = busy ? null : () => Navigator.of(context).pop();
+    final cancel = busy ? null : () => Navigator.of(context).maybePop();
     final field = switch (endpoints) {
       AsyncData() => TextFormField(
         initialValue: _draft ?? current,
@@ -56,7 +57,7 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
         autocorrect: false,
         enableSuggestions: false,
         onChanged: (value) {
-          _draft = value;
+          setState(() => _draft = value);
         },
         decoration: InputDecoration(
           labelText: l10n.rpcEndpointLabel,
@@ -79,9 +80,10 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
       mainAxisSize: MainAxisSize.min,
       children: [if (busy) const LinearProgressIndicator(), field],
     );
-    return PopScope(
-      canPop: !busy,
-      child: Bp.of(context).isAtLeast(Bp.expanded)
+    return DiscardChangesScope(
+      hasChanges: _draft != null && _draft != current,
+      locked: busy,
+      child: Bp.of(context).isAtLeast(Bp.medium)
           ? AlertDialog(
               constraints: const BoxConstraints(maxWidth: _maxWidth),
               title: title,

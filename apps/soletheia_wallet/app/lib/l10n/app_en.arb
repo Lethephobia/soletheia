@@ -1,5 +1,11 @@
 {
   "@@locale": "en",
+  "formDiscardTitle": "Discard changes?",
+  "@formDiscardTitle": {"description": "Confirmation title when dismissing a form with unsaved edits."},
+  "formKeepEditing": "Keep editing",
+  "@formKeepEditing": {"description": "Returns to the edited form without discarding input."},
+  "formDiscardAction": "Discard",
+  "@formDiscardAction": {"description": "Closes the edited form and discards its input."},
   "appTitle": "Soletheia",
   "@appTitle": {
     "description": "Application name. Keep the Soletheia brand name unchanged."

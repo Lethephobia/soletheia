@@ -414,38 +414,43 @@ void main() {
     expect(cardSurface.elevation, 1.0);
   });
 
-  testWidgets('displays the SOL balance and unit on a narrow card', (
-    tester,
-  ) async {
-    double baselineOf(String text) {
-      final box = tester.renderObject<RenderBox>(find.text(text));
-      final baseline = box.getDryBaseline(
-        box.constraints,
-        TextBaseline.alphabetic,
-      )!;
-      return box.localToGlobal(Offset(0, baseline)).dy;
-    }
-
-    for (final value in [BigInt.zero, BigInt.parse('1234567890123456789')]) {
-      final lamports = Lamports(value);
+  testWidgets('reflows the exact SOL amount at 200% text size', (tester) async {
+    final lamports = Lamports(BigInt.parse('1234567890123456789'));
+    final label = '${lamports.toSol().toDecimalString()} SOL';
+    final heights = <double>[];
+    for (final scale in [1.0, 2.0]) {
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Center(
-            child: SizedBox(
-              width: 240,
-              child: SolBalanceCard(lamports: lamports),
-            ),
+          home: Builder(
+            builder: (context) {
+              return MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: Center(
+                  child: SizedBox(
+                    width: 240,
+                    child: SingleChildScrollView(
+                      child: SolBalanceCard(lamports: lamports),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       );
       await tester.pumpAndSettle();
+      final text = find.text(label);
+      expect(text, findsOneWidget);
       expect(
-        baselineOf('SOL'),
-        closeTo(baselineOf(lamports.toSol().toDecimalString()), 0.01),
+        find.ancestor(of: text, matching: find.byType(FittedBox)),
+        findsNothing,
       );
-      expect(find.byIcon(Icons.copy), findsNothing);
+      heights.add(tester.getSize(text).height);
+      expect(tester.takeException(), isNull);
     }
+    expect(heights.last, greaterThan(heights.first));
   });
 
   testWidgets('previews Send and Swap on the SOL card', (tester) async {
@@ -1210,20 +1215,20 @@ void main() {
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('1 SOL'), findsOneWidget);
     expect(find.text('90071992547409.93'), findsOneWidget);
     await container.read(currentAccountAddressProvider.notifier).select(second);
     await tester.pumpAndSettle();
-    expect(find.text('1.000000001'), findsOneWidget);
+    expect(find.text('1.000000001 SOL'), findsOneWidget);
     await container
         .read(currentClusterProvider.notifier)
         .select(Cluster.devnet);
     await tester.pumpAndSettle();
-    expect(find.text('2.000000001'), findsOneWidget);
+    expect(find.text('2.000000001 SOL'), findsOneWidget);
     await container
         .read(networkRepositoryProvider)
         .saveEndpoint(Cluster.devnet, custom);
     await tester.pumpAndSettle();
-    expect(find.text('3.000000001'), findsOneWidget);
+    expect(find.text('3.000000001 SOL'), findsOneWidget);
   });
 }

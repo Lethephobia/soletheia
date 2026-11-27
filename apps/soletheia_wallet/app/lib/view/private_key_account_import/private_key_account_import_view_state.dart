@@ -16,6 +16,10 @@ abstract class PrivateKeyAccountImportViewState
     PrivateKeyAccountImportStatus status,
   }) = _PrivateKeyAccountImportViewState;
 
+  bool get hasChanges {
+    return privateKey.isNotEmpty;
+  }
+
   bool get isFormLocked {
     return status is! PrivateKeyAccountImportIdle &&
         status is! PrivateKeyAccountImportFailed;

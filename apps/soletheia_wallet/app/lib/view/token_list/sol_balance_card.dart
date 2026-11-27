@@ -37,28 +37,20 @@ class SolBalanceCard extends StatelessWidget {
                 const SizedBox(width: _avatarSpacing),
                 Flexible(
                   child: SelectionArea(
-                    child: FittedBox(
-                      alignment: AlignmentDirectional.centerStart,
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
+                    child: Text.rich(
+                      TextSpan(
+                        text: lamports.toSol().toDecimalString(),
                         children: [
-                          Text(
-                            lamports.toSol().toDecimalString(),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.tokenSolUnit,
+                          TextSpan(
+                            text: ' ${l10n.tokenSolUnit}',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
+                      ),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
