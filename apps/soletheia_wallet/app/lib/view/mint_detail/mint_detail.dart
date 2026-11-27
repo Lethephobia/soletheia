@@ -7,13 +7,15 @@ import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_authority_field.dart';
+import 'mint_supply_field.dart';
 
 class MintDetail extends ConsumerWidget {
-  const MintDetail(this.mint, {super.key});
+  const MintDetail(this.mint, {super.key, required this.symbol});
 
   static const _groupSpacing = 16.0;
 
   final MintAccount mint;
+  final TokenSymbol? symbol;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,13 +35,10 @@ class MintDetail extends ConsumerWidget {
           copyTooltip: l10n.mintDetailCopyMintAddress,
           copiedMessage: l10n.mintDetailMintAddressCopied,
         ),
-        TokenDetailField(
-          label: l10n.mintDetailDecimals,
-          value: Text(mint.decimals.value.toString()),
-        ),
-        TokenDetailField(
-          label: l10n.mintDetailSupply,
-          value: Text(mint.supply.toDecimalString(mint.decimals)),
+        MintSupplyField(
+          supply: mint.supply,
+          decimals: mint.decimals,
+          symbol: symbol,
         ),
         MintDetailAuthorityField(
           label: l10n.mintDetailMintAuthority,

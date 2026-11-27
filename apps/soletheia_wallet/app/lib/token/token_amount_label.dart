@@ -6,23 +6,23 @@ import '../l10n.dart';
 class TokenAmountLabel extends StatelessWidget {
   const TokenAmountLabel({
     super.key,
-    required this.token,
-    required this.info,
+    required this.amount,
+    required this.symbol,
     required this.symbolStyle,
+    this.maxLines,
   });
 
-  final TokenHolding token;
-  final TokenDisplayInfo info;
+  final String amount;
+  final TokenSymbol? symbol;
   final TextStyle? symbolStyle;
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
-    final amount = token.totalAmount.toDecimalString(
-      token.mintAccount.decimals,
-    );
-    final symbol = info.symbol?.value.trim() ?? '';
-    if (symbol.isEmpty) {
-      return Text(amount, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final unit = symbol?.value.trim() ?? '';
+    final overflow = maxLines == null ? null : TextOverflow.ellipsis;
+    if (unit.isEmpty) {
+      return Text(amount, maxLines: maxLines, overflow: overflow);
     }
 
     // Keep the separator and the symbol position from the localized message.
@@ -34,12 +34,12 @@ class TokenAmountLabel extends StatelessWidget {
       TextSpan(
         text: before,
         children: [
-          TextSpan(text: symbol, style: symbolStyle),
+          TextSpan(text: unit, style: symbolStyle),
           if (after.isNotEmpty) TextSpan(text: after),
         ],
       ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      maxLines: maxLines,
+      overflow: overflow,
     );
   }
 }

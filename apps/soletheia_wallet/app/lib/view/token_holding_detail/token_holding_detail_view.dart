@@ -18,8 +18,9 @@ class TokenHoldingDetailView extends StatelessWidget {
       title: l10n.tokenHoldingDetailTitle,
       flexibleTitleBuilder: (token, info) {
         return TokenAmountLabel(
-          token: token,
-          info: info,
+          amount: token.totalAmount.toDecimalString(token.mintAccount.decimals),
+          symbol: info.symbol,
+          maxLines: 1,
           symbolStyle: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

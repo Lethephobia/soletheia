@@ -714,12 +714,14 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: CustomScrollView(
-              slivers: [MintDetail(holdings.first.mintAccount)],
+              slivers: [MintDetail(holdings.first.mintAccount, symbol: null)],
             ),
           ),
         ),
       ),
     );
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('0 decimals'), findsOneWidget);
     final unavailable = find.text('Unavailable');
     await tester.scrollUntilVisible(unavailable, 160);
     final heading = tester.getRect(find.text('Metadata'));
@@ -949,9 +951,21 @@ void main() {
       final programId = TokenProgram.original.programId;
       expect(find.text('Token program'), findsOneWidget);
       expect(find.text('Token Program (Original)'), findsOneWidget);
-      expect(find.text('Decimals'), findsOneWidget);
+      expect(find.text('2 decimals'), findsOneWidget);
       expect(find.text('Supply'), findsOneWidget);
-      expect(find.text('184467440737095516.15'), findsOneWidget);
+      final supply = find.text('184,467,440,737,095,516.15 USDC');
+      expect(supply, findsOneWidget);
+      final supplyContext = tester.element(supply);
+      final colors = Theme.of(supplyContext).colorScheme;
+      final span = tester.widget<Text>(supply).textSpan! as TextSpan;
+      final unit = span.children!.whereType<TextSpan>().single;
+      expect(DefaultTextStyle.of(supplyContext).style.color, colors.onSurface);
+      expect(unit.text, 'USDC');
+      expect(unit.style?.color, colors.onSurfaceVariant);
+      expect(
+        find.ancestor(of: supply, matching: find.byType(SelectionArea)),
+        findsOneWidget,
+      );
       expect(find.text('Mint authority'), findsOneWidget);
       expect(find.text('Freeze authority'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);

@@ -32,8 +32,11 @@ class TokenBalanceTile extends StatelessWidget {
           alignment: AlignmentDirectional.centerStart,
           heightFactor: 1,
           child: TokenAmountLabel(
-            token: token,
-            info: info,
+            amount: token.totalAmount.toDecimalString(
+              token.mintAccount.decimals,
+            ),
+            symbol: info.symbol,
+            maxLines: 1,
             symbolStyle: theme.textTheme.bodySmall?.copyWith(
               color: selected
                   ? colors.onSecondaryContainer

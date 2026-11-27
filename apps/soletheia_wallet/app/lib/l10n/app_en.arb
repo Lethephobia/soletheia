@@ -191,8 +191,11 @@
   "@metadataAccountDetailTitle": {"description": "App bar title for the metadata account referenced by a mint."},
   "metadataAccountDetailAddress": "Account address",
   "@metadataAccountDetailAddress": {"description": "Label for the full public address on the metadata account detail screen."},
-  "mintDetailDecimals": "Decimals",
-  "@mintDetailDecimals": {"description": "Label for the mint’s decimal precision in Mint details."},
+  "mintDetailSupplyDecimals": "{count, plural, =1{1 decimal} other{{count} decimals}}",
+  "@mintDetailSupplyDecimals": {
+    "description": "Supporting text below the total supply giving the mint's configured decimal precision.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "mintDetailSupply": "Supply",
   "@mintDetailSupply": {"description": "Total token supply formatted in token units using the mint’s decimals."},
   "mintDetailMintAuthority": "Mint authority",

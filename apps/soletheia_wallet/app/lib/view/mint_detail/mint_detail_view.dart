@@ -22,7 +22,9 @@ class MintDetailView extends StatelessWidget {
       flexibleTitleBuilder: (token, info) {
         return MintDetailTitle(mint: token.mintAccount, info: info);
       },
-      sliverBuilder: (token, info) => MintDetail(token.mintAccount),
+      sliverBuilder: (token, info) {
+        return MintDetail(token.mintAccount, symbol: info.symbol);
+      },
     );
   }
 }
