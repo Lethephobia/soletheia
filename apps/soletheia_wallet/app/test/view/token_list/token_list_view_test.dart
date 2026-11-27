@@ -194,15 +194,24 @@ void main() {
         final card = tester.element(find.byType(SolBalanceCard));
         final listPage = ModalRoute.of(card);
         final tabBar = tester.element(find.byType(TabBar));
+        final initialUri = router.state.uri;
         await tester.tap(find.text('Non-fungible'));
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, const TokenListRoute().location);
+        expect(router.state.uri, initialUri);
         expect(tester.element(find.byType(SolBalanceCard)), same(card));
         expect(tester.element(find.byType(TabBar)), same(tabBar));
         expect(ModalRoute.of(card), same(listPage));
         expect(find.byType(TokenBalanceTile), findsNothing);
         if (width == 1200) {
-          expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+          expect(find.byType(TokenHoldingDetailView), findsOneWidget);
+          await tester.tap(find.text('Fungible'));
+          await tester.pumpAndSettle();
+          final selected = tester
+              .widgetList<TokenBalanceTile>(find.byType(TokenBalanceTile))
+              .singleWhere((tile) => tile.selected);
+          expect(selected.token.mintAccount.address.value, owner);
+          await tester.tap(find.text('Non-fungible'));
+          await tester.pumpAndSettle();
         }
         await tester.tap(find.text('Sample NFT #2'));
         await tester.pumpAndSettle();
@@ -212,11 +221,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Sample NFT #2'), findsOneWidget);
         }
+        final uriBeforeSwitch = router.state.uri;
         await tester.tap(find.text('Fungible'));
         await tester.pumpAndSettle();
         expect(find.byType(TokenBalanceTile), findsWidgets);
-        expect(find.text('Sample NFT #2'), findsNothing);
-        expect(router.state.uri.path, const TokenListRoute().location);
+        expect(router.state.uri, uriBeforeSwitch);
+        expect(
+          find.widgetWithText(AppBar, 'Sample NFT #2'),
+          width == 1200 ? findsOneWidget : findsNothing,
+        );
       },
     );
   }

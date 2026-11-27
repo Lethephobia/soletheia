@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../routing/token_list.dart';
 import '../../token.dart';
 import 'fungible_token_list.dart';
 import 'non_fungible_token_grid.dart';
@@ -81,12 +80,6 @@ class _TokenListState extends ConsumerState<TokenList> {
                 Tab(text: l10n.tokenFungibleTab),
                 Tab(text: l10n.tokenNonFungibleTab),
               ],
-              onTap: (index) {
-                if ((index == 0 && widget.selectedSample != null) ||
-                    (index == 1 && widget.selectedMint != null)) {
-                  const TokenListRoute().go(context);
-                }
-              },
             ),
           ),
         ),
