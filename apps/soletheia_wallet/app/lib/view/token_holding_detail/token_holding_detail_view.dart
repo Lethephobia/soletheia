@@ -15,8 +15,8 @@ class TokenHoldingDetailView extends StatelessWidget {
     final theme = Theme.of(context);
     return TokenDetailScaffold(
       mint: mint,
-      fallbackTitle: l10n.tokenHoldingDetailTitle,
-      titleBuilder: (token, info) {
+      title: l10n.tokenHoldingDetailTitle,
+      flexibleTitleBuilder: (token, info) {
         return TokenAmountLabel(
           token: token,
           info: info,

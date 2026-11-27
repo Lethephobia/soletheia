@@ -17,6 +17,7 @@ import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
@@ -42,11 +43,32 @@ class _SolReader implements SolBalanceReader {
   }
 }
 
+class _OffchainMetadata implements TokenOffchainMetadataReader {
+  @override
+  Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
+    return TokenOffchainMetadata(
+      externalUrl: TokenExternalUri(Uri.https('example.test', '/website')),
+      attributes: const [
+        TokenMetadataAttribute(
+          traitType: TokenTraitType('Network'),
+          value: TokenTraitValue('Solana'),
+        ),
+      ],
+    );
+  }
+}
+
 class _Tokens implements TokenHoldingReader {
-  _Tokens({this.extraAccounts = 0, this.mintCount = 1, this.metadata});
+  _Tokens({
+    this.extraAccounts = 0,
+    this.mintCount = 1,
+    this.program = TokenProgram.original,
+    this.metadata,
+  });
 
   final int extraAccounts;
   final int mintCount;
+  final TokenProgram program;
   final TokenMetadata? metadata;
 
   @override
@@ -67,7 +89,7 @@ class _Tokens implements TokenHoldingReader {
       TokenHolding(
         mintAccount: MintAccount(
           address: MintAccountAddress(owner),
-          program: TokenProgram.original,
+          program: program,
           decimals: TokenDecimals(2),
           supply: TokenAmount(BigInt.parse('18446744073709551615')),
           mintAuthority: AccountAddress(Uint8List(32)..last = 42),
@@ -190,6 +212,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(TokenHoldingDetailView), findsOneWidget);
+          expect(find.text('90071992547409.93 · ATA'), findsOneWidget);
         }
         final card = tester.element(find.byType(SolBalanceCard));
         final listPage = ModalRoute.of(card);
@@ -603,6 +626,62 @@ void main() {
     }
   });
 
+  testWidgets(
+    'opens a self-hosted metadata pointer and handles a stale target',
+    (tester) async {
+      final owner = AccountAddress(Uint8List(32));
+      final mint = base58.encode(owner.bytes);
+      final program = TokenProgram.token2022;
+      final repository = TestAccountRepository();
+      await repository.save(const TestUnitOfWork(), Account(address: owner));
+      final container = await accountTestContainer(
+        repository: repository,
+        holdingReader: (_) => _Tokens(
+          mintCount: 0,
+          program: program,
+          metadata: TokenMetadata(
+            name: const TokenName('Sample mint'),
+            symbol: const TokenSymbol('SAM'),
+            source: TokenMetadataSource.metadataPointer(
+              address: owner,
+              ownerProgramId: AccountAddress(base58.decode(program.programId)),
+            ),
+          ),
+        ),
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      await tester.tap(find.byType(TokenBalanceTile).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Sample mint'));
+      await tester.pumpAndSettle();
+      final tile = find.widgetWithText(ListTile, 'Metadata pointer');
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(
+        router.state.uri.path,
+        MetadataAccountDetailRoute(mint: mint, metadataAddress: mint).location,
+      );
+      expect(find.byTooltip('Copy metadata account address'), findsOneWidget);
+      expect(find.text(program.programId), findsOneWidget);
+      expect(find.text('Metadata URI'), findsNothing);
+      router.go(
+        MetadataAccountDetailRoute(
+          mint: mint,
+          metadataAddress: base58.encode(Uint8List(32)..last = 1),
+        ).location,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Metadata unavailable'), findsOneWidget);
+      expect(find.byTooltip('Copy metadata account address'), findsNothing);
+    },
+  );
+
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,
   ) async {
@@ -617,6 +696,7 @@ void main() {
     await repository.save(const TestUnitOfWork(), Account(address: owner));
     final container = await accountTestContainer(
       repository: repository,
+      offchainReader: _OffchainMetadata(),
       holdingReader: (_) => _Tokens(
         extraAccounts: 24,
         metadata: TokenMetadata(
@@ -624,6 +704,7 @@ void main() {
             address: metadataAddress,
             ownerProgramId: AccountAddress(base58.decode(metaplex)),
           ),
+          uri: TokenMetadataUri.tryParse('https://example.test/metadata.json')!,
           name: const TokenName('USD Coin'),
           symbol: const TokenSymbol('USDC'),
         ),
@@ -666,9 +747,23 @@ void main() {
       final heading = find
           .ancestor(
             of: find.text('Token accounts'),
-            matching: find.byType(Material),
+            matching: find.byType(ColoredBox),
           )
           .first;
+      expect(
+        tester.widget<ColoredBox>(heading).color,
+        Theme.of(tester.element(detail)).colorScheme.surface,
+      );
+      final firstTile = find.byType(TokenAccountTile).first;
+      expect(
+        tester.getTopLeft(find.text('Token accounts')).dx,
+        tester.getTopLeft(firstTile).dx,
+      );
+      expect(
+        tester.getTopLeft(firstTile).dy -
+            tester.getBottomLeft(find.text('Token accounts')).dy,
+        4,
+      );
       final scrollable = find.descendant(
         of: detail,
         matching: find.byType(Scrollable),
@@ -713,7 +808,20 @@ void main() {
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
     expect(find.byType(TokenListView), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('ATA'), findsOneWidget);
+    const ataSubtitle = '90071992547409.93 USDC · ATA';
+    for (final (address, subtitle) in [
+      (base58.encode(owner.bytes), ataSubtitle),
+      (base58.encode(Uint8List(32)..last = 1), '0 USDC'),
+    ]) {
+      final row = tester.widget<ListTile>(
+        find.descendant(
+          of: find.widgetWithText(TokenAccountTile, address),
+          matching: find.byType(ListTile),
+        ),
+      );
+      expect((row.subtitle! as Text).data, subtitle);
+      expect(row.trailing, isNull);
+    }
     final copied = <String>[];
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -802,7 +910,6 @@ void main() {
       final expectedCopies = {
         'Copy mint address': address.data!,
         'Copy mint authority address': base58.encode(Uint8List(32)..last = 42),
-        'Copy metadata account address': base58.encode(metadataAddress.bytes),
       };
       for (final tooltip in expectedCopies.keys) {
         final button = find.byTooltip(tooltip);
@@ -818,10 +925,11 @@ void main() {
       expect(copied, expectedCopies.values.toList());
       final mintPath = '/tokens/mint/${'1' * 32}/details';
       expect(router.state.uri.path, mintPath);
-      for (final (label, id) in [
-        ('Token Program (Original)', programId),
-        ('Metaplex Token Metadata', metaplex),
-      ]) {
+      Future<void> checkProgram(
+        String label,
+        String id,
+        String parentPath,
+      ) async {
         final programTitle = find.text(label);
         await tester.ensureVisible(programTitle);
         await tester.pumpAndSettle();
@@ -836,7 +944,7 @@ void main() {
         expect(subtitle.overflow, TextOverflow.ellipsis);
         await tester.tap(programTitle);
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, '$mintPath/program/$id');
+        expect(router.state.uri.path, '$parentPath/program/$id');
         final programDetail = find.byType(ProgramDetailView);
         expect(
           find.descendant(of: programDetail, matching: find.text(label)),
@@ -858,8 +966,50 @@ void main() {
           find.descendant(of: programDetail, matching: find.byType(BackButton)),
         );
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, mintPath);
+        expect(router.state.uri.path, parentPath);
       }
+
+      await checkProgram('Token Program (Original)', programId, mintPath);
+      expect(find.text('Metadata URI'), findsNothing);
+      expect(find.text('Metaplex Token Metadata'), findsNothing);
+      expect(find.byTooltip('Copy metadata account address'), findsNothing);
+      final metadataTile = find.widgetWithText(ListTile, 'Metaplex PDA');
+      await tester.ensureVisible(metadataTile);
+      await tester.pumpAndSettle();
+      final metadataId = base58.encode(metadataAddress.bytes);
+      expect(
+        (tester.widget<ListTile>(metadataTile).subtitle! as Text).data,
+        metadataId,
+      );
+      await tester.tap(metadataTile);
+      await tester.pumpAndSettle();
+      final metadataPath = '$mintPath/metadata/$metadataId';
+      expect(router.state.uri.path, metadataPath);
+      final metadataView = find.byType(MetadataAccountDetailView);
+      final metadataScaffold = tester.widget<Scaffold>(
+        find.descendant(of: metadataView, matching: find.byType(Scaffold)),
+      );
+      final metadataBar = metadataScaffold.appBar! as AppBar;
+      expect((metadataBar.title! as Text).data, 'Metadata account');
+      expect(metadataBar.centerTitle, isFalse);
+      expect(find.text('https://example.test/metadata.json'), findsOneWidget);
+      expect(find.text('https://example.test/website'), findsOneWidget);
+      expect(find.text('Network'), findsOneWidget);
+      expect(find.text('Solana'), findsOneWidget);
+      expect(
+        find.byType(TokenListView),
+        twoPanes ? findsOneWidget : findsNothing,
+      );
+      copied.clear();
+      await tester.tap(find.byTooltip('Copy metadata account address'));
+      await tester.pumpAndSettle();
+      expect(copied, [metadataId]);
+      await checkProgram('Metaplex Token Metadata', metaplex, metadataPath);
+      await tester.tap(
+        find.descendant(of: metadataView, matching: find.byType(BackButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, mintPath);
       final mintScrollable = find.descendant(
         of: find.byType(MintDetailView),
         matching: find.byType(Scrollable),
@@ -867,7 +1017,7 @@ void main() {
       tester.state<ScrollableState>(mintScrollable).position.jumpTo(0);
       await tester.pumpAndSettle();
       expect(find.text('Metaplex PDA'), findsOneWidget);
-      expect(find.text('Metadata account'), findsOneWidget);
+      expect(find.byType(MetadataAccountDetailView), findsNothing);
       expect(find.text('Token accounts'), findsNothing);
       final list = find.byType(TokenListView);
       expect(list, twoPanes ? findsOneWidget : findsNothing);
@@ -975,7 +1125,10 @@ void main() {
         .first;
     final detailScroll = tester.state<ScrollableState>(
       find
-          .ancestor(of: find.text('ATA'), matching: find.byType(Scrollable))
+          .ancestor(
+            of: find.text(ataSubtitle),
+            matching: find.byType(Scrollable),
+          )
           .first,
     );
     final initialSurface = tester.widget<Material>(shellSurface);
@@ -1007,7 +1160,7 @@ void main() {
     );
     expect(tester.getSize(find.byType(TokenListView)).width, 360);
     expect(find.byType(TokenListView), findsOneWidget);
-    expect(find.text('ATA'), findsOneWidget);
+    expect(find.text(ataSubtitle), findsOneWidget);
     expect(
       tester
           .widget<ListTile>(

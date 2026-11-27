@@ -46,6 +46,16 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
             TypedGoRoute<MintDetailRoute>(
               path: 'details',
               routes: [
+                TypedGoRoute<MetadataAccountDetailRoute>(
+                  path: 'metadata/:metadataAddress',
+                  routes: [
+                    _programDetailRoute,
+                    _receiveRoute,
+                    _clusterSwitchRoute,
+                    _settingsRoute,
+                    _accountListShellRoute,
+                  ],
+                ),
                 _programDetailRoute,
                 _receiveRoute,
                 _clusterSwitchRoute,

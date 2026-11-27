@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-class MintDetailSection extends StatelessWidget {
-  const MintDetailSection({super.key, required this.children});
+class TokenDetailSection extends StatelessWidget {
+  const TokenDetailSection({super.key, required this.children});
 
   static const _fieldSpacing = 12.0;
 

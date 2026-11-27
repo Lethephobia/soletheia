@@ -5,11 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
-import 'mint_detail_address_field.dart';
+import 'metadata_account_tile.dart';
 import 'mint_detail_authority_field.dart';
-import 'mint_detail_field.dart';
-import 'mint_detail_section.dart';
-import 'mint_program_tile.dart';
 
 class MintDetail extends ConsumerWidget {
   const MintDetail(this.mint, {super.key});
@@ -28,19 +25,19 @@ class MintDetail extends ConsumerWidget {
         ? null
         : ref.watch(tokenOffchainMetadataProvider(uri)).value;
 
-    final overview = MintDetailSection(
+    final overview = TokenDetailSection(
       children: [
-        MintDetailAddressField(
+        TokenDetailAddressField(
           label: l10n.tokenMintAddress,
           address: base58.encode(mint.address.value.bytes),
           copyTooltip: l10n.mintDetailCopyMintAddress,
           copiedMessage: l10n.mintDetailMintAddressCopied,
         ),
-        MintDetailField(
+        TokenDetailField(
           label: l10n.mintDetailDecimals,
           value: Text(mint.decimals.value.toString()),
         ),
-        MintDetailField(
+        TokenDetailField(
           label: l10n.mintDetailSupply,
           value: Text(mint.supply.toDecimalString(mint.decimals)),
         ),
@@ -58,46 +55,6 @@ class MintDetail extends ConsumerWidget {
         ),
       ],
     );
-    final metadataDetails = metadata == null
-        ? Text(
-            l10n.tokenMetadataUnavailable,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          )
-        : MintDetailSection(
-            children: [
-              Semantics(
-                header: true,
-                child: Text(switch (metadata.source) {
-                  MetadataPointerSource() => l10n.tokenMetadataPointer,
-                  MetaplexSource() => l10n.tokenMetaplexPda,
-                }, style: theme.textTheme.titleSmall),
-              ),
-              MintDetailAddressField(
-                label: l10n.tokenMetadataAccount,
-                address: base58.encode(metadata.source.address.bytes),
-                copyTooltip: l10n.mintDetailCopyMetadataAddress,
-                copiedMessage: l10n.mintDetailMetadataAddressCopied,
-              ),
-              if (uri != null)
-                MintDetailField(
-                  label: l10n.tokenMetadataUri,
-                  value: Text(uri.value.toString()),
-                ),
-              if (extra?.externalUrl case final website?)
-                MintDetailField(
-                  label: l10n.tokenWebsite,
-                  value: Text(website.value.toString()),
-                ),
-              if (extra != null)
-                for (final attribute in extra.attributes)
-                  MintDetailField(
-                    label: attribute.traitType.value,
-                    value: Text(attribute.value.value),
-                  ),
-            ],
-          );
     return SliverPadding(
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
@@ -109,19 +66,20 @@ class MintDetail extends ConsumerWidget {
           ],
           overview,
           const SizedBox(height: _groupSpacing),
-          MintProgramTile(
+          TokenProgramTile(
             fallbackTitle: l10n.programDetailTitle,
             programId: mint.program.programId,
           ),
           const SizedBox(height: _groupSpacing),
-          metadataDetails,
-          if (metadata != null) ...[
-            const SizedBox(height: _groupSpacing),
-            MintProgramTile(
-              fallbackTitle: l10n.mintDetailMetadataOwnerProgram,
-              programId: base58.encode(metadata.source.ownerProgramId.bytes),
-            ),
-          ],
+          if (metadata == null)
+            Text(
+              l10n.tokenMetadataUnavailable,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            MetadataAccountTile(mint: mint.address, source: metadata.source),
         ],
       ),
     );

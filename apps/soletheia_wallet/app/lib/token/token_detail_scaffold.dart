@@ -11,16 +11,16 @@ class TokenDetailScaffold extends StatelessWidget {
   const TokenDetailScaffold({
     super.key,
     required this.mint,
-    required this.fallbackTitle,
-    required this.titleBuilder,
+    required this.title,
+    this.flexibleTitleBuilder,
     required this.sliverBuilder,
     this.expandedHeight,
   });
 
   final double? expandedHeight;
   final String mint;
-  final String fallbackTitle;
-  final Widget Function(TokenHolding, TokenDisplayInfo) titleBuilder;
+  final String title;
+  final Widget Function(TokenHolding, TokenDisplayInfo)? flexibleTitleBuilder;
   final Widget Function(TokenHolding, TokenDisplayInfo) sliverBuilder;
 
   @override
@@ -46,42 +46,54 @@ class TokenDetailScaffold extends StatelessWidget {
     );
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
+    final buildFlexibleTitle = flexibleTitleBuilder;
+    final actions = wide ? null : const [AccountMenuButton()];
     final scaffold = Scaffold(
       backgroundColor: surface,
+      appBar: buildFlexibleTitle == null
+          ? AppBar(
+              centerTitle: false,
+              backgroundColor: surface,
+              scrolledUnderElevation: 0,
+              title: Text(title),
+              actions: actions,
+            )
+          : null,
       body: SafeArea(
         child: SelectionArea(
           child: CustomScrollView(
             primary: false,
             key: PageStorageKey(mint),
             slivers: [
-              Theme(
-                // SliverAppBar.medium uses headlineSmall for its expanded title.
-                // Medium flexible uses headlineMedium.
-                data: theme.copyWith(
-                  textTheme: theme.textTheme.copyWith(
-                    headlineSmall: theme.textTheme.headlineMedium,
+              if (buildFlexibleTitle != null)
+                Theme(
+                  // SliverAppBar.medium uses headlineSmall for its expanded title.
+                  // Medium flexible uses headlineMedium.
+                  data: theme.copyWith(
+                    textTheme: theme.textTheme.copyWith(
+                      headlineSmall: theme.textTheme.headlineMedium,
+                    ),
+                  ),
+                  child: SliverAppBar.medium(
+                    expandedHeight: expandedHeight,
+                    primary: false,
+                    centerTitle: false,
+                    backgroundColor: surface,
+                    scrolledUnderElevation: 0,
+                    title: TokenBalancesBuilder(
+                      showStatus: false,
+                      builder: (_, _, tokens, displayInfos) {
+                        final token = tokenDisplayedHolding(tokens, mint);
+                        if (token == null) return Text(title);
+                        return buildFlexibleTitle(
+                          token,
+                          displayInfos[token.mintAccount.address]!,
+                        );
+                      },
+                    ),
+                    actions: actions,
                   ),
                 ),
-                child: SliverAppBar.medium(
-                  expandedHeight: expandedHeight,
-                  primary: false,
-                  centerTitle: false,
-                  backgroundColor: surface,
-                  scrolledUnderElevation: 0,
-                  title: TokenBalancesBuilder(
-                    showStatus: false,
-                    builder: (_, _, tokens, displayInfos) {
-                      final token = tokenDisplayedHolding(tokens, mint);
-                      if (token == null) return Text(fallbackTitle);
-                      return titleBuilder(
-                        token,
-                        displayInfos[token.mintAccount.address]!,
-                      );
-                    },
-                  ),
-                  actions: wide ? null : const [AccountMenuButton()],
-                ),
-              ),
               body,
             ],
           ),

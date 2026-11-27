@@ -3,8 +3,7 @@ import 'package:bs58/bs58.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import 'mint_detail_address_field.dart';
-import 'mint_detail_field.dart';
+import '../../token.dart';
 
 class MintDetailAuthorityField extends StatelessWidget {
   const MintDetailAuthorityField({
@@ -23,14 +22,14 @@ class MintDetailAuthorityField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (authority case final address?) {
-      return MintDetailAddressField(
+      return TokenDetailAddressField(
         label: label,
         address: base58.encode(address.bytes),
         copyTooltip: copyTooltip,
         copiedMessage: copiedMessage,
       );
     }
-    return MintDetailField(
+    return TokenDetailField(
       label: label,
       value: Text(AppLocalizations.of(context).mintDetailNoAuthority),
     );

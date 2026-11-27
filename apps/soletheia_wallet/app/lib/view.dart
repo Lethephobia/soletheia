@@ -1,5 +1,6 @@
 export 'view/account_list.dart';
 export 'view/cluster_switch.dart';
+export 'view/metadata_account_detail.dart';
 export 'view/mint_detail.dart';
 export 'view/mnemonic_account_creation.dart';
 export 'view/mnemonic_account_derivation.dart';

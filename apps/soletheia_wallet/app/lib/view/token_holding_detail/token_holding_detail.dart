@@ -43,13 +43,13 @@ class TokenHoldingDetail extends StatelessWidget {
           ),
         ),
         PinnedHeaderSliver(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _groupSpacing),
-            child: ColoredBox(
-              color: theme.colorScheme.surface,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: _rowSpacing),
-                child: TokenSectionHeading(l10n.tokenAccountsHeading),
+          child: ColoredBox(
+            color: theme.colorScheme.surface,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _groupSpacing),
+              child: Semantics(
+                header: true,
+                child: TokenFieldLabel(l10n.tokenAccountsHeading),
               ),
             ),
           ),
@@ -68,6 +68,8 @@ class TokenHoldingDetail extends StatelessWidget {
               return TokenAccountTile(
                 account: token.accounts[index],
                 decimals: mint.decimals,
+                symbol: symbol,
+                isFirst: index == 0,
                 isLast: index == token.accounts.length - 1,
               );
             },

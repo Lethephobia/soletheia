@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n.dart';
-import '../../routing/token_list.dart';
+import '../l10n.dart';
+import '../routing/token_list.dart';
 
-class MintProgramTile extends StatelessWidget {
-  const MintProgramTile({
+class TokenProgramTile extends StatelessWidget {
+  const TokenProgramTile({
     super.key,
     required this.programId,
     required this.fallbackTitle,

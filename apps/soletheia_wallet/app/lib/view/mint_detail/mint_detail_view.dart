@@ -18,8 +18,8 @@ class MintDetailView extends StatelessWidget {
     return TokenDetailScaffold(
       mint: mint,
       expandedHeight: _expandedHeight,
-      fallbackTitle: l10n.mintDetailTitle,
-      titleBuilder: (token, info) {
+      title: l10n.mintDetailTitle,
+      flexibleTitleBuilder: (token, info) {
         return MintDetailTitle(mint: token.mintAccount, info: info);
       },
       sliverBuilder: (token, info) => MintDetail(token.mintAccount),
