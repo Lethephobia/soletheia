@@ -15,16 +15,22 @@ import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
 
 class _Holdings implements TokenHoldingReader {
+  _Holdings({this.metadata});
+
+  final TokenMetadata? metadata;
+  int subscriptions = 0;
   final changes = StreamController<int>.broadcast();
 
   @override
   Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) async* {
+    subscriptions++;
     final mint = MintAccountAddress(owner);
     List<TokenHolding> holdings(int amount) {
       return [
         TokenHolding(
           mintAccount: MintAccount(
             address: mint,
+            metadata: metadata,
             program: TokenProgram.original,
             decimals: TokenDecimals(0),
             supply: TokenAmount(BigInt.from(amount)),
@@ -47,6 +53,16 @@ class _Holdings implements TokenHoldingReader {
   }
 }
 
+class _OffchainReader implements TokenOffchainMetadataReader {
+  final requests = <TokenMetadataUri>[];
+
+  @override
+  Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
+    requests.add(uri);
+    return const TokenOffchainMetadata(name: TokenName('Off-chain name'));
+  }
+}
+
 class _Registry implements TokenRegistry {
   final requests = <Cluster>[];
   final response = Completer<TokenRegistryEntry>();
@@ -62,6 +78,62 @@ class _Registry implements TokenRegistry {
 }
 
 void main() {
+  for (final width in [390.0, 1200.0]) {
+    testWidgets('keeps display info subscribed across tabs at ${width}dp', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 820);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final registry = _Registry();
+      final owner = AccountAddress(Uint8List(32));
+      final uri = TokenMetadataUri.tryParse('https://example.test/token.json')!;
+      final offchain = _OffchainReader();
+      final holdings = _Holdings(
+        metadata: TokenMetadata(
+          source: TokenMetadataSource.metaplex(
+            address: owner,
+            ownerProgramId: owner,
+          ),
+          name: const TokenName(''),
+          symbol: const TokenSymbol(''),
+          uri: uri,
+        ),
+      );
+      addTearDown(holdings.changes.close);
+      final repository = TestAccountRepository();
+      await repository.save(const TestUnitOfWork(), Account(address: owner));
+      final container = await accountTestContainer(
+        repository: repository,
+        holdingReader: (_) => holdings,
+        tokenRegistry: registry,
+        offchainReader: offchain,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      expect(registry.requests, [Cluster.mainnet]);
+      await tester.tap(find.text('Non-fungible'));
+      await tester.pumpAndSettle();
+      registry.response.complete(
+        const TokenRegistryEntry(
+          name: TokenName('Registry token'),
+          symbol: TokenSymbol('REG'),
+        ),
+      );
+      holdings.changes.add(125);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fungible'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, '125 REG'), findsOneWidget);
+      expect(registry.requests, [Cluster.mainnet]);
+      expect(offchain.requests, [uri]);
+      expect(holdings.subscriptions, 1);
+    });
+  }
+
   testWidgets('shares display info across panes, balance and supply updates', (
     tester,
   ) async {

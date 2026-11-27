@@ -5,10 +5,16 @@ class TokenListShellRoute extends ShellRouteData {
 
   @override
   Widget builder(BuildContext context, GoRouterState state, Widget navigator) {
-    return PaneBreakpoint.measure(
-      child: TokenListLayout(
-        list: TokenListView(selectedMint: state.pathParameters['mint']),
-        navigator: navigator,
+    final sample = SampleNft.values.asNameMap()[state.pathParameters['sample']];
+    return DefaultTabController(
+      length: 2,
+      initialIndex: sample == null ? 0 : 1,
+      child: PaneBreakpoint.measure(
+        child: TokenListLayout(
+          selectedMint: state.pathParameters['mint'],
+          selectedSample: sample,
+          navigator: navigator,
+        ),
       ),
     );
   }
@@ -19,6 +25,15 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
     TypedGoRoute<TokenListRoute>(
       path: '/tokens',
       routes: [
+        TypedGoRoute<SampleNftDetailRoute>(
+          path: 'non-fungible/sample/:sample',
+          routes: [
+            _receiveRoute,
+            _clusterSwitchRoute,
+            _settingsRoute,
+            _accountListShellRoute,
+          ],
+        ),
         _receiveRoute,
         TypedGoRoute<ScanRoute>(path: 'scan'),
         _clusterSwitchRoute,

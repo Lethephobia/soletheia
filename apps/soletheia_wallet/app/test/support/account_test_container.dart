@@ -106,6 +106,7 @@ Future<ProviderContainer> accountTestContainer({
   SolBalanceReader Function(RpcEndpoint)? solReader,
   TokenHoldingReader Function(RpcEndpoint)? holdingReader,
   TokenRegistry? tokenRegistry,
+  TokenOffchainMetadataReader? offchainReader,
   RpcEndpointVerifier? verifier,
   AccountSelectionStore? accountStore,
   ClusterSelectionStore? clusterStore,
@@ -117,6 +118,8 @@ Future<ProviderContainer> accountTestContainer({
   final container = ProviderContainer.test(
     overrides: [
       vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
+      if (offchainReader != null)
+        tokenOffchainMetadataReaderProvider.overrideWithValue(offchainReader),
       tokenRegistryProvider.overrideWithValue(
         tokenRegistry ?? _EmptyTokenRegistry(),
       ),

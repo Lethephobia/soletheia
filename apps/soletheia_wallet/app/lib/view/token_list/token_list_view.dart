@@ -7,23 +7,22 @@ import '../../token.dart';
 import 'token_list.dart';
 
 class TokenListView extends StatelessWidget {
-  const TokenListView({super.key, this.selectedMint});
+  const TokenListView({super.key, this.selectedMint, this.selectedSample});
 
   final String? selectedMint;
+  final SampleNft? selectedSample;
 
   @override
   Widget build(BuildContext context) {
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final body = TokenBalancesBuilder(
-      builder: (cluster, lamports, tokens, displayInfos) {
+    final tabs = DefaultTabController.of(context);
+    final body = ListenableBuilder(
+      listenable: tabs,
+      builder: (context, _) {
         return TokenList(
-          cluster: cluster,
-          lamports: lamports,
-          tokens: tokens,
-          displayInfos: displayInfos,
-          selected: wide
-              ? tokenDisplayedHolding(tokens, selectedMint)?.mintAccount.address
-              : null,
+          nonFungible: tabs.index == 1,
+          selectedMint: selectedMint,
+          selectedSample: selectedSample,
         );
       },
     );

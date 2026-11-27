@@ -164,8 +164,65 @@ void main() {
     });
   }
 
+  for (final width in [390.0, 1200.0]) {
+    testWidgets(
+      'switches token categories and opens sample NFT details at ${width}dp',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final repository = TestAccountRepository();
+        final owner = AccountAddress(Uint8List(32));
+        await repository.save(const TestUnitOfWork(), Account(address: owner));
+        final container = await accountTestContainer(
+          repository: repository,
+          holdingReader: (_) => _Tokens(),
+        );
+        await pumpWalletWidget(
+          tester,
+          UncontrolledProviderScope(container: container, child: const App()),
+        );
+        final router = container.read(routerProvider);
+        if (width == 1200) {
+          router.go(
+            TokenHoldingDetailRoute(mint: base58.encode(owner.bytes)).location,
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(TokenHoldingDetailView), findsOneWidget);
+        }
+        final card = tester.element(find.byType(SolBalanceCard));
+        final listPage = ModalRoute.of(card);
+        final tabBar = tester.element(find.byType(TabBar));
+        await tester.tap(find.text('Non-fungible'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, const TokenListRoute().location);
+        expect(tester.element(find.byType(SolBalanceCard)), same(card));
+        expect(tester.element(find.byType(TabBar)), same(tabBar));
+        expect(ModalRoute.of(card), same(listPage));
+        expect(find.byType(TokenBalanceTile), findsNothing);
+        if (width == 1200) {
+          expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+        }
+        await tester.tap(find.text('Sample NFT #2'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(AppBar, 'Sample NFT #2'), findsOneWidget);
+        if (width == 390) {
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          expect(find.text('Sample NFT #2'), findsOneWidget);
+        }
+        await tester.tap(find.text('Fungible'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TokenBalanceTile), findsWidgets);
+        expect(find.text('Sample NFT #2'), findsNothing);
+        expect(router.state.uri.path, const TokenListRoute().location);
+      },
+    );
+  }
+
   testWidgets(
-    'scrolls token rows without a pinned heading in both pane layouts',
+    'pins the category tabs while token rows scroll in both pane layouts',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -185,12 +242,16 @@ void main() {
         UncontrolledProviderScope(container: container, child: const App()),
       );
       for (final width in [390.0, 1000.0]) {
-        tester.view.physicalSize = Size(width, 844);
+        tester.view.physicalSize = Size(width, 420);
         await tester.pumpAndSettle();
         final list = find.byKey(const PageStorageKey('token-list'));
         final scrollable = find.descendant(
           of: list,
-          matching: find.byType(Scrollable),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          ),
         );
         final firstRow = find
             .descendant(of: list, matching: find.byType(ListTile))
@@ -204,7 +265,7 @@ void main() {
         );
         expect(
           find.descendant(of: list, matching: find.byType(PinnedHeaderSliver)),
-          findsNothing,
+          findsOneWidget,
         );
         final rightBar = find.descendant(
           of: find.byType(TokenHoldingDetailView),
@@ -228,7 +289,30 @@ void main() {
         await tester.pump();
         expect(tester.getTopLeft(firstRow).dy, firstTop - 32);
         if (width == 1000) expect(tester.getSize(rightBar).height, 112);
-        position.jumpTo(0);
+        position.jumpTo(300);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(find.byType(TabBar)).dy,
+          tester.getTopLeft(list).dy,
+        );
+        await tester.tap(find.text('Non-fungible'));
+        await tester.pumpAndSettle();
+        expect(position.pixels, 0);
+        const nftOffset = 48.0;
+        expect(position.maxScrollExtent, greaterThanOrEqualTo(nftOffset));
+        position.jumpTo(nftOffset);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Fungible'));
+        await tester.pumpAndSettle();
+        expect(position.pixels, 300);
+        await tester.tap(find.text('Non-fungible'));
+        await tester.pumpAndSettle();
+        expect(position.pixels, nftOffset);
+        await tester.tap(find.text('Fungible'));
+        await tester.pumpAndSettle();
+        final restored = tester.state<ScrollableState>(scrollable).position;
+        expect(restored.pixels, 300);
+        restored.jumpTo(0);
         await tester.pump();
       }
     },

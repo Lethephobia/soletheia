@@ -5,8 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import 'token_balances.dart';
-import 'token_display_info_query.dart';
-import 'token_display_infos.dart';
 
 class TokenBalancesBuilder extends ConsumerWidget {
   const TokenBalancesBuilder({
@@ -37,23 +35,11 @@ class TokenBalancesBuilder extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(tokenBalancesProvider);
     if (state case AsyncData(value: final balances?)) {
-      final mints = {for (final token in balances.tokens) token.mintAccount};
-      final query = TokenDisplayInfoQuery(balances.cluster, mints);
-      final infos = mints.isEmpty
-          ? const <MintAccountAddress, TokenDisplayInfo>{}
-          : ref.watch(tokenDisplayInfosProvider(query)).value;
       final content = builder(
         balances.cluster,
         balances.lamports,
         balances.tokens,
-        infos ??
-            {
-              for (final mint in mints)
-                mint.address: TokenDisplayInfo(
-                  name: mint.metadata?.name,
-                  symbol: mint.metadata?.symbol,
-                ),
-            },
+        balances.displayInfos,
       );
       if (!showStatus) return content;
       final warning = Row(

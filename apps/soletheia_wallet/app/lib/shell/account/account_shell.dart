@@ -26,9 +26,11 @@ class _AccountShellState extends State<AccountShell> {
     final showsNavigationRail = Bp.of(context).isAtLeast(Bp.medium);
     final navigationShell = widget.navigationShell;
     final isTokenBranch = navigationShell.currentIndex == 0;
+    final parameters = GoRouterState.of(context).pathParameters;
     final showsBottomNavigation =
         !showsNavigationRail &&
-        !GoRouterState.of(context).pathParameters.containsKey('mint');
+        !parameters.containsKey('mint') &&
+        !parameters.containsKey('sample');
     return Scaffold(
       floatingActionButton: showsBottomNavigation && isTokenBranch
           ? const ReceiveFab(extended: false)

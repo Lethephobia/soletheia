@@ -1,90 +1,111 @@
-import 'package:application/network.dart';
-import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../responsive.dart';
 import '../../routing/token_list.dart';
+import '../../token.dart';
+import 'fungible_token_list.dart';
+import 'non_fungible_token_grid.dart';
 import 'sol_balance_card.dart';
-import 'token_balance_tile.dart';
 
-class TokenList extends StatelessWidget {
+class TokenList extends ConsumerStatefulWidget {
   const TokenList({
     super.key,
-    required this.cluster,
-    required this.lamports,
-    required this.tokens,
-    required this.displayInfos,
-    this.selected,
+    required this.nonFungible,
+    this.selectedMint,
+    this.selectedSample,
   });
 
-  static const _outerCorner = Radius.circular(16);
-  static const _emptyPadding = EdgeInsets.symmetric(vertical: 16);
-  static const _rowSpacing = 2.0;
+  final bool nonFungible;
+  final String? selectedMint;
+  final SampleNft? selectedSample;
 
-  final Cluster cluster;
-  final Lamports lamports;
-  final List<TokenHolding> tokens;
-  final Map<MintAccountAddress, TokenDisplayInfo> displayInfos;
-  final MintAccountAddress? selected;
+  @override
+  ConsumerState<TokenList> createState() => _TokenListState();
+}
+
+class _TokenListState extends ConsumerState<TokenList> {
+  static const _sectionSpacing = 12.0;
+  final _scroll = ScrollController();
+  double _inactiveTabOffset = 0;
+
+  @override
+  void didUpdateWidget(TokenList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.nonFungible == widget.nonFungible || !_scroll.hasClients) {
+      return;
+    }
+    final offset = _inactiveTabOffset;
+    _inactiveTabOffset = _scroll.offset;
+    final nonFungible = widget.nonFungible;
+    // The newly visible list determines the scroll extent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          widget.nonFungible != nonFungible ||
+          !_scroll.hasClients) {
+        return;
+      }
+      final position = _scroll.position;
+      _scroll.jumpTo(
+        offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final balances = ref.watch(tokenBalancesProvider).value;
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
     return CustomScrollView(
       key: const PageStorageKey('token-list'),
-      primary: false,
+      controller: _scroll,
       slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: SolBalanceCard(cluster: cluster, lamports: lamports),
+        if (balances != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: _sectionSpacing),
+              child: SolBalanceCard(
+                cluster: balances.cluster,
+                lamports: balances.lamports,
+              ),
+            ),
+          ),
+        PinnedHeaderSliver(
+          child: Material(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: TabBar.secondary(
+              tabs: [
+                Tab(text: l10n.tokenFungibleTab),
+                Tab(text: l10n.tokenNonFungibleTab),
+              ],
+              onTap: (index) {
+                if ((index == 0 && widget.selectedSample != null) ||
+                    (index == 1 && widget.selectedMint != null)) {
+                  const TokenListRoute().go(context);
+                }
+              },
+            ),
           ),
         ),
         SliverPadding(
-          padding: Bp.of(context) == Bp.compact
-              ? const EdgeInsets.only(bottom: 80)
-              : EdgeInsets.zero,
-          sliver: tokens.isEmpty
-              ? SliverToBoxAdapter(
-                  child: Padding(
-                    padding: _emptyPadding,
-                    child: Text(
-                      l10n.tokenSplEmpty,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                  ),
-                )
-              : SliverList.builder(
-                  itemCount: tokens.length,
-                  itemBuilder: (context, index) {
-                    final isLast = index == tokens.length - 1;
-                    final token = tokens[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: _rowSpacing),
-                      child: Material(
-                        color: colors.surfaceContainerLow,
-                        borderRadius: BorderRadius.vertical(
-                          top: index == 0 ? _outerCorner : Radius.zero,
-                          bottom: isLast ? _outerCorner : Radius.zero,
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: TokenBalanceTile(
-                          token: token,
-                          info: displayInfos[token.mintAccount.address]!,
-                          selected: token.mintAccount.address == selected,
-                          onTap: () {
-                            TokenHoldingDetailRoute(
-                              mint: base58.encode(
-                                token.mintAccount.address.value.bytes,
-                              ),
-                            ).go(context);
-                          },
-                        ),
-                      ),
+          padding: const EdgeInsets.only(top: _sectionSpacing),
+          sliver: widget.nonFungible
+              ? NonFungibleTokenGrid(selected: widget.selectedSample)
+              : TokenBalancesBuilder.sliver(
+                  builder: (_, _, tokens, infos) {
+                    return FungibleTokenList(
+                      tokens: tokens,
+                      displayInfos: infos,
+                      selected: tokenDisplayedHolding(
+                        tokens,
+                        widget.selectedMint,
+                      )?.mintAccount.address,
                     );
                   },
                 ),
