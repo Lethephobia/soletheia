@@ -20,11 +20,13 @@ class TokenBalanceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final name = tokenDisplayName(token.mintAccount.address, info);
     return SelectionArea(
       child: ListTile(
         selected: selected,
-        selectedTileColor: theme.colorScheme.secondaryContainer,
+        selectedTileColor: colors.secondaryContainer,
+        selectedColor: colors.onSecondaryContainer,
         leading: TokenAvatar(info),
         title: Align(
           alignment: AlignmentDirectional.centerStart,
@@ -32,7 +34,11 @@ class TokenBalanceTile extends StatelessWidget {
           child: TokenAmountLabel(
             token: token,
             info: info,
-            symbolStyle: theme.textTheme.bodySmall,
+            symbolStyle: theme.textTheme.bodySmall?.copyWith(
+              color: selected
+                  ? colors.onSecondaryContainer
+                  : colors.onSurfaceVariant,
+            ),
           ),
         ),
         subtitle: Tooltip(

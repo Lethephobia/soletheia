@@ -12,6 +12,7 @@ class TokenHoldingDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     return TokenDetailScaffold(
       mint: mint,
       fallbackTitle: l10n.tokenHoldingDetailTitle,
@@ -19,7 +20,9 @@ class TokenHoldingDetailView extends StatelessWidget {
         return TokenAmountLabel(
           token: token,
           info: info,
-          symbolStyle: Theme.of(context).textTheme.bodyMedium,
+          symbolStyle: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         );
       },
       sliverBuilder: (token, info) => TokenHoldingDetail(token, info: info),

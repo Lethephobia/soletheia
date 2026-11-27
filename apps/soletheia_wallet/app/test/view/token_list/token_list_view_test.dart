@@ -440,6 +440,52 @@ void main() {
     }
   });
 
+  testWidgets('uses the selected foreground for the entire token row', (
+    tester,
+  ) async {
+    final holdings = await _Tokens()
+        .watchByOwner(AccountAddress(Uint8List(32)))
+        .first;
+    for (final selected in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: TokenBalanceTile(
+              token: holdings.last,
+              info: const TokenDisplayInfo(
+                name: TokenName('USD Coin'),
+                symbol: TokenSymbol('USDC'),
+              ),
+              selected: selected,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final title = tester.element(find.text('90071992547409.93 USDC'));
+      final colors = Theme.of(title).colorScheme;
+      final symbol =
+          (tester.widget<Text>(find.text('90071992547409.93 USDC')).textSpan
+                  as TextSpan)
+              .children!
+              .single;
+      expect(
+        symbol.style?.color,
+        selected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+      );
+      expect(
+        DefaultTextStyle.of(title).style.color,
+        selected ? colors.onSecondaryContainer : colors.onSurface,
+      );
+      expect(
+        DefaultTextStyle.of(tester.element(find.text('USD Coin'))).style.color,
+        selected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+      );
+    }
+  });
+
   testWidgets(
     'selects token quantities by long press or drag without opening the row',
     (tester) async {

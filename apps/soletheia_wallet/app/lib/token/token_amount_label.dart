@@ -34,12 +34,7 @@ class TokenAmountLabel extends StatelessWidget {
       TextSpan(
         text: before,
         children: [
-          TextSpan(
-            text: symbol,
-            style: symbolStyle?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
+          TextSpan(text: symbol, style: symbolStyle),
           if (after.isNotEmpty) TextSpan(text: after),
         ],
       ),
