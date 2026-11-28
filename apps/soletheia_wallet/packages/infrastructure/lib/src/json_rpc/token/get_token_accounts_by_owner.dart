@@ -40,21 +40,24 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccountData>> {
   }
 
   TokenAccountData _decodeAccount(Object? json) {
-    if (json case {
-      'pubkey': final String address,
-      'account': {
-        'data': {
-          'parsed': {
-            'type': 'account',
-            'info': {
-              'owner': final String accountOwner,
-              'mint': final String mint,
-              'tokenAmount': {'amount': final String raw},
+    if (json
+        case {
+          'pubkey': final String address,
+          'account': {
+            'owner': final String ownerProgramId,
+            'data': {
+              'parsed': {
+                'type': 'account',
+                'info': {
+                  'owner': final String accountOwner,
+                  'mint': final String mint,
+                  'tokenAmount': {'amount': final String raw},
+                },
+              },
             },
           },
-        },
-      },
-    }) {
+        }
+        when ownerProgramId == program.programId) {
       return (
         address: TokenAccountAddress(AccountAddress.fromBase58(address)),
         owner: AccountAddress.fromBase58(accountOwner),

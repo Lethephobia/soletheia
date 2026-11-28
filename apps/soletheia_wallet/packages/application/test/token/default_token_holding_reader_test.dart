@@ -39,6 +39,7 @@ void main() {
     final stream = StreamIterator(reader.watchByOwner(owner));
     addTearDown(stream.cancel);
     final first = TokenAccount(
+      program: TokenProgram.original,
       owner: owner,
       isAssociated: false,
       address: TokenAccountAddress(owner),

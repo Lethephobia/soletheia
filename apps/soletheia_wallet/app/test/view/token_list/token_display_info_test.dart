@@ -37,6 +37,7 @@ class _Holdings implements TokenHoldingReader {
           ),
           accounts: [
             TokenAccount(
+              program: TokenProgram.original,
               address: TokenAccountAddress(owner),
               owner: owner,
               mint: mint,

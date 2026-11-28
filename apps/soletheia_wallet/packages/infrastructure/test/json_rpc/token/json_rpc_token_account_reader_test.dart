@@ -37,10 +37,12 @@ void main() {
     int decimals = 9,
     int key = 1,
     String? accountOwner,
+    String programId = original,
   }) {
     return {
       'pubkey': base58.encode(Uint8List(32)..last = key),
       'account': {
+        'owner': programId,
         'data': {
           'parsed': {
             'type': 'account',
@@ -187,8 +189,8 @@ void main() {
       token(mint, '10'),
     ];
     accounts[extensions] = [
-      {...token(mint, '2'), 'pubkey': extensionsAta},
-      token(mint, '3', key: 2),
+      {...token(mint, '2', programId: extensions), 'pubkey': extensionsAta},
+      token(mint, '3', key: 2, programId: extensions),
     ];
     watch();
     expect(await balances.moveNext(), isTrue);
@@ -197,6 +199,11 @@ void main() {
       (a) => base58.encode(a.address.value.bytes) == otherAta,
     );
     expect(base58.encode(other.owner.bytes), otherOwner);
+    expect(other.program, TokenProgram.original);
+    final token2022 = balances.current.singleWhere(
+      (a) => base58.encode(a.address.value.bytes) == extensionsAta,
+    );
+    expect(token2022.program, TokenProgram.token2022);
     expect(
       {
         for (final account in balances.current)
@@ -229,6 +236,7 @@ void main() {
       expect(balances.current, [
         for (final (key, raw) in [(1, '9007199254740993'), (2, '2'), (3, '0')])
           TokenAccount(
+            program: TokenProgram.original,
             owner: owner,
             isAssociated: false,
             address: TokenAccountAddress(
@@ -243,7 +251,9 @@ void main() {
       expect(await balances.moveNext(), isTrue);
       requests.clear();
       final newMint = base58.encode(Uint8List.fromList(List.filled(32, 1)));
-      accounts[extensions] = [token(newMint, '0', key: 4)];
+      accounts[extensions] = [
+        token(newMint, '0', key: 4, programId: extensions),
+      ];
       sockets.single.add(
         jsonEncode({
           'jsonrpc': '2.0',
@@ -350,6 +360,19 @@ void main() {
     expect(await balances.moveNext(), isTrue);
     expect(balances.current.single.amount, TokenAmount(BigInt.from(321)));
   });
+
+  test(
+    'rejects a token account owned by a different program than requested',
+    () async {
+      rejectSocket = true;
+      accounts[original] = [token(ownerText, '1', programId: extensions)];
+      watch();
+      await expectLater(
+        balances.moveNext(),
+        throwsA(isA<TokenAccountReadFailed>()),
+      );
+    },
+  );
 
   test('rejects negative raw amounts', () async {
     rejectSocket = true;

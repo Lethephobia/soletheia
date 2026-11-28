@@ -46,6 +46,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
             TypedGoRoute<TokenAccountDetailRoute>(
               path: 'token-accounts/:tokenAccountAddress',
               routes: [
+                _programDetailRoute,
                 _receiveRoute,
                 _clusterSwitchRoute,
                 _settingsRoute,

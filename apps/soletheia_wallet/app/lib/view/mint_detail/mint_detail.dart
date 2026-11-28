@@ -65,7 +65,7 @@ class MintDetail extends StatelessWidget {
           const SizedBox(height: _groupSpacing),
           Semantics(
             header: true,
-            child: TokenFieldLabel(l10n.mintDetailTokenProgramHeading),
+            child: TokenFieldLabel(l10n.tokenProgramHeading),
           ),
           TokenProgramTile(
             fallbackTitle: l10n.programDetailTitle,

@@ -98,6 +98,7 @@ class _Tokens implements TokenHoldingReader {
         ),
         accounts: [
           TokenAccount(
+            program: program,
             owner: owner,
             isAssociated: true,
             address: TokenAccountAddress(owner),
@@ -106,6 +107,7 @@ class _Tokens implements TokenHoldingReader {
           ),
           for (var i = 1; i <= extraAccounts; i++)
             TokenAccount(
+              program: program,
               owner: owner,
               isAssociated: false,
               address: TokenAccountAddress(
@@ -132,9 +134,12 @@ void main() {
       final owner = AccountAddress(Uint8List(32));
       final repository = TestAccountRepository();
       await repository.save(const TestUnitOfWork(), Account(address: owner));
+      final program = width == 390
+          ? TokenProgram.original
+          : TokenProgram.token2022;
       final container = await accountTestContainer(
         repository: repository,
-        holdingReader: (_) => _Tokens(extraAccounts: 1),
+        holdingReader: (_) => _Tokens(extraAccounts: 1, program: program),
       );
       await pumpWalletWidget(
         tester,
@@ -192,6 +197,27 @@ void main() {
         } finally {
           messenger.setMockMethodCallHandler(SystemChannels.platform, null);
         }
+        final programTile = find.widgetWithText(ListTile, program.programId);
+        await tester.ensureVisible(programTile);
+        await tester.tap(programTile);
+        await tester.pumpAndSettle();
+        expect(
+          router.state.uri.path,
+          '$parent/token-accounts/$address/program/${program.programId}',
+        );
+        final programPage = find.byType(ProgramDetailView);
+        expect(
+          find.descendant(
+            of: programPage,
+            matching: find.text(program.programId),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.descendant(of: programPage, matching: find.byType(BackButton)),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/token-accounts/$address');
         await tester.tap(
           find.descendant(of: page, matching: find.byType(BackButton)),
         );

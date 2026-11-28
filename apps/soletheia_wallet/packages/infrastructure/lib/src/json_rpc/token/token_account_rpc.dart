@@ -44,6 +44,7 @@ class TokenAccountRpc {
         TokenAccount(
           address: data.address,
           owner: data.owner,
+          program: program,
           mint: data.mint,
           amount: data.amount,
           isAssociated: data.address.value.toBase58() == address,
