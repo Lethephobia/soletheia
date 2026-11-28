@@ -1,23 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../l10n.dart';
 import '../receive/receive_content.dart';
+import 'scan_view_model.dart';
 
-class ScanCamera extends StatefulWidget {
+class ScanCamera extends ConsumerWidget {
   const ScanCamera({super.key});
 
   @override
-  State<ScanCamera> createState() => _ScanCameraState();
-}
-
-class _ScanCameraState extends State<ScanCamera> {
-  String? _result;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final result = ref.watch(scanViewModelProvider);
+    final model = ref.read(scanViewModelProvider.notifier);
     final l10n = AppLocalizations.of(context);
-    if (_result case final result?) {
+    if (result != null) {
       return ReceiveContent(
         child: SingleChildScrollView(
           child: Column(
@@ -33,9 +30,7 @@ class _ScanCameraState extends State<ScanCamera> {
               TextButton.icon(
                 icon: const Icon(Icons.qr_code_scanner),
                 label: Text(l10n.receiveScanAgain),
-                onPressed: () {
-                  setState(() => _result = null);
-                },
+                onPressed: model.scanAgain,
               ),
             ],
           ),
@@ -44,16 +39,7 @@ class _ScanCameraState extends State<ScanCamera> {
     }
     return MobileScanner(
       onDetect: (capture) {
-        if (!mounted || _result != null) return;
-        for (final barcode in capture.barcodes) {
-          final value = barcode.rawValue;
-          if (barcode.format == BarcodeFormat.qrCode &&
-              value != null &&
-              value.isNotEmpty) {
-            setState(() => _result = value);
-            return;
-          }
-        }
+        if (context.mounted) model.detect(capture);
       },
       errorBuilder: (context, error) {
         return ReceiveContent(

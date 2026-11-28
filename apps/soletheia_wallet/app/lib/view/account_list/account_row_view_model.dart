@@ -1,4 +1,5 @@
 import 'package:application/application.dart';
+import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../account.dart';
@@ -9,6 +10,15 @@ part 'account_row_view_model.g.dart';
 class AccountRowViewModel extends _$AccountRowViewModel {
   @override
   bool build(AccountAddress address) => false;
+
+  Future<String> exportPrivateKey() async {
+    final key = await ref.read(privateKeyExporterProvider).export(address);
+    return key.base58;
+  }
+
+  Future<void> copyAddress() {
+    return Clipboard.setData(ClipboardData(text: address.toBase58()));
+  }
 
   Future<({bool empty, bool removedGroup})> deleteAccount(
     MnemonicId? mnemonicId,

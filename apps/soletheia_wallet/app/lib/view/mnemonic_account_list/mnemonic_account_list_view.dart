@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../mnemonic.dart';
 import '../../routing/root.dart';
 import '../../secret_export.dart';
 import '../account_list/account_group_pane.dart';
-import '../account_list/account_list_view_model.dart';
+import 'mnemonic_account_list_view_model.dart';
 import 'mnemonic_export_dialog.dart';
 
 class MnemonicAccountListView extends ConsumerWidget {
@@ -17,12 +16,8 @@ class MnemonicAccountListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final entries = ref.watch(accountListViewModelProvider).entries;
-    final group = entries.whenData((groups) {
-      return groups
-          .where((entry) => entry.encodedMnemonicId == mnemonicId)
-          .firstOrNull;
-    });
+    final provider = mnemonicAccountListViewModelProvider(mnemonicId);
+    final group = ref.watch(provider);
     final id = group.asData?.value?.mnemonicId;
     final l10n = AppLocalizations.of(context);
     void deriveAccount() {
@@ -49,7 +44,7 @@ class MnemonicAccountListView extends ConsumerWidget {
               MnemonicExportDialog(mnemonic: mnemonic),
           export: id == null
               ? null
-              : () => ref.read(mnemonicExporterProvider).export(id),
+              : () => ref.read(provider.notifier).exportMnemonic(id),
         ),
       ],
     );

@@ -1,11 +1,10 @@
-import 'package:application/network.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../network.dart';
 import '../../routing/root.dart';
 import '../settings/settings_list_tile.dart';
+import 'rpc_endpoints_view_model.dart';
 
 class RpcEndpointsView extends ConsumerWidget {
   const RpcEndpointsView({super.key});
@@ -24,20 +23,20 @@ class RpcEndpointsView extends ConsumerWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxWidth),
-            child: switch (ref.watch(rpcEndpointsProvider)) {
+            child: switch (ref.watch(rpcEndpointsViewModelProvider)) {
               AsyncData(:final value) => ListView.separated(
                 padding: const EdgeInsets.all(_padding),
-                itemCount: Cluster.values.length,
+                itemCount: value.length,
                 separatorBuilder: (_, _) => const SizedBox(height: _spacing),
                 itemBuilder: (context, index) {
-                  final cluster = Cluster.values[index];
+                  final (:cluster, :endpoint) = value[index];
                   return SelectionArea(
                     child: SettingsListTile(
                       title: clusterLabel(l10n, cluster),
-                      subtitle: value[cluster]!.value.toString(),
+                      subtitle: endpoint.value.toString(),
                       trailingIcon: Icons.edit_outlined,
                       isFirst: index == 0,
-                      isLast: index == Cluster.values.length - 1,
+                      isLast: index == value.length - 1,
                       onTap: () {
                         RpcEndpointEditRoute(cluster: cluster)
                             .goRelative(context);

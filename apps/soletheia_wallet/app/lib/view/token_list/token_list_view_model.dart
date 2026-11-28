@@ -1,29 +1,20 @@
-import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../account.dart';
-import '../network.dart';
-import 'sol_balance.dart';
-import 'token_display_info_query.dart';
-import 'token_display_infos.dart';
-import 'token_holdings.dart';
+import '../../account.dart';
+import '../../network.dart';
+import '../../token/sol_balance.dart';
+import '../../token/token_display_info_query.dart';
+import '../../token/token_display_infos.dart';
+import '../../token/token_holdings.dart';
+import 'token_list_view_state.dart';
 
-part 'token_balances.g.dart';
+part 'token_list_view_model.g.dart';
 
 @riverpod
-class TokenBalances extends _$TokenBalances {
+class TokenListViewModel extends _$TokenListViewModel {
   @override
-  FutureOr<
-    ({
-      Cluster cluster,
-      Lamports lamports,
-      List<TokenHolding> tokens,
-      Map<MintAccountAddress, TokenDisplayInfo> displayInfos,
-      bool hasRefreshError,
-    })?
-  >
-  build() {
+  FutureOr<TokenListViewState?> build() {
     final owner = ref.watch(currentAccountAddressProvider).requireValue;
     if (owner == null) return null;
     final cluster = ref.watch(currentClusterProvider).requireValue;
@@ -45,8 +36,7 @@ class TokenBalances extends _$TokenBalances {
                 ),
               )
               .value;
-    return (
-      cluster: cluster,
+    return TokenListViewState(
       lamports: lamports,
       tokens: tokens,
       displayInfos:

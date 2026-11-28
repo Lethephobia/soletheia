@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 
 import '../account_slot_subscription.dart';
@@ -25,7 +24,7 @@ class MintAccountWatch {
   final JsonRpcMintAccountReaderConfig config;
   final Set<MintAccountAddress> mints;
   late final _addresses = {
-    for (final mint in mints) mint: base58.encode(mint.value.bytes),
+    for (final mint in mints) mint: mint.value.toBase58(),
   };
   late final _pdaFuture = Future.wait(
     mints.map(MetadataAccount.metaplexAddress),
@@ -152,8 +151,8 @@ class MintAccountWatch {
         TokenMetadata? metadata;
         if (pointer != null && target != null) {
           final source = TokenMetadataSource.metadataPointer(
-            address: AccountAddress(base58.decode(pointer)),
-            ownerProgramId: AccountAddress(base58.decode(target.owner)),
+            address: AccountAddress.fromBase58(pointer),
+            ownerProgramId: AccountAddress.fromBase58(target.owner),
           );
           if (target.owner == MetadataAccount.metaplex && pointer == pda ||
               target.owner == TokenProgram.token2022.programId &&
@@ -190,8 +189,8 @@ class MintAccountWatch {
           metadata = pdaAccount.read(
             mint,
             TokenMetadataSource.metaplex(
-              address: AccountAddress(base58.decode(pda)),
-              ownerProgramId: AccountAddress(base58.decode(pdaAccount.owner)),
+              address: AccountAddress.fromBase58(pda),
+              ownerProgramId: AccountAddress.fromBase58(pdaAccount.owner),
             ),
           );
         }

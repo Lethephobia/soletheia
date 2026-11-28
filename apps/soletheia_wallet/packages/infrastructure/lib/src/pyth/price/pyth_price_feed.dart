@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:application/account.dart';
 import 'package:application/price.dart';
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 
 import '../../json_rpc/json_rpc_account_data.dart';
@@ -26,8 +25,8 @@ class PythPriceFeed {
     ),
     Asset.token(
       MintAccountAddress(
-        AccountAddress(
-          base58.decode('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'),
+        AccountAddress.fromBase58(
+          'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
         ),
       ),
     ): PythPriceFeed._(

@@ -51,8 +51,8 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Scaffold(
               body: TokenBalancesBuilder(
-                builder: (_, lamports, _, _) {
-                  return Text('balance ${lamports.value}');
+                builder: (state) {
+                  return Text('balance ${state.lamports.value}');
                 },
               ),
             ),

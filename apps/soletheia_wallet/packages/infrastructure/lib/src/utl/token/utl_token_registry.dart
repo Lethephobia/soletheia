@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:application/network.dart';
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 import 'package:http/http.dart' as http;
 
@@ -35,9 +34,7 @@ class UtlTokenRegistry implements TokenRegistry {
     );
     final entries = <MintAccountAddress, TokenRegistryEntry>{};
     for (final batch in mints.slices(_batchSize)) {
-      final byAddress = {
-        for (final mint in batch) base58.encode(mint.value.bytes): mint,
-      };
+      final byAddress = {for (final mint in batch) mint.value.toBase58(): mint};
       final rows = await _fetch(endpoint, byAddress.keys.toList());
       for (final row in rows) {
         if (row case {

@@ -4,38 +4,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../form.dart';
 import '../../l10n.dart';
-import '../../network.dart';
 import '../../responsive.dart';
 import 'rpc_endpoint_edit_status.dart';
 import 'rpc_endpoint_edit_view_model.dart';
 
-class RpcEndpointEditView extends ConsumerStatefulWidget {
+class RpcEndpointEditView extends ConsumerWidget {
   const RpcEndpointEditView({super.key, required this.cluster});
 
   final Cluster cluster;
 
-  @override
-  ConsumerState<RpcEndpointEditView> createState() {
-    return _RpcEndpointEditViewState();
-  }
-}
-
-class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
   static const _padding = 24.0;
   static const _maxWidth = 480.0;
-  String? _draft;
 
   @override
-  Widget build(BuildContext context) {
-    final cluster = widget.cluster;
+  Widget build(BuildContext context, WidgetRef ref) {
     final provider = rpcEndpointEditViewModelProvider(cluster);
-    final status = ref.watch(provider);
-    final busy = status == RpcEndpointEditStatus.saving;
-    final endpoints = ref.watch(rpcEndpointsProvider);
-    final current = endpoints.value?[cluster]?.value.toString();
+    final state = ref.watch(provider);
+    final model = ref.read(provider.notifier);
+    final busy = state.isSaving;
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    ref.listen(provider, (_, next) {
+    ref.listen(provider.select((state) => state.status), (_, next) {
       if (next == RpcEndpointEditStatus.saved) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n.rpcEndpointSaved)));
@@ -43,27 +32,23 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
       }
     });
     final save = TextButton(
-      onPressed: busy || current == null
-          ? null
-          : () => ref.read(provider.notifier).save(_draft ?? current),
+      onPressed: state.canSave ? model.save : null,
       child: Text(l10n.rpcEndpointSaveLabel),
     );
     final cancel = busy ? null : () => Navigator.of(context).maybePop();
-    final field = switch (endpoints) {
+    final field = switch (state.current) {
       AsyncData() => TextFormField(
-        initialValue: _draft ?? current,
+        initialValue: state.text,
         enabled: !busy,
         keyboardType: TextInputType.url,
         autocorrect: false,
         enableSuggestions: false,
-        onChanged: (value) {
-          setState(() => _draft = value);
-        },
+        onChanged: model.edit,
         decoration: InputDecoration(
           labelText: l10n.rpcEndpointLabel,
           helperText: clusterLabel(l10n, cluster),
           errorMaxLines: 3,
-          errorText: switch (status) {
+          errorText: switch (state.status) {
             RpcEndpointEditStatus.invalid => l10n.rpcEndpointInvalid,
             RpcEndpointEditStatus.mismatch => l10n.rpcEndpointMismatch,
             RpcEndpointEditStatus.unavailable => l10n.rpcEndpointUnavailable,
@@ -81,7 +66,7 @@ class _RpcEndpointEditViewState extends ConsumerState<RpcEndpointEditView> {
       children: [if (busy) const LinearProgressIndicator(), field],
     );
     return DiscardChangesScope(
-      hasChanges: _draft != null && _draft != current,
+      hasChanges: state.hasChanges,
       locked: busy,
       child: Bp.of(context).isAtLeast(Bp.medium)
           ? AlertDialog(

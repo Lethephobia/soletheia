@@ -1,5 +1,4 @@
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
@@ -62,9 +61,7 @@ class FungibleTokenList extends StatelessWidget {
                       selected: token.mintAccount.address == selected,
                       onTap: () {
                         TokenHoldingDetailRoute(
-                          mint: base58.encode(
-                            token.mintAccount.address.value.bytes,
-                          ),
+                          mint: token.mintAccount.address.value.toBase58(),
                         ).go(context);
                       },
                     ),

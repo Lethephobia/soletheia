@@ -1,5 +1,4 @@
 import 'package:application/account.dart';
-import 'package:bs58/bs58.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
@@ -24,7 +23,7 @@ class MintDetailAuthorityField extends StatelessWidget {
     if (authority case final address?) {
       return TokenDetailAddressField(
         label: label,
-        address: base58.encode(address.bytes),
+        address: address,
         copyTooltip: copyTooltip,
         copiedMessage: copiedMessage,
       );

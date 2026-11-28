@@ -46,7 +46,7 @@ class TokenAccountRpc {
           owner: data.owner,
           mint: data.mint,
           amount: data.amount,
-          isAssociated: base58.encode(data.address.value.bytes) == address,
+          isAssociated: data.address.value.toBase58() == address,
         ),
       );
     }
@@ -58,9 +58,8 @@ class TokenAccountRpc {
       for (final program in TokenProgram.values) _readProgram(program, slot),
     ]);
     return [for (final response in responses) ...response]..sort(
-      (a, b) => base58
-          .encode(a.address.value.bytes)
-          .compareTo(base58.encode(b.address.value.bytes)),
+      (a, b) =>
+          a.address.value.toBase58().compareTo(b.address.value.toBase58()),
     );
   }
 }

@@ -1,13 +1,14 @@
 import 'package:application/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../account/account_menu_button.dart';
 import '../l10n.dart';
 import '../responsive.dart';
+import '../view/token_holding_detail/token_holding_detail_view_model.dart';
 import 'token_balances_builder.dart';
-import 'token_displayed_holding.dart';
 
-class TokenDetailScaffold extends StatelessWidget {
+class TokenDetailScaffold extends ConsumerWidget {
   const TokenDetailScaffold({
     super.key,
     required this.mint,
@@ -24,21 +25,23 @@ class TokenDetailScaffold extends StatelessWidget {
   final Widget Function(TokenHolding, TokenDisplayInfo) sliverBuilder;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(tokenHoldingDetailViewModelProvider(mint));
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final body = TokenBalancesBuilder.sliver(
       showStatus: !wide,
-      builder: (_, _, tokens, displayInfos) {
-        final token = tokenDisplayedHolding(tokens, mint);
-        if (token != null) {
-          return sliverBuilder(token, displayInfos[token.mintAccount.address]!);
+      builder: (balances) {
+        if (detail != null) {
+          return sliverBuilder(detail.holding, detail.info);
         }
         final l10n = AppLocalizations.of(context);
         return SliverFillRemaining(
           hasScrollBody: false,
           child: Center(
             child: Text(
-              tokens.isEmpty ? l10n.tokenSplEmpty : l10n.tokenMissingHolding,
+              balances.tokens.isEmpty
+                  ? l10n.tokenSplEmpty
+                  : l10n.tokenMissingHolding,
             ),
           ),
         );
@@ -82,13 +85,9 @@ class TokenDetailScaffold extends StatelessWidget {
                     scrolledUnderElevation: 0,
                     title: TokenBalancesBuilder(
                       showStatus: false,
-                      builder: (_, _, tokens, displayInfos) {
-                        final token = tokenDisplayedHolding(tokens, mint);
-                        if (token == null) return Text(title);
-                        return buildFlexibleTitle(
-                          token,
-                          displayInfos[token.mintAccount.address]!,
-                        );
+                      builder: (_) {
+                        if (detail == null) return Text(title);
+                        return buildFlexibleTitle(detail.holding, detail.info);
                       },
                     ),
                     actions: actions,

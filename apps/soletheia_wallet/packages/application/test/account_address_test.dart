@@ -4,6 +4,17 @@ import 'package:application/account.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('round-trips a Base58 address with leading zero bytes', () {
+    final bytes = Uint8List(32)..last = 1;
+    const encoded = '11111111111111111111111111111112';
+    expect(AccountAddress(bytes).toBase58(), encoded);
+    expect(AccountAddress.fromBase58(encoded), AccountAddress(bytes));
+    expect(
+      () => AccountAddress.fromBase58('1'),
+      throwsA(isA<InvalidAccountAddressLengthException>()),
+    );
+  });
+
   test('rejects addresses shorter or longer than 32 bytes', () {
     for (final size in [0, 31, 33]) {
       expect(

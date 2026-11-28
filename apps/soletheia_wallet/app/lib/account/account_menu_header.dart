@@ -1,5 +1,4 @@
 import 'package:application/account.dart';
-import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,7 +23,7 @@ class AccountMenuHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cluster = ref.watch(currentClusterProvider).value;
-    final encoded = base58.encode(address.bytes);
+    final encoded = address.toBase58();
     final theme = Theme.of(context);
     return Card.filled(
       color: color,

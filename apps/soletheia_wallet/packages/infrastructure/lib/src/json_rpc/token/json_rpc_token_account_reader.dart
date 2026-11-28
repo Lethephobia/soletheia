@@ -1,6 +1,5 @@
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 
 import '../account_slot_subscription.dart';
 import '../json_rpc_client.dart';
@@ -22,7 +21,7 @@ class JsonRpcTokenAccountReader implements TokenAccountReader {
 
   @override
   Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) {
-    final address = base58.encode(owner.bytes);
+    final address = owner.toBase58();
     final rpc = TokenAccountRpc(client, address);
     final events = webSocketClient.subscribe({
       for (final program in TokenProgram.values)

@@ -1,6 +1,4 @@
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
@@ -9,29 +7,30 @@ import 'metadata_account_tile.dart';
 import 'mint_detail_authority_field.dart';
 import 'mint_supply_field.dart';
 
-class MintDetail extends ConsumerWidget {
-  const MintDetail(this.mint, {super.key, required this.symbol});
+class MintDetail extends StatelessWidget {
+  const MintDetail(
+    this.mint, {
+    super.key,
+    required this.symbol,
+    this.description,
+  });
 
   static const _groupSpacing = 16.0;
 
+  final String? description;
   final MintAccount mint;
   final TokenSymbol? symbol;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final metadata = mint.metadata;
-    final uri = metadata?.uri;
-    final extra = uri == null
-        ? null
-        : ref.watch(tokenOffchainMetadataProvider(uri)).value;
-
     final overview = TokenDetailSection(
       children: [
         TokenDetailAddressField(
           label: l10n.tokenMintAddress,
-          address: base58.encode(mint.address.value.bytes),
+          address: mint.address.value,
           copyTooltip: l10n.mintDetailCopyMintAddress,
           copiedMessage: l10n.mintDetailMintAddressCopied,
         ),
@@ -58,9 +57,8 @@ class MintDetail extends ConsumerWidget {
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
-          if (extra?.description case final description?
-              when description.value.trim().isNotEmpty) ...[
-            Text(description.value, style: theme.textTheme.bodyLarge),
+          if (description case final description?) ...[
+            Text(description, style: theme.textTheme.bodyLarge),
             const SizedBox(height: _groupSpacing),
           ],
           overview,

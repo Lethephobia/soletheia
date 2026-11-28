@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../account/copyable_address.dart';
@@ -13,7 +14,7 @@ class TokenDetailAddressField extends StatelessWidget {
   });
 
   final String label;
-  final String address;
+  final AccountAddress address;
   final String copyTooltip;
   final String copiedMessage;
 
@@ -22,7 +23,7 @@ class TokenDetailAddressField extends StatelessWidget {
     return TokenDetailField(
       label: label,
       value: CopyableAddress(
-        address: address,
+        address: address.toBase58(),
         copyTooltip: copyTooltip,
         copiedMessage: copiedMessage,
       ),

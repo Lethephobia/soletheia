@@ -1,11 +1,12 @@
-import 'package:bs58/bs58.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_detail.dart';
+import 'metadata_account_detail_view_model.dart';
 
-class MetadataAccountDetailView extends StatelessWidget {
+class MetadataAccountDetailView extends ConsumerWidget {
   const MetadataAccountDetailView({
     super.key,
     required this.mint,
@@ -16,21 +17,25 @@ class MetadataAccountDetailView extends StatelessWidget {
   final String metadataAddress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final detail = ref.watch(
+      metadataAccountDetailViewModelProvider(mint, metadataAddress),
+    );
     return TokenDetailScaffold(
       mint: mint,
       title: l10n.metadataAccountDetailTitle,
-      sliverBuilder: (token, _) {
-        final metadata = token.mintAccount.metadata;
-        if (metadata == null ||
-            base58.encode(metadata.source.address.bytes) != metadataAddress) {
+      sliverBuilder: (_, _) {
+        if (detail == null) {
           return SliverFillRemaining(
             hasScrollBody: false,
             child: Center(child: Text(l10n.tokenMetadataUnavailable)),
           );
         }
-        return MetadataAccountDetail(metadata: metadata);
+        return MetadataAccountDetail(
+          metadata: detail.metadata,
+          extra: detail.extra,
+        );
       },
     );
   }

@@ -1,4 +1,3 @@
-import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +39,7 @@ class AccountGroupTile extends ConsumerWidget {
     );
     final title = address == null
         ? l10n.accountListPrivateKeysTitle
-        : base58.encode(address.bytes);
+        : address.toBase58();
     return SelectionArea(
       child: Material(
         color: colors.surfaceContainerLow,

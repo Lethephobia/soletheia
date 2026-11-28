@@ -1,6 +1,5 @@
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
@@ -57,9 +56,9 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccountData>> {
       },
     }) {
       return (
-        address: TokenAccountAddress(AccountAddress(base58.decode(address))),
-        owner: AccountAddress(base58.decode(accountOwner)),
-        mint: MintAccountAddress(AccountAddress(base58.decode(mint))),
+        address: TokenAccountAddress(AccountAddress.fromBase58(address)),
+        owner: AccountAddress.fromBase58(accountOwner),
+        mint: MintAccountAddress(AccountAddress.fromBase58(mint)),
         amount: TokenAmount(BigInt.parse(raw, radix: 10)),
       );
     }

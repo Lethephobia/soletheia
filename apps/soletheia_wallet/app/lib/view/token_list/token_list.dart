@@ -6,6 +6,7 @@ import '../../token.dart';
 import 'fungible_token_list.dart';
 import 'non_fungible_token_grid.dart';
 import 'sol_balance_card.dart';
+import 'token_list_view_model.dart';
 
 class TokenList extends ConsumerWidget {
   const TokenList({
@@ -23,7 +24,7 @@ class TokenList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balances = ref.watch(tokenBalancesProvider).value;
+    final balances = ref.watch(tokenListViewModelProvider).value;
     final l10n = AppLocalizations.of(context);
     return CustomScrollView(
       key: nonFungible
@@ -54,14 +55,14 @@ class TokenList extends ConsumerWidget {
           sliver: nonFungible
               ? NonFungibleTokenGrid(selected: selectedSample)
               : TokenBalancesBuilder.sliver(
-                  builder: (_, _, tokens, infos) {
+                  builder: (state) {
                     return FungibleTokenList(
-                      tokens: tokens,
-                      displayInfos: infos,
-                      selected: tokenDisplayedHolding(
-                        tokens,
-                        selectedMint,
-                      )?.mintAccount.address,
+                      tokens: state.tokens,
+                      displayInfos: state.displayInfos,
+                      selected: state
+                          .holdingFor(selectedMint)
+                          ?.mintAccount
+                          .address,
                     );
                   },
                 ),

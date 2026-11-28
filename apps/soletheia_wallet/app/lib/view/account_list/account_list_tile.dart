@@ -1,5 +1,4 @@
 import 'package:application/account.dart';
-import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +25,7 @@ class AccountListTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accountListViewModelProvider);
     final colors = Theme.of(context).colorScheme;
-    final address = base58.encode(account.address.bytes);
+    final address = account.address.toBase58();
     Widget buildTile(Widget trailing, {bool suppressHover = false}) {
       return Material(
         color: colors.surfaceContainerLow,

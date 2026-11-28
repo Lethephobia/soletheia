@@ -1,10 +1,7 @@
 import 'package:application/application.dart';
-import 'package:bs58/bs58.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
 import '../../l10n.dart';
 import '../../routing.dart';
 import '../../secret_export.dart';
@@ -25,7 +22,7 @@ class AccountRowMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final address = base58.encode(account.address.bytes);
+    final address = account.address.toBase58();
     final provider = accountRowViewModelProvider(account.address);
     final deleting = ref.watch(provider);
     return SecretExportMenuButton<String>(
@@ -33,20 +30,13 @@ class AccountRowMenu extends ConsumerWidget {
       contextMenuRegionBuilder: tileBuilder,
       label: l10n.accountRowExportPrivateKey,
       dialogBuilder: (context, value) => PrivateKeyExportDialog(value: value),
-      export: deleting
-          ? null
-          : () async {
-              final key = await ref
-                  .read(privateKeyExporterProvider)
-                  .export(account.address);
-              return key.base58;
-            },
+      export: deleting ? null : ref.read(provider.notifier).exportPrivateKey,
       additionalItems: [
         (
           icon: Icons.content_copy,
           label: l10n.accountRowCopyAddress,
           onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: address));
+            await ref.read(provider.notifier).copyAddress();
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(l10n.accountAddressCopied)),

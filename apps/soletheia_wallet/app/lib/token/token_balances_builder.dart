@@ -1,10 +1,9 @@
-import 'package:application/network.dart';
-import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
-import 'token_balances.dart';
+import '../view/token_list/token_list_view_model.dart';
+import '../view/token_list/token_list_view_state.dart';
 
 class TokenBalancesBuilder extends ConsumerWidget {
   const TokenBalancesBuilder({
@@ -21,32 +20,21 @@ class TokenBalancesBuilder extends ConsumerWidget {
 
   final bool _isSliver;
 
-  final Widget Function(
-    Cluster cluster,
-    Lamports lamports,
-    List<TokenHolding> tokens,
-    Map<MintAccountAddress, TokenDisplayInfo> displayInfos,
-  )
-  builder;
+  final Widget Function(TokenListViewState balances) builder;
   final bool showStatus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(tokenBalancesProvider);
+    final state = ref.watch(tokenListViewModelProvider);
     if (state case AsyncData(value: final balances?)) {
-      final content = builder(
-        balances.cluster,
-        balances.lamports,
-        balances.tokens,
-        balances.displayInfos,
-      );
+      final content = builder(balances);
       if (!showStatus) return content;
       final warning = Row(
         children: [
           Expanded(child: Text(l10n.tokenRefreshError)),
           TextButton(
-            onPressed: ref.read(tokenBalancesProvider.notifier).retry,
+            onPressed: ref.read(tokenListViewModelProvider.notifier).retry,
             child: Text(l10n.tokenRetry),
           ),
         ],
@@ -74,7 +62,7 @@ class TokenBalancesBuilder extends ConsumerWidget {
           children: [
             Text(l10n.tokenLoadError),
             TextButton(
-              onPressed: ref.read(tokenBalancesProvider.notifier).retry,
+              onPressed: ref.read(tokenListViewModelProvider.notifier).retry,
               child: Text(l10n.tokenRetry),
             ),
           ],
