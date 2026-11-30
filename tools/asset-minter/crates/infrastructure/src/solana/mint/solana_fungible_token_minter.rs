@@ -12,7 +12,7 @@ use solana_rpc_client::rpc_client::RpcClient;
 use solana_signer::Signer;
 use solana_transaction::Transaction;
 
-use crate::token_2022::Token2022MintInstructions;
+use crate::token_2022::mint::Token2022MintInstructions;
 
 pub struct SolanaFungibleTokenMinter {
     rpc: RpcClient,

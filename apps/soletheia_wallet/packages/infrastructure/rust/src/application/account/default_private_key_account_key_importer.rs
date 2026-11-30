@@ -39,7 +39,7 @@ mod tests {
     use super::*;
     use crate::application::storage::{KeypairStoreError, KeypairStoreLoadError};
     use crate::{
-        application::keypair::AccountKeypair, infrastructure::solana::SolanaKeypairParser,
+        application::keypair::AccountKeypair, infrastructure::solana::keypair::SolanaKeypairParser,
     };
     use solana_keypair::{Keypair, Signer};
     use std::cell::Cell;

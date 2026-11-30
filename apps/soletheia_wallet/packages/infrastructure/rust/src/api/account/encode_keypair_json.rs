@@ -1,6 +1,6 @@
 use crate::application::account::AccountAddress;
 use crate::application::keypair::{Base58Keypair, KeypairJsonEncoder, KeypairJsonEncoderError};
-use crate::infrastructure::solana::SolanaKeypairJsonEncoder;
+use crate::infrastructure::solana::keypair::SolanaKeypairJsonEncoder;
 
 #[flutter_rust_bridge::frb(sync)]
 pub fn encode_keypair_json(

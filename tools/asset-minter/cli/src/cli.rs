@@ -8,7 +8,7 @@ use asset_minter_application::{
     mint::Minter,
     token::TokenAmount,
 };
-use asset_minter_infrastructure::solana::SolanaFungibleTokenMinter;
+use asset_minter_infrastructure::solana::mint::SolanaFungibleTokenMinter;
 use clap::Parser;
 use solana_keypair::read_keypair_file;
 

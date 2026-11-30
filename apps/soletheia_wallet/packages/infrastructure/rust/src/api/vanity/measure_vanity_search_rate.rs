@@ -13,8 +13,9 @@ use crate::{
         vanity::VanityAddressPattern,
     },
     infrastructure::{
-        bip39::Bip39MnemonicGenerator, getrandom::GetrandomMnemonicEntropyGenerator,
-        solana::SolanaKeypairDeriver,
+        bip39::mnemonic::Bip39MnemonicGenerator,
+        getrandom::mnemonic::GetrandomMnemonicEntropyGenerator,
+        solana::keypair::SolanaKeypairDeriver,
     },
 };
 

@@ -3,7 +3,7 @@ use crate::application::{
     keypair::{AccountKeypair, DerivationPath, KeypairDeriver, KeypairDeriverError, PrivateKey},
     mnemonic::{Mnemonic, MnemonicPassphrase},
 };
-use crate::infrastructure::bip39::Bip39MnemonicGenerator;
+use crate::infrastructure::bip39::mnemonic::Bip39MnemonicGenerator;
 use bip39::Mnemonic as Bip39Mnemonic;
 use solana_derivation_path::DerivationPath as SolanaDerivationPath;
 use solana_keypair::{seed_derivable::keypair_from_seed_and_derivation_path, Signer};
@@ -49,7 +49,7 @@ impl KeypairDeriver for SolanaKeypairDeriver {
 mod tests {
     use super::*;
     use crate::application::mnemonic::{MnemonicGenerator, MnemonicWordlist};
-    use crate::infrastructure::bip39::Bip39MnemonicGenerator;
+    use crate::infrastructure::bip39::mnemonic::Bip39MnemonicGenerator;
 
     #[test]
     fn derives_the_same_addresses_as_solana_keygen() {

@@ -11,10 +11,10 @@ use crate::{
         DefaultMnemonicAccountKeyDeriver, DefaultMnemonicAccountKeyImporter,
     },
     infrastructure::{
-        bip39::{Bip39MnemonicGenerator, Bip39MnemonicParser},
-        getrandom::GetrandomMnemonicEntropyGenerator,
-        keychain::{KeychainKeypairStore, KeychainMnemonicStore},
-        solana::SolanaKeypairDeriver,
+        bip39::mnemonic::{Bip39MnemonicGenerator, Bip39MnemonicParser},
+        getrandom::mnemonic::GetrandomMnemonicEntropyGenerator,
+        keychain::storage::{KeychainKeypairStore, KeychainMnemonicStore},
+        solana::keypair::SolanaKeypairDeriver,
     },
 };
 
@@ -103,7 +103,9 @@ mod tests {
             MnemonicStoreError, MnemonicStoreLoadError,
         },
     };
-    use crate::infrastructure::{bip39::Bip39MnemonicGenerator, solana::SolanaKeypairDeriver};
+    use crate::infrastructure::{
+        bip39::mnemonic::Bip39MnemonicGenerator, solana::keypair::SolanaKeypairDeriver,
+    };
     use std::cell::{Cell, RefCell};
     use std::collections::HashSet;
 
@@ -355,7 +357,7 @@ mod tests {
             DefaultMnemonicAccountKeyImporter, MnemonicAccountKeyImporter,
             MnemonicAccountKeyImporterError, MnemonicAccountKeyWriterError,
         };
-        use crate::infrastructure::bip39::Bip39MnemonicParser;
+        use crate::infrastructure::bip39::mnemonic::Bip39MnemonicParser;
 
         let phrase = format!("{} about", ["abandon"; 11].join(" "));
         let passphrase = MnemonicPassphrase::new("TREZOR".into());
@@ -402,7 +404,7 @@ mod tests {
             MnemonicAccountKeyImporterError,
         };
         use crate::application::mnemonic::MnemonicParserError;
-        use crate::infrastructure::bip39::Bip39MnemonicParser;
+        use crate::infrastructure::bip39::mnemonic::Bip39MnemonicParser;
 
         let importer = DefaultMnemonicAccountKeyImporter::new(
             Bip39MnemonicParser,
@@ -627,7 +629,7 @@ mod tests {
             DefaultMnemonicAccountKeyImporter, MnemonicAccountKeyImporter,
             MnemonicAccountKeyImporterError,
         };
-        use crate::infrastructure::bip39::Bip39MnemonicParser;
+        use crate::infrastructure::bip39::mnemonic::Bip39MnemonicParser;
 
         struct FailingDeriver;
 

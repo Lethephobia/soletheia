@@ -5,8 +5,8 @@ pub fn export_private_key(address: AccountAddress) -> Result<String, PrivateKeyE
     #[cfg(any(target_os = "ios", target_os = "macos"))]
     {
         use crate::application::keypair::PrivateKeyExporter;
-        use crate::infrastructure::keychain::KeychainKeypairStore;
-        use crate::infrastructure::solana::SolanaPrivateKeyExporter;
+        use crate::infrastructure::keychain::storage::KeychainKeypairStore;
+        use crate::infrastructure::solana::keypair::SolanaPrivateKeyExporter;
 
         let keypair = SolanaPrivateKeyExporter(KeychainKeypairStore).export(address)?;
         Ok(keypair.into_string())

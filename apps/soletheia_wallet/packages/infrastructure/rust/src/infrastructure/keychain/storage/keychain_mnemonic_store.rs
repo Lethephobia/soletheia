@@ -4,7 +4,7 @@ use crate::application::{
     mnemonic::{Mnemonic, MnemonicWord, MnemonicWordlist},
     storage::{MnemonicId, MnemonicStore, MnemonicStoreError},
 };
-use crate::infrastructure::bip39::Bip39MnemonicGenerator;
+use crate::infrastructure::bip39::mnemonic::Bip39MnemonicGenerator;
 use bip39::Mnemonic as Bip39Mnemonic;
 use zeroize::Zeroizing;
 
@@ -108,7 +108,7 @@ impl MnemonicStore for KeychainMnemonicStore {
 mod tests {
     use super::*;
     use crate::application::mnemonic::MnemonicGenerator;
-    use crate::infrastructure::bip39::Bip39MnemonicGenerator;
+    use crate::infrastructure::bip39::mnemonic::Bip39MnemonicGenerator;
 
     #[test]
     fn stores_original_utf8_words_with_their_wordlist() {

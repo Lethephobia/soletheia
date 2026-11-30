@@ -6,7 +6,7 @@ pub fn export_mnemonic(id: MnemonicId) -> Result<Vec<String>, MnemonicExporterEr
     {
         use crate::application::mnemonic::DefaultMnemonicExporter;
         use crate::application::mnemonic::MnemonicExporter;
-        use crate::infrastructure::keychain::KeychainMnemonicStore;
+        use crate::infrastructure::keychain::storage::KeychainMnemonicStore;
 
         let mnemonic = DefaultMnemonicExporter(KeychainMnemonicStore).export(id)?;
         Ok(mnemonic

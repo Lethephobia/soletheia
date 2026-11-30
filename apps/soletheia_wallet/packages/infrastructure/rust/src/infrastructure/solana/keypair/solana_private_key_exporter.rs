@@ -21,7 +21,7 @@ mod tests {
     use super::*;
     use crate::application::keypair::{AccountKeypair, KeypairParser, PrivateKey};
     use crate::application::storage::{KeypairStoreError, KeypairStoreLoadError};
-    use crate::infrastructure::solana::SolanaKeypairParser;
+    use crate::infrastructure::solana::keypair::SolanaKeypairParser;
     use solana_keypair::Signer;
 
     struct SavedKey(Keypair);

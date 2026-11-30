@@ -37,13 +37,14 @@ let mnemonic = self.mnemonic_store.load(id).expect("could not load mnemonic");
 The wallet builds a single crate at `apps/soletheia_wallet/packages/infrastructure/rust`.
 Keep feature implementations and their Flutter-facing functions in Rust modules. FRB currently
 reads the account creation API, its mnemonic input types, and `crate::api::init`. Use a file named after its module and place
-child modules in the matching directory.
+child modules in the matching directory. Under each infrastructure technology, group implementations
+by the application module that owns their trait and re-export them from that submodule.
 
 **Good**
 
 ```text
 rust/src/api/account.rs -> Flutter-facing account creation API
-rust/src/infrastructure/bip39/bip39_mnemonic_generator.rs -> generation logic and unit tests
+rust/src/infrastructure/bip39/mnemonic/bip39_mnemonic_generator.rs -> implements application::mnemonic::MnemonicGenerator
 src/signing.rs + src/signing/<child>.rs -> module layout
 ```
 

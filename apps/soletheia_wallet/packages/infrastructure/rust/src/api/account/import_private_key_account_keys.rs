@@ -11,7 +11,9 @@ pub fn import_private_key_account_keys(
             application::account::{
                 DefaultPrivateKeyAccountKeyImporter, PrivateKeyAccountKeyImporter,
             },
-            infrastructure::{keychain::KeychainKeypairStore, solana::SolanaKeypairParser},
+            infrastructure::{
+                keychain::storage::KeychainKeypairStore, solana::keypair::SolanaKeypairParser,
+            },
         };
         DefaultPrivateKeyAccountKeyImporter::new(SolanaKeypairParser, KeychainKeypairStore)
             .import(&private_key)

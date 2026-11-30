@@ -25,7 +25,7 @@ impl KeypairJsonEncoder for SolanaKeypairJsonEncoder {
 mod tests {
     use super::*;
     use crate::application::keypair::KeypairParser;
-    use crate::infrastructure::solana::SolanaKeypairParser;
+    use crate::infrastructure::solana::keypair::SolanaKeypairParser;
 
     #[test]
     fn encodes_a_cli_keypair_that_round_trips_through_wallet_import() {
