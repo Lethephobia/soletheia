@@ -362,8 +362,8 @@ dist
 *.so
 *.dll
 
-# Flutter app local build artifacts.
-/apps/soletheia_wallet/app/**/.build/
+# Swift Package Manager build artifacts.
+.build/
 
 # iOS generated files not covered by the shared Flutter rules.
 /apps/soletheia_wallet/app/ios/**/ServiceDefinitions.json
