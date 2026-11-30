@@ -6,6 +6,7 @@
 import 'api/account/create_mnemonic_account_keys.dart';
 import 'api/account/delete_account_keys.dart';
 import 'api/account/derive_mnemonic_account_keys.dart';
+import 'api/account/encode_keypair_json.dart';
 import 'api/account/export_mnemonic.dart';
 import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
@@ -22,6 +23,7 @@ import 'application/account/mnemonic_account_key_writer_error.dart';
 import 'application/account/private_key_account_key_importer_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
+import 'application/keypair/keypair_json_encoder_error.dart';
 import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
 import 'application/mnemonic/mnemonic_entropy_generator_error.dart';
@@ -104,7 +106,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1084458519;
+  int get rustContentHash => -1939315759;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -174,6 +176,11 @@ abstract class RustLibApi extends BaseApi {
     required AccountAddress existingAddress,
     required DerivationPath existingPath,
     required DerivationPath newPath,
+  });
+
+  Uint8List crateApiAccountEncodeKeypairJsonEncodeKeypairJson({
+    required AccountAddress address,
+    required String base58,
   });
 
   Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
@@ -708,6 +715,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Uint8List crateApiAccountEncodeKeypairJsonEncodeKeypairJson({
+    required AccountAddress address,
+    required String base58,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_account_address(address, serializer);
+          sse_encode_String(base58, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_keypair_json_encoder_error,
+        ),
+        constMeta: kCrateApiAccountEncodeKeypairJsonEncodeKeypairJsonConstMeta,
+        argValues: [address, base58],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiAccountEncodeKeypairJsonEncodeKeypairJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "encode_keypair_json",
+        argNames: ["address", "base58"],
+      );
+
+  @override
   Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
     required MnemonicId id,
   }) {
@@ -719,7 +757,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -749,7 +787,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -793,7 +831,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -829,7 +867,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -861,7 +899,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -889,7 +927,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -1175,6 +1213,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   KeypairDeriverError dco_decode_keypair_deriver_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return KeypairDeriverError.values[raw as int];
+  }
+
+  @protected
+  KeypairJsonEncoderError dco_decode_keypair_json_encoder_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return KeypairJsonEncoderError.values[raw as int];
   }
 
   @protected
@@ -1843,6 +1887,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return KeypairDeriverError.values[inner];
+  }
+
+  @protected
+  KeypairJsonEncoderError sse_decode_keypair_json_encoder_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return KeypairJsonEncoderError.values[inner];
   }
 
   @protected
@@ -2615,6 +2668,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_keypair_deriver_error(
     KeypairDeriverError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_keypair_json_encoder_error(
+    KeypairJsonEncoderError self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs

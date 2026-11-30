@@ -15,6 +15,8 @@ export 'account/default_mnemonic_account_importer.dart';
 export 'account/default_private_key_account_importer.dart';
 export 'account/derivation_path.dart';
 export 'account/derivation_path_exception.dart';
+export 'account/keypair_file_saver.dart';
+export 'account/keypair_file_saver_exception.dart';
 export 'account/mnemonic_account.dart';
 export 'account/mnemonic_account_creation_mode.dart';
 export 'account/mnemonic_account_creator.dart';

@@ -11,9 +11,8 @@ class AccountRowViewModel extends _$AccountRowViewModel {
   @override
   bool build(AccountAddress address) => false;
 
-  Future<String> exportPrivateKey() async {
-    final key = await ref.read(privateKeyExporterProvider).export(address);
-    return key.base58;
+  Future<PrivateKey> exportPrivateKey() {
+    return ref.read(privateKeyExporterProvider).export(address);
   }
 
   Future<void> copyAddress() {

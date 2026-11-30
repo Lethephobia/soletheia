@@ -30,6 +30,8 @@ dev_dependencies:
   fake_async: ^1.3.3
   freezed: ^4.0.1
   flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
   test: ^1.28.0
   drift_dev: ^2.35.3
   pigeon: ^30.0.2
@@ -38,8 +40,8 @@ flutter:
   plugin:
     platforms:
       ios:
-        pluginClass: SecureClipboardPlugin
+        pluginClass: InfrastructurePlugin
         sharedDarwinSource: true
       macos:
-        pluginClass: SecureClipboardPlugin
+        pluginClass: InfrastructurePlugin
         sharedDarwinSource: true

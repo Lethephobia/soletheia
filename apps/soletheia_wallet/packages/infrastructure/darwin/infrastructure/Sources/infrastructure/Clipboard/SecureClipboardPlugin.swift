@@ -7,16 +7,7 @@ import AppKit
 import FlutterMacOS
 #endif
 
-public final class SecureClipboardPlugin: NSObject, FlutterPlugin, SecureClipboardApi {
-    public static func register(with registrar: FlutterPluginRegistrar) {
-        #if os(iOS)
-        let messenger = registrar.messenger()
-        #else
-        let messenger = registrar.messenger
-        #endif
-        SecureClipboardApiSetup.setUp(binaryMessenger: messenger, api: SecureClipboardPlugin())
-    }
-
+final class SecureClipboardPlugin: NSObject, SecureClipboardApi {
     func copy(text: String, expiresInMilliseconds: Int64) throws {
         let lifetime = TimeInterval(expiresInMilliseconds) / 1000
         #if os(iOS)

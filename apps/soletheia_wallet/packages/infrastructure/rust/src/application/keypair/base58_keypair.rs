@@ -9,6 +9,10 @@ impl Base58Keypair {
         Self(Zeroizing::new(value))
     }
 
+    pub fn value(&self) -> &str {
+        &self.0
+    }
+
     pub fn into_string(mut self) -> String {
         mem::take(&mut self.0)
     }

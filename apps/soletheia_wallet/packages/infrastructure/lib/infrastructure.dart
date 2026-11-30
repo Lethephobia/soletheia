@@ -2,6 +2,7 @@ export 'clipboard.dart';
 export 'das.dart';
 export 'http.dart';
 export 'json_rpc.dart';
+export 'keypair.dart';
 export 'preferences.dart';
 export 'pyth.dart';
 export 'rust.dart';

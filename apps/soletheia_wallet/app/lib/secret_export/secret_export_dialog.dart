@@ -10,11 +10,13 @@ class SecretExportDialog extends ConsumerWidget {
     required this.title,
     required this.content,
     this.contentColor,
+    this.supportingContent,
     required this.copyText,
     required this.copySuccess,
     required this.copyFailure,
   });
 
+  static const _supportingSpacing = 12.0;
   static const _maxWidth = 480.0;
   static const _clipboardLifetime = Duration(seconds: 60);
   static const _surfaceRadius = BorderRadius.all(Radius.circular(12));
@@ -25,6 +27,7 @@ class SecretExportDialog extends ConsumerWidget {
   final String title;
   final Widget content;
   final Color? contentColor;
+  final Widget? supportingContent;
   final String copyText;
   final String copySuccess;
   final String copyFailure;
@@ -43,15 +46,27 @@ class SecretExportDialog extends ConsumerWidget {
                 constraints: const BoxConstraints(maxWidth: _maxWidth),
                 title: Text(title),
                 scrollable: true,
-                content: Material(
-                  color:
-                      contentColor ??
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: _surfaceRadius,
-                  child: Padding(
-                    padding: compact ? _compactSurfacePadding : _surfacePadding,
-                    child: content,
-                  ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Material(
+                      color:
+                          contentColor ??
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: _surfaceRadius,
+                      child: Padding(
+                        padding: compact
+                            ? _compactSurfacePadding
+                            : _surfacePadding,
+                        child: content,
+                      ),
+                    ),
+                    if (supportingContent case final supporting?) ...[
+                      const SizedBox(height: _supportingSpacing),
+                      supporting,
+                    ],
+                  ],
                 ),
                 actions: [
                   TextButton(

@@ -25,11 +25,24 @@ class _MnemonicExporter implements MnemonicExporter {
 
 class _PrivateKeyExporter implements PrivateKeyExporter {
   final result = Completer<PrivateKey>();
+  var requests = 0;
   AccountAddress? requested;
 
   @override
   Future<PrivateKey> export(AccountAddress address) {
+    requests++;
     requested = address;
+    return result.future;
+  }
+}
+
+class _KeypairFileSaver implements KeypairFileSaver {
+  final requests = <(AccountAddress, PrivateKey)>[];
+  var result = Completer<bool>();
+
+  @override
+  Future<bool> save(AccountAddress address, PrivateKey privateKey) {
+    requests.add((address, privateKey));
     return result.future;
   }
 }
@@ -68,11 +81,14 @@ void main() {
         final mnemonics = _MnemonicExporter();
         final clipboard = _Clipboard();
         final keys = _PrivateKeyExporter();
+        final files = _KeypairFileSaver();
+        final save = find.widgetWithText(TextButton, 'Save keypair JSON');
         final container = await accountTestContainer(
           repository: repository,
           clipboard: clipboard,
           mnemonicExporter: mnemonics,
           privateKeyExporter: keys,
+          keypairFileSaver: files,
         );
         await pumpWalletWidget(
           tester,
@@ -127,6 +143,7 @@ void main() {
         final words = List.generate(24, (i) => 'word${i + 1}');
         mnemonics.result.complete(Mnemonic(words));
         await tester.pumpAndSettle();
+        expect(save, findsNothing);
         expect(find.widgetWithText(Chip, '1. word1'), findsOneWidget);
         expect(find.widgetWithText(Chip, '24. word24'), findsOneWidget);
         expect(clipboard.copies, isEmpty);
@@ -157,12 +174,46 @@ void main() {
         await tester.pumpAndSettle();
         await choose('Export private key');
         expect(keys.requested, address);
+        expect(save, findsNothing);
         keys.result.complete(const PrivateKey('testBase58Key'));
         await tester.pumpAndSettle();
         expect(
           find.widgetWithText(AlertDialog, 'testBase58Key'),
           findsOneWidget,
         );
+        expect(save, findsOneWidget);
+        expect(files.requests, isEmpty);
+        await tester.tap(save);
+        await tester.pump();
+        expect(tester.widget<TextButton>(save).onPressed, isNull);
+        expect(files.requests, [(address, const PrivateKey('testBase58Key'))]);
+        files.result.complete(false);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+
+        files.result = Completer<bool>();
+        await tester.tap(save);
+        files.result.completeError(const KeypairFileSaverException());
+        await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(SnackBar, 'Could not save the keypair JSON.'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+
+        files.result = Completer<bool>();
+        await tester.tap(save);
+        files.result.complete(true);
+        await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(SnackBar, 'Keypair JSON saved.'),
+          findsOneWidget,
+        );
+        expect(keys.requests, 1);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(TextButton, 'Copy'));
         await tester.pumpAndSettle();
         expect(clipboard.copies.last, (

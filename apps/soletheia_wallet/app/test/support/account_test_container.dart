@@ -103,6 +103,7 @@ Future<ProviderContainer> accountTestContainer({
   SecureClipboard? clipboard,
   MnemonicExporter? mnemonicExporter,
   PrivateKeyExporter? privateKeyExporter,
+  KeypairFileSaver? keypairFileSaver,
   MnemonicAccountCreator? creator,
   MnemonicAccountDeriver? deriver,
   MnemonicAccountKeyCreator? keyCreator,
@@ -144,6 +145,8 @@ Future<ProviderContainer> accountTestContainer({
         secureClipboardProvider.overrideWithValue(clipboard),
       if (mnemonicExporter != null)
         mnemonicExporterProvider.overrideWithValue(mnemonicExporter),
+      if (keypairFileSaver != null)
+        keypairFileSaverProvider.overrideWithValue(keypairFileSaver),
       if (privateKeyExporter != null)
         privateKeyExporterProvider.overrideWithValue(privateKeyExporter),
       accountSelectionStoreProvider.overrideWithValue(

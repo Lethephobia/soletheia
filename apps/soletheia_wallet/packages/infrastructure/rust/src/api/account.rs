@@ -15,3 +15,5 @@ pub mod export_mnemonic;
 pub use export_mnemonic::export_mnemonic;
 pub mod derive_mnemonic_account_keys;
 pub use derive_mnemonic_account_keys::derive_mnemonic_account_keys;
+pub mod encode_keypair_json;
+pub use encode_keypair_json::encode_keypair_json;

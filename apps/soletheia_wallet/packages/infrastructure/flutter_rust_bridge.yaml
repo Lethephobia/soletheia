@@ -4,6 +4,7 @@ rust_input: >-
   crate::api::account::derive_mnemonic_account_keys,
   crate::api::account::export_mnemonic,
   crate::api::account::export_private_key,
+  crate::api::account::encode_keypair_json,
   crate::api::account::create_mnemonic_account_keys,
   crate::api::account::delete_account_keys,
   crate::api::account::import_mnemonic_account_keys,

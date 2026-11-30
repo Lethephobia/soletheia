@@ -25,11 +25,16 @@ class AccountRowMenu extends ConsumerWidget {
     final address = account.address.toBase58();
     final provider = accountRowViewModelProvider(account.address);
     final deleting = ref.watch(provider);
-    return SecretExportMenuButton<String>(
+    return SecretExportMenuButton<PrivateKey>(
       key: ValueKey(address),
       contextMenuRegionBuilder: tileBuilder,
       label: l10n.accountRowExportPrivateKey,
-      dialogBuilder: (context, value) => PrivateKeyExportDialog(value: value),
+      dialogBuilder: (context, privateKey) {
+        return PrivateKeyExportDialog(
+          address: account.address,
+          privateKey: privateKey,
+        );
+      },
       export: deleting ? null : ref.read(provider.notifier).exportPrivateKey,
       additionalItems: [
         (

@@ -6,6 +6,7 @@
 import 'api/account/create_mnemonic_account_keys.dart';
 import 'api/account/delete_account_keys.dart';
 import 'api/account/derive_mnemonic_account_keys.dart';
+import 'api/account/encode_keypair_json.dart';
 import 'api/account/export_mnemonic.dart';
 import 'api/account/export_private_key.dart';
 import 'api/account/import_mnemonic_account_keys.dart';
@@ -22,6 +23,7 @@ import 'application/account/mnemonic_account_key_writer_error.dart';
 import 'application/account/private_key_account_key_importer_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
+import 'application/keypair/keypair_json_encoder_error.dart';
 import 'application/keypair/private_key_exporter_error.dart';
 import 'application/mnemonic/mnemonic_entropy.dart';
 import 'application/mnemonic/mnemonic_entropy_generator_error.dart';
@@ -198,6 +200,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   KeypairDeriverError dco_decode_keypair_deriver_error(dynamic raw);
+
+  @protected
+  KeypairJsonEncoderError dco_decode_keypair_json_encoder_error(dynamic raw);
 
   @protected
   KeypairStoreError dco_decode_keypair_store_error(dynamic raw);
@@ -442,6 +447,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   KeypairDeriverError sse_decode_keypair_deriver_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  KeypairJsonEncoderError sse_decode_keypair_json_encoder_error(
     SseDeserializer deserializer,
   );
 
@@ -736,6 +746,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_keypair_deriver_error(
     KeypairDeriverError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_keypair_json_encoder_error(
+    KeypairJsonEncoderError self,
     SseSerializer serializer,
   );
 

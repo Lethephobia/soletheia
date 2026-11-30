@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1084458519;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1939315759;
 
 // Section: executor
 
@@ -419,6 +419,46 @@ let api_new_path = <DerivationPath>::sse_decode(&mut deserializer);deserializer.
                     })())
                 } })
 }
+fn wire__crate__api__account__encode_keypair_json__encode_keypair_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "encode_keypair_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_address =
+                <crate::application::account::account_address::AccountAddress>::sse_decode(
+                    &mut deserializer,
+                );
+            let api_base58 = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<
+                _,
+                crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError,
+            >((move || {
+                let output_ok = crate::api::account::encode_keypair_json::encode_keypair_json(
+                    api_address,
+                    api_base58,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__account__export_mnemonic__export_mnemonic_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -755,6 +795,21 @@ impl SseDecode for crate::application::keypair::keypair_deriver_error::KeypairDe
             0 => crate::application::keypair::keypair_deriver_error::KeypairDeriverError::InvalidPath,
 1 => crate::application::keypair::keypair_deriver_error::KeypairDeriverError::DerivationFailed,
             _ => unreachable!("Invalid variant for KeypairDeriverError: {}", inner),
+        };
+    }
+}
+
+impl SseDecode
+    for crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError::InvalidKeypair,
+1 => crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError::AddressMismatch,
+2 => crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError::EncodingFailed,
+            _ => unreachable!("Invalid variant for KeypairJsonEncoderError: {}", inner),
         };
     }
 }
@@ -1217,12 +1272,12 @@ fn pde_ffi_dispatcher_primary_impl(
 10 => wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
 11 => wire__crate__api__account__delete_account_keys__delete_account_keys_impl(port, ptr, rust_vec_len, data_len),
 12 => wire__crate__api__account__derive_mnemonic_account_keys__derive_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-13 => wire__crate__api__account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
-14 => wire__crate__api__account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
-15 => wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-16 => wire__crate__api__account__import_private_key_account_keys__import_private_key_account_keys_impl(port, ptr, rust_vec_len, data_len),
-17 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
-18 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
+14 => wire__crate__api__account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
+15 => wire__crate__api__account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
+16 => wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
+17 => wire__crate__api__account__import_private_key_account_keys__import_private_key_account_keys_impl(port, ptr, rust_vec_len, data_len),
+18 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
+19 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1242,6 +1297,7 @@ fn pde_ffi_dispatcher_sync_impl(
 6 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_active_attempts_impl(ptr, rust_vec_len, data_len),
 7 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_cancel_impl(ptr, rust_vec_len, data_len),
 9 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_new_impl(ptr, rust_vec_len, data_len),
+13 => wire__crate__api__account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1403,6 +1459,34 @@ impl
     fn into_into_dart(
         self,
     ) -> crate::application::keypair::keypair_deriver_error::KeypairDeriverError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::InvalidKeypair => 0.into_dart(),
+            Self::AddressMismatch => 1.into_dart(),
+            Self::EncodingFailed => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError,
+    > for crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError {
         self
     }
 }
@@ -2022,6 +2106,18 @@ impl SseEncode for crate::application::keypair::keypair_deriver_error::KeypairDe
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(match self {crate::application::keypair::keypair_deriver_error::KeypairDeriverError::InvalidPath => { 0 }
 crate::application::keypair::keypair_deriver_error::KeypairDeriverError::DerivationFailed => { 1 }
+ _ => { unimplemented!(""); }}, serializer);
+    }
+}
+
+impl SseEncode
+    for crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(match self {crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError::InvalidKeypair => { 0 }
+crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError::AddressMismatch => { 1 }
+crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError::EncodingFailed => { 2 }
  _ => { unimplemented!(""); }}, serializer);
     }
 }

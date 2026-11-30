@@ -22,3 +22,8 @@ mod private_key_exporter;
 pub use private_key_exporter::PrivateKeyExporter;
 pub(crate) mod private_key_exporter_error;
 pub use private_key_exporter_error::PrivateKeyExporterError;
+
+mod keypair_json_encoder;
+pub(crate) mod keypair_json_encoder_error;
+pub use keypair_json_encoder::KeypairJsonEncoder;
+pub use keypair_json_encoder_error::KeypairJsonEncoderError;
