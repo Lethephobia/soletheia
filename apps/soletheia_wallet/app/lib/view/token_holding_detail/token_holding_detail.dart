@@ -13,7 +13,7 @@ class TokenHoldingDetail extends StatelessWidget {
   static const _cardSpacing = 8.0;
   static const _groupSpacing = 16.0;
 
-  final TokenHolding token;
+  final FungibleTokenHolding token;
   final TokenDisplayInfo info;
 
   @override

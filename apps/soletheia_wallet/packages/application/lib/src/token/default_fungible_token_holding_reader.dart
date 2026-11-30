@@ -1,23 +1,23 @@
 import 'dart:async';
 
 import '../account/account_address.dart';
+import 'fungible_token_holding.dart';
+import 'fungible_token_holding_reader.dart';
 import 'mint_account.dart';
 import 'mint_account_address.dart';
 import 'mint_account_reader.dart';
 import 'token_account.dart';
 import 'token_account_reader.dart';
-import 'token_holding.dart';
-import 'token_holding_reader.dart';
 
-class DefaultTokenHoldingReader implements TokenHoldingReader {
-  const DefaultTokenHoldingReader(this.accountReader, this.mintReader);
+class DefaultFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
+  const DefaultFungibleTokenHoldingReader(this.accountReader, this.mintReader);
 
   final TokenAccountReader accountReader;
   final MintAccountReader mintReader;
 
   @override
-  Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) {
-    late StreamController<List<TokenHolding>> controller;
+  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) {
+    late StreamController<List<FungibleTokenHolding>> controller;
     late StreamSubscription<List<TokenAccount>> accountsSubscription;
     StreamSubscription<Map<MintAccountAddress, MintAccount>>? mintSubscription;
     var groups = <MintAccountAddress, List<TokenAccount>>{};
@@ -29,8 +29,8 @@ class DefaultTokenHoldingReader implements TokenHoldingReader {
       if (snapshot == null) return;
       controller.add([
         for (final entry in groups.entries)
-          if (snapshot[entry.key] case final mint?)
-            TokenHolding(mintAccount: mint, accounts: entry.value),
+          if (snapshot[entry.key] case final mint? when !mint.isNonFungible)
+            FungibleTokenHolding(mintAccount: mint, accounts: entry.value),
       ]);
     }
 

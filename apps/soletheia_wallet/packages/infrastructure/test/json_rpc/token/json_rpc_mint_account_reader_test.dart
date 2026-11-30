@@ -195,9 +195,11 @@ void main() {
     addTearDown(stream.cancel);
     expect(await stream.moveNext(), isTrue);
     expect(stream.current[mint]?.metadata?.name.value, 'External');
+    expect(stream.current[mint]?.hasTokenMetadataExtension, isFalse);
     expect(stream.current[mint]?.program, TokenProgram.token2022);
     expect(stream.current[mint]?.decimals, TokenDecimals(6));
     expect(stream.current[self]?.metadata?.name.value, 'Inline');
+    expect(stream.current[self]?.hasTokenMetadataExtension, isTrue);
     expect(
       stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
@@ -259,6 +261,82 @@ void main() {
     expect(socket.subscribed, isFalse);
   });
 
+  test('keeps Metaplex mints in the raw reader and classifies their canonical metadata or legacy edition', () async {
+    final mints = [
+      for (var i = 1; i <= 11; i++)
+        MintAccountAddress(AccountAddress(Uint8List(32)..last = i)),
+    ];
+    final metadataAccounts = <String, Map<String, Object>>{};
+    final mintKeys = {for (final m in mints) m.value.toBase58()};
+    final editions = <String, Map<String, Object>>{};
+    final socket = _Socket();
+    late List<String> pdas;
+    late List<String> editionKeys;
+    final client = MockClient((request) async {
+      final rpc = jsonDecode(request.body) as Map;
+      final keys = List<String>.from(rpc['params'][0] as List);
+      if (keys.length == 2 * mints.length) {
+        pdas = keys.skip(mints.length).toList();
+        for (final (i, m) in mints.indexed) {
+          final data = [
+            4, ...Uint8List(32), ...m.value.bytes, ...fields('Mint'),
+            0, 0, // fee
+            1, 1, 0, 0, 0, ...Uint8List(34), // one creator
+            0, 1, 1, 254, // primary sale, mutable, edition nonce
+            if (i < 6) ...[1, i] else 0,
+          ];
+          metadataAccounts[pdas[i]] = account(metaplex, data);
+        }
+      } else if (keys.length == 5) {
+        editionKeys = keys;
+        for (final (i, key) in keys.indexed) {
+          editions[key] = account(i == 4 ? program : metaplex, [
+            [1, 2, 6, 7, 6][i],
+            ...Uint8List(50),
+          ]);
+        }
+      }
+      return http.Response(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': rpc['id'],
+          'result': {
+            'value': [
+              for (final key in keys)
+                if (mintKeys.contains(key))
+                  account(
+                    TokenProgram.original.programId,
+                    Uint8List(82)
+                      ..[36] = 1
+                      ..[45] = 1,
+                  )
+                else
+                  metadataAccounts[key] ?? editions[key],
+            ],
+          },
+        }),
+        200,
+      );
+    });
+    final reader = JsonRpcMintAccountReader(
+      client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+      webSocketClient: socket,
+    );
+    final stream = StreamIterator(reader.watchMany(mints.toSet()));
+    addTearDown(stream.cancel);
+    expect(await stream.moveNext(), isTrue);
+    expect(stream.current.keys, unorderedEquals(mints));
+    expect(
+      [for (final m in mints) stream.current[m]!.isMetaplexNft],
+      [true, false, false, true, true, true, true, true, true, false, false],
+    );
+    expect(socket.addresses, containsAll(editionKeys));
+    editions.remove(editionKeys.first);
+    socket.notify(editionKeys.first);
+    expect(await stream.moveNext(), isTrue);
+    expect(stream.current[mints[6]]!.isNonFungible, isFalse);
+  });
+
   for (final tokenProgram in TokenProgram.values) {
     test(
       'watches supply and authority changes for ${tokenProgram.name}',
@@ -301,6 +379,7 @@ void main() {
         addTearDown(stream.cancel);
         expect(await stream.moveNext(), isTrue);
         expect(stream.current[mint]!.supply, TokenAmount(BigInt.zero));
+        expect(stream.current[mint]!.hasTokenMetadataExtension, isFalse);
         expect(stream.current[mint]!.mintAuthority, AccountAddress(other));
         expect(stream.current[mint]!.freezeAuthority, AccountAddress(external));
 

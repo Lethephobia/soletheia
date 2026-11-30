@@ -8,12 +8,12 @@ abstract class TokenListViewState with _$TokenListViewState {
   const TokenListViewState._();
   const factory TokenListViewState({
     required Lamports lamports,
-    required List<TokenHolding> tokens,
+    required List<FungibleTokenHolding> tokens,
     required Map<MintAccountAddress, TokenDisplayInfo> displayInfos,
     required bool hasRefreshError,
   }) = _TokenListViewState;
 
-  TokenHolding? holdingFor(String? mint) {
+  FungibleTokenHolding? holdingFor(String? mint) {
     if (mint == null) return null;
     return tokens
         .where((token) => token.mintAccount.address.value.toBase58() == mint)

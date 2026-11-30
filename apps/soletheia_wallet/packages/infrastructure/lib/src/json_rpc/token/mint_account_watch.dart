@@ -31,6 +31,7 @@ class MintAccountWatch {
   );
   final _accounts = <String, MetadataAccount?>{};
   final _emitted = <MintAccountAddress, TokenMetadata?>{};
+  final _editionAddresses = <MintAccountAddress, Future<String>>{};
   final _dirty = <String>{};
   var _slot = 0;
   var _subscribed = <String>{};
@@ -122,10 +123,40 @@ class MintAccountWatch {
       );
       final base = {..._addresses.values, ...pdas.values};
       await _fetch(refreshAll ? base : base.intersection(dirty));
+      final mintAccounts = <MintAccountAddress, MintAccount>{};
+      final metaplex =
+          <
+            MintAccountAddress,
+            ({TokenMetadata metadata, bool? isNonFungible})
+          >{};
+      final editions = <MintAccountAddress, String>{};
+      for (final mint in mints) {
+        final baseMint = _accounts[_addresses[mint]]?.readMint(mint);
+        if (baseMint == null) continue;
+        mintAccounts[mint] = baseMint;
+        final pda = pdas[mint]!;
+        final info = _accounts[pda]?.readMetaplex(
+          mint,
+          TokenMetadataSource.metaplex(
+            address: AccountAddress.fromBase58(pda),
+            ownerProgramId: AccountAddress.fromBase58(MetadataAccount.metaplex),
+          ),
+        );
+        if (info == null) continue;
+        metaplex[mint] = info;
+        if (info.isNonFungible == null &&
+            baseMint.decimals.value == 0 &&
+            baseMint.supply.value <= BigInt.one) {
+          editions[mint] = await _editionAddresses.putIfAbsent(
+            mint,
+            () => MetadataAccount.metaplexAddress(mint, edition: true),
+          );
+        }
+      }
       final pointers = {
         for (final address in _addresses.values) ?_accounts[address]?.pointer,
       };
-      final external = pointers.difference(base);
+      final external = {...pointers, ...editions.values}.difference(base);
       await _subscribe({...base, ...external});
       await _fetch(
         external.where(
@@ -140,11 +171,10 @@ class MintAccountWatch {
       );
       final result = <MintAccountAddress, MintAccount>{};
       String? feePayer;
-      for (final mint in mints) {
+      for (final entry in mintAccounts.entries) {
+        final mint = entry.key;
         final mintAddress = _addresses[mint]!;
         final account = _accounts[mintAddress];
-        final baseMint = account?.readMint(mint);
-        if (baseMint == null) continue;
         final pointer = account?.pointer;
         final target = _accounts[pointer];
         final pda = pdas[mint]!;
@@ -154,10 +184,11 @@ class MintAccountWatch {
             address: AccountAddress.fromBase58(pointer),
             ownerProgramId: AccountAddress.fromBase58(target.owner),
           );
-          if (target.owner == MetadataAccount.metaplex && pointer == pda ||
-              target.owner == TokenProgram.token2022.programId &&
-                  pointer == mintAddress) {
-            metadata = target.read(mint, source);
+          if (target.owner == MetadataAccount.metaplex && pointer == pda) {
+            metadata = metaplex[mint]?.metadata.copyWith(source: source);
+          } else if (target.owner == TokenProgram.token2022.programId &&
+              pointer == mintAddress) {
+            metadata = target.readTokenMetadataExtension(mint, source);
           } else if (target.owner != MetadataAccount.metaplex &&
               target.owner != TokenProgram.token2022.programId) {
             if (refreshAll ||
@@ -182,19 +213,14 @@ class MintAccountWatch {
             metadata = _emitted[mint];
           }
         }
-        final pdaAccount = _accounts[pda];
-        if (metadata == null &&
-            pdaAccount != null &&
-            pdaAccount.owner == MetadataAccount.metaplex) {
-          metadata = pdaAccount.read(
-            mint,
-            TokenMetadataSource.metaplex(
-              address: AccountAddress.fromBase58(pda),
-              ownerProgramId: AccountAddress.fromBase58(pdaAccount.owner),
-            ),
-          );
-        }
-        result[mint] = baseMint.copyWith(metadata: metadata);
+        final info = metaplex[mint];
+        result[mint] = entry.value.copyWith(
+          metadata: metadata ?? info?.metadata,
+          isMetaplexNft:
+              info?.isNonFungible ??
+              _accounts[editions[mint]]?.isMetaplexEdition ??
+              false,
+        );
       }
       return Map.unmodifiable(result);
     } on Exception catch (error) {

@@ -1,5 +1,7 @@
+export 'token/default_fungible_token_holding_reader.dart';
 export 'token/default_token_display_info_resolver.dart';
-export 'token/default_token_holding_reader.dart';
+export 'token/fungible_token_holding.dart';
+export 'token/fungible_token_holding_reader.dart';
 export 'token/lamports.dart';
 export 'token/lamports_exception.dart';
 export 'token/mint_account.dart';
@@ -24,8 +26,6 @@ export 'token/token_display_info_resolver.dart';
 export 'token/token_external_uri.dart';
 export 'token/token_file_mime_type.dart';
 export 'token/token_file_uri.dart';
-export 'token/token_holding.dart';
-export 'token/token_holding_reader.dart';
 export 'token/token_image_uri.dart';
 export 'token/token_media_category.dart';
 export 'token/token_metadata.dart';

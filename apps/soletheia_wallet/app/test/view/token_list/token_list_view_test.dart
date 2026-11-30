@@ -59,7 +59,7 @@ class _OffchainMetadata implements TokenOffchainMetadataReader {
   }
 }
 
-class _Tokens implements TokenHoldingReader {
+class _Tokens implements FungibleTokenHoldingReader {
   _Tokens({
     this.extraAccounts = 0,
     this.mintCount = 1,
@@ -73,10 +73,10 @@ class _Tokens implements TokenHoldingReader {
   final TokenMetadata? metadata;
 
   @override
-  Stream<List<TokenHolding>> watchByOwner(AccountAddress owner) {
+  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) {
     return Stream.value([
       for (var i = 0; i < mintCount; i++)
-        TokenHolding(
+        FungibleTokenHolding(
           mintAccount: MintAccount(
             address: MintAccountAddress(
               AccountAddress(Uint8List(32)..[31] = 5 + i),
@@ -87,7 +87,7 @@ class _Tokens implements TokenHoldingReader {
           ),
           accounts: const [],
         ),
-      TokenHolding(
+      FungibleTokenHolding(
         mintAccount: MintAccount(
           address: MintAccountAddress(owner),
           program: program,

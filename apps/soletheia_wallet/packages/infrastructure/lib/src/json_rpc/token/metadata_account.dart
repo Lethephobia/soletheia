@@ -17,10 +17,18 @@ class MetadataAccount {
   static const _metadataPointer = 18;
   static const _tokenMetadata = 19;
 
-  static Future<String> metaplexAddress(MintAccountAddress mint) async {
+  static Future<String> metaplexAddress(
+    MintAccountAddress mint, {
+    bool edition = false,
+  }) async {
     final (address, _) = await getProgramDerivedAddress(
       programAddress: const Address(metaplex),
-      seeds: ['metadata', base58.decode(metaplex), mint.value.bytes],
+      seeds: [
+        'metadata',
+        base58.decode(metaplex),
+        mint.value.bytes,
+        if (edition) 'edition',
+      ],
     );
     return address.value;
   }
@@ -70,6 +78,7 @@ class MetadataAccount {
       program: program,
       decimals: TokenDecimals(bytes[44]),
       supply: TokenAmount(supply),
+      hasTokenMetadataExtension: _mintExtension(_tokenMetadata) != null,
       mintAuthority: mintAuthorityTag == 1
           ? AccountAddress(Uint8List.sublistView(bytes, 4, 36))
           : null,
@@ -87,16 +96,14 @@ class MetadataAccount {
     return base58.encode(address);
   }
 
-  TokenMetadata? read(MintAccountAddress mint, TokenMetadataSource source) {
-    if (owner == metaplex) {
-      if (bytes.isEmpty || bytes.first != 4) return null; // MetadataV1
-      return _readFields(bytes, 33, mint, source);
-    }
-    if (owner == TokenProgram.token2022.programId) {
-      final metadata = _mintExtension(_tokenMetadata);
-      return metadata == null ? null : _readFields(metadata, 32, mint, source);
-    }
-    return null;
+  TokenMetadata? readTokenMetadataExtension(
+    MintAccountAddress mint,
+    TokenMetadataSource source,
+  ) {
+    final metadata = _mintExtension(_tokenMetadata);
+    return metadata == null
+        ? null
+        : _readFields(metadata, 32, mint, source)?.metadata;
   }
 
   static TokenMetadata? readEmitted(
@@ -104,10 +111,58 @@ class MetadataAccount {
     MintAccountAddress mint,
     TokenMetadataSource source,
   ) {
-    return _readFields(bytes, 32, mint, source);
+    return _readFields(bytes, 32, mint, source)?.metadata;
   }
 
-  static TokenMetadata? _readFields(
+  ({TokenMetadata metadata, bool? isNonFungible})? readMetaplex(
+    MintAccountAddress mint,
+    TokenMetadataSource source,
+  ) {
+    if (owner != metaplex || bytes.isEmpty || bytes.first != 4) return null;
+    final fields = _readFields(bytes, 33, mint, source);
+    if (fields == null) return null;
+    return (
+      metadata: fields.metadata,
+      isNonFungible: _readTokenStandard(fields.end),
+    );
+  }
+
+  bool? _readTokenStandard(int offset) {
+    final data = ByteData.sublistView(bytes);
+    offset += 2; // sellerFeeBasisPoints
+    if (offset >= bytes.length) return null;
+    final creatorsTag = bytes[offset++];
+    if (creatorsTag == 1) {
+      if (offset + 4 > bytes.length) return null;
+      final count = data.getUint32(offset, Endian.little);
+      offset += 4 + 34 * count; // public key, verified flag, and share
+    } else if (creatorsTag != 0) {
+      return null;
+    }
+    offset += 2; // primarySaleHappened and isMutable
+    if (offset >= bytes.length) return null;
+    final nonceTag = bytes[offset++];
+    if (nonceTag > 1) return null;
+    offset += nonceTag;
+    if (offset + 2 > bytes.length || bytes[offset] != 1) return null;
+    return switch (bytes[offset + 1]) {
+      0 ||
+      3 ||
+      4 ||
+      5 => true, // NonFungible and its editions, including programmable NFTs.
+      1 || 2 => false, // FungibleAsset or Fungible
+      _ => null,
+    };
+  }
+
+  /// EditionV1 and MasterEditionV1/V2 accounts identify pre-tokenStandard NFTs.
+  bool get isMetaplexEdition {
+    return owner == metaplex &&
+        bytes.isNotEmpty &&
+        (bytes.first == 1 || bytes.first == 2 || bytes.first == 6);
+  }
+
+  static ({TokenMetadata metadata, int end})? _readFields(
     Uint8List bytes,
     int mintOffset,
     MintAccountAddress mint,
@@ -135,12 +190,13 @@ class MetadataAccount {
     }
 
     try {
-      return TokenMetadata(
+      final metadata = TokenMetadata(
         source: source,
         name: TokenName(readString()),
         symbol: TokenSymbol(readString()),
         uri: TokenMetadataUri.tryParse(readString()),
       );
+      return (metadata: metadata, end: offset);
     } on FormatException {
       return null;
     }

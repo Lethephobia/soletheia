@@ -6,7 +6,7 @@ import '../../network.dart';
 import '../../token/sol_balance.dart';
 import '../../token/token_display_info_query.dart';
 import '../../token/token_display_infos.dart';
-import '../../token/token_holdings.dart';
+import '../../token/fungible_token_holdings.dart';
 import 'token_list_view_state.dart';
 
 part 'token_list_view_model.g.dart';
@@ -23,7 +23,7 @@ class TokenListViewModel extends _$TokenListViewModel {
         cluster.defaultEndpoint;
     final query = (owner: owner, cluster: cluster, endpoint: endpoint);
     final sol = ref.watch(solBalanceProvider(query));
-    final holdings = ref.watch(tokenHoldingsProvider(query));
+    final holdings = ref.watch(fungibleTokenHoldingsProvider(query));
     final lamports = sol.requireValue;
     final tokens = holdings.requireValue;
     final mints = {for (final token in tokens) token.mintAccount};
@@ -54,7 +54,7 @@ class TokenListViewModel extends _$TokenListViewModel {
 
   void retry() {
     ref.invalidate(solBalanceProvider);
-    ref.invalidate(tokenHoldingsProvider);
+    ref.invalidate(fungibleTokenHoldingsProvider);
     ref.invalidateSelf();
   }
 }

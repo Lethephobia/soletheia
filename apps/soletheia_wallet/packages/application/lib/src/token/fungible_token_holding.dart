@@ -4,16 +4,16 @@ import 'mint_account.dart';
 import 'token_account.dart';
 import 'token_amount.dart';
 
-part 'token_holding.freezed.dart';
+part 'fungible_token_holding.freezed.dart';
 
 @freezed
-sealed class TokenHolding with _$TokenHolding {
-  const factory TokenHolding({
+sealed class FungibleTokenHolding with _$FungibleTokenHolding {
+  const factory FungibleTokenHolding({
     required MintAccount mintAccount,
     required List<TokenAccount> accounts,
-  }) = _TokenHolding;
+  }) = _FungibleTokenHolding;
 
-  const TokenHolding._();
+  const FungibleTokenHolding._();
 
   TokenAmount get totalAmount {
     return TokenAmount(

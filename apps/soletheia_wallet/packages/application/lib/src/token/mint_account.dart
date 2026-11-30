@@ -11,6 +11,8 @@ part 'mint_account.freezed.dart';
 
 @freezed
 sealed class MintAccount with _$MintAccount {
+  const MintAccount._();
+
   const factory MintAccount({
     required MintAccountAddress address,
     required TokenProgram program,
@@ -18,6 +20,18 @@ sealed class MintAccount with _$MintAccount {
     required TokenAmount supply,
     AccountAddress? mintAuthority,
     AccountAddress? freezeAuthority,
+    @Default(false) bool hasTokenMetadataExtension,
+    @Default(false) bool isMetaplexNft,
     TokenMetadata? metadata,
   }) = _MintAccount;
+
+  bool get isToken2022Nft {
+    return program == TokenProgram.token2022 &&
+        hasTokenMetadataExtension &&
+        decimals.value == 0 &&
+        supply.value == BigInt.one &&
+        mintAuthority == null;
+  }
+
+  bool get isNonFungible => isMetaplexNft || isToken2022Nft;
 }

@@ -1,4 +1,5 @@
 export 'clipboard.dart';
+export 'das.dart';
 export 'http.dart';
 export 'json_rpc.dart';
 export 'preferences.dart';

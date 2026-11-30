@@ -18,7 +18,7 @@ class FungibleTokenList extends StatelessWidget {
   static const _emptyPadding = EdgeInsets.symmetric(vertical: 16);
   static const _rowSpacing = 2.0;
 
-  final List<TokenHolding> tokens;
+  final List<FungibleTokenHolding> tokens;
   final Map<MintAccountAddress, TokenDisplayInfo> displayInfos;
   final MintAccountAddress? selected;
 

@@ -12,7 +12,7 @@ class TokenBalanceTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final TokenHolding token;
+  final FungibleTokenHolding token;
   final TokenDisplayInfo info;
   final bool selected;
   final VoidCallback onTap;

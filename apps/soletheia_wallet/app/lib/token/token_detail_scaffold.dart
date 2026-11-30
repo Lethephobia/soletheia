@@ -21,8 +21,9 @@ class TokenDetailScaffold extends ConsumerWidget {
   final double? expandedHeight;
   final String mint;
   final String title;
-  final Widget Function(TokenHolding, TokenDisplayInfo)? flexibleTitleBuilder;
-  final Widget Function(TokenHolding, TokenDisplayInfo) sliverBuilder;
+  final Widget Function(FungibleTokenHolding, TokenDisplayInfo)?
+  flexibleTitleBuilder;
+  final Widget Function(FungibleTokenHolding, TokenDisplayInfo) sliverBuilder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

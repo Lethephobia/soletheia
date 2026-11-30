@@ -35,7 +35,7 @@ void main() {
     );
     final accounts = _Accounts();
     final mints = _Mints();
-    final reader = DefaultTokenHoldingReader(accounts, mints);
+    final reader = DefaultFungibleTokenHoldingReader(accounts, mints);
     final stream = StreamIterator(reader.watchByOwner(owner));
     addTearDown(stream.cancel);
     final first = TokenAccount(
@@ -72,6 +72,21 @@ void main() {
     expect(stream.current.last.accounts, [empty]);
     expect(stream.current.last.mintAccount, other);
     expect(stream.current.first.mintAccount, info);
+    final nativeNft = other.copyWith(
+      program: TokenProgram.token2022,
+      hasTokenMetadataExtension: true,
+      decimals: TokenDecimals(0),
+      supply: TokenAmount(BigInt.one),
+    );
+    mints.streams.single.add({
+      mint: info.copyWith(isMetaplexNft: true),
+      secondMint: nativeNft,
+    });
+    expect(await stream.moveNext(), isTrue);
+    expect(stream.current, isEmpty);
+    mints.streams.single.add({mint: info, secondMint: other});
+    expect(await stream.moveNext(), isTrue);
+    expect(stream.current.last.accounts, [empty]);
     final consolidated = first.copyWith(amount: TokenAmount(BigInt.from(7)));
     accounts.events.add([consolidated, empty]);
     expect(await stream.moveNext(), isTrue);
