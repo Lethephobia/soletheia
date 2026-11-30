@@ -122,6 +122,23 @@ class _Tokens implements FungibleTokenHoldingReader {
   }
 }
 
+class _Nfts implements NftReader {
+  final owners = <AccountAddress>[];
+
+  @override
+  Stream<List<Nft>> watchByOwner(AccountAddress owner) {
+    owners.add(owner);
+    return Stream.value([
+      for (var index = 1; index <= 12; index++)
+        Nft(
+          id: NftAssetId(AccountAddress(Uint8List(32)..last = index)),
+          standard: const NftStandard.core(),
+          name: TokenName('Collectible $index'),
+        ),
+    ]);
+  }
+}
+
 void main() {
   for (final width in [390.0, 1200.0]) {
     testWidgets('opens and returns from a token account at ${width}dp', (
@@ -303,7 +320,7 @@ void main() {
 
   for (final width in [390.0, 1200.0]) {
     testWidgets(
-      'switches token categories and opens sample NFT details at ${width}dp',
+      'switches token categories and opens owned NFTs by asset ID at ${width}dp',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 844);
@@ -312,8 +329,10 @@ void main() {
         final repository = TestAccountRepository();
         final owner = AccountAddress(Uint8List(32));
         await repository.save(const TestUnitOfWork(), Account(address: owner));
+        final nfts = _Nfts();
         final container = await accountTestContainer(
           repository: repository,
+          nftReader: (_) => nfts,
           holdingReader: (_) => _Tokens(),
         );
         await pumpWalletWidget(
@@ -333,6 +352,7 @@ void main() {
         final listPage = ModalRoute.of(listView);
         final tabs = DefaultTabController.of(listView);
         final initialUri = router.state.uri;
+        expect(nfts.owners, isEmpty);
         await tester.tap(find.text('Non-fungible'));
         await tester.pumpAndSettle();
         expect(router.state.uri, initialUri);
@@ -358,13 +378,18 @@ void main() {
           await tester.tap(find.text('Non-fungible'));
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.text('Sample NFT #2'));
+        await tester.tap(find.text('Collectible 2'));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(AppBar, 'Sample NFT #2'), findsOneWidget);
+        expect(find.widgetWithText(AppBar, 'Collectible 2'), findsOneWidget);
+        expect(
+          router.state.uri.pathSegments.last,
+          AccountAddress(Uint8List(32)..last = 2).toBase58(),
+        );
+        expect(nfts.owners, [owner]);
         if (width == 390) {
           await tester.pageBack();
           await tester.pumpAndSettle();
-          expect(find.text('Sample NFT #2'), findsOneWidget);
+          expect(find.text('Collectible 2'), findsOneWidget);
         }
         final uriBeforeSwitch = router.state.uri;
         await tester.tap(find.text('Fungible'));
@@ -372,7 +397,7 @@ void main() {
         expect(find.byType(TokenBalanceTile), findsWidgets);
         expect(router.state.uri, uriBeforeSwitch);
         expect(
-          find.widgetWithText(AppBar, 'Sample NFT #2'),
+          find.widgetWithText(AppBar, 'Collectible 2'),
           width == 1200 ? findsOneWidget : findsNothing,
         );
       },
@@ -392,8 +417,10 @@ void main() {
           const TestUnitOfWork(),
           Account(address: AccountAddress(Uint8List(32))),
         );
+        final nfts = _Nfts();
         final container = await accountTestContainer(
           repository: repository,
+          nftReader: (_) => nfts,
           holdingReader: (_) => _Tokens(mintCount: 24),
         );
         await pumpWalletWidget(
@@ -471,6 +498,7 @@ void main() {
         await tester.tap(find.text('Non-fungible'));
         await tester.pumpAndSettle();
         expect(scrollPosition(nftList).pixels, nftOffset);
+        expect(nfts.owners, hasLength(1));
       },
     );
   }

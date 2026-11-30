@@ -2,7 +2,7 @@ export 'router.dart'
     show
         TokenListShellRoute,
         TokenListRoute,
-        SampleNftDetailRoute,
+        NftDetailRoute,
         TokenHoldingDetailRoute,
         TokenAccountDetailRoute,
         MintDetailRoute,

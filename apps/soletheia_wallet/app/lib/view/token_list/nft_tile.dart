@@ -1,18 +1,13 @@
+import 'package:application/nft.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n.dart';
+import '../../nft.dart';
 import '../../routing/token_list.dart';
-import '../../token/sample_nft.dart';
-import '../../token/sample_nft_artwork.dart';
 
-class SampleNftTile extends StatelessWidget {
-  const SampleNftTile({
-    super.key,
-    required this.sample,
-    required this.selected,
-  });
+class NftTile extends StatelessWidget {
+  const NftTile({super.key, required this.nft, required this.selected});
 
-  final SampleNft sample;
+  final Nft nft;
   final bool selected;
   static const _labelPadding = EdgeInsets.all(8);
 
@@ -24,15 +19,19 @@ class SampleNftTile extends StatelessWidget {
       color: selected ? theme.colorScheme.secondaryContainer : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => SampleNftDetailRoute(sample: sample).go(context),
+        onTap: () {
+          NftDetailRoute(assetId: nft.id.value.toBase58()).go(context);
+        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: SampleNftArtwork(sample)),
+            Expanded(child: NftArtwork(nft.imageUri)),
             Padding(
               padding: _labelPadding,
               child: Text(
-                AppLocalizations.of(context).tokenSampleNftName(sample.edition),
+                nftDisplayName(nft),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall,
               ),
             ),

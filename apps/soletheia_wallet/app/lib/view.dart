@@ -6,6 +6,7 @@ export 'view/mnemonic_account_creation.dart';
 export 'view/mnemonic_account_derivation.dart';
 export 'view/mnemonic_account_import.dart';
 export 'view/mnemonic_account_list.dart';
+export 'view/nft_detail.dart';
 export 'view/onboarding.dart';
 export 'view/private_key_account_import.dart';
 export 'view/private_key_account_list.dart';

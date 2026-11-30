@@ -3,14 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../token.dart';
 import 'token_list.dart';
 
 class TokenListView extends StatelessWidget {
-  const TokenListView({super.key, this.selectedMint, this.selectedSample});
+  const TokenListView({super.key, this.selectedMint, this.selectedAssetId});
 
   final String? selectedMint;
-  final SampleNft? selectedSample;
+  final String? selectedAssetId;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +21,7 @@ class TokenListView extends StatelessWidget {
         return TokenList(
           nonFungible: tabs.index == 1,
           selectedMint: selectedMint,
-          selectedSample: selectedSample,
+          selectedAssetId: selectedAssetId,
         );
       },
     );

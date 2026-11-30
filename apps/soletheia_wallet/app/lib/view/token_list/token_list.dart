@@ -2,32 +2,49 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../nft.dart';
 import '../../token.dart';
 import 'fungible_token_list.dart';
+import 'nft_list_view_model.dart';
 import 'non_fungible_token_grid.dart';
 import 'sol_balance_card.dart';
 import 'token_list_view_model.dart';
 
-class TokenList extends ConsumerWidget {
+class TokenList extends ConsumerStatefulWidget {
   const TokenList({
     super.key,
     required this.nonFungible,
     this.selectedMint,
-    this.selectedSample,
+    this.selectedAssetId,
   });
 
   final bool nonFungible;
   final String? selectedMint;
-  final SampleNft? selectedSample;
+  final String? selectedAssetId;
+
+  @override
+  ConsumerState<TokenList> createState() => _TokenListState();
+}
+
+class _TokenListState extends ConsumerState<TokenList> {
+  // Start on first use and keep the owner watch while switching tabs.
+  late bool _watchNfts = widget.nonFungible;
+
+  @override
+  void didUpdateWidget(TokenList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.nonFungible) _watchNfts = true;
+  }
 
   static const _sectionSpacing = 12.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final balances = ref.watch(tokenListViewModelProvider).value;
+    final nfts = _watchNfts ? ref.watch(nftListViewModelProvider) : null;
     final l10n = AppLocalizations.of(context);
     return CustomScrollView(
-      key: nonFungible
+      key: widget.nonFungible
           ? const PageStorageKey('non-fungible-tokens')
           : const PageStorageKey('fungible-tokens'),
       primary: false,
@@ -52,15 +69,24 @@ class TokenList extends ConsumerWidget {
         ),
         SliverPadding(
           padding: const EdgeInsets.only(top: _sectionSpacing),
-          sliver: nonFungible
-              ? NonFungibleTokenGrid(selected: selectedSample)
+          sliver: widget.nonFungible
+              ? NftCollectionSliver(
+                  state: nfts!,
+                  onRetry: ref.read(nftListViewModelProvider.notifier).retry,
+                  builder: (assets) {
+                    return NonFungibleTokenGrid(
+                      nfts: assets,
+                      selectedAssetId: widget.selectedAssetId,
+                    );
+                  },
+                )
               : TokenBalancesBuilder.sliver(
                   builder: (state) {
                     return FungibleTokenList(
                       tokens: state.tokens,
                       displayInfos: state.displayInfos,
                       selected: state
-                          .holdingFor(selectedMint)
+                          .holdingFor(widget.selectedMint)
                           ?.mintAccount
                           .address,
                     );

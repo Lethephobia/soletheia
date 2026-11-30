@@ -7,6 +7,7 @@ import 'package:soletheia/account.dart';
 import 'package:soletheia/clipboard.dart';
 import 'package:soletheia/mnemonic.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/nft.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/unit_of_work.dart';
 import 'package:soletheia/vanity.dart';
@@ -19,6 +20,11 @@ class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
   @override
   Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) =>
       Stream.value([]);
+}
+
+class _EmptyNftReader implements NftReader {
+  @override
+  Stream<List<Nft>> watchByOwner(AccountAddress owner) => Stream.value([]);
 }
 
 class _EmptyTokenRegistry implements TokenRegistry {
@@ -105,6 +111,7 @@ Future<ProviderContainer> accountTestContainer({
   TestAccountRepository? repository,
   SolBalanceReader Function(RpcEndpoint)? solReader,
   FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
+  NftReader Function(RpcEndpoint)? nftReader,
   TokenRegistry? tokenRegistry,
   TokenOffchainMetadataReader? offchainReader,
   RpcEndpointVerifier? verifier,
@@ -129,6 +136,9 @@ Future<ProviderContainer> accountTestContainer({
       fungibleTokenHoldingReaderProvider.overrideWith(
         (ref, endpoint) =>
             holdingReader?.call(endpoint) ?? _EmptyFungibleTokenHoldingReader(),
+      ),
+      nftReaderProvider.overrideWith(
+        (ref, endpoint) => nftReader?.call(endpoint) ?? _EmptyNftReader(),
       ),
       if (clipboard != null)
         secureClipboardProvider.overrideWithValue(clipboard),

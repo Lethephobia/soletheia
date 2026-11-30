@@ -10,7 +10,6 @@ import '../responsive.dart';
 import '../shell/account.dart';
 import '../shell/account_list.dart';
 import '../shell/token_list.dart';
-import '../token/sample_nft.dart';
 import '../view/account_list.dart';
 import '../view/cluster_switch.dart';
 import '../view/metadata_account_detail.dart';
@@ -19,6 +18,7 @@ import '../view/mnemonic_account_creation.dart';
 import '../view/mnemonic_account_derivation.dart';
 import '../view/mnemonic_account_import.dart';
 import '../view/mnemonic_account_list.dart';
+import '../view/nft_detail.dart';
 import '../view/onboarding.dart';
 import '../view/private_key_account_import.dart';
 import '../view/private_key_account_list.dart';
@@ -26,7 +26,6 @@ import '../view/program_detail.dart';
 import '../view/receive.dart';
 import '../view/rpc_endpoint_edit.dart';
 import '../view/rpc_endpoints.dart';
-import '../view/sample_nft_detail.dart';
 import '../view/scan.dart';
 import '../view/settings.dart';
 import '../view/swap.dart';
@@ -60,8 +59,8 @@ part 'root/scan_route.dart';
 part 'root/settings_route.dart';
 part 'token_list/metadata_account_detail_route.dart';
 part 'token_list/mint_detail_route.dart';
+part 'token_list/nft_detail_route.dart';
 part 'token_list/program_detail_route.dart';
-part 'token_list/sample_nft_detail_route.dart';
 part 'token_list/token_account_detail_route.dart';
 part 'token_list/token_holding_detail_route.dart';
 part 'token_list/token_list_route.dart';
@@ -93,7 +92,9 @@ GoRouter router(Ref ref) {
       final tokens = const TokenListRoute().location;
       if (state.uri.path == tokens) {
         holdingOwner = null;
-      } else if (state.pathParameters.containsKey('mint') && owner != null) {
+      } else if ((state.pathParameters.containsKey('mint') ||
+              state.pathParameters.containsKey('assetId')) &&
+          owner != null) {
         if (holdingOwner != null && holdingOwner != owner) {
           holdingOwner = null;
           final segments = state.uri.pathSegments;

@@ -1,12 +1,11 @@
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../account.dart';
-import '../../network.dart';
+import '../../token/current_token_owner_query.dart';
+import '../../token/fungible_token_holdings.dart';
 import '../../token/sol_balance.dart';
 import '../../token/token_display_info_query.dart';
 import '../../token/token_display_infos.dart';
-import '../../token/fungible_token_holdings.dart';
 import 'token_list_view_state.dart';
 
 part 'token_list_view_model.g.dart';
@@ -15,13 +14,8 @@ part 'token_list_view_model.g.dart';
 class TokenListViewModel extends _$TokenListViewModel {
   @override
   FutureOr<TokenListViewState?> build() {
-    final owner = ref.watch(currentAccountAddressProvider).requireValue;
-    if (owner == null) return null;
-    final cluster = ref.watch(currentClusterProvider).requireValue;
-    final endpoint =
-        ref.watch(rpcEndpointsProvider).requireValue[cluster] ??
-        cluster.defaultEndpoint;
-    final query = (owner: owner, cluster: cluster, endpoint: endpoint);
+    final query = ref.watch(currentTokenOwnerQueryProvider).requireValue;
+    if (query == null) return null;
     final sol = ref.watch(solBalanceProvider(query));
     final holdings = ref.watch(fungibleTokenHoldingsProvider(query));
     final lamports = sol.requireValue;
@@ -32,7 +26,7 @@ class TokenListViewModel extends _$TokenListViewModel {
         : ref
               .watch(
                 tokenDisplayInfosProvider(
-                  TokenDisplayInfoQuery(cluster, mints),
+                  TokenDisplayInfoQuery(query.cluster, mints),
                 ),
               )
               .value;

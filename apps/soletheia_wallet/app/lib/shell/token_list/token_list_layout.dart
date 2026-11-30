@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../token/sample_nft.dart';
 import '../../view/token_list.dart';
 
 class TokenListLayout extends StatefulWidget {
@@ -11,12 +10,12 @@ class TokenListLayout extends StatefulWidget {
     super.key,
     required this.navigator,
     required this.selectedMint,
-    required this.selectedSample,
+    required this.selectedAssetId,
   });
 
   final Widget navigator;
   final String? selectedMint;
-  final SampleNft? selectedSample;
+  final String? selectedAssetId;
 
   @override
   State<TokenListLayout> createState() => _TokenListLayoutState();
@@ -29,8 +28,8 @@ class _TokenListLayoutState extends State<TokenListLayout> {
   void didUpdateWidget(TokenListLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     final controller = DefaultTabController.of(context);
-    if (widget.selectedSample != null &&
-        widget.selectedSample != oldWidget.selectedSample) {
+    if (widget.selectedAssetId != null &&
+        widget.selectedAssetId != oldWidget.selectedAssetId) {
       controller.index = 1;
     } else if (widget.selectedMint != null &&
         widget.selectedMint != oldWidget.selectedMint) {
@@ -59,7 +58,7 @@ class _TokenListLayoutState extends State<TokenListLayout> {
               ListPane(
                 child: TokenListView(
                   selectedMint: widget.selectedMint,
-                  selectedSample: widget.selectedSample,
+                  selectedAssetId: widget.selectedAssetId,
                 ),
               ),
               const SizedBox(width: _padding),
