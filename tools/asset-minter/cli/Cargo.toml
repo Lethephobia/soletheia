@@ -1,0 +1,11 @@
+[package]
+name = "asset-minter"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+asset-minter-application.workspace = true
+asset-minter-infrastructure.workspace = true
+clap = { version = "4", features = ["derive"] }
+solana-keypair.workspace = true

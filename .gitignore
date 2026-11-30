@@ -333,6 +333,7 @@ dist
 # Pin application dependencies for CI.
 !/apps/soletheia_wallet/pubspec.lock
 !/apps/soletheia_wallet/packages/infrastructure/rust/Cargo.lock
+!/tools/asset-minter/Cargo.lock
 
 # Local/CI Apple signing configuration.
 **/Signing.generated.xcconfig

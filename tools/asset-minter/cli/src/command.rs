@@ -1,0 +1,42 @@
+use std::path::PathBuf;
+
+use asset_minter_application::{
+    account::AccountAddress,
+    token::{TokenDecimals, TokenProgram},
+};
+use clap::{
+    Subcommand,
+    builder::{PossibleValuesParser, TypedValueParser},
+};
+
+#[derive(Subcommand)]
+pub(crate) enum Command {
+    /// Create a new fungible mint and issue its initial supply.
+    Fungible {
+        #[arg(long, default_value_t = TokenProgram::Token2022, value_parser = Self::token_program_parser())]
+        program: TokenProgram,
+
+        /// Solana JSON keypair file for the fee payer and mint authority.
+        #[arg(long, value_name = "KEYPAIR_FILE")]
+        payer: PathBuf,
+
+        /// Wallet address that receives the new tokens in its associated token account.
+        #[arg(long)]
+        recipient: AccountAddress,
+
+        /// Number of decimal places on the mint.
+        #[arg(long)]
+        decimals: TokenDecimals,
+
+        /// Positive amount in display units (e.g. 12.345 for a mint with 6 decimals).
+        #[arg(long)]
+        amount: String,
+    },
+}
+
+impl Command {
+    fn token_program_parser() -> impl TypedValueParser<Value = TokenProgram> {
+        PossibleValuesParser::new(TokenProgram::ALL.map(TokenProgram::as_str))
+            .try_map(|value| value.parse::<TokenProgram>())
+    }
+}

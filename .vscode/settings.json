@@ -1,6 +1,7 @@
 {
   "rust-analyzer.linkedProjects": [
-    "apps/soletheia_wallet/packages/infrastructure/rust/Cargo.toml"
+    "apps/soletheia_wallet/packages/infrastructure/rust/Cargo.toml",
+    "tools/asset-minter/Cargo.toml"
   ],
   "rust-analyzer.cargo.features": "all"
 }
