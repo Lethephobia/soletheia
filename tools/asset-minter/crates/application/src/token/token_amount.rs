@@ -7,6 +7,11 @@ pub struct TokenAmount {
 }
 
 impl TokenAmount {
+    pub const ONE_INDIVISIBLE: Self = Self {
+        base_units: 1,
+        decimals: TokenDecimals::new(0),
+    };
+
     pub fn from_ui_amount(text: &str, decimals: TokenDecimals) -> Result<Self, TokenAmountError> {
         let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
         if whole.is_empty()

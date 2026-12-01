@@ -7,6 +7,11 @@ publish.workspace = true
 [dependencies]
 asset-minter-application.workspace = true
 borsh = "1"
+bs58 = "0.5"
+mpl-bubblegum = "4"
+mpl-core = "0.12"
+# The Solana 3-compatible Token Metadata SDK releases are currently prereleases.
+mpl-token-metadata = "=5.1.2-alpha.2"
 png = "0.18"
 serde_json = "1"
 solana-address = "2"
@@ -15,11 +20,14 @@ solana-instruction = "3"
 solana-keypair.workspace = true
 # This client series uses solana-instruction 3, matching the SPL interface crates.
 solana-rpc-client = { version = "~4.3.0", default-features = false }
+solana-rpc-client-types = "~4.3.0"
 solana-signer = "3"
 solana-system-interface = { version = "3", features = ["wincode"] }
 solana-transaction = { version = "4", features = ["wincode"] }
+solana-transaction-status-client-types = "~4.3.0"
 spl-associated-token-account-interface = "2"
 spl-token-2022-interface = "3"
+spl-token-interface = "3"
 spl-token-metadata-interface = "1"
 
 [dev-dependencies]

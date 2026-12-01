@@ -9,8 +9,21 @@ use clap::{
     builder::{PossibleValuesParser, TypedValueParser},
 };
 
+use crate::nft_command::NftCommand;
+
 #[derive(Subcommand)]
 pub(crate) enum Command {
+    /// Issue one NFT with inscribed metadata and artwork to a wallet.
+    Nft {
+        /// JSON keypair for the fee payer and issuing authority.
+        #[arg(long, value_name = "KEYPAIR_FILE")]
+        payer: PathBuf,
+        /// Wallet that will own the NFT.
+        #[arg(long)]
+        recipient: AccountAddress,
+        #[command(subcommand)]
+        standard: NftCommand,
+    },
     /// Mint a fungible token with an on-chain metadata inscription and PNG logo.
     Fungible {
         #[arg(long, default_value_t = TokenProgram::Token2022, value_parser = Self::token_program_parser())]

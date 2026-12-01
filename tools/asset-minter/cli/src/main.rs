@@ -1,5 +1,6 @@
 mod cli;
 mod command;
+mod nft_command;
 
 use std::process::ExitCode;
 

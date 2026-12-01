@@ -4,7 +4,7 @@ use std::{fmt, num::ParseIntError, str::FromStr};
 pub struct TokenDecimals(u8);
 
 impl TokenDecimals {
-    pub fn new(value: u8) -> Self {
+    pub const fn new(value: u8) -> Self {
         Self(value)
     }
 

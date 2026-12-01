@@ -13,7 +13,7 @@ use spl_associated_token_account_interface::{
 use spl_token_2022_interface::{
     ID as TOKEN_PROGRAM,
     extension::{ExtensionType, Length, metadata_pointer},
-    instruction::{initialize_mint2, mint_to_checked},
+    instruction::{AuthorityType, initialize_mint2, mint_to_checked, set_authority},
     state::Mint,
 };
 
@@ -21,12 +21,25 @@ use spl_token_metadata_interface::{
     instruction::initialize as initialize_metadata, state::TokenMetadata,
 };
 
+use crate::mpl_inscription::mint::AssetFixture;
+
 pub(crate) struct Token2022MintInstructions {
     pub(crate) token_account: TokenAccountAddress,
     pub(crate) instructions: [Instruction; 6],
 }
 
 impl Token2022MintInstructions {
+    pub(crate) fn metadata(mint: Address, payer: Address, fixture: &AssetFixture) -> TokenMetadata {
+        TokenMetadata {
+            update_authority: payer.into(),
+            mint,
+            name: fixture.name.into(),
+            symbol: fixture.symbol.into(),
+            uri: fixture.uri.clone(),
+            additional_metadata: Vec::new(),
+        }
+    }
+
     fn pointer_space() -> Result<usize, MinterError> {
         ExtensionType::try_calculate_account_len::<Mint>(&[ExtensionType::MetadataPointer])
             .map_err(MinterError::preparation)
@@ -39,6 +52,35 @@ impl Token2022MintInstructions {
             + size_of::<ExtensionType>()
             + size_of::<Length>()
             + borsh::object_length(metadata).map_err(MinterError::preparation)?)
+    }
+
+    pub(crate) fn nft(
+        payer: &Address,
+        metadata: &TokenMetadata,
+        recipient: &Address,
+        rent: u64,
+    ) -> Result<Vec<Instruction>, MinterError> {
+        let mut instructions = Self::new(
+            payer,
+            metadata,
+            recipient,
+            TokenAmount::ONE_INDIVISIBLE,
+            rent,
+        )?
+        .instructions
+        .to_vec();
+        instructions.push(
+            set_authority(
+                &TOKEN_PROGRAM,
+                &metadata.mint,
+                None,
+                AuthorityType::MintTokens,
+                payer,
+                &[],
+            )
+            .map_err(MinterError::preparation)?,
+        );
+        Ok(instructions)
     }
 
     pub(crate) fn new(

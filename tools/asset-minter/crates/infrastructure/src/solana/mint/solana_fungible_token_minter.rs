@@ -12,8 +12,7 @@ use solana_rpc_client::rpc_client::RpcClient;
 use solana_signer::Signer;
 use solana_transaction::Transaction;
 
-use super::fungible_token_fixture::FungibleTokenFixture;
-use crate::mpl_inscription::mint::InscriptionAccounts;
+use crate::mpl_inscription::mint::{AssetFixture, InscriptionAccounts};
 use crate::token_2022::mint::Token2022MintInstructions;
 
 pub struct SolanaFungibleTokenMinter {
@@ -26,15 +25,6 @@ impl SolanaFungibleTokenMinter {
         Self {
             rpc: RpcClient::new_with_commitment(rpc_url, CommitmentConfig::confirmed()),
             payer,
-        }
-    }
-
-    fn cluster_name(genesis_hash: &str) -> &'static str {
-        match genesis_hash {
-            "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" => "mainnet",
-            "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG" => "devnet",
-            "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY" => "testnet",
-            _ => "localnet",
         }
     }
 }
@@ -53,21 +43,22 @@ impl Minter for SolanaFungibleTokenMinter {
             .rpc
             .get_genesis_hash()
             .map_err(MinterError::preparation)?;
-        let cluster = Self::cluster_name(&genesis.to_string());
-        let fixture = FungibleTokenFixture::new(mint_address, payer, &accounts, cluster)?;
+        let cluster = AssetFixture::cluster_name(&genesis.to_string());
+        let fixture = AssetFixture::new(mint_address, &accounts, cluster)?;
         let mut instructions = accounts
             .instructions(payer, &fixture.json, &fixture.png)?
             .to_vec();
         let token_account = match request.program {
             TokenProgram::Token2022 => {
-                let space = Token2022MintInstructions::rent_space(&fixture.metadata)?;
+                let metadata = Token2022MintInstructions::metadata(mint_address, payer, &fixture);
+                let space = Token2022MintInstructions::rent_space(&metadata)?;
                 let rent = self
                     .rpc
                     .get_minimum_balance_for_rent_exemption(space)
                     .map_err(MinterError::preparation)?;
                 let plan = Token2022MintInstructions::new(
                     &payer,
-                    &fixture.metadata,
+                    &metadata,
                     &Address::from(*request.recipient.value()),
                     request.amount,
                     rent,
@@ -115,7 +106,8 @@ mod tests {
         let accounts = InscriptionAccounts::new(Address::from([233; 32]));
         for seed in 8..16 {
             let mint = Address::from([seed; 32]);
-            let fixture = FungibleTokenFixture::new(mint, payer, &accounts, "localnet").unwrap();
+            let fixture = AssetFixture::new(mint, &accounts, "localnet").unwrap();
+            let metadata = Token2022MintInstructions::metadata(mint, payer, &fixture);
             let mut instructions = accounts
                 .instructions(payer, &fixture.json, &fixture.png)
                 .unwrap()
@@ -123,7 +115,7 @@ mod tests {
             let amount = TokenAmount::from_ui_amount("12.345", TokenDecimals::new(6)).unwrap();
             let plan = Token2022MintInstructions::new(
                 &payer,
-                &fixture.metadata,
+                &metadata,
                 &Address::from([22; 32]),
                 amount,
                 100,

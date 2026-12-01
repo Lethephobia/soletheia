@@ -1,17 +1,18 @@
 use asset_minter_application::mint::MinterError;
 use png::{BitDepth, ColorType, Encoder};
 use solana_address::Address;
-use spl_token_metadata_interface::state::TokenMetadata;
 
 use crate::mpl_inscription::mint::InscriptionAccounts;
 
-pub(super) struct FungibleTokenFixture {
-    pub(super) metadata: TokenMetadata,
-    pub(super) json: Vec<u8>,
-    pub(super) png: Vec<u8>,
+pub(crate) struct AssetFixture {
+    pub(crate) name: &'static str,
+    pub(crate) symbol: &'static str,
+    pub(crate) uri: String,
+    pub(crate) json: Vec<u8>,
+    pub(crate) png: Vec<u8>,
 }
 
-impl FungibleTokenFixture {
+impl AssetFixture {
     const NAMES: [(&str, &str); 8] = [
         ("Fern", "FERN"),
         ("Iris", "IRIS"),
@@ -23,23 +24,23 @@ impl FungibleTokenFixture {
         ("Jade", "JADE"),
     ];
 
-    pub(super) fn new(
-        mint: Address,
-        payer: Address,
+    pub(crate) fn cluster_name(genesis_hash: &str) -> &'static str {
+        match genesis_hash {
+            "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" => "mainnet",
+            "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG" => "devnet",
+            "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY" => "testnet",
+            _ => "localnet",
+        }
+    }
+
+    pub(crate) fn new(
+        seed: Address,
         accounts: &InscriptionAccounts,
         cluster: &str,
     ) -> Result<Self, MinterError> {
-        let seed = mint.to_bytes();
+        let seed = seed.to_bytes();
         let (name, symbol) = Self::NAMES[usize::from(seed[0]) % Self::NAMES.len()];
-        let base = format!("https://igw.metaplex.com/{cluster}/");
-        let metadata = TokenMetadata {
-            update_authority: payer.into(),
-            mint,
-            name: name.into(),
-            symbol: symbol.into(),
-            uri: format!("{base}{}", accounts.data),
-            additional_metadata: Vec::new(),
-        };
+        let uri = format!("https://igw.metaplex.com/{cluster}/{}", accounts.data);
         // A sibling URI resolves against the JSON inscription on the same cluster.
         let json = serde_json::to_vec(&serde_json::json!({
             "name": name, "symbol": symbol, "description": "Test token",
@@ -48,7 +49,9 @@ impl FungibleTokenFixture {
         .map_err(MinterError::preparation)?;
         let png = Self::logo(&seed).map_err(MinterError::preparation)?;
         Ok(Self {
-            metadata,
+            name,
+            symbol,
+            uri,
             json,
             png,
         })
@@ -82,22 +85,15 @@ mod tests {
     #[test]
     fn links_the_token_metadata_to_matching_json_and_a_decodable_logo() {
         let mint = Address::from([3; 32]);
-        let payer = Address::from([5; 32]);
         let accounts = InscriptionAccounts::new(Address::from([6; 32]));
-        let fixture = FungibleTokenFixture::new(mint, payer, &accounts, "devnet").unwrap();
+        let fixture = AssetFixture::new(mint, &accounts, "devnet").unwrap();
         assert_eq!(
-            fixture.metadata.uri,
+            fixture.uri,
             format!("https://igw.metaplex.com/devnet/{}", accounts.data)
         );
-        assert_eq!(fixture.metadata.mint, mint);
-        assert_eq!(
-            Option::<Address>::from(fixture.metadata.update_authority),
-            Some(payer)
-        );
-
         let json: serde_json::Value = serde_json::from_slice(&fixture.json).unwrap();
-        assert_eq!(json["name"], fixture.metadata.name);
-        assert_eq!(json["symbol"], fixture.metadata.symbol);
+        assert_eq!(json["name"], fixture.name);
+        assert_eq!(json["symbol"], fixture.symbol);
         assert!(json["description"].as_str().is_some_and(|s| !s.is_empty()));
         assert_eq!(json["image"], accounts.image.to_string());
 
@@ -108,8 +104,7 @@ mod tests {
         let info = decoder.next_frame(&mut pixels).unwrap();
         assert_eq!((info.width, info.height), (8, 8));
         assert_eq!(pixels, [0x33, 0x33, 0xcc, 0xcc, 0x33, 0x33, 0xcc, 0xcc]);
-        let other =
-            FungibleTokenFixture::new(Address::from([20; 32]), payer, &accounts, "devnet").unwrap();
+        let other = AssetFixture::new(Address::from([20; 32]), &accounts, "devnet").unwrap();
         assert_ne!(fixture.png, other.png);
     }
 }

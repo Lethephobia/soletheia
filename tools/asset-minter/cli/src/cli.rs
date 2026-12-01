@@ -1,23 +1,25 @@
 use std::{
     error::Error,
     io::{self, Write},
+    path::Path,
 };
 
 use asset_minter_application::{
     fungible::{FungibleTokenMintRequest, MintedFungibleToken},
     mint::Minter,
+    nft::NftMintRequest,
     token::TokenAmount,
 };
-use asset_minter_infrastructure::solana::mint::SolanaFungibleTokenMinter;
+use asset_minter_infrastructure::solana::mint::{SolanaFungibleTokenMinter, SolanaNftMinter};
 use clap::Parser;
-use solana_keypair::read_keypair_file;
+use solana_keypair::{Keypair, read_keypair_file};
 
 use crate::command::Command;
 
 #[derive(Parser)]
 #[command(version, about = "Mint Solana assets for wallet development")]
 pub(crate) struct Cli {
-    /// RPC endpoint. Local validators need the Metaplex Inscription program and its shards.
+    /// RPC endpoint. Local validators need Inscription with initialized shards and the programs for the selected standard.
     #[arg(long, global = true, default_value = "https://api.devnet.solana.com")]
     rpc_url: String,
 
@@ -28,6 +30,24 @@ pub(crate) struct Cli {
 impl Cli {
     pub(crate) fn run(self) -> Result<(), Box<dyn Error>> {
         match self.command {
+            Command::Nft {
+                payer,
+                recipient,
+                standard,
+            } => {
+                let signer = Self::read_payer(&payer)?;
+                let minter = SolanaNftMinter::new(self.rpc_url, signer);
+                let nft = minter.mint(NftMintRequest {
+                    standard: standard.into(),
+                    recipient,
+                })?;
+                let mut output = io::stdout().lock();
+                writeln!(output, "Asset ID: {}", nft.asset_id)?;
+                writeln!(output, "Recipient: {recipient}")?;
+                writeln!(output, "Metadata inscription: {}", nft.metadata_inscription)?;
+                writeln!(output, "Transaction signature: {}", nft.signature)?;
+                Ok(())
+            }
             Command::Fungible {
                 program,
                 payer,
@@ -40,13 +60,17 @@ impl Cli {
                     recipient,
                     amount: TokenAmount::from_ui_amount(&amount, decimals)?,
                 };
-                let signer = read_keypair_file(&payer).map_err(|error| {
-                    format!("could not read payer keypair {}: {error}", payer.display())
-                })?;
+                let signer = Self::read_payer(&payer)?;
                 let minter = SolanaFungibleTokenMinter::new(self.rpc_url, signer);
                 Self::mint_fungible(&minter, request, io::stdout().lock())
             }
         }
+    }
+
+    fn read_payer(path: &Path) -> Result<Keypair, Box<dyn Error>> {
+        read_keypair_file(path).map_err(|error| {
+            format!("could not read payer keypair {}: {error}", path.display()).into()
+        })
     }
 
     fn mint_fungible(
@@ -95,7 +119,10 @@ mod tests {
             let cli = Cli::try_parse_from(args.into_iter().chain(extra)).unwrap();
             let Command::Fungible {
                 program, decimals, ..
-            } = cli.command;
+            } = cli.command
+            else {
+                panic!("expected fungible command")
+            };
             assert_eq!(program, TokenProgram::Token2022);
             assert_eq!(decimals, TokenDecimals::new(6));
         }
@@ -103,6 +130,51 @@ mod tests {
         assert!(
             matches!(result, Err(error) if error.kind() == clap::error::ErrorKind::InvalidValue)
         );
+    }
+
+    #[test]
+    fn parses_nft_standards_and_accepts_a_tree_only_for_compressed_nfts() {
+        use asset_minter_application::nft::NftStandard;
+        let address = "11111111111111111111111111111111";
+        let args = [
+            "asset-minter",
+            "nft",
+            "--payer",
+            "payer.json",
+            "--recipient",
+            address,
+        ];
+        for (flags, expected) in [
+            (vec!["token-2022"], NftStandard::Token2022),
+            (vec!["token-metadata"], NftStandard::TokenMetadata),
+            (vec!["programmable"], NftStandard::ProgrammableTokenMetadata),
+            (vec!["core"], NftStandard::Core),
+            (
+                vec!["bubblegum-v2", "--tree", address],
+                NftStandard::BubblegumV2 {
+                    merkle_tree: address.parse().unwrap(),
+                },
+            ),
+        ] {
+            let cli = Cli::try_parse_from(args.into_iter().chain(flags)).unwrap();
+            let Command::Nft {
+                standard,
+                recipient,
+                ..
+            } = cli.command
+            else {
+                panic!("expected NFT");
+            };
+            assert_eq!(NftStandard::from(standard), expected);
+            assert_eq!(recipient.to_string(), address);
+        }
+        for invalid in [
+            vec!["bubblegum-v2"],
+            vec!["core", "--tree", address],
+            vec!["token-2022", "--amount", "2"],
+        ] {
+            assert!(Cli::try_parse_from(args.into_iter().chain(invalid)).is_err());
+        }
     }
 
     #[test]
