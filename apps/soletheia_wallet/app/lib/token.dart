@@ -18,6 +18,7 @@ export 'token/token_display_info_resolver.dart';
 export 'token/token_display_infos.dart';
 export 'token/token_display_name.dart';
 export 'token/token_field_label.dart';
+export 'token/token_image.dart';
 export 'token/token_offchain_metadata.dart';
 export 'token/token_offchain_metadata_reader.dart';
 export 'token/token_owner_query.dart';

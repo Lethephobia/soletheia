@@ -1,11 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:application/inscription.dart';
+import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:http/http.dart' as http;
 
 class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
-  HttpTokenOffchainMetadataReader(this._client);
+  HttpTokenOffchainMetadataReader(
+    this._client, {
+    required this.cluster,
+    required this.inscriptionReader,
+  });
+
+  final Cluster cluster;
+  final FutureOr<InscriptionReader> inscriptionReader;
 
   final http.Client _client;
   final _cache = <Uri, TokenOffchainMetadata>{};
@@ -34,23 +44,18 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
   }
 
   Future<TokenOffchainMetadata> _fetch(Uri uri) async {
-    if (!{'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
-      throw const TokenOffchainMetadataReadFailed();
-    }
-    final http.Response response;
+    final Uint8List bytes;
     try {
-      response = await _client.get(uri).timeout(_timeout);
+      bytes = InscriptionReference.recognizes(uri)
+          ? await _readInscription(uri).timeout(_timeout)
+          : await _readHttp(uri);
     } on http.ClientException {
       throw const TokenOffchainMetadataReadFailed();
     } on TimeoutException {
       throw const TokenOffchainMetadataReadFailed();
     }
-    if (response.statusCode != 200) {
-      throw const TokenOffchainMetadataReadFailed();
-    }
     try {
-      final json =
-          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       final image = _uri(json['image'], uri);
       final animation = _uri(json['animation_url'], uri);
       final external = _uri(json['external_url'], uri);
@@ -83,6 +88,31 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
     } on FormatException {
       throw const InvalidTokenOffchainMetadata();
     }
+  }
+
+  Future<Uint8List> _readInscription(Uri uri) async {
+    try {
+      final reference = InscriptionReference.fromUri(
+        uri,
+        expectedCluster: cluster,
+      );
+      final reader = await inscriptionReader;
+      final data = await reader.read(reference.address);
+      return data.bytes;
+    } on Exception {
+      throw const TokenOffchainMetadataReadFailed();
+    }
+  }
+
+  Future<Uint8List> _readHttp(Uri uri) async {
+    if (!{'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
+      throw const TokenOffchainMetadataReadFailed();
+    }
+    final response = await _client.get(uri).timeout(_timeout);
+    if (response.statusCode != 200) {
+      throw const TokenOffchainMetadataReadFailed();
+    }
+    return response.bodyBytes;
   }
 
   static Uri? _uri(Object? value, Uri base) {

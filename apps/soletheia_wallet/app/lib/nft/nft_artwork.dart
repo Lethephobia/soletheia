@@ -1,14 +1,18 @@
-import 'package:application/token.dart';
+import 'package:application/nft.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class NftArtwork extends StatelessWidget {
-  const NftArtwork(this.imageUri, {super.key});
+import '../token.dart';
+import 'nft_image_uri.dart';
 
-  final TokenImageUri? imageUri;
+class NftArtwork extends ConsumerWidget {
+  const NftArtwork(this.nft, {super.key});
+
+  final Nft nft;
   static const _iconSize = 48.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final placeholder = ColoredBox(
       color: colors.surfaceContainerLow,
@@ -20,14 +24,16 @@ class NftArtwork extends StatelessWidget {
         ),
       ),
     );
-    final uri = imageUri?.value;
-    if (uri == null ||
-        uri.host.isEmpty ||
-        !(uri.isScheme('https') || uri.isScheme('http'))) {
+    final image = ref.watch(nftImageUriProvider(nft));
+    if (image == null ||
+        image.value.host.isEmpty ||
+        !(image.value.isScheme('https') || image.value.isScheme('http'))) {
       return placeholder;
     }
-    return Image.network(
-      uri.toString(),
+    final provider = ref.watch(tokenImageProvider(image)).asData?.value;
+    if (provider == null) return placeholder;
+    return Image(
+      image: provider,
       fit: BoxFit.cover,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => placeholder,

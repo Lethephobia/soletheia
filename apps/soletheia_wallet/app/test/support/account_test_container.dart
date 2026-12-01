@@ -127,7 +127,9 @@ Future<ProviderContainer> accountTestContainer({
     overrides: [
       vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
       if (offchainReader != null)
-        tokenOffchainMetadataReaderProvider.overrideWithValue(offchainReader),
+        tokenOffchainMetadataReaderProvider.overrideWith(
+          (ref, cluster) => offchainReader,
+        ),
       tokenRegistryProvider.overrideWithValue(
         tokenRegistry ?? _EmptyTokenRegistry(),
       ),

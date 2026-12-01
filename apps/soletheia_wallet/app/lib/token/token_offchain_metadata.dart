@@ -1,6 +1,7 @@
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../network/current_cluster.dart';
 import 'no_retry.dart';
 import 'token_offchain_metadata_reader.dart';
 
@@ -11,5 +12,6 @@ Future<TokenOffchainMetadata> tokenOffchainMetadata(
   Ref ref,
   TokenMetadataUri uri,
 ) {
-  return ref.watch(tokenOffchainMetadataReaderProvider).read(uri);
+  final cluster = ref.watch(currentClusterProvider).requireValue;
+  return ref.watch(tokenOffchainMetadataReaderProvider(cluster)).read(uri);
 }

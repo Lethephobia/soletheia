@@ -1,10 +1,22 @@
 import 'dart:convert';
 
+import 'package:application/account.dart';
+import 'package:application/inscription.dart';
+import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/http.dart';
 import 'package:test/test.dart';
+
+class _NoInscriptions implements InscriptionReader {
+  const _NoInscriptions();
+
+  @override
+  Future<InscriptionData> read(AccountAddress address) {
+    throw StateError('Unexpected inscription read');
+  }
+}
 
 void main() {
   final uri = TokenMetadataUri.tryParse('https://example.org/asset/meta.json')!;
@@ -37,6 +49,8 @@ void main() {
             200,
           );
         }),
+        cluster: Cluster.devnet,
+        inscriptionReader: const _NoInscriptions(),
       );
       final metadata = (await Future.wait([reader.read(uri), reader.read(uri)]))
           .first;
@@ -82,6 +96,8 @@ void main() {
         responses.moveNext();
         return responses.current;
       }),
+      cluster: Cluster.devnet,
+      inscriptionReader: const _NoInscriptions(),
     );
     await expectLater(
       reader.read(uri),

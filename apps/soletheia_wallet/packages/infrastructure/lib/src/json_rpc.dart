@@ -1,3 +1,4 @@
+export 'json_rpc/inscription.dart';
 export 'json_rpc/json_rpc_client.dart';
 export 'json_rpc/json_rpc_client_config.dart';
 export 'json_rpc/json_rpc_exception.dart';

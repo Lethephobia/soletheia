@@ -12,6 +12,6 @@ Future<Map<MintAccountAddress, TokenDisplayInfo>> tokenDisplayInfos(
   TokenDisplayInfoQuery query,
 ) {
   return ref
-      .watch(tokenDisplayInfoResolverProvider)
+      .watch(tokenDisplayInfoResolverProvider(query.cluster))
       .resolveMany(query.cluster, query.mints);
 }

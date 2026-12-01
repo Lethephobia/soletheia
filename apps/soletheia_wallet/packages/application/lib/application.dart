@@ -1,5 +1,6 @@
 export 'clipboard.dart';
 export 'account.dart';
+export 'inscription.dart';
 export 'mnemonic.dart';
 export 'unit_of_work.dart';
 export 'network.dart';

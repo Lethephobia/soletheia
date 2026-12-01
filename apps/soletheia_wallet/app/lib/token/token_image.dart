@@ -1,0 +1,24 @@
+import 'package:application/inscription.dart';
+import 'package:application/token.dart';
+import 'package:flutter/painting.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../inscription.dart';
+import '../network/current_cluster.dart';
+import 'no_retry.dart';
+
+part 'token_image.g.dart';
+
+@Riverpod(retry: noRetry)
+FutureOr<ImageProvider> tokenImage(Ref ref, TokenImageUri uri) {
+  if (!InscriptionReference.recognizes(uri.value)) {
+    return NetworkImage(uri.value.toString());
+  }
+  final cluster = ref.watch(currentClusterProvider).requireValue;
+  final reference = InscriptionReference.fromUri(
+    uri.value,
+    expectedCluster: cluster,
+  );
+  final reader = ref.watch(inscriptionReaderProvider(cluster)).requireValue;
+  return reader.read(reference.address).then((data) => MemoryImage(data.bytes));
+}

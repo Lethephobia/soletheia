@@ -25,7 +25,7 @@ class NftTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: NftArtwork(nft.imageUri)),
+            Expanded(child: NftArtwork(nft)),
             Padding(
               padding: _labelPadding,
               child: Text(

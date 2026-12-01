@@ -52,7 +52,7 @@ class NftDetailView extends ConsumerWidget {
                               ),
                               child: AspectRatio(
                                 aspectRatio: 1,
-                                child: NftArtwork(nft.imageUri),
+                                child: NftArtwork(nft),
                               ),
                             ),
                           ),
