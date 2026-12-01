@@ -5,7 +5,6 @@ use asset_minter_application::{
 };
 use solana_address::Address;
 use solana_instruction::Instruction;
-use solana_program_pack::Pack;
 use solana_system_interface::instruction::create_account;
 use spl_associated_token_account_interface::{
     address::get_associated_token_address_with_program_id,
@@ -13,31 +12,72 @@ use spl_associated_token_account_interface::{
 };
 use spl_token_2022_interface::{
     ID as TOKEN_PROGRAM,
+    extension::{ExtensionType, Length, metadata_pointer},
     instruction::{initialize_mint2, mint_to_checked},
     state::Mint,
 };
 
+use spl_token_metadata_interface::{
+    instruction::initialize as initialize_metadata, state::TokenMetadata,
+};
+
 pub(crate) struct Token2022MintInstructions {
     pub(crate) token_account: TokenAccountAddress,
-    pub(crate) instructions: [Instruction; 4],
+    pub(crate) instructions: [Instruction; 6],
 }
 
 impl Token2022MintInstructions {
-    pub(crate) const MINT_SPACE: usize = Mint::LEN;
+    fn pointer_space() -> Result<usize, MinterError> {
+        ExtensionType::try_calculate_account_len::<Mint>(&[ExtensionType::MetadataPointer])
+            .map_err(MinterError::preparation)
+    }
+
+    pub(crate) fn rent_space(metadata: &TokenMetadata) -> Result<usize, MinterError> {
+        // Initialize the fixed-size pointer first. Token-2022 reallocates the mint
+        // for its metadata later in the same transaction and needs the rent upfront.
+        Ok(Self::pointer_space()?
+            + size_of::<ExtensionType>()
+            + size_of::<Length>()
+            + borsh::object_length(metadata).map_err(MinterError::preparation)?)
+    }
 
     pub(crate) fn new(
         payer: &Address,
-        mint: &Address,
+        metadata: &TokenMetadata,
         recipient: &Address,
         amount: TokenAmount,
         rent: u64,
     ) -> Result<Self, MinterError> {
+        let mint = &metadata.mint;
         let ata = get_associated_token_address_with_program_id(recipient, mint, &TOKEN_PROGRAM);
         let decimals = amount.decimals().value();
         let instructions = [
-            create_account(payer, mint, rent, Self::MINT_SPACE as u64, &TOKEN_PROGRAM),
+            create_account(
+                payer,
+                mint,
+                rent,
+                Self::pointer_space()? as u64,
+                &TOKEN_PROGRAM,
+            ),
+            metadata_pointer::instruction::initialize(
+                &TOKEN_PROGRAM,
+                mint,
+                Some(*payer),
+                Some(*mint),
+            )
+            .map_err(MinterError::preparation)?,
             initialize_mint2(&TOKEN_PROGRAM, mint, payer, None, decimals)
                 .map_err(MinterError::preparation)?,
+            initialize_metadata(
+                &TOKEN_PROGRAM,
+                mint,
+                payer,
+                mint,
+                payer,
+                metadata.name.clone(),
+                metadata.symbol.clone(),
+                metadata.uri.clone(),
+            ),
             create_associated_token_account(payer, recipient, mint, &TOKEN_PROGRAM),
             mint_to_checked(
                 &TOKEN_PROGRAM,
@@ -69,13 +109,49 @@ mod tests {
         let mint = Address::from([2; 32]);
         let recipient = Address::from([3; 32]);
         let amount = TokenAmount::from_ui_amount("12.345", TokenDecimals::new(6)).unwrap();
+        let metadata = TokenMetadata {
+            mint,
+            name: "Fern".into(),
+            symbol: "FERN".into(),
+            uri: "https://example.test/metadata".into(),
+            ..TokenMetadata::default()
+        };
         let plan =
-            Token2022MintInstructions::new(&payer, &mint, &recipient, amount, 12345).unwrap();
-        let [create, initialize, associate, issue] = plan.instructions;
+            Token2022MintInstructions::new(&payer, &metadata, &recipient, amount, 12345).unwrap();
+        let [create, pointer, initialize, init_metadata, associate, issue] = plan.instructions;
         let ata = Address::from(*plan.token_account.value().value());
         assert_eq!(
             create,
-            create_account(&payer, &mint, 12345, Mint::LEN as u64, &TOKEN_PROGRAM)
+            create_account(
+                &payer,
+                &mint,
+                12345,
+                Token2022MintInstructions::pointer_space().unwrap() as u64,
+                &TOKEN_PROGRAM
+            )
+        );
+        assert_eq!(
+            pointer,
+            metadata_pointer::instruction::initialize(
+                &TOKEN_PROGRAM,
+                &mint,
+                Some(payer),
+                Some(mint)
+            )
+            .unwrap()
+        );
+        assert_eq!(
+            init_metadata,
+            initialize_metadata(
+                &TOKEN_PROGRAM,
+                &mint,
+                &payer,
+                &mint,
+                &payer,
+                metadata.name,
+                metadata.symbol,
+                metadata.uri
+            )
         );
         assert_eq!(initialize.program_id, TOKEN_PROGRAM);
         assert_eq!(initialize.accounts[0].pubkey, mint);

@@ -11,7 +11,7 @@ use clap::{
 
 #[derive(Subcommand)]
 pub(crate) enum Command {
-    /// Create a new fungible mint and issue its initial supply.
+    /// Mint a fungible token with an on-chain metadata inscription and PNG logo.
     Fungible {
         #[arg(long, default_value_t = TokenProgram::Token2022, value_parser = Self::token_program_parser())]
         program: TokenProgram,

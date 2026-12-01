@@ -17,7 +17,7 @@ use crate::command::Command;
 #[derive(Parser)]
 #[command(version, about = "Mint Solana assets for wallet development")]
 pub(crate) struct Cli {
-    /// RPC endpoint used to submit and confirm the transaction.
+    /// RPC endpoint. Local validators need the Metaplex Inscription program and its shards.
     #[arg(long, global = true, default_value = "https://api.devnet.solana.com")]
     rpc_url: String,
 
@@ -58,6 +58,11 @@ impl Cli {
         writeln!(output, "Mint: {}", issued.mint)?;
         writeln!(output, "Recipient token account: {}", issued.token_account)?;
         writeln!(output, "Transaction signature: {}", issued.signature)?;
+        writeln!(
+            output,
+            "Metadata inscription: {}",
+            issued.metadata_inscription
+        )?;
         Ok(())
     }
 }
@@ -119,6 +124,7 @@ mod tests {
                     mint: self.mint,
                     token_account: self.token_account,
                     signature: self.signature,
+                    metadata_inscription: AccountAddress::new([5; 32]),
                 })
             }
         }
@@ -140,8 +146,11 @@ mod tests {
         assert_eq!(
             String::from_utf8(output).unwrap(),
             format!(
-                "Mint: {}\nRecipient token account: {}\nTransaction signature: {}\n",
-                minter.mint, minter.token_account, minter.signature,
+                "Mint: {}\nRecipient token account: {}\nTransaction signature: {}\nMetadata inscription: {}\n",
+                minter.mint,
+                minter.token_account,
+                minter.signature,
+                AccountAddress::new([5; 32]),
             )
         );
     }
