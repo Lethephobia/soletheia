@@ -11,7 +11,7 @@ void main() {
     program: TokenProgram.token2022,
     decimals: TokenDecimals(0),
     supply: TokenAmount(BigInt.one),
-    hasTokenMetadataExtension: true,
+    extensions: const [MintExtension.known(MintExtensionType.tokenMetadata)],
   );
 
   test(
@@ -25,7 +25,7 @@ void main() {
         mint.copyWith(supply: TokenAmount(BigInt.zero)),
         mint.copyWith(supply: TokenAmount(BigInt.two)),
         mint.copyWith(mintAuthority: address),
-        mint.copyWith(hasTokenMetadataExtension: false),
+        mint.copyWith(extensions: const []),
       ]) {
         expect(candidate.isNonFungible, isFalse);
       }

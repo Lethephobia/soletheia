@@ -5,6 +5,7 @@ import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_authority_field.dart';
+import 'mint_extension_tile.dart';
 import 'mint_supply_field.dart';
 
 class MintDetail extends StatelessWidget {
@@ -71,6 +72,23 @@ class MintDetail extends StatelessWidget {
             fallbackTitle: l10n.programDetailTitle,
             programId: mint.program.programId,
           ),
+          if (mint.program == TokenProgram.token2022) ...[
+            const SizedBox(height: _groupSpacing),
+            Semantics(
+              header: true,
+              child: TokenFieldLabel(l10n.mintDetailExtensionsHeading),
+            ),
+            if (mint.extensions.isEmpty)
+              Text(
+                l10n.mintDetailNoExtensions,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              for (final extension in mint.extensions)
+                MintExtensionTile(extension: extension, mint: mint.address),
+          ],
           const SizedBox(height: _groupSpacing),
           Semantics(
             header: true,

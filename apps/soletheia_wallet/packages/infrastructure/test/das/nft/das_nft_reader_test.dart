@@ -385,7 +385,9 @@ void main() {
         program: TokenProgram.token2022,
         decimals: TokenDecimals(0),
         supply: TokenAmount(BigInt.one),
-        hasTokenMetadataExtension: true,
+        extensions: const [
+          MintExtension.known(MintExtensionType.tokenMetadata),
+        ],
       );
       final account = TokenAccount(
         address: TokenAccountAddress(address(12)),
@@ -455,7 +457,9 @@ void main() {
         program: TokenProgram.token2022,
         decimals: TokenDecimals(0),
         supply: TokenAmount(BigInt.one),
-        hasTokenMetadataExtension: true,
+        extensions: const [
+          MintExtension.known(MintExtensionType.tokenMetadata),
+        ],
         metadata: TokenMetadata(
           source: TokenMetadataSource.metadataPointer(
             address: address(2),
@@ -495,7 +499,7 @@ void main() {
       expect(mints.requests.single, {mint.address});
       expect(events, isEmpty);
       mints.streams.single.add({
-        mint.address: mint.copyWith(hasTokenMetadataExtension: false),
+        mint.address: mint.copyWith(extensions: const []),
       });
       time.flushMicrotasks();
       final indexedOnly = events.single as List<Nft>;

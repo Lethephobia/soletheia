@@ -74,7 +74,7 @@ void main() {
     expect(stream.current.first.mintAccount, info);
     final nativeNft = other.copyWith(
       program: TokenProgram.token2022,
-      hasTokenMetadataExtension: true,
+      extensions: const [MintExtension.known(MintExtensionType.tokenMetadata)],
       decimals: TokenDecimals(0),
       supply: TokenAmount(BigInt.one),
     );

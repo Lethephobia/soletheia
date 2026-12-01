@@ -200,6 +200,20 @@ void main() {
     expect(stream.current[mint]?.decimals, TokenDecimals(6));
     expect(stream.current[self]?.metadata?.name.value, 'Inline');
     expect(stream.current[self]?.hasTokenMetadataExtension, isTrue);
+    expect(stream.current[self]?.extensions, [
+      MintExtension.known(
+        MintExtensionType.metadataPointer,
+        value: MintExtensionValue.address(self.value),
+      ),
+      MintExtension.known(
+        MintExtensionType.tokenMetadata,
+        value: MintExtensionValue.metadata(
+          const TokenName('Inline'),
+          const TokenSymbol('T'),
+          TokenMetadataUri.tryParse('https://example.com/token.json'),
+        ),
+      ),
+    ]);
     expect(
       stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
@@ -337,6 +351,74 @@ void main() {
     expect(stream.current[mints[6]]!.isNonFungible, isFalse);
   });
 
+  test(
+    'publishes extension-only changes from the existing mint subscription',
+    () async {
+      var paused = true;
+      final requests = <List<String>>[];
+      final socket = _Socket();
+      final client = MockClient((request) async {
+        final rpc = jsonDecode(request.body) as Map;
+        expect(rpc['method'], 'getMultipleAccounts');
+        final keys = List<String>.from(rpc['params'][0] as List);
+        requests.add(keys);
+        return http.Response(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'id': rpc['id'],
+            'result': {
+              'value': [
+                for (final key in keys)
+                  if (key == mintAddress)
+                    account(program, [
+                      ...(Uint8List(166)
+                        ..[45] = 1
+                        ..[165] = 1),
+                      9, 0, 0, 0, // NonTransferable marker with no payload.
+                      44, 1, 2, 0, 12, 34, // Unknown type 300.
+                      26, 0, 33, 0, ...Uint8List(32), if (paused) 1 else 0,
+                      0, 0, 0, 0, // Uninitialized padding.
+                    ])
+                  else
+                    null,
+              ],
+            },
+          }),
+          200,
+        );
+      });
+      final reader = JsonRpcMintAccountReader(
+        client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+        webSocketClient: socket,
+      );
+      final stream = StreamIterator(reader.watchMany({mint}));
+      addTearDown(stream.cancel);
+      expect(await stream.moveNext(), isTrue);
+      expect(stream.current[mint]!.extensions, const [
+        MintExtension.known(MintExtensionType.nonTransferable),
+        MintExtension.unknown(300),
+        MintExtension.known(
+          MintExtensionType.pausable,
+          value: MintExtensionValue.pausable(paused: true),
+        ),
+      ]);
+      paused = false;
+      socket.notify(mintAddress);
+      expect(await stream.moveNext(), isTrue);
+      expect(
+        stream.current[mint]!.extensions.last,
+        const MintExtension.known(
+          MintExtensionType.pausable,
+          value: MintExtensionValue.pausable(paused: false),
+        ),
+      );
+      expect(requests, [
+        hasLength(2),
+        [mintAddress],
+      ]);
+    },
+  );
+
   for (final tokenProgram in TokenProgram.values) {
     test(
       'watches supply and authority changes for ${tokenProgram.name}',
@@ -379,6 +461,7 @@ void main() {
         addTearDown(stream.cancel);
         expect(await stream.moveNext(), isTrue);
         expect(stream.current[mint]!.supply, TokenAmount(BigInt.zero));
+        expect(stream.current[mint]!.extensions, isEmpty);
         expect(stream.current[mint]!.hasTokenMetadataExtension, isFalse);
         expect(stream.current[mint]!.mintAuthority, AccountAddress(other));
         expect(stream.current[mint]!.freezeAuthority, AccountAddress(external));

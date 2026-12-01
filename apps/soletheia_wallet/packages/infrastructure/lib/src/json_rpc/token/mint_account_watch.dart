@@ -154,9 +154,15 @@ class MintAccountWatch {
         }
       }
       final pointers = {
-        for (final address in _addresses.values) ?_accounts[address]?.pointer,
+        for (final mint in mintAccounts.values)
+          if (mint.extensionOf(MintExtensionType.metadataPointer)?.value
+              case MintExtensionAddress(address: final address?))
+            mint.address: address.toBase58(),
       };
-      final external = {...pointers, ...editions.values}.difference(base);
+      final external = {
+        ...pointers.values,
+        ...editions.values,
+      }.difference(base);
       await _subscribe({...base, ...external});
       await _fetch(
         external.where(
@@ -174,8 +180,7 @@ class MintAccountWatch {
       for (final entry in mintAccounts.entries) {
         final mint = entry.key;
         final mintAddress = _addresses[mint]!;
-        final account = _accounts[mintAddress];
-        final pointer = account?.pointer;
+        final pointer = pointers[mint];
         final target = _accounts[pointer];
         final pda = pdas[mint]!;
         TokenMetadata? metadata;
@@ -188,7 +193,19 @@ class MintAccountWatch {
             metadata = metaplex[mint]?.metadata.copyWith(source: source);
           } else if (target.owner == TokenProgram.token2022.programId &&
               pointer == mintAddress) {
-            metadata = target.readTokenMetadataExtension(mint, source);
+            if (entry.value.extensionOf(MintExtensionType.tokenMetadata)?.value
+                case MintExtensionMetadata(
+                  :final name,
+                  :final symbol,
+                  :final uri,
+                )) {
+              metadata = TokenMetadata(
+                source: source,
+                name: name,
+                symbol: symbol,
+                uri: uri,
+              );
+            }
           } else if (target.owner != MetadataAccount.metaplex &&
               target.owner != TokenProgram.token2022.programId) {
             if (refreshAll ||
