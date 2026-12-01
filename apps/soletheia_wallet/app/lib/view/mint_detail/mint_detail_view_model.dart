@@ -1,22 +1,30 @@
+import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../token/token_offchain_metadata.dart';
 import '../token_holding_detail/token_holding_detail_view_model.dart';
+import 'mint_detail_view_state.dart';
 
 part 'mint_detail_view_model.g.dart';
 
 @riverpod
-String? mintDetailViewModel(Ref ref, String mint) {
-  final uri = ref.watch(
+MintDetailViewState mintDetailViewModel(Ref ref, String mint) {
+  final account = ref.watch(
     tokenHoldingDetailViewModelProvider(mint)
-        .select((detail) => detail?.holding.mintAccount.metadata?.uri),
+        .select((detail) => detail?.holding.mintAccount),
   );
-  if (uri == null) return null;
-  final description = ref
-      .watch(tokenOffchainMetadataProvider(uri))
-      .value
-      ?.description
-      ?.value;
-  return description == null || description.trim().isEmpty ? null : description;
+  final metadata = account?.metadata;
+  final inline = account?.extensionOf(MintExtensionType.tokenMetadata)?.value;
+  final inlineMetadata = inline is MintExtensionMetadata ? inline : null;
+  final uri = metadata?.uri ?? inlineMetadata?.uri;
+  return MintDetailViewState(
+    additionalMetadata: TokenAdditionalMetadata({
+      ...?inlineMetadata?.additionalMetadata.value,
+      ...?metadata?.additionalMetadata.value,
+    }),
+    offchain: uri == null
+        ? null
+        : ref.watch(tokenOffchainMetadataProvider(uri)).value,
+  );
 }

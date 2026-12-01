@@ -79,6 +79,40 @@ class _Registry implements TokenRegistry {
 }
 
 void main() {
+  test(
+    'additional metadata can update without resolving the token logo again',
+    () {
+      final address = AccountAddress(Uint8List(32));
+      final metadata = TokenMetadata(
+        source: TokenMetadataSource.metadataPointer(
+          address: address,
+          owner: address,
+        ),
+        name: const TokenName('Example'),
+        symbol: const TokenSymbol('EX'),
+      );
+      final mint = MintAccount(
+        address: MintAccountAddress(address),
+        program: TokenProgram.token2022,
+        decimals: TokenDecimals(0),
+        supply: TokenAmount(BigInt.one),
+        metadata: metadata,
+      );
+      final before = TokenDisplayInfoQuery(Cluster.devnet, {mint});
+      final after = TokenDisplayInfoQuery(Cluster.devnet, {
+        mint.copyWith(
+          metadata: metadata.copyWith(
+            additionalMetadata: TokenAdditionalMetadata({
+              'image': 'https://example.org/image.png',
+            }),
+          ),
+        ),
+      });
+      expect(after, before);
+      expect(after.hashCode, before.hashCode);
+    },
+  );
+
   for (final width in [390.0, 1200.0]) {
     testWidgets('keeps display info subscribed across tabs at ${width}dp', (
       tester,
@@ -93,10 +127,7 @@ void main() {
       final offchain = _OffchainReader();
       final holdings = _Holdings(
         metadata: TokenMetadata(
-          source: TokenMetadataSource.metaplex(
-            address: owner,
-            ownerProgramId: owner,
-          ),
+          source: TokenMetadataSource.metaplex(address: owner, owner: owner),
           name: const TokenName(''),
           symbol: const TokenSymbol(''),
           uri: uri,
@@ -173,7 +204,7 @@ void main() {
       TokenRegistryEntry(
         name: const TokenName('Registry token'),
         symbol: const TokenSymbol('REG'),
-        logoUri: logo,
+        image: logo,
       ),
     );
     await tester.pumpAndSettle();
@@ -186,7 +217,7 @@ void main() {
     expect(
       tester
           .widgetList<TokenAvatar>(find.byType(TokenAvatar))
-          .map((avatar) => avatar.info.logoUri),
+          .map((avatar) => avatar.info.image),
       [logo, logo],
     );
 

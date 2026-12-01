@@ -144,7 +144,7 @@ class DasNftWatch {
       standard: const NftStandard.token2022(),
       name: metadata?.name,
       symbol: metadata?.symbol,
-      metadataUri: metadata?.uri,
+      uri: metadata?.uri,
     );
   }
 

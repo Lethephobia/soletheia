@@ -21,8 +21,8 @@ sealed class Nft with _$Nft {
     TokenName? name,
     TokenSymbol? symbol,
     TokenDescription? description,
-    TokenMetadataUri? metadataUri,
-    TokenImageUri? imageUri,
+    TokenMetadataUri? uri,
+    TokenImageUri? image,
   }) = _Nft;
 
   /// The SPL mint for matching this asset to a token holding, when applicable.

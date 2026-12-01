@@ -26,6 +26,30 @@ void main() {
     );
   }
 
+  test(
+    'retains base metadata when the additional field vector is truncated',
+    () {
+      final payload = [
+        ...Uint8List(32), ...address.bytes,
+        1, 0, 0, 0, 65, // Name.
+        1, 0, 0, 0, 66, // Symbol.
+        0, 0, 0, 0, // URI.
+        1, 0, 0, 0, // One key-value pair.
+        1, 0, 0, 0, 67, 20, 0, 0, 0, 68, // Incomplete value.
+      ];
+      expect(decode(tlv(19, payload)), const [
+        MintExtension.known(
+          MintExtensionType.tokenMetadata,
+          value: MintExtensionValue.metadata(
+            TokenName('A'),
+            TokenSymbol('B'),
+            null,
+          ),
+        ),
+      ]);
+    },
+  );
+
   test('recognizes the official mint extension discriminants', () {
     const ids = [
       1,
@@ -54,6 +78,52 @@ void main() {
       MintExtensionType.values,
     );
   });
+
+  test(
+    'distinguishes extension authorities from their referenced accounts',
+    () {
+      final authority = AccountAddress(Uint8List(32)..last = 17);
+      final reference = [...authority.bytes, ...address.bytes];
+      final entries = decode([
+        ...tlv(18, reference),
+        ...tlv(20, reference),
+        ...tlv(22, reference),
+        ...tlv(14, reference),
+        ...tlv(12, address.bytes),
+        ...tlv(3, address.bytes),
+        ...tlv(28, address.bytes),
+        ...tlv(18, [...authority.bytes, ...Uint8List(32)]),
+      ]);
+      expect(
+        entries.whereType<KnownMintExtension>().map((entry) => entry.value),
+        [
+          MintExtensionValue.metadataPointer(
+            authority: authority,
+            metadataAddress: address,
+          ),
+          MintExtensionValue.groupPointer(
+            authority: authority,
+            groupAddress: address,
+          ),
+          MintExtensionValue.groupMemberPointer(
+            authority: authority,
+            memberAddress: address,
+          ),
+          MintExtensionValue.transferHook(
+            authority: authority,
+            programId: address,
+          ),
+          MintExtensionValue.permanentDelegate(address),
+          MintExtensionValue.mintCloseAuthority(address),
+          MintExtensionValue.permissionedBurn(address),
+          MintExtensionValue.metadataPointer(
+            authority: authority,
+            metadataAddress: null,
+          ),
+        ],
+      );
+    },
+  );
 
   test(
     'decodes little-endian schedules, signed rates, switches, and group data',
@@ -91,13 +161,13 @@ void main() {
         entries.whereType<KnownMintExtension>().map((entry) => entry.value),
         [
           MintExtensionValue.transferFee(BigInt.from(560), 275),
-          MintExtensionValue.address(address),
-          const MintExtensionValue.autoApproval(enabled: true),
+          MintExtensionValue.mintCloseAuthority(address),
+          const MintExtensionValue.autoApproval(autoApproveNewAccounts: true),
           const MintExtensionValue.defaultState(frozen: true),
           const MintExtensionValue.interestRate(-25),
-          MintExtensionValue.address(address),
-          const MintExtensionValue.harvestToMint(enabled: true),
-          const MintExtensionValue.address(null),
+          MintExtensionValue.transferHook(programId: address),
+          const MintExtensionValue.harvestToMint(harvestToMintEnabled: true),
+          const MintExtensionValue.groupPointer(groupAddress: null),
           MintExtensionValue.group(
             BigInt.from(9),
             (BigInt.one << 64) - BigInt.one,

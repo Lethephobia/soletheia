@@ -20,7 +20,7 @@ void main() {
     final nft = Nft(
       id: NftAssetId(AccountAddress.fromBase58('1' * 32)),
       standard: const NftStandard.token2022(),
-      metadataUri: metadata,
+      uri: metadata,
     );
     var reads = 0;
     final container = ProviderContainer.test(
@@ -32,7 +32,7 @@ void main() {
         }),
       ],
     );
-    final indexed = nft.copyWith(imageUri: image);
+    final indexed = nft.copyWith(image: image);
     expect(container.read(nftImageUriProvider(indexed)), image);
     expect(reads, 0);
     final selected = container.listen(nftImageUriProvider(nft), (_, _) {});

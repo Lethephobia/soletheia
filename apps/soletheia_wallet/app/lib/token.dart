@@ -1,10 +1,12 @@
 export 'token/fungible_token_holding_reader.dart';
 export 'token/fungible_token_holdings.dart';
+export 'token/metadata_uri_link.dart';
 export 'token/mint_account_reader.dart';
 export 'token/sol_balance.dart';
 export 'token/sol_balance_reader.dart';
 export 'token/token_account_reader.dart';
 export 'token/token_amount_label.dart';
+export 'token/token_authority_field.dart';
 export 'token/token_avatar.dart';
 export 'token/token_balance_actions.dart';
 export 'token/token_balances_builder.dart';

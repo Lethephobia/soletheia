@@ -85,6 +85,62 @@ void main() {
       expect(count, 1);
     },
   );
+  test(
+    'reads publisher links, falls back per field and keeps numeric traits',
+    () async {
+      final reader = HttpTokenOffchainMetadataReader(
+        MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'external_url': 'javascript:alert(1)',
+              'website': 'https://project.example',
+              'twitter': '@project',
+              'extensions': {
+                'twitter': 'https://x.com/project',
+                'website': 'https://other.example',
+                'discord': 123,
+                'telegram': 'https://t.me/project',
+                'tgann': 'https://t.me/project_news',
+                'tggroup': 'https://t.me/project_chat',
+              },
+              'links': {
+                'discord': 'https://discord.gg/project',
+                'github': 'file:///tmp/example',
+              },
+              'attributes': [
+                {'trait_type': 'Level', 'value': 12},
+                {'trait_type': 'Broken'},
+              ],
+              'properties': {
+                'files': [
+                  {'type': 'image/png'},
+                ],
+              },
+            }),
+            200,
+          ),
+        ),
+        cluster: Cluster.devnet,
+        inscriptionReader: const _NoInscriptions(),
+      );
+      final metadata = await reader.read(uri);
+      expect(metadata.externalUrl, isNull);
+      expect(
+        metadata.extensions,
+        TokenOffchainMetadataExtensions(
+          website: TokenExternalUri(Uri.https('other.example')),
+          twitter: TokenExternalUri(Uri.https('x.com', '/project')),
+          discord: TokenExternalUri(Uri.https('discord.gg', '/project')),
+          telegram: TokenExternalUri(Uri.https('t.me', '/project')),
+          tgann: TokenExternalUri(Uri.https('t.me', '/project_news')),
+          tggroup: TokenExternalUri(Uri.https('t.me', '/project_chat')),
+        ),
+      );
+      expect(metadata.attributes.single.value.value, '12');
+      expect(metadata.properties?.files, isEmpty);
+    },
+  );
+
   test('retries failures and accepts metadata without an image', () async {
     final responses = [
       http.Response('', 503),

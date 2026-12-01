@@ -11,6 +11,6 @@ sealed class TokenDisplayInfo with _$TokenDisplayInfo {
   const factory TokenDisplayInfo({
     TokenName? name,
     TokenSymbol? symbol,
-    TokenImageUri? logoUri,
+    TokenImageUri? image,
   }) = _TokenDisplayInfo;
 }

@@ -7,16 +7,17 @@ import '../../json_rpc/json_rpc_method.dart';
 
 class GetAssetsByOwner
     extends JsonRpcMethod<({List<Nft> assets, bool hasMore})> {
-  const GetAssetsByOwner(this.owner, this.page) : super('getAssetsByOwner');
+  const GetAssetsByOwner(this.ownerAddress, this.page)
+    : super('getAssetsByOwner');
 
   static const _limit = 1000;
-  final String owner;
+  final String ownerAddress;
   final int page;
 
   @override
   Map<String, Object?> get namedParams {
     return {
-      'ownerAddress': owner,
+      'ownerAddress': ownerAddress,
       'page': page,
       'limit': _limit,
       'sortBy': {'sortBy': 'id', 'sortDirection': 'asc'},
@@ -50,7 +51,7 @@ class GetAssetsByOwner
       'ownership': {'owner': final String address},
       'id': final String id,
     }) {
-      if (address != owner) return null;
+      if (address != ownerAddress) return null;
       final content = item['content'];
       final metadata = content is Map ? content['metadata'] : null;
       final fields = metadata is Map<String, dynamic>
@@ -72,10 +73,8 @@ class GetAssetsByOwner
         name: name == null ? null : TokenName(name),
         symbol: symbol == null ? null : TokenSymbol(symbol),
         description: description == null ? null : TokenDescription(description),
-        imageUri: _imageUri(content),
-        metadataUri: jsonUri == null
-            ? null
-            : TokenMetadataUri.tryParse(jsonUri),
+        image: _imageUri(content),
+        uri: jsonUri == null ? null : TokenMetadataUri.tryParse(jsonUri),
       );
     }
     throw const JsonRpcInvalidResponse();
@@ -109,12 +108,12 @@ class GetAssetsByOwner
 
   static NftStandard? _decodeTokenMetadata(
     String interface,
-    Object? tokenStandard,
+    Object? rawTokenStandard,
   ) {
-    if (tokenStandard == 'Fungible' || tokenStandard == 'FungibleAsset') {
+    if (rawTokenStandard == 'Fungible' || rawTokenStandard == 'FungibleAsset') {
       return null;
     }
-    final kind = switch ((tokenStandard, interface)) {
+    final tokenStandard = switch ((rawTokenStandard, interface)) {
       ('NonFungible', _) => TokenMetadataNftKind.nonFungible,
       ('NonFungibleEdition', _) ||
       (null, 'V1_PRINT') => TokenMetadataNftKind.nonFungibleEdition,
@@ -124,7 +123,7 @@ class GetAssetsByOwner
         TokenMetadataNftKind.programmableNonFungibleEdition,
       _ => null,
     };
-    return NftStandard.tokenMetadata(kind: kind);
+    return NftStandard.tokenMetadata(tokenStandard: tokenStandard);
   }
 
   static NftStandard _decodeBubblegum(Object? compression) {
@@ -132,13 +131,10 @@ class GetAssetsByOwner
         case {
           'compressed': true,
           'tree': final String tree,
-          'leaf_id': final int index,
+          'leaf_id': final int leafId,
         }
-        when index >= 0) {
-      return NftStandard.bubblegum(
-        merkleTreeAddress: _parseAddress(tree),
-        leafIndex: index,
-      );
+        when leafId >= 0) {
+      return NftStandard.bubblegum(tree: _parseAddress(tree), leafId: leafId);
     }
     throw const JsonRpcInvalidResponse();
   }

@@ -1,11 +1,12 @@
 import 'package:application/account.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n.dart';
-import '../../token.dart';
+import '../l10n.dart';
+import 'token_detail_address_field.dart';
+import 'token_detail_field.dart';
 
-class MintDetailAuthorityField extends StatelessWidget {
-  const MintDetailAuthorityField({
+class TokenAuthorityField extends StatelessWidget {
+  const TokenAuthorityField({
     super.key,
     required this.label,
     required this.authority,
@@ -30,7 +31,7 @@ class MintDetailAuthorityField extends StatelessWidget {
     }
     return TokenDetailField(
       label: label,
-      value: Text(AppLocalizations.of(context).mintDetailNoAuthority),
+      value: Text(AppLocalizations.of(context).tokenNoAuthority),
     );
   }
 }

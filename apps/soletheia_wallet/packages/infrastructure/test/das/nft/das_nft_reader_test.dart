@@ -152,13 +152,13 @@ void main() {
     ]);
     expect(assets.map((a) => a.standard), [
       const NftStandard.tokenMetadata(
-        kind: TokenMetadataNftKind.programmableNonFungible,
+        tokenStandard: TokenMetadataNftKind.programmableNonFungible,
       ),
       const NftStandard.core(),
-      NftStandard.bubblegum(merkleTreeAddress: address(20), leafIndex: 0),
-      NftStandard.bubblegum(merkleTreeAddress: address(21), leafIndex: 42),
+      NftStandard.bubblegum(tree: address(20), leafId: 0),
+      NftStandard.bubblegum(tree: address(21), leafId: 42),
       const NftStandard.tokenMetadata(
-        kind: TokenMetadataNftKind.nonFungibleEdition,
+        tokenStandard: TokenMetadataNftKind.nonFungibleEdition,
       ),
       ...List.filled(3, const NftStandard.tokenMetadata()),
     ]);
@@ -173,10 +173,10 @@ void main() {
     expect(first.name?.value, 'First');
     expect(first.symbol?.value, 'ONE');
     expect(first.description?.value, 'Edition');
-    expect(first.metadataUri?.value, Uri.parse('ipfs://metadata/1'));
-    expect(first.imageUri?.value, Uri.parse('https://example.com/1.png'));
+    expect(first.uri?.value, Uri.parse('ipfs://metadata/1'));
+    expect(first.image?.value, Uri.parse('https://example.com/1.png'));
     expect(assets[1].name, isNull);
-    expect(assets[1].imageUri, isNull);
+    expect(assets[1].image, isNull);
   });
 
   test(
@@ -208,15 +208,17 @@ void main() {
       });
       final assets = await service.watchByOwner(owner).first;
       expect(assets.map((nft) => nft.standard), [
-        const NftStandard.tokenMetadata(kind: TokenMetadataNftKind.nonFungible),
         const NftStandard.tokenMetadata(
-          kind: TokenMetadataNftKind.nonFungibleEdition,
+          tokenStandard: TokenMetadataNftKind.nonFungible,
         ),
         const NftStandard.tokenMetadata(
-          kind: TokenMetadataNftKind.programmableNonFungible,
+          tokenStandard: TokenMetadataNftKind.nonFungibleEdition,
         ),
         const NftStandard.tokenMetadata(
-          kind: TokenMetadataNftKind.programmableNonFungibleEdition,
+          tokenStandard: TokenMetadataNftKind.programmableNonFungible,
+        ),
+        const NftStandard.tokenMetadata(
+          tokenStandard: TokenMetadataNftKind.programmableNonFungibleEdition,
         ),
         const NftStandard.tokenMetadata(),
       ]);
@@ -224,7 +226,7 @@ void main() {
   );
 
   test(
-    'rejects compressed NFTs with invalid or missing tree or leaf index',
+    'rejects compressed NFTs with invalid or missing tree or leaf ID',
     () async {
       final tree = address(20).toBase58();
       for (final compression in [
@@ -268,8 +270,8 @@ void main() {
     });
     final nft = (await service.watchByOwner(owner).first).single;
     expect(nft.name, isNull);
-    expect(nft.metadataUri, isNull);
-    expect(nft.imageUri?.value, Uri.parse('ipfs://collection/image.png'));
+    expect(nft.uri, isNull);
+    expect(nft.image?.value, Uri.parse('ipfs://collection/image.png'));
   });
 
   test('paginates using raw items and server limit even across fully filtered pages', () async {
@@ -463,9 +465,7 @@ void main() {
         metadata: TokenMetadata(
           source: TokenMetadataSource.metadataPointer(
             address: address(2),
-            ownerProgramId: AccountAddress.fromBase58(
-              TokenProgram.token2022.programId,
-            ),
+            owner: AccountAddress.fromBase58(TokenProgram.token2022.programId),
           ),
           name: const TokenName('Native'),
           symbol: const TokenSymbol('N'),
@@ -512,7 +512,7 @@ void main() {
       expect(native.standard, const NftStandard.token2022());
       expect(native.name, mint.metadata!.name);
       expect(native.symbol, mint.metadata!.symbol);
-      expect(native.metadataUri, mint.metadata!.uri);
+      expect(native.uri, mint.metadata!.uri);
       items.add(item(2, 'ProgrammableNFT'));
       time.elapse(interval);
       final merged = events.last as List<Nft>;

@@ -49,10 +49,10 @@ class DefaultTokenDisplayInfoResolver implements TokenDisplayInfoResolver {
       final info = TokenDisplayInfo(
         name: _name(metadata?.name) ?? _name(extra?.name),
         symbol: _symbol(metadata?.symbol) ?? _symbol(extra?.symbol),
-        logoUri: _logo(extra?.image),
+        image: _image(extra?.image),
       );
       result[mint.address] = info;
-      if (info.name == null || info.symbol == null || info.logoUri == null) {
+      if (info.name == null || info.symbol == null || info.image == null) {
         missing.add(mint.address);
       }
     }
@@ -67,7 +67,7 @@ class DefaultTokenDisplayInfoResolver implements TokenDisplayInfoResolver {
           result[address] = TokenDisplayInfo(
             name: info.name ?? _name(entry.name),
             symbol: info.symbol ?? _symbol(entry.symbol),
-            logoUri: info.logoUri ?? _logo(entry.logoUri),
+            image: info.image ?? _image(entry.image),
           );
         }
       } on TokenRegistryException {
@@ -85,13 +85,13 @@ class DefaultTokenDisplayInfoResolver implements TokenDisplayInfoResolver {
     return symbol == null || symbol.value.trim().isEmpty ? null : symbol;
   }
 
-  TokenImageUri? _logo(TokenImageUri? logo) {
-    final uri = logo?.value;
+  TokenImageUri? _image(TokenImageUri? image) {
+    final uri = image?.value;
     if (uri == null ||
         !uri.isScheme('http') && !uri.isScheme('https') ||
         uri.host.isEmpty) {
       return null;
     }
-    return logo;
+    return image;
   }
 }

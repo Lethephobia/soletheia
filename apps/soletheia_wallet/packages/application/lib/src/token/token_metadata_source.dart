@@ -11,11 +11,11 @@ sealed class TokenMetadataSource with _$TokenMetadataSource {
 
   const factory TokenMetadataSource.metadataPointer({
     required AccountAddress address,
-    required AccountAddress ownerProgramId,
+    required AccountAddress owner,
   }) = MetadataPointerSource;
 
   const factory TokenMetadataSource.metaplex({
     required AccountAddress address,
-    required AccountAddress ownerProgramId,
+    required AccountAddress owner,
   }) = MetaplexSource;
 }

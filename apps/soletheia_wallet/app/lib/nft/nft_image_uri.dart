@@ -9,8 +9,8 @@ part 'nft_image_uri.g.dart';
 
 @riverpod
 TokenImageUri? nftImageUri(Ref ref, Nft nft) {
-  final metadata = nft.metadataUri;
-  if (nft.imageUri == null &&
+  final metadata = nft.uri;
+  if (nft.image == null &&
       metadata != null &&
       InscriptionReference.recognizes(metadata.value)) {
     return ref
@@ -19,5 +19,5 @@ TokenImageUri? nftImageUri(Ref ref, Nft nft) {
         ?.value
         .image;
   }
-  return nft.imageUri;
+  return nft.image;
 }

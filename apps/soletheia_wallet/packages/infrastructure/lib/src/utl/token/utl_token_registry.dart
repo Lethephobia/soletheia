@@ -85,12 +85,12 @@ class UtlTokenRegistry implements TokenRegistry {
 
   TokenRegistryEntry _decodeEntry(Map<Object?, Object?> row) {
     if (row case {'name': final String name, 'symbol': final String symbol}) {
-      final logo = row['logoURI'];
-      final uri = logo is String ? Uri.tryParse(logo) : null;
+      final logoUri = row['logoURI'];
+      final uri = logoUri is String ? Uri.tryParse(logoUri) : null;
       return TokenRegistryEntry(
         name: TokenName(name),
         symbol: TokenSymbol(symbol),
-        logoUri: uri != null && uri.hasScheme ? TokenImageUri(uri) : null,
+        image: uri != null && uri.hasScheme ? TokenImageUri(uri) : null,
       );
     }
     throw const InvalidTokenRegistryResponse();

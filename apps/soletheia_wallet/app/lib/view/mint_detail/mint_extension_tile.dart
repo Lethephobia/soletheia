@@ -19,7 +19,7 @@ class MintExtensionTile extends StatelessWidget {
     final (title, summary) = switch (extension) {
       KnownMintExtension(:final type, :final value) => (
         type.protocolName,
-        _summary(l10n, type, value),
+        _summary(l10n, value),
       ),
       UnknownMintExtension(:final typeId) => (
         l10n.mintExtensionUnknown(typeId),
@@ -32,19 +32,20 @@ class MintExtensionTile extends StatelessWidget {
     );
   }
 
-  String? _summary(
-    AppLocalizations l10n,
-    MintExtensionType type,
-    MintExtensionValue? value,
-  ) {
+  String? _summary(AppLocalizations l10n, MintExtensionValue? value) {
     return switch (value) {
-      MintExtensionAddress(:final address) => switch (type) {
-        MintExtensionType.metadataPointer ||
-        MintExtensionType.groupPointer ||
-        MintExtensionType.groupMemberPointer when address == mint.value =>
-          l10n.mintExtensionSelfPointer,
-        _ => address?.toBase58() ?? l10n.mintExtensionUnsetAddress,
-      },
+      MintExtensionMetadataPointer(metadataAddress: final address) ||
+      MintExtensionGroupPointer(groupAddress: final address) ||
+      MintExtensionGroupMemberPointer(memberAddress: final address) =>
+        address == mint.value
+            ? l10n.mintExtensionSelfPointer
+            : address?.toBase58() ?? l10n.mintExtensionUnsetAddress,
+      MintExtensionTransferHook(programId: final address) ||
+      MintExtensionPermanentDelegate(delegate: final address) ||
+      MintExtensionMintCloseAuthority(closeAuthority: final address) ||
+      MintExtensionPermissionedBurn(
+        authority: final address,
+      ) => address?.toBase58() ?? l10n.mintExtensionUnsetAddress,
       MintExtensionMetadata(:final name, :final symbol) => switch ((
         name.value,
         symbol.value,
@@ -57,37 +58,40 @@ class MintExtensionTile extends StatelessWidget {
           symbol,
         ),
       },
-      MintExtensionTransferFee(:final epoch, :final basisPoints) =>
-        l10n.mintExtensionTransferFee(basisPoints, epoch.toString()),
-      MintExtensionInterestRate(:final basisPoints) =>
-        l10n.mintExtensionInterestRate(basisPoints),
+      MintExtensionTransferFee(:final epoch, :final transferFeeBasisPoints) =>
+        l10n.mintExtensionTransferFee(transferFeeBasisPoints, epoch.toString()),
+      MintExtensionInterestRate(:final currentRate) =>
+        l10n.mintExtensionInterestRate(currentRate),
       MintExtensionDefaultState(:final frozen) =>
         frozen ? l10n.mintExtensionFrozen : l10n.mintExtensionInitialized,
-      MintExtensionAutoApproval(:final enabled) =>
-        enabled
+      MintExtensionAutoApproval(:final autoApproveNewAccounts) =>
+        autoApproveNewAccounts
             ? l10n.mintExtensionAutomaticApproval
             : l10n.mintExtensionManualApproval,
-      MintExtensionHarvestToMint(:final enabled) =>
-        enabled
+      MintExtensionHarvestToMint(:final harvestToMintEnabled) =>
+        harvestToMintEnabled
             ? l10n.mintExtensionHarvestEnabled
             : l10n.mintExtensionHarvestDisabled,
       MintExtensionPausable(:final paused) =>
         paused ? l10n.mintExtensionPaused : l10n.mintExtensionNotPaused,
       MintExtensionGroup(:final size, :final maxSize) =>
         l10n.mintExtensionGroup(size.toString(), maxSize.toString()),
-      MintExtensionGroupMember(:final group, :final number) =>
-        l10n.mintExtensionGroupMember(number.toString(), group.toBase58()),
+      MintExtensionGroupMember(:final group, :final memberNumber) =>
+        l10n.mintExtensionGroupMember(
+          memberNumber.toString(),
+          group.toBase58(),
+        ),
       MintExtensionScale(
         :final multiplier,
-        :final nextMultiplier,
-        :final effectiveTimestamp,
+        :final newMultiplier,
+        :final newMultiplierEffectiveTimestamp,
       ) =>
-        multiplier == nextMultiplier
+        multiplier == newMultiplier
             ? l10n.mintExtensionMultiplier(multiplier.toString())
             : l10n.mintExtensionMultiplierSchedule(
                 multiplier.toString(),
-                nextMultiplier.toString(),
-                effectiveTimestamp.toString(),
+                newMultiplier.toString(),
+                newMultiplierEffectiveTimestamp.toString(),
               ),
       null => null,
     };

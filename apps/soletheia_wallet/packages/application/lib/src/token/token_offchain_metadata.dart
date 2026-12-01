@@ -7,6 +7,7 @@ import 'token_image_uri.dart';
 import 'token_metadata_attribute.dart';
 import 'token_metadata_properties.dart';
 import 'token_name.dart';
+import 'token_offchain_metadata_extensions.dart';
 import 'token_symbol.dart';
 
 part 'token_offchain_metadata.freezed.dart';
@@ -20,6 +21,7 @@ sealed class TokenOffchainMetadata with _$TokenOffchainMetadata {
     TokenImageUri? image,
     TokenAnimationUri? animationUrl,
     TokenExternalUri? externalUrl,
+    TokenOffchainMetadataExtensions? extensions,
     @Default([]) List<TokenMetadataAttribute> attributes,
     TokenMetadataProperties? properties,
   }) = _TokenOffchainMetadata;

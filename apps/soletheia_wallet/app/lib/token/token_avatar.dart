@@ -12,7 +12,7 @@ class TokenAvatar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final uri = info.logoUri;
+    final uri = info.image;
     final image = uri == null
         ? null
         : ref.watch(tokenImageProvider(uri)).asData?.value;

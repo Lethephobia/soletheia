@@ -1,25 +1,36 @@
-import 'package:application/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
-import 'metadata_uri_link.dart';
+import 'metadata_account_detail_view_model.dart';
 
-class MetadataAccountDetail extends StatelessWidget {
+class MetadataAccountDetail extends ConsumerWidget {
   const MetadataAccountDetail({
     super.key,
-    required this.metadata,
-    required this.extra,
+    required this.mint,
+    required this.metadataAddress,
   });
 
-  final TokenMetadata metadata;
-  final TokenOffchainMetadata? extra;
+  final String mint;
+  final String metadataAddress;
   static const _groupSpacing = 16.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final detail = ref.watch(
+      metadataAccountDetailViewModelProvider(mint, metadataAddress),
+    );
+    if (detail == null) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(child: Text(l10n.tokenMetadataUnavailable)),
+      );
+    }
+    final (:metadata, :extra) = detail;
     final uri = metadata.uri;
+    final website = extra?.externalUrl ?? extra?.extensions?.website;
     return SliverPadding(
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
@@ -37,7 +48,22 @@ class MetadataAccountDetail extends StatelessWidget {
                   label: l10n.tokenMetadataUri,
                   value: MetadataUriLink(uri.value),
                 ),
-              if (extra?.externalUrl case final website?)
+              TokenAuthorityField(
+                label: l10n.metadataAccountDetailUpdateAuthority,
+                authority: metadata.updateAuthority,
+                copyTooltip: l10n.metadataAccountDetailCopyUpdateAuthority,
+                copiedMessage: l10n.metadataAccountDetailUpdateAuthorityCopied,
+              ),
+              if (metadata.isMutable case final isMutable?)
+                TokenDetailField(
+                  label: l10n.metadataAccountDetailMutability,
+                  value: Text(
+                    isMutable
+                        ? l10n.metadataAccountDetailMutable
+                        : l10n.metadataAccountDetailImmutable,
+                  ),
+                ),
+              if (website != null)
                 TokenDetailField(
                   label: l10n.tokenWebsite,
                   value: MetadataUriLink(website.value),
@@ -57,7 +83,7 @@ class MetadataAccountDetail extends StatelessWidget {
           ),
           TokenProgramTile(
             fallbackTitle: l10n.metadataAccountDetailOwnerProgram,
-            programId: metadata.source.ownerProgramId.toBase58(),
+            programId: metadata.source.owner.toBase58(),
           ),
         ],
       ),

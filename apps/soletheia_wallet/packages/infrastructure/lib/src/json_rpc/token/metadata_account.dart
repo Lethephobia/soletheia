@@ -73,7 +73,10 @@ class MetadataAccount {
     MintAccountAddress mint,
     TokenMetadataSource source,
   ) {
-    return TokenMetadataFields.read(bytes, 32, mint)?.toMetadata(source);
+    return TokenMetadataFields.readTokenMetadata(
+      bytes,
+      mint,
+    )?.toMetadata(source);
   }
 
   ({TokenMetadata metadata, bool? isNonFungible})? readMetaplex(
@@ -81,15 +84,16 @@ class MetadataAccount {
     TokenMetadataSource source,
   ) {
     if (owner != metaplex || bytes.isEmpty || bytes.first != 4) return null;
-    final fields = TokenMetadataFields.read(bytes, 33, mint);
+    final fields = TokenMetadataFields.readMetaplex(bytes, mint);
     if (fields == null) return null;
+    final flags = _readMetaplexFlags(fields.end);
     return (
-      metadata: fields.toMetadata(source),
-      isNonFungible: _readTokenStandard(fields.end),
+      metadata: fields.toMetadata(source, isMutable: flags?.isMutable),
+      isNonFungible: flags?.isNonFungible,
     );
   }
 
-  bool? _readTokenStandard(int offset) {
+  ({bool? isMutable, bool? isNonFungible})? _readMetaplexFlags(int offset) {
     final data = ByteData.sublistView(bytes);
     offset += 2; // sellerFeeBasisPoints
     if (offset >= bytes.length) return null;
@@ -101,7 +105,19 @@ class MetadataAccount {
     } else if (creatorsTag != 0) {
       return null;
     }
-    offset += 2; // primarySaleHappened and isMutable
+    if (offset + 2 > bytes.length) return null;
+    final isMutable = switch (bytes[offset + 1]) {
+      0 => false,
+      1 => true,
+      _ => null,
+    };
+    return (
+      isMutable: isMutable,
+      isNonFungible: _readTokenStandard(offset + 2),
+    );
+  }
+
+  bool? _readTokenStandard(int offset) {
     if (offset >= bytes.length) return null;
     final nonceTag = bytes[offset++];
     if (nonceTag > 1) return null;

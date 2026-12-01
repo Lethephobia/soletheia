@@ -65,8 +65,20 @@ void main() {
     };
   }
 
-  List<int> metadata(String name) {
-    return [...Uint8List(32), ...mint.value.bytes, ...fields(name), 0, 0, 0, 0];
+  List<int> metadata(String name, {Map<String, String> additional = const {}}) {
+    return [
+      ...Uint8List(32),
+      ...mint.value.bytes,
+      ...fields(name),
+      additional.length,
+      0,
+      0,
+      0,
+      for (final entry in additional.entries) ...[
+        ...string(entry.key),
+        ...string(entry.value),
+      ],
+    ];
   }
 
   Map<String, Object> mintAccount(Uint8List pointer, {String? inline}) {
@@ -95,7 +107,17 @@ void main() {
     };
     final requests = <List<String>>[];
     final externalAddress = base58.encode(external);
-    final payload = metadata('External');
+    final authority = AccountAddress(Uint8List(32)..last = 91);
+    const emittedFields = {
+      'project': 'Emitted',
+      'Description': 'A token',
+      'description': 'Other case',
+      'website': '  arbitrary value  ',
+      'image': 'not a URI',
+      'empty': '',
+    };
+    final payload = metadata('External', additional: emittedFields)
+      ..setRange(0, 32, authority.bytes);
     final owner = base58.encode(Uint8List(32)..first = 42);
     records[externalAddress] = account(owner, [
       1,
@@ -104,7 +126,9 @@ void main() {
     var emittedBy = owner;
     var large = false;
     final largePayload = [...metadata('Large'), ...Uint8List(1024)];
-    final inline = metadata('Inline');
+    const additional = {'website': 'https://reed.example', 'network': 'Devnet'};
+    final inline = metadata('Inline', additional: additional);
+    inline.setRange(0, 32, authority.bytes);
     inline.setRange(32, 64, other);
     records[selfAddress] = account(program, [
       ...(Uint8List(165)
@@ -195,15 +219,23 @@ void main() {
     addTearDown(stream.cancel);
     expect(await stream.moveNext(), isTrue);
     expect(stream.current[mint]?.metadata?.name.value, 'External');
+    expect(stream.current[mint]?.metadata?.updateAuthority, authority);
+    expect(
+      stream.current[mint]?.metadata?.additionalMetadata,
+      TokenAdditionalMetadata(emittedFields),
+    );
     expect(stream.current[mint]?.hasTokenMetadataExtension, isFalse);
     expect(stream.current[mint]?.program, TokenProgram.token2022);
     expect(stream.current[mint]?.decimals, TokenDecimals(6));
     expect(stream.current[self]?.metadata?.name.value, 'Inline');
+    final inlineFields = TokenAdditionalMetadata(additional);
+    expect(stream.current[self]?.metadata?.additionalMetadata, inlineFields);
+    expect(stream.current[self]?.metadata?.updateAuthority, authority);
     expect(stream.current[self]?.hasTokenMetadataExtension, isTrue);
     expect(stream.current[self]?.extensions, [
       MintExtension.known(
         MintExtensionType.metadataPointer,
-        value: MintExtensionValue.address(self.value),
+        value: MintExtensionValue.metadataPointer(metadataAddress: self.value),
       ),
       MintExtension.known(
         MintExtensionType.tokenMetadata,
@@ -211,6 +243,8 @@ void main() {
           const TokenName('Inline'),
           const TokenSymbol('T'),
           TokenMetadataUri.tryParse('https://example.com/token.json'),
+          additionalMetadata: inlineFields,
+          updateAuthority: authority,
         ),
       ),
     ]);
@@ -218,14 +252,14 @@ void main() {
       stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
         address: AccountAddress(external),
-        ownerProgramId: AccountAddress(base58.decode(owner)),
+        owner: AccountAddress(base58.decode(owner)),
       ),
     );
     expect(
       stream.current[self]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
         address: self.value,
-        ownerProgramId: AccountAddress(base58.decode(program)),
+        owner: AccountAddress(base58.decode(program)),
       ),
     );
     expect(requests.first.length, 4);
@@ -234,6 +268,7 @@ void main() {
     socket.notify(externalAddress);
     expect(await stream.moveNext(), isTrue);
     expect(stream.current[mint]?.metadata?.name.value, 'Large');
+    expect(stream.current[mint]?.metadata?.updateAuthority, isNull);
     emittedBy = program;
     socket.notify(externalAddress);
     expect(await stream.moveNext(), isTrue);
@@ -242,9 +277,14 @@ void main() {
       stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metaplex(
         address: AccountAddress(base58.decode(pda)),
-        ownerProgramId: AccountAddress(base58.decode(metaplex)),
+        owner: AccountAddress(base58.decode(metaplex)),
       ),
     );
+    expect(
+      stream.current[mint]?.metadata?.updateAuthority,
+      AccountAddress(Uint8List(32)),
+    );
+    expect(stream.current[mint]?.metadata?.isMutable, isNull);
     records[mintAddress] = mintAccount(base58.decode(pda));
     socket.notify(mintAddress);
     expect(await stream.moveNext(), isTrue);
@@ -252,7 +292,7 @@ void main() {
       stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metadataPointer(
         address: AccountAddress(base58.decode(pda)),
-        ownerProgramId: AccountAddress(base58.decode(metaplex)),
+        owner: AccountAddress(base58.decode(metaplex)),
       ),
     );
     records[mintAddress] = mintAccount(other);
@@ -266,7 +306,7 @@ void main() {
       stream.current[mint]?.metadata?.source,
       TokenMetadataSource.metaplex(
         address: AccountAddress(base58.decode(pda)),
-        ownerProgramId: AccountAddress(base58.decode(metaplex)),
+        owner: AccountAddress(base58.decode(metaplex)),
       ),
     );
     expect(socket.addresses, isNot(contains(externalAddress)));
@@ -293,10 +333,10 @@ void main() {
         pdas = keys.skip(mints.length).toList();
         for (final (i, m) in mints.indexed) {
           final data = [
-            4, ...Uint8List(32), ...m.value.bytes, ...fields('Mint'),
+            4, ...external, ...m.value.bytes, ...fields('Mint'),
             0, 0, // fee
             1, 1, 0, 0, 0, ...Uint8List(34), // one creator
-            0, 1, 1, 254, // primary sale, mutable, edition nonce
+            0, i.isEven ? 1 : 0, 1, 254, // primary sale, mutable, edition nonce
             if (i < 6) ...[1, i] else 0,
           ];
           metadataAccounts[pdas[i]] = account(metaplex, data);
@@ -340,6 +380,13 @@ void main() {
     addTearDown(stream.cancel);
     expect(await stream.moveNext(), isTrue);
     expect(stream.current.keys, unorderedEquals(mints));
+    for (final (index, mint) in mints.indexed) {
+      expect(
+        stream.current[mint]?.metadata?.updateAuthority,
+        AccountAddress(external),
+      );
+      expect(stream.current[mint]?.metadata?.isMutable, index.isEven);
+    }
     expect(
       [for (final m in mints) stream.current[m]!.isMetaplexNft],
       [true, false, false, true, true, true, true, true, true, false, false],

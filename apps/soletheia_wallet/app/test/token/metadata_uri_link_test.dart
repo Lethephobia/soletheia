@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/l10n.dart';
-import 'package:soletheia/view/metadata_account_detail/metadata_uri_link.dart';
+import 'package:soletheia/token/metadata_uri_link.dart';
 import 'package:url_launcher_platform_interface/link.dart' show LinkDelegate;
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 

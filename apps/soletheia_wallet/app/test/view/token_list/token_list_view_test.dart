@@ -17,7 +17,6 @@ import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/view.dart';
-import 'package:soletheia/view/mint_detail/mint_detail.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
@@ -49,6 +48,10 @@ class _OffchainMetadata implements TokenOffchainMetadataReader {
   Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
     return TokenOffchainMetadata(
       externalUrl: TokenExternalUri(Uri.https('example.test', '/website')),
+      extensions: TokenOffchainMetadataExtensions(
+        tgann: TokenExternalUri(Uri.https('t.me', '/news')),
+        tggroup: TokenExternalUri(Uri.https('t.me', '/chat')),
+      ),
       attributes: const [
         TokenMetadataAttribute(
           traitType: TokenTraitType('Network'),
@@ -735,7 +738,7 @@ void main() {
         metadata: TokenMetadata(
           source: TokenMetadataSource.metaplex(
             address: AccountAddress(Uint8List(32)..last = 8),
-            ownerProgramId: AccountAddress(
+            owner: AccountAddress(
               base58.decode('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'),
             ),
           ),
@@ -798,7 +801,7 @@ void main() {
             symbol: const TokenSymbol('SAM'),
             source: TokenMetadataSource.metadataPointer(
               address: owner,
-              ownerProgramId: AccountAddress(base58.decode(program.programId)),
+              owner: AccountAddress(base58.decode(program.programId)),
             ),
           ),
         ),
@@ -832,6 +835,9 @@ void main() {
       expect(find.byTooltip('Copy metadata account address'), findsOneWidget);
       expect(find.text(program.programId), findsOneWidget);
       expect(find.text('Metadata URI'), findsNothing);
+      expect(find.text('Update authority'), findsOneWidget);
+      expect(find.text('None'), findsOneWidget);
+      expect(find.text('Mutability'), findsNothing);
       router.go(
         MetadataAccountDetailRoute(
           mint: mint,
@@ -843,38 +849,6 @@ void main() {
       expect(find.byTooltip('Copy metadata account address'), findsNothing);
     },
   );
-
-  testWidgets('shows unavailable metadata as plain text below its heading', (
-    tester,
-  ) async {
-    final holdings = await _Tokens()
-        .watchByOwner(AccountAddress(Uint8List(32)))
-        .first;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: CustomScrollView(
-              slivers: [MintDetail(holdings.first.mintAccount, symbol: null)],
-            ),
-          ),
-        ),
-      ),
-    );
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('0 decimals'), findsOneWidget);
-    final unavailable = find.text('Unavailable');
-    await tester.scrollUntilVisible(unavailable, 160);
-    final heading = tester.getRect(find.text('Metadata'));
-    final value = tester.getRect(unavailable);
-    expect(value.left, heading.left);
-    expect(value.top - heading.bottom, 4);
-    expect(
-      find.ancestor(of: unavailable, matching: find.byType(Card)),
-      findsNothing,
-    );
-  });
 
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,
@@ -896,9 +870,11 @@ void main() {
         metadata: TokenMetadata(
           source: TokenMetadataSource.metaplex(
             address: metadataAddress,
-            ownerProgramId: AccountAddress(base58.decode(metaplex)),
+            owner: AccountAddress(base58.decode(metaplex)),
           ),
           uri: TokenMetadataUri.tryParse('https://example.test/metadata.json')!,
+          updateAuthority: AccountAddress(Uint8List(32)..last = 68),
+          isMutable: false,
           name: const TokenName('USD Coin'),
           symbol: const TokenSymbol('USDC'),
         ),
@@ -1188,6 +1164,22 @@ void main() {
         (tester.widget<ListTile>(metadataTile).subtitle! as Text).data,
         metadataId,
       );
+      await tester.scrollUntilVisible(
+        find.text('Website'),
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byType(MintDetailView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('https://example.test/website'), findsOneWidget);
+      expect(find.text('Telegram announcements'), findsOneWidget);
+      expect(find.text('https://t.me/news'), findsOneWidget);
+      expect(find.text('Telegram group'), findsOneWidget);
+      expect(find.text('https://t.me/chat'), findsOneWidget);
+      await tester.ensureVisible(metadataTile);
       await tester.tap(metadataTile);
       await tester.pumpAndSettle();
       final metadataPath = '$mintPath/metadata/$metadataId';
@@ -1199,6 +1191,11 @@ void main() {
       final metadataBar = metadataScaffold.appBar! as AppBar;
       expect(find.text('Owner'), findsOneWidget);
       expect((metadataBar.title! as Text).data, 'Metadata account');
+      expect(find.text('Immutable'), findsOneWidget);
+      expect(
+        find.text(AccountAddress(Uint8List(32)..last = 68).toBase58()),
+        findsOneWidget,
+      );
       expect(metadataBar.centerTitle, isFalse);
       expect(find.text('https://example.test/metadata.json'), findsOneWidget);
       expect(find.text('https://example.test/website'), findsOneWidget);

@@ -139,7 +139,7 @@ class MintAccountWatch {
           mint,
           TokenMetadataSource.metaplex(
             address: AccountAddress.fromBase58(pda),
-            ownerProgramId: AccountAddress.fromBase58(MetadataAccount.metaplex),
+            owner: AccountAddress.fromBase58(MetadataAccount.metaplex),
           ),
         );
         if (info == null) continue;
@@ -156,8 +156,10 @@ class MintAccountWatch {
       final pointers = {
         for (final mint in mintAccounts.values)
           if (mint.extensionOf(MintExtensionType.metadataPointer)?.value
-              case MintExtensionAddress(address: final address?))
-            mint.address: address.toBase58(),
+              case MintExtensionMetadataPointer(
+                metadataAddress: final metadataAddress?,
+              ))
+            mint.address: metadataAddress.toBase58(),
       };
       final external = {
         ...pointers.values,
@@ -187,7 +189,7 @@ class MintAccountWatch {
         if (pointer != null && target != null) {
           final source = TokenMetadataSource.metadataPointer(
             address: AccountAddress.fromBase58(pointer),
-            ownerProgramId: AccountAddress.fromBase58(target.owner),
+            owner: AccountAddress.fromBase58(target.owner),
           );
           if (target.owner == MetadataAccount.metaplex && pointer == pda) {
             metadata = metaplex[mint]?.metadata.copyWith(source: source);
@@ -198,12 +200,16 @@ class MintAccountWatch {
                   :final name,
                   :final symbol,
                   :final uri,
+                  :final updateAuthority,
+                  :final additionalMetadata,
                 )) {
               metadata = TokenMetadata(
                 source: source,
                 name: name,
                 symbol: symbol,
                 uri: uri,
+                updateAuthority: updateAuthority,
+                additionalMetadata: additionalMetadata,
               );
             }
           } else if (target.owner != MetadataAccount.metaplex &&

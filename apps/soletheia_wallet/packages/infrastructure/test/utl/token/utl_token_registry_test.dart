@@ -19,7 +19,7 @@ void main() {
   final first = mint(1);
   final second = mint(2);
   final missing = mint(3);
-  final logoUri = Uri.parse('https://example.org/usdc.webp');
+  final image = Uri.parse('https://example.org/usdc.webp');
 
   for (final (cluster, chainId) in [
     (Cluster.mainnet, 101),
@@ -62,7 +62,7 @@ void main() {
                   'address': firstAddress,
                   'name': 'USD Coin',
                   'symbol': 'USDC',
-                  'logoURI': logoUri.toString(),
+                  'logoURI': image.toString(),
                 },
                 {
                   'chainId': chainId == 101 ? 102 : 101,
@@ -91,7 +91,7 @@ void main() {
         first: TokenRegistryEntry(
           name: const TokenName('USD Coin'),
           symbol: const TokenSymbol('USDC'),
-          logoUri: TokenImageUri(logoUri),
+          image: TokenImageUri(image),
         ),
         second: const TokenRegistryEntry(
           name: TokenName('GMT'),

@@ -40,22 +40,55 @@ class MintExtensionDecoder {
     final data = ByteData.sublistView(bytes);
     switch (type) {
       case MintExtensionType.metadataPointer:
+        return bytes.length == 64
+            ? MintExtensionValue.metadataPointer(
+                authority: _optionalAddress(bytes, 0),
+                metadataAddress: _optionalAddress(bytes, 32),
+              )
+            : null;
       case MintExtensionType.groupPointer:
+        return bytes.length == 64
+            ? MintExtensionValue.groupPointer(
+                authority: _optionalAddress(bytes, 0),
+                groupAddress: _optionalAddress(bytes, 32),
+              )
+            : null;
       case MintExtensionType.groupMemberPointer:
+        return bytes.length == 64
+            ? MintExtensionValue.groupMemberPointer(
+                authority: _optionalAddress(bytes, 0),
+                memberAddress: _optionalAddress(bytes, 32),
+              )
+            : null;
       case MintExtensionType.transferHook:
-        return bytes.length == 64 ? _optionalAddress(bytes, 32) : null;
+        return bytes.length == 64
+            ? MintExtensionValue.transferHook(
+                authority: _optionalAddress(bytes, 0),
+                programId: _optionalAddress(bytes, 32),
+              )
+            : null;
       case MintExtensionType.permanentDelegate:
+        return bytes.length == 32
+            ? MintExtensionValue.permanentDelegate(_optionalAddress(bytes, 0))
+            : null;
       case MintExtensionType.mintCloseAuthority:
+        return bytes.length == 32
+            ? MintExtensionValue.mintCloseAuthority(_optionalAddress(bytes, 0))
+            : null;
       case MintExtensionType.permissionedBurn:
-        return bytes.length == 32 ? _optionalAddress(bytes, 0) : null;
+        return bytes.length == 32
+            ? MintExtensionValue.permissionedBurn(_optionalAddress(bytes, 0))
+            : null;
       case MintExtensionType.tokenMetadata:
-        final fields = TokenMetadataFields.read(bytes, 32, mint);
+        final fields = TokenMetadataFields.readTokenMetadata(bytes, mint);
         return fields == null
             ? null
             : MintExtensionValue.metadata(
                 fields.name,
                 fields.symbol,
                 fields.uri,
+                updateAuthority: fields.updateAuthority,
+                additionalMetadata: fields.additionalMetadata,
               );
       case MintExtensionType.transferFeeConfig:
         // The newer fee follows the withheld amount and older fee schedule.
@@ -76,11 +109,15 @@ class MintExtensionDecoder {
         return MintExtensionValue.defaultState(frozen: bytes.first == 2);
       case MintExtensionType.confidentialTransferMint:
         return bytes.length == 65
-            ? MintExtensionValue.autoApproval(enabled: bytes[32] != 0)
+            ? MintExtensionValue.autoApproval(
+                autoApproveNewAccounts: bytes[32] != 0,
+              )
             : null;
       case MintExtensionType.confidentialTransferFeeConfig:
         return bytes.length == 129
-            ? MintExtensionValue.harvestToMint(enabled: bytes[64] != 0)
+            ? MintExtensionValue.harvestToMint(
+                harvestToMintEnabled: bytes[64] != 0,
+              )
             : null;
       case MintExtensionType.pausable:
         return bytes.length == 33
@@ -111,15 +148,13 @@ class MintExtensionDecoder {
     }
   }
 
-  static MintExtensionAddress _optionalAddress(Uint8List bytes, int offset) {
+  static AccountAddress? _optionalAddress(Uint8List bytes, int offset) {
     final key = Uint8List.sublistView(
       bytes,
       offset,
       offset + AccountAddress.byteLength,
     );
-    return MintExtensionAddress(
-      key.every((byte) => byte == 0) ? null : AccountAddress(key),
-    );
+    return key.every((byte) => byte == 0) ? null : AccountAddress(key);
   }
 
   static BigInt _u64(ByteData data, int offset) {

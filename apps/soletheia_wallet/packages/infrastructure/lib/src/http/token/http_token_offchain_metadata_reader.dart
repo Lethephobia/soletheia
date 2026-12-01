@@ -58,30 +58,44 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
       final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       final image = _uri(json['image'], uri);
       final animation = _uri(json['animation_url'], uri);
-      final external = _uri(json['external_url'], uri);
-      final description = json['description'] as String?;
+      final externalUrl = json['external_url'];
       return TokenOffchainMetadata(
-        name: json['name'] == null ? null : TokenName(json['name'] as String),
-        symbol: json['symbol'] == null
-            ? null
-            : TokenSymbol(json['symbol'] as String),
-        description: description == null ? null : TokenDescription(description),
+        name: switch (json['name']) {
+          final String name => TokenName(name),
+          _ => null,
+        },
+        symbol: switch (json['symbol']) {
+          final String symbol => TokenSymbol(symbol),
+          _ => null,
+        },
+        description: switch (json['description']) {
+          final String text => TokenDescription(text),
+          _ => null,
+        },
         image: image == null ? null : TokenImageUri(image),
-        externalUrl: external == null ? null : TokenExternalUri(external),
+        externalUrl: externalUrl is String
+            ? TokenExternalUri.tryParse(externalUrl, base: uri)
+            : null,
+        extensions: _extensions(json),
         animationUrl: animation == null ? null : TokenAnimationUri(animation),
         attributes: [
-          for (final attribute in json['attributes'] as List? ?? [])
-            TokenMetadataAttribute(
-              traitType: TokenTraitType(
-                (attribute as Map<String, dynamic>)['trait_type'] as String,
-              ),
-              value: TokenTraitValue(attribute['value'] as String),
-            ),
+          if (json['attributes'] case final List<Object?> attributes)
+            for (final attribute in attributes)
+              if (attribute
+                  case {
+                    'trait_type': final String name,
+                    'value': final Object value,
+                  }
+                  when value is String || value is num || value is bool)
+                TokenMetadataAttribute(
+                  traitType: TokenTraitType(name),
+                  value: TokenTraitValue(value.toString()),
+                ),
         ],
-        properties: _properties(
-          json['properties'] as Map<String, dynamic>?,
-          uri,
-        ),
+        properties: switch (json['properties']) {
+          final Map<String, dynamic> properties => _properties(properties, uri),
+          _ => null,
+        },
       );
     } on TypeError {
       throw const InvalidTokenOffchainMetadata();
@@ -116,28 +130,71 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
   }
 
   static Uri? _uri(Object? value, Uri base) {
-    if (value == null || value == '') return null;
-    return base.resolve(value as String);
+    if (value is! String || value.trim().isEmpty) return null;
+    final uri = Uri.tryParse(value.trim());
+    return uri == null ? null : base.resolveUri(uri);
   }
 
-  static TokenMetadataProperties? _properties(
-    Map<String, dynamic>? json,
+  static TokenOffchainMetadataExtensions? _extensions(
+    Map<String, dynamic> json,
+  ) {
+    final sources = [
+      if (json['extensions'] case final Map<String, dynamic> extensions)
+        extensions,
+      json,
+      if (json['links'] case final Map<String, dynamic> links) links,
+    ];
+    final extensions = TokenOffchainMetadataExtensions(
+      website: _projectLink(sources, const ['website']),
+      twitter: _projectLink(sources, const ['twitter', 'x']),
+      telegram: _projectLink(sources, const ['telegram']),
+      tgann: _projectLink(sources, const ['tgann']),
+      tggroup: _projectLink(sources, const ['tggroup']),
+      discord: _projectLink(sources, const ['discord']),
+      github: _projectLink(sources, const ['github']),
+    );
+    return extensions == const TokenOffchainMetadataExtensions()
+        ? null
+        : extensions;
+  }
+
+  static TokenExternalUri? _projectLink(
+    List<Map<String, dynamic>> sources,
+    List<String> keys,
+  ) {
+    for (final source in sources) {
+      for (final key in keys) {
+        if (source[key] case final String text) {
+          final link = TokenExternalUri.tryParse(text);
+          if (link != null) return link;
+        }
+      }
+    }
+    return null;
+  }
+
+  static TokenMetadataProperties _properties(
+    Map<String, dynamic> json,
     Uri base,
   ) {
-    if (json == null) return null;
-    final category = json['category'] as String?;
     return TokenMetadataProperties(
-      category: category == null ? null : TokenMediaCategory(category),
+      category: switch (json['category']) {
+        final String text => TokenMediaCategory(text),
+        _ => null,
+      },
       files: [
-        for (final file in json['files'] as List? ?? [])
-          TokenMetadataFile(
-            uri: TokenFileUri(
-              _uri((file as Map<String, dynamic>)['uri'], base) ??
-                  (throw const FormatException()),
-            ),
-            type: TokenFileMimeType(file['type'] as String),
-            cdn: file['cdn'] as bool?,
-          ),
+        if (json['files'] case final List<Object?> files)
+          for (final file in files)
+            if (file case {'uri': final String text, 'type': final String type})
+              if (_uri(text, base) case final uri?)
+                TokenMetadataFile(
+                  uri: TokenFileUri(uri),
+                  type: TokenFileMimeType(type),
+                  cdn: switch (file['cdn']) {
+                    final bool cdn => cdn,
+                    _ => null,
+                  },
+                ),
       ],
     );
   }

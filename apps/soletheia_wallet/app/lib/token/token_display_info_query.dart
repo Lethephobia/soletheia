@@ -9,9 +9,12 @@ final class TokenDisplayInfoQuery {
   final Cluster cluster;
   final Set<MintAccount> mints;
 
-  // Only the mint address and metadata affect the display info resolver.
+  // Only these fields affect name, symbol and logo resolution.
   static final _mintEquality = SetEquality(
-    EqualityBy((MintAccount mint) => (mint.address, mint.metadata)),
+    EqualityBy((MintAccount mint) {
+      final metadata = mint.metadata;
+      return (mint.address, metadata?.name, metadata?.symbol, metadata?.uri);
+    }),
   );
 
   @override

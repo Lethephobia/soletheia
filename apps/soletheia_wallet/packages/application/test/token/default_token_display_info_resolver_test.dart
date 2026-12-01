@@ -41,7 +41,7 @@ void main() {
   final registryEntry = TokenRegistryEntry(
     name: const TokenName('Listed'),
     symbol: const TokenSymbol('REG'),
-    logoUri: registryLogo,
+    image: registryLogo,
   );
   late _Registry registry;
   late _OffchainReader offchain;
@@ -67,7 +67,7 @@ void main() {
     return TokenMetadata(
       source: TokenMetadataSource.metaplex(
         address: AccountAddress(Uint8List(32)),
-        ownerProgramId: AccountAddress(Uint8List(32)..last = 1),
+        owner: AccountAddress(Uint8List(32)..last = 1),
       ),
       name: TokenName(name),
       symbol: TokenSymbol(symbol),
@@ -90,7 +90,7 @@ void main() {
       gmt.address: TokenRegistryEntry(
         name: const TokenName('GMT'),
         symbol: const TokenSymbol('GMT'),
-        logoUri: registryLogo,
+        image: registryLogo,
       ),
       partial.address: registryEntry,
     });
@@ -113,24 +113,39 @@ void main() {
       usdc.address: TokenDisplayInfo(
         name: const TokenName('USD Coin'),
         symbol: const TokenSymbol('USDC'),
-        logoUri: registryLogo,
+        image: registryLogo,
       ),
       gmt.address: TokenDisplayInfo(
         name: const TokenName('GMT'),
         symbol: const TokenSymbol('GMT'),
-        logoUri: registryLogo,
+        image: registryLogo,
       ),
       fromJson.address: TokenDisplayInfo(
         name: const TokenName('From JSON'),
         symbol: const TokenSymbol('CHAIN'),
-        logoUri: logo,
+        image: logo,
       ),
       partial.address: TokenDisplayInfo(
         name: const TokenName('On-chain'),
         symbol: const TokenSymbol('REG'),
-        logoUri: logo,
+        image: logo,
       ),
     });
+  });
+
+  test('reads the logo from the JSON document even when additional metadata has an image key', () async {
+    final token = mint(
+      1,
+      metadata: metadata('Example', 'EX', uri).copyWith(
+        additionalMetadata: TokenAdditionalMetadata({
+          'image': registryLogo.value.toString(),
+        }),
+      ),
+    );
+    offchain.documents[uri] = TokenOffchainMetadata(image: logo);
+    final result = await resolver.resolveMany(Cluster.devnet, [token]);
+    expect(result[token.address]?.image, logo);
+    expect(registry.requests, isEmpty);
   });
 
   test('skips the registry when JSON completes the display info', () async {
@@ -144,7 +159,7 @@ void main() {
       token.address: TokenDisplayInfo(
         name: const TokenName('Chain'),
         symbol: const TokenSymbol('JSON'),
-        logoUri: logo,
+        image: logo,
       ),
     });
     expect(registry.requests, isEmpty);
@@ -175,12 +190,12 @@ void main() {
       unavailable.address: TokenDisplayInfo(
         name: const TokenName('Chain'),
         symbol: const TokenSymbol('C'),
-        logoUri: registryLogo,
+        image: registryLogo,
       ),
       unsupported.address: TokenDisplayInfo(
         name: const TokenName('JSON'),
         symbol: const TokenSymbol('C'),
-        logoUri: registryLogo,
+        image: registryLogo,
       ),
       unlisted.address: const TokenDisplayInfo(),
     });
@@ -203,7 +218,7 @@ void main() {
     expect(
       (await resolver.resolveMany(Cluster.devnet, [
         token,
-      ]))[token.address]?.logoUri,
+      ]))[token.address]?.image,
       registryLogo,
     );
   });

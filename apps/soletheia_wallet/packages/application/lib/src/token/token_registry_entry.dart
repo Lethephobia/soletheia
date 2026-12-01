@@ -11,6 +11,6 @@ sealed class TokenRegistryEntry with _$TokenRegistryEntry {
   const factory TokenRegistryEntry({
     required TokenName name,
     required TokenSymbol symbol,
-    TokenImageUri? logoUri,
+    TokenImageUri? image,
   }) = _TokenRegistryEntry;
 }
