@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../nft.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'fungible_token_list.dart';
 import 'nft_list_view_model.dart';
@@ -49,49 +50,58 @@ class _TokenListState extends ConsumerState<TokenList> {
           : const PageStorageKey('fungible-tokens'),
       primary: false,
       slivers: [
-        if (balances != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: _sectionSpacing),
-              child: SolBalanceCard(lamports: balances.lamports),
-            ),
-          ),
-        PinnedHeaderSliver(
-          child: Material(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: TabBar.secondary(
-              tabs: [
-                Tab(text: l10n.tokenFungibleTab),
-                Tab(text: l10n.tokenNonFungibleTab),
-              ],
-            ),
-          ),
-        ),
         SliverPadding(
-          padding: const EdgeInsets.only(top: _sectionSpacing),
-          sliver: widget.nonFungible
-              ? NftCollectionSliver(
-                  state: nfts!,
-                  onRetry: ref.read(nftListViewModelProvider.notifier).retry,
-                  builder: (assets) {
-                    return NonFungibleTokenGrid(
-                      nfts: assets,
-                      selectedAssetId: widget.selectedAssetId,
-                    );
-                  },
-                )
-              : TokenBalancesBuilder.sliver(
-                  builder: (state) {
-                    return FungibleTokenList(
-                      tokens: state.tokens,
-                      displayInfos: state.displayInfos,
-                      selected: state
-                          .holdingFor(widget.selectedMint)
-                          ?.mintAccount
-                          .address,
-                    );
-                  },
+          padding: ListDetailLayout.listPadding,
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              if (balances != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: _sectionSpacing),
+                    child: SolBalanceCard(lamports: balances.lamports),
+                  ),
                 ),
+              PinnedHeaderSliver(
+                child: Material(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: TabBar.secondary(
+                    tabs: [
+                      Tab(text: l10n.tokenFungibleTab),
+                      Tab(text: l10n.tokenNonFungibleTab),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.only(top: _sectionSpacing),
+                sliver: widget.nonFungible
+                    ? NftCollectionSliver(
+                        state: nfts!,
+                        onRetry: ref
+                            .read(nftListViewModelProvider.notifier)
+                            .retry,
+                        builder: (assets) {
+                          return NonFungibleTokenGrid(
+                            nfts: assets,
+                            selectedAssetId: widget.selectedAssetId,
+                          );
+                        },
+                      )
+                    : TokenBalancesBuilder.sliver(
+                        builder: (state) {
+                          return FungibleTokenList(
+                            tokens: state.tokens,
+                            displayInfos: state.displayInfos,
+                            selected: state
+                                .holdingFor(widget.selectedMint)
+                                ?.mintAccount
+                                .address,
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ],
     );

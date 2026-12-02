@@ -9,8 +9,11 @@ class TransactionHistoryShellRoute extends ShellRouteData {
       child: ListDetailLayout(
         title: AppLocalizations.of(context).transactionHistoryTitle,
         actions: const [WalletAccountMenuButton()],
-        list: TransactionHistoryView(
-          selectedSignature: state.pathParameters['signature'],
+        list: Padding(
+          padding: ListDetailLayout.listPadding,
+          child: TransactionHistoryView(
+            selectedSignature: state.pathParameters['signature'],
+          ),
         ),
         navigator: navigator,
       ),

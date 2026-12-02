@@ -32,12 +32,7 @@ class TokenListView extends StatelessWidget {
         title: Text(AppLocalizations.of(context).tokenTitle),
         actions: const [WalletAccountMenuButton()],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: body,
-        ),
-      ),
+      body: SafeArea(child: body),
     );
   }
 }

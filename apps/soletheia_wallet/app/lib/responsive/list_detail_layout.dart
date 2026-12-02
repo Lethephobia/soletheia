@@ -14,7 +14,9 @@ class ListDetailLayout extends StatelessWidget {
     required this.navigator,
   });
 
-  static const _padding = 16.0;
+  // The list owns these insets so a scrollable can apply them to its content.
+  static const listPadding = EdgeInsets.fromLTRB(16, 0, 16, 16);
+  static const _detailPadding = EdgeInsetsDirectional.only(end: 16, bottom: 16);
   final String title;
   final List<Widget> actions;
   final Widget list;
@@ -31,15 +33,16 @@ class ListDetailLayout extends StatelessWidget {
         actions: actions,
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, _padding),
-          child: Row(
-            spacing: _padding,
-            children: [
-              ListPane(child: list),
-              Expanded(child: DetailPane.measure(child: navigator)),
-            ],
-          ),
+        child: Row(
+          children: [
+            ListPane(horizontalInset: listPadding.horizontal, child: list),
+            Expanded(
+              child: Padding(
+                padding: _detailPadding,
+                child: DetailPane.measure(child: navigator),
+              ),
+            ),
+          ],
         ),
       ),
     );

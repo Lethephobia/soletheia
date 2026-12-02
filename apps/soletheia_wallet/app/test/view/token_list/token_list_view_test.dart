@@ -456,6 +456,22 @@ void main() {
         final firstRow = find
             .descendant(of: list, matching: find.byType(ListTile))
             .first;
+        final viewport = tester.getRect(list);
+        final row = tester.getRect(firstRow);
+        expect(row.left, viewport.left + 16);
+        expect(row.right, viewport.right - 16);
+        expect(
+          viewport.bottom,
+          tester.getRect(find.byType(TokenListView)).bottom,
+        );
+        if (width == 390) {
+          expect(viewport.right, width);
+        } else {
+          expect(
+            viewport.right,
+            tester.getRect(find.byType(DetailPanePlaceholder)).left,
+          );
+        }
         final surface = find
             .ancestor(of: firstRow, matching: find.byType(Material))
             .first;
@@ -912,7 +928,7 @@ void main() {
     tester.view.physicalSize = Size(railWidth + 840, 844);
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/tokens');
-    expect(tester.getSize(find.byType(TokenListView)).width, 360);
+    expect(tester.getSize(find.byType(TabBar)).width, 360);
     expect(
       tester.widget<ListTile>(find.widgetWithText(ListTile, '0')).selected,
       isFalse,
@@ -1372,13 +1388,13 @@ void main() {
     await checkPinnedHeading();
     expect(
       tester.getRect(card).bottom,
-      tester.getRect(find.byType(TokenListView)).bottom,
+      tester.getRect(find.byType(TokenListView)).bottom - 16,
     );
     expect(
       find.descendant(of: card, matching: find.byType(CustomScrollView)),
       findsOneWidget,
     );
-    expect(tester.getSize(find.byType(TokenListView)).width, 360);
+    expect(tester.getSize(find.byType(TabBar)).width, 360);
     expect(find.byType(TokenListView), findsOneWidget);
     expect(find.text(ataSubtitle), findsOneWidget);
     expect(
@@ -1399,10 +1415,10 @@ void main() {
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
     await tester.tap(find.byTooltip('Collapse navigation'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(TokenListView)).width, 360);
+    expect(tester.getSize(find.byType(TabBar)).width, 360);
     tester.view.physicalSize = Size(railWidth + 1200, 844);
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(TokenListView)).width, 412);
+    expect(tester.getSize(find.byType(TabBar)).width, 412);
     tester.view.physicalSize = const Size(1800, 844);
     await tester.pumpAndSettle();
     final viewport = tester.getRect(
