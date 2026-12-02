@@ -53,7 +53,7 @@ class ProgramDetailView extends ConsumerWidget {
         child: SelectionArea(
           child: ListView(
             primary: false,
-            padding: _padding,
+            padding: DetailPane.contentPaddingOf(context, _padding),
             children: [
               TokenDetailField(
                 label: l10n.programDetailProgramId,

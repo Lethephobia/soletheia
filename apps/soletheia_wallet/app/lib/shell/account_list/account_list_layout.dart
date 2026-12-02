@@ -37,7 +37,7 @@ class AccountListLayout extends StatelessWidget {
             children: [
               ListPane(child: list),
               const SizedBox(width: _paneSpacing),
-              Expanded(child: navigator),
+              Expanded(child: DetailPane.measure(child: navigator)),
             ],
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../routing/root.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'mint_detail_tile.dart';
 import 'token_account_tile.dart';
@@ -26,7 +27,10 @@ class TokenHoldingDetail extends StatelessWidget {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.all(_groupSpacing),
+            padding: DetailPane.contentPaddingOf(
+              context,
+              const EdgeInsets.all(_groupSpacing),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -50,7 +54,10 @@ class TokenHoldingDetail extends StatelessWidget {
           child: ColoredBox(
             color: theme.colorScheme.surface,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _groupSpacing),
+              padding: DetailPane.contentPaddingOf(
+                context,
+                const EdgeInsets.symmetric(horizontal: _groupSpacing),
+              ),
               child: Semantics(
                 header: true,
                 child: TokenFieldLabel(l10n.tokenAccountsHeading),
@@ -59,11 +66,14 @@ class TokenHoldingDetail extends StatelessWidget {
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            _groupSpacing,
-            0,
-            _groupSpacing,
-            _groupSpacing,
+          padding: DetailPane.contentPaddingOf(
+            context,
+            const EdgeInsets.fromLTRB(
+              _groupSpacing,
+              0,
+              _groupSpacing,
+              _groupSpacing,
+            ),
           ),
           sliver: SliverList.separated(
             itemCount: token.accounts.length,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account/copyable_address.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token/token_detail_field.dart';
 import '../../transaction/transaction_history_labels.dart';
 
@@ -25,7 +26,7 @@ class TransactionDetail extends StatelessWidget {
       child: ListView(
         key: PageStorageKey(entry.signature),
         primary: false,
-        padding: _padding,
+        padding: DetailPane.contentPaddingOf(context, _padding),
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

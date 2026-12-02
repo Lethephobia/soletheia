@@ -16,7 +16,9 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/token_avatar.dart';
+import 'package:soletheia/token/token_detail_section.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
@@ -1388,6 +1390,40 @@ void main() {
     tester.view.physicalSize = Size(railWidth + 1200, 844);
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(TokenListView)).width, 412);
+    tester.view.physicalSize = const Size(1800, 844);
+    await tester.pumpAndSettle();
+    final viewport = tester.getRect(
+      find.descendant(of: detail, matching: find.byType(CustomScrollView)),
+    );
+    expect(viewport.width, tester.getSize(card).width);
+    expect(viewport.width, greaterThan(752));
+    for (final tile in [
+      find.byType(MintDetailTile),
+      find.byType(TokenAccountTile).first,
+    ]) {
+      expect(tester.getSize(tile).width, 720);
+      expect(tester.getRect(tile).left, viewport.left + 16);
+    }
+    await checkPinnedHeading();
+
+    await tester.tap(find.byType(MintDetailTile));
+    await tester.pumpAndSettle();
+    final mintView = find.byType(MintDetailView);
+    final appBar = tester.widget<AppBar>(
+      find.descendant(of: mintView, matching: find.byType(AppBar)),
+    );
+    final titleAvatar = find.descendant(
+      of: find.byWidget(appBar.flexibleSpace!),
+      matching: find.byType(TokenAvatar),
+    );
+    final overview = find.descendant(
+      of: mintView,
+      matching: find.widgetWithText(TokenDetailSection, 'Mint address'),
+    );
+    expect(tester.getSize(overview).width, 720);
+    expect(tester.getRect(overview).left, tester.getRect(titleAvatar).left);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     await tester.pageBack();

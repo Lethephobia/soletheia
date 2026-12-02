@@ -2,6 +2,7 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 
 class TokenAccountDetail extends StatelessWidget {
@@ -22,7 +23,10 @@ class TokenAccountDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SliverPadding(
-      padding: const EdgeInsets.all(_groupSpacing),
+      padding: DetailPane.contentPaddingOf(
+        context,
+        const EdgeInsets.all(_groupSpacing),
+      ),
       sliver: SliverList.list(
         children: [
           TokenDetailSection(

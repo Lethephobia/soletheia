@@ -18,7 +18,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.physicalSize = const Size(1600, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     final repository = TestAccountRepository();
@@ -48,6 +48,11 @@ void main() {
         .first;
     final tile = find.descendant(of: view, matching: find.byType(ListTile));
     expect(tester.getRect(surface), tester.getRect(view));
+    final scroll = find.descendant(of: view, matching: find.byType(ListView));
+    expect(tester.getSize(scroll).width, tester.getSize(surface).width);
+    expect(tester.getSize(scroll).width, greaterThan(752));
+    expect(tester.getSize(tile).width, 720);
+    expect(tester.getRect(tile).left, tester.getRect(surface).left + 16);
     final screenHeight =
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(tester.getRect(surface).bottom, screenHeight - 16);

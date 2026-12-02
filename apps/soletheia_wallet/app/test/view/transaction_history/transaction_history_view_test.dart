@@ -103,7 +103,7 @@ void main() {
     'keeps the selected signature across layout sizes and returns to the list',
     (tester) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(1280, 840);
+      tester.view.physicalSize = const Size(1600, 840);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await openHistory(tester);
@@ -124,6 +124,17 @@ void main() {
       final list = find.byType(TransactionHistoryView);
       final detail = find.byType(TransactionDetailView);
       expect(tester.getRect(list).right, lessThan(tester.getRect(detail).left));
+      final scroll = find.descendant(
+        of: detail,
+        matching: find.byType(ListView),
+      );
+      final fields = find
+          .descendant(of: scroll, matching: find.byType(Column))
+          .first;
+      expect(tester.getSize(scroll).width, tester.getSize(detail).width);
+      expect(tester.getSize(scroll).width, greaterThan(752));
+      expect(tester.getSize(fields).width, 720);
+      expect(tester.getRect(fields).left, tester.getRect(scroll).left + 16);
       expect(find.byType(DetailPanePlaceholder), findsNothing);
       expect(
         find.descendant(of: detail, matching: find.text('BlockhashNotFound')),
@@ -149,6 +160,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(list, findsNothing);
       expect(detail, findsOneWidget);
+      expect(tester.getSize(fields).width, tester.getSize(scroll).width - 32);
+      expect(tester.getSize(fields).width, greaterThan(720));
       tester.view.physicalSize = const Size(390, 840);
       await tester.pumpAndSettle();
       expect(find.byType(NavigationBar), findsNothing);
@@ -159,7 +172,7 @@ void main() {
       expect(detail, findsNothing);
       await tester.tap(find.text('memo 1'));
       await tester.pumpAndSettle();
-      tester.view.physicalSize = const Size(1280, 840);
+      tester.view.physicalSize = const Size(1600, 840);
       await tester.pumpAndSettle();
       expect(tester.widget<ListTile>(selected).selected, isTrue);
       expect(

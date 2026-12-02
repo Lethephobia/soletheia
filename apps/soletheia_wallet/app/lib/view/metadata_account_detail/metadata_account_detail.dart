@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'metadata_account_detail_view_model.dart';
 
@@ -32,7 +33,10 @@ class MetadataAccountDetail extends ConsumerWidget {
     final uri = metadata.uri;
     final website = extra?.externalUrl ?? extra?.extensions?.website;
     return SliverPadding(
-      padding: const EdgeInsets.all(_groupSpacing),
+      padding: DetailPane.contentPaddingOf(
+        context,
+        const EdgeInsets.all(_groupSpacing),
+      ),
       sliver: SliverList.list(
         children: [
           TokenDetailSection(

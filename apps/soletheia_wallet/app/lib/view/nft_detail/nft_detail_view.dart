@@ -36,7 +36,7 @@ class NftDetailView extends ConsumerWidget {
           primary: false,
           slivers: [
             SliverPadding(
-              padding: _padding,
+              padding: DetailPane.contentPaddingOf(context, _padding),
               sliver: NftCollectionSliver(
                 state: state,
                 onRetry: ref.read(nftListViewModelProvider.notifier).retry,

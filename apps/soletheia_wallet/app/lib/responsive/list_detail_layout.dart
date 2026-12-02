@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'bp.dart';
+import 'detail_pane.dart';
 import 'list_pane.dart';
 import 'pane_breakpoint.dart';
 
@@ -36,7 +37,7 @@ class ListDetailLayout extends StatelessWidget {
             spacing: _padding,
             children: [
               ListPane(child: list),
-              Expanded(child: navigator),
+              Expanded(child: DetailPane.measure(child: navigator)),
             ],
           ),
         ),

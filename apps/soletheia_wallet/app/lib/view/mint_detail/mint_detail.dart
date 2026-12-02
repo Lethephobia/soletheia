@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_view_model.dart';
@@ -82,7 +83,10 @@ class MintDetail extends ConsumerWidget {
       ],
     );
     return SliverPadding(
-      padding: const EdgeInsets.all(_groupSpacing),
+      padding: DetailPane.contentPaddingOf(
+        context,
+        const EdgeInsets.all(_groupSpacing),
+      ),
       sliver: SliverList.list(
         children: [
           if (extra?.description case final description?

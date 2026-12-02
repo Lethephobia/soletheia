@@ -36,11 +36,9 @@ class AccountGroupPane extends StatelessWidget {
     final body = switch (accounts) {
       AsyncData(:final value?) when value.isNotEmpty => ListView.separated(
         key: ValueKey(wide),
-        padding: EdgeInsets.fromLTRB(
-          listInset,
-          _rowGap,
-          listInset,
-          _bottomPadding,
+        padding: DetailPane.contentPaddingOf(
+          context,
+          EdgeInsets.fromLTRB(listInset, _rowGap, listInset, _bottomPadding),
         ),
         primary: wide ? false : null,
         itemCount: value.length,
