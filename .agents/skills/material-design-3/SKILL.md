@@ -14,8 +14,6 @@ Start with the decision being made, then read the relevant articles. A component
 | Apply color, typography, elevation, icons, shape, motion or spacing | [Styles](references/styles.md) |
 | Identify platform resources or check the design system's introduction | [Getting started and development](references/platforms.md) |
 
-For example, to design adjacent **Send** and **Swap** actions, read the [button group guidelines](references/articles/components/button-groups/guidelines.md), [specs](references/articles/components/button-groups/specs.md), and [accessibility article](references/articles/components/button-groups/accessibility.md). The standard group supports labels and hugs its contents on a single line. Pressing a button changes its width and shape and affects its immediate neighbors. Choose the connected variant for selectable options. Check the size-specific spacing table before choosing a gap.
-
 ## Using the reference
 
 Each local article links to its official source. Cite that page for the design rule, and identify project-specific choices separately. Consult the installed UI library for API support. Apply component-specific guidance before general heuristics, including for disabled states, touch targets and text scaling.

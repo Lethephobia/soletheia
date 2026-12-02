@@ -11,15 +11,15 @@ APIs such as typed routes can still be called normally.
 **Bad**
 
 ```dart
-extension ClusterLocalizations on AppLocalizations {
-  String clusterLabel(Cluster cluster) { /* ... */ }
+extension StatusLabels on AppLocalizations {
+  String labelFor(Status status) { /* ... */ }
 }
 ```
 
 **Good**
 
 ```dart
-String clusterLabel(AppLocalizations l10n, Cluster cluster) { /* ... */ }
+String labelFor(AppLocalizations l10n, Status status) { /* ... */ }
 ```
 
 ### PREFER short verbs when the receiver identifies the object
@@ -27,7 +27,7 @@ String clusterLabel(AppLocalizations l10n, Cluster cluster) { /* ... */ }
 For Dart and Rust services, stores, and repositories, read the method name with its
 receiver. Use verbs such as `generate`, `parse`, `derive`, `create`, `save`, `select`,
 and `delete` when the type already identifies the object. Keep qualifiers that
-distinguish operations or results, such as `watchAll` and `watchCurrentAddress`.
+distinguish operations or results, such as `watchAll` and `watchMany`.
 For standalone Rust bridge functions, include the object so the name also reads
 clearly when imported directly.
 
@@ -40,8 +40,8 @@ create_account(wordlist, source, passphrase, derivation_path)
 ```
 
 ```dart
-await accountRepository.select(address);
-final addresses = accountRepository.watchCurrentAddress();
+final accounts = accountRepository.watchAll();
+final mints = mintAccountReader.watchMany(addresses);
 ```
 
 **Bad**
@@ -53,30 +53,65 @@ create(wordlist, source, passphrase, derivation_path)
 ```
 
 ```dart
-await accountRepository.selectAccount(address);
-final addresses = accountRepository.watch();
+final accounts = accountRepository.watchAllAccounts();
+final mints = mintAccountReader.watch(addresses); // Hides the batch operation.
 ```
 
 ### DO use adjacent, same-name barrel files
 
-Keep `routing`, `theme`, `view`, `shell`, and `responsive` focused on their existing roles.
-Expose a module through its adjacent barrel, including feature submodules. Use singular feature
-names such as `account`; preserve naturally plural names such as `settings`. Distinguish list and
-detail screens by role rather than naming both AccountView.
+Expose a module through its adjacent barrel, including feature submodules. Name a view module
+after its screen's role. Use singular domain names unless the established term is naturally plural.
 
 **Good**
 
 ```text
-view.dart -> view/account.dart
-view/account.dart -> account/account_list_view.dart
-view/account/account_list_view.dart -> AccountListView
+view.dart → view/item_list.dart → view/item_list/item_list_view.dart
 ```
 
 **Bad**
 
 ```text
-view/accounts/index.dart
-view/accounts/account_view.dart -> ambiguous list/detail responsibility
+view/items/index.dart → view/items/item_view.dart (ambiguous list/detail role)
+```
+
+### DO give independent definitions their own matching files
+
+Use one file per independently named type, service or provider. Keep a sealed family and its
+variants together. Put screen-specific tiles, fields and controls beside their owning View.
+Move a widget to a shared module when callers actually share it.
+
+**Good**
+
+```text
+data/record_reader.dart           provider that supplies a reader
+data/records.dart                 provider that watches its results
+view/item_list/item_list_tile.dart
+```
+
+**Bad**
+
+```text
+data/data.dart defines both providers and a reader exception.
+view/widgets.dart collects unrelated components from several screens.
+```
+
+### DO mirror application domains under each infrastructure technology
+
+In Dart and Rust, including CLI tools, organize an adapter under its technology and the
+application domain that owns its contract. Keep CLI argument handling in the entry package.
+The package or crate boundary can differ between products while this module convention stays the same.
+
+**Good**
+
+```text
+application/<domain>/<contract>
+infrastructure/<technology>/<domain>/<implementation>
+```
+
+**Bad**
+
+```text
+infrastructure/<technology>/ contains readers, writers and parsers from unrelated domains.
 ```
 
 ### DO define Riverpod providers with code generation

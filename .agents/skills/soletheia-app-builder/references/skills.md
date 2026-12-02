@@ -77,10 +77,10 @@ a context-dependent preference is not a universal prohibition.
 **Good**
 
 ```text
-### DO let each View own its AppBar
-Explain how page-specific titles and actions stay with the screen.
-Good: View owns AppBar; layout owns navigation
-Bad: layout switches page-specific actions by selected index
+### DO assign actions to the component that owns their state
+Explain the boundary between shared navigation and page-specific actions.
+Good: a view controls its own page action
+Bad: a parent inspects the child's runtime type to find that action
 ```
 
 **Bad**
@@ -123,24 +123,25 @@ DON'T hand-edit generated bridge bindings
   Bad: omitted because the prohibition "seems obvious"
 ```
 
-### DON'T turn a past cleanup into a permanent ban
+### DON'T encode a feature's current behavior as a skill rule
 
-A removed helper, DTO, or wrapper may have been unnecessary in that implementation without being an
-invalid design in general. State the reusable decision and its conditions instead. Distinguish
-current examples from proposed designs; do not present an unimplemented API as existing behavior.
+Keep decisions that apply to another feature with the same constraints. Leave menu contents,
+route inventories, UI copy, enabled actions and temporary workarounds in the implementation,
+configuration or tests that own them. Explain the circumstances that justified an earlier cleanup.
+Use small examples to illustrate a decision. When an example goes stale, test whether its rule
+survives a change of feature.
 
 **Bad**
 
 ```text
-A divider was removed from the main layout.
-Therefore: never use dividers anywhere in the app.
+Record a particular dialog's buttons, then require those buttons for every editor.
 ```
 
 **Good**
 
 ```text
-Choose visual separation based on the surrounding content.
-The current main layout uses spacing; other screens may benefit from a divider.
+State when selection commits a value and when it updates a cancelable draft.
+Either decision still applies if the feature or its labels change.
 ```
 
 ## Maintenance
@@ -159,14 +160,11 @@ correct. Summarize substantive removals and changes so they can be reviewed.
 **Good**
 
 ```text
-Old example uses accountsTitle for navigation and the page title.
-Check current ARB -> use navigationAccountLabel and accountListTitle.
-Preserve the decision to separate messages with distinct purposes.
+Replace outdated message keys with an example that retains distinct translator contexts.
 ```
 
 **Bad**
 
 ```text
-Old example uses accountsTitle.
-Rewrite the guide -> merge navigation and page-title messages because their English text matches.
+Merge navigation and page-title messages because their current translations match.
 ```

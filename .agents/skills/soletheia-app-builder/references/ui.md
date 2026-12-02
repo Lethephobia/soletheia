@@ -1,157 +1,97 @@
 # UI
 
-Use for developer-wallet screen design, layout ownership, themes, and responsive behavior.
+Use for screen state, shared navigation, Material components and adaptive layout.
 
-### DO let each View own its AppBar and page scaffold
+### DO put page actions and shared navigation with their respective owners
 
-OnboardingView owns a standalone scaffold with centered choices and no AppBar.
-AccountCreationView owns the form scaffold and AppBar on the root navigator.
-AccountShell owns the responsive NavigationBar and NavigationRail, including rail expansion. Page-specific AppBars remain in Views inside that shell.
-Nested Scaffolds are allowed for this separation; verify insets and overlay ownership.
-The shell chooses the primary action from the active branch and places it alongside the bottom
-navigation or in the rail. Only branches with an implemented action show a FAB.
+Let a View own its title, page actions and page scaffold. A shell owns shared navigation and
+controls that apply across its branches or panes. It can select a branch action using routing
+state. For nested scaffolds, check which scaffold owns insets, overlays and scroll notifications.
 
 **Good**
 
 ```text
-OnboardingView: safe, centered and constrained first-account choices
-AccountShell places the active branch’s action according to the available width.
-AccountListView: page AppBar and body
+The shell renders shared navigation. The detail View builds its own toolbar.
 ```
 
 **Bad**
 
 ```text
-The shell inspects a child View’s type or local state to choose a branch action.
-A disabled or no-op FAB pretends an unimplemented workflow exists.
+The shell inspects the child widget's type to find a page title and actions.
 ```
 
-### PREFER official Material components for developer workflows
+### DO give screens with application state or operations a ViewModel
 
-Use the official `material_ui` package already adopted by the app. Design with Material 3 and
-Expressive in mind, using hierarchy, spacing, color, and supported component options. Verify the
-installed API and current official support before relying on Expressive features. Use custom
-widgets when they have a concrete purpose, not to recreate standard controls.
-
-The agreed product flow sends users with zero accounts through creation of their first account.
-Existing accounts lead to AccountShell. Resolve the persisted account state before choosing the initial screen, as described in the
-[routing guide](routing.md).
+Expose the screen's data and operation state through its ViewModel. A component that needs
+state watches the relevant provider or selects the fields it renders. Pass route identifiers
+from the route builder and ordinary presentation values to stateless widgets. Keep navigation
+and transient feedback such as a SnackBar in the View. Fixed content can use a plain widget.
 
 **Good**
 
 ```text
-Onboarding: localized first-account setup content; normal shell after creation.
-A shared workflow opens on the navigator that owns its presentation.
+A route passes the record ID. The editing component watches the ViewModel for that ID.
+On submit, the ViewModel runs the use case. The View uses the result to show feedback.
 ```
 
 **Bad**
 
 ```text
-Treat loading as zero accounts and briefly show onboarding to an existing user.
-Build bespoke animated buttons solely to imitate an unsupported Expressive demo.
+Every child accepts the entire ViewState only to forward it to the one field that reads it.
+A page creates a ProviderScope override solely to pass its current snapshot down the tree.
 ```
 
-### DO verify designs against current official Material 3 guidance
+### PREFER supported Material components for developer workflows
 
-Use the [Material Design 3 skill](../../material-design-3/SKILL.md) for its offline articles and browser verification workflow.
-For both mockups and implementation, read the relevant component's current guidelines, specs,
-and accessibility guidance on [Material Design 3](https://m3.material.io/). Check applicable
-Expressive updates before choosing a component or pattern. Do not base new designs on archived
-Material 2 examples or use patterns the current official guidance deprecates or advises against.
-Verify usage, anatomy, interaction states, color, typography, shape, spacing, and adaptive behavior;
-rounded corners alone do not establish Material 3 conformity.
-
-Use the [cards guidelines](https://m3.material.io/components/cards/guidelines) when designing cards.
-Keep each card focused on one subject and its related actions. Do not force content into cards when
-spacing or another simpler hierarchy is sufficient. Choose elevated, filled, or outlined cards
-deliberately; all three remain documented variants. Only the container is required, so do not add
-images or supporting copy merely to imitate a sample. On compact screens, cards may become lists
-while preserving their actions; on wide screens, use suitable columns rather than stretching them.
-Consult the corresponding component guidance for lists rather than assuming card rules apply.
-
-Distinguish an official deprecation from a design preference or an implementation limitation.
-Do not declare an existing M3 component deprecated merely because it has no Expressive-specific
-replacement. Check the installed Flutter package separately: API availability does not prove design
-conformity. If official guidance cannot be read or a required feature is unavailable, state the gap
-and use a verified supported M3 option instead of silently falling back to M2 or inventing an
-Expressive substitute.
+Use the adopted Material library and the [Material Design 3 skill](../../material-design-3/SKILL.md).
+For mockups and implementation, consult the component's guidelines, specs and accessibility
+guidance, including applicable Expressive changes. Verify the API available in the installed
+package. An official deprecation, a feature missing from Flutter and a local design preference
+are separate reasons for a decision. Keep action labels meaningful across layouts and preserve
+accessible names for icon-only controls.
 
 **Good**
 
 ```text
-Check Cards guidelines, Specs, and Accessibility before proposing a card layout.
-Preserve the same actions when wide-screen cards become compact-screen list rows.
-Identify the official replacement when avoiding a deprecated component.
+Choose a supported single-selection control and verify its keyboard and touch interactions.
 ```
 
 **Bad**
 
 ```text
-Copy an M2 example and label it Expressive after increasing its corner radius.
-Treat every M3 component without an Expressive update as deprecated.
-Add explanatory copy solely because a sample card includes supporting text.
-```
-
-### DO keep onboarding choices concise and responsive
-
-The selected onboarding design offers three actions: generate a mnemonic, import a mnemonic,
-or import a private key. Present these as one grouped vertical list on both mobile and desktop,
-with a constrained, centered width on desktop. Preserve their order and meaning across layouts. Do not
-ask for an account name in this initial choice screen or add a logo, setup caption, progress caption,
-or decorative explanatory copy. Keep accessible labels even when visual text is minimal.
-Use [domain terminology](localization.md) for action labels and concise technical supporting text:
-BIP-39 mnemonic for the phrase flows and Ed25519 private key for key import. Keypair JSON loading
-belongs inside private-key import, not a fourth entry. The Create account option opens
-the creation form. The two import options remain disabled.
-
-**Good**
-
-```text
-Compact: three grouped rows with operation labels and technical supporting text
-Wide: the same list, centered with a constrained width
-```
-
-**Bad**
-
-```text
-Ask for an account name before letting the user choose key material.
-Add "Setup", "Preview", and "Get started" captions around the choice controls.
+Copy a screenshot's rounded corners and infer that its component or behavior is required.
 ```
 
 ### DO centralize theme and breakpoint decisions
 
-The current product is dark-only. Keep Google Fonts configuration and license registration in
-the theme module, use bundled Noto Sans JP assets with runtime fetching disabled, and retain OFL.
-Use the Bp enum for compact/medium/expanded/large/extraLarge classification. Use available layout
-constraints when sizing a bounded region, and MediaQuery for viewport-level navigation decisions.
+Read color and typography roles from the theme. Keep font configuration and license registration
+with theme setup. Use the shared breakpoint classification. Measure a bounded region with
+LayoutBuilder when deciding how many panes fit. Use MediaQuery for window-level navigation.
 
 **Good**
 
 ```dart
-// Viewport-level navigation choice.
-final showsNavigationRail = Bp.of(context).isAtLeast(Bp.medium);
-// Text styling comes from the theme.
-final textStyle = Theme.of(context).textTheme.bodyMedium;
+final showsRail = Bp.of(context).isAtLeast(Bp.medium);
+final fitsTwoPanes = Bp.fromConstraints(constraints).isAtLeast(Bp.expanded);
 ```
 
 **Bad**
 
 ```text
-Each View invents different width thresholds and font-loading configuration.
-A new screen silently introduces a light theme despite the dark-only direction.
+Use the entire window width to size a content region whose navigation rail consumes part of it.
 ```
 
 ### DO use an exhaustive switch to render Riverpod AsyncValue states
 
-Match AsyncData, AsyncError, and AsyncLoading explicitly so the analyzer checks coverage.
-When migrating a view with custom refresh, reload, or error handling, preserve the intended
-display of previous data with pattern guards where needed.
+Match AsyncData, AsyncError and AsyncLoading explicitly. When refreshing the same query,
+preserve the intended presentation of previous data. Keep first-load, failure and empty
+results distinguishable.
 
 **Good**
 
 ```dart
-return switch (accounts) {
-  AsyncData(:final value) => buildAccounts(value),
+return switch (result) {
+  AsyncData(:final value) => buildContent(value),
   AsyncError() => buildFailure(),
   AsyncLoading() => buildLoading(),
 };
@@ -160,53 +100,45 @@ return switch (accounts) {
 **Bad**
 
 ```dart
-return accounts.when(
-  data: buildAccounts,
-  error: (_, _) => buildFailure(),
-  loading: buildLoading,
-);
+return result.when(data: buildContent, error: buildFailure, loading: buildLoading);
 ```
 
-### DO adapt action menus to the window width
+### DO adapt action menus to the window and input method
 
-When a button offers several actions, present a modal bottom sheet on compact windows
-and a `MenuAnchor` on medium and wider windows. Use `Bp.of(context)` so a narrow pane in
-a wide window still gets an anchored menu. Keep the actions and their order consistent.
-Return the selection from the sheet before opening its dialog. A button with a single
-action can open its destination directly. Secondary-click context menus may open at the pointer.
+For a button offering several actions, use a modal bottom sheet on compact windows and a
+MenuAnchor on medium and wider windows. A single action can open its destination directly.
+Preserve the actions and their order across presentations. Dismiss the menu or sheet before
+opening another modal. Secondary-click context menus can open at the pointer.
 
 **Good**
 
 ```text
-Compact: tap + → bottom sheet → choose an action → dialog.
-Medium and wider: click + → anchored menu → choose the same action → dialog.
+The compact sheet and the wide anchored menu both dispatch the chosen command.
 ```
 
 **Bad**
 
 ```text
-A section's + always opens an anchored action menu, including on compact windows.
+A narrow pane in a wide window selects a different menu presentation from the rest of the window.
 ```
 
-### PREFER dialogs for creation and editing, and direct controls for simple choices
+### PREFER dialog routes for forms with discardable drafts
 
-When selecting an option completes the action, apply the selection on the page. For a form
-that needs confirmation, provide an explicit create or edit action that opens a typed
-dialog route. Present it full-screen on compact layouts and as a standard dialog on wide
-layouts. Scope draft values and validation errors to the open dialog. Commit changes on
-successful submission and discard the draft when the dialog closes, including on navigation.
-Reopening an editor starts from the current saved value.
+Decide whether selecting a value commits it immediately or edits a draft. For an immediate
+choice, the control itself completes the operation. For a confirmable choice, keep the
+previous value until the user applies the draft. Use a typed dialog route for creation and
+editing. For forms needing space, use a full-screen dialog on compact layouts and a standard
+dialog where it fits. Keep validation and edits scoped to the open form.
 
 **Good**
 
 ```text
-Network: select a cluster to activate it immediately.
-Edit RPC endpoint: open the selected cluster's URL, edit, then Save or Cancel.
+Open editor → change selection → dismiss → reopen with the saved value.
+Open editor → change selection → confirm → persist the new value.
 ```
 
 **Bad**
 
 ```text
-Switching clusters requires submitting an unrelated endpoint form.
-Leaving Network with a partially edited URL restores that draft on the next visit.
+Selecting a draft value writes it immediately even though the dialog offers Cancel.
 ```

@@ -1,6 +1,6 @@
 ---
 name: soletheia-app-builder
-description: Design and implement the Soletheia wallet app, including Flutter module structure, typed routing, Material UI, localization, and its application-specific Rust bridge. Use for changes to this repository's app, infrastructure integration, or project-specific development skills.
+description: Build and review the Soletheia wallet and its supporting tools. Use for domain models, service and adapter boundaries, Flutter Material UI, routing and localization, Rust integration, and repository skill maintenance.
 ---
 
 # Soletheia App Builder
@@ -11,7 +11,8 @@ Guide development of the developer-oriented Soletheia wallet. The Dart workspace
 
 Read only the references relevant to the task. Check the current source and diff before applying
 examples: paths and APIs can evolve, and existing uncommitted changes may be intentional.
-These guides preserve project decisions; an explicit user-requested design change can revise them.
+These guides record conventions shared across features. Consult source, configuration and tests
+for the current behavior of a particular feature.
 Do not infer authorization to implement from a request to discuss a design.
 
 ## Reading conventions
@@ -32,17 +33,24 @@ a one-time cleanup, an omitted feature, or a temporary platform limitation into 
 For hand-written Dart, use the local [Effective Dart skill](../effective-dart/SKILL.md)
 alongside the project conventions below.
 
-- [Structure](references/structure.md): Dart function bodies, module layout, barrels, naming, Riverpod generation, and application exception types.
-- [Routing](references/routing.md): typed routes, branches, and shell ownership.
-- [UI](references/ui.md): View/Layout boundaries, current official M3/Expressive guidance, components, theme, and responsiveness.
-- [Localization](references/localization.md): ARB keys, translator context, reuse, and messages.
-- [Rust](references/rust.md): application-specific Rust, the FFI facade, and generated integration.
-- [Skill Authoring](references/skills.md): skill scope, reference organization, paired examples, and preserving design decisions during updates.
+- [Domain modeling](references/domain-modeling.md) for protocol field names, value objects, variants and open-ended attributes.
+- [Services](references/services.md) for dependency injection, repository transactions, readers, subscriptions and display resolution.
+- [Structure](references/structure.md) for files, technology and domain modules, barrels, naming, provider generation and error contracts.
+- [Routing](references/routing.md) for typed routes, branches and shell ownership.
+- [UI](references/ui.md) for ViewModel and widget ownership, Material components, responsive layout and draft state.
+- [Localization](references/localization.md) for ARB keys, translator context and message reuse.
+- [Rust](references/rust.md) for Rust service errors, the FFI facade and generated integration.
+- [Skill authoring](references/skills.md) for reusable rules, paired examples and reference maintenance.
 
 ## Verification
 
 Choose checks for the changed behavior. From `apps/soletheia_wallet/app`, use
-`flutter gen-l10n` after ARB changes and `dart run build_runner build` after changes to generated
-Riverpod or typed-route definitions. Run formatting, `flutter analyze`, and relevant existing tests.
+`flutter gen-l10n` after ARB changes and `dart run build_runner build --workspace` after changes
+to Freezed, Riverpod or typed-route inputs. Run formatting, `flutter analyze`, and relevant tests.
+For a Flutter UI change with an active debug session, hot reload the target app and exercise the
+changed behavior. Use hot restart when the change requires reinitialization. For responsive
+changes, also resize across the affected breakpoint in both directions while the affected view is
+open. Check selection, navigation and scroll position where applicable. If live interaction is
+unavailable, report which behavior was covered by widget tests and which remains unverified.
 For Rust changes, use the current workspace toolchain and the checks configured in the Rust workflow.
 Do not hand-edit generated outputs to make checks pass or broaden a task into CI changes.

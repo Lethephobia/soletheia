@@ -1,5 +1,7 @@
 # Routing
 
+Use when choosing the owning navigator, startup redirects or branch behavior for typed routes.
+
 ### DO let the parent define each typed route's path and navigator
 
 Keep route declarations grouped by their owning navigator. Use relative route data for destinations
@@ -20,8 +22,9 @@ A shared destination hard-codes a URL that assumes one particular parent.
 
 ### DO choose the initial location from resolved application state
 
-When startup navigation depends on persisted data, await the initial read before choosing the
-location. For a flow that writes data, navigate on successful completion.
+When startup navigation depends on persisted data, handle initial loading and retry at the
+app boundary. Use a router redirect to choose the destination from resolved state. Reevaluate
+after the writes that determine the destination have succeeded.
 
 **Good**
 

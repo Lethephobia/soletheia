@@ -175,7 +175,7 @@ class Box {
 
 ### CONSIDER using `=>` for simple members
 
-An expression body can clarify a simple member. In Soletheia, use a block when the formatted implementation needs multiple lines.
+An expression body can clarify a simple member when the returned expression is easy to read.
 
 **Good**
 

@@ -4,11 +4,9 @@ Use for app messages, ARB organization, and translator context.
 
 ### DO retain the official gen-l10n workflow with explicit message context
 
-Currently keep only `app_en.arb` in `app/lib/l10n`. English is the sole supported and default
-language, regardless of the system language. Retain gen-l10n and generated supportedLocales so
-additional locale ARBs can be introduced later. Keep user-facing messages in ARB, not hard-coded
-in widgets. Keep generated files alongside ARB without a generated directory. Add an English description for
-each template key; `required-resource-attributes: true` enforces metadata presence, not its quality.
+Read the configured template, supported locales and output paths before changing messages.
+Keep user-facing text in ARB and use the generated localizations in widgets.
+Give each template key an English description that explains its usage to translators.
 Name keys by feature, screen or usage, and element. Avoid over-sharing text just because its current
 translation matches. Navigation labels and page titles have separate purposes.
 
@@ -44,7 +42,7 @@ mnemonic, private key, public key, keypair, transaction, or RPC endpoint. Keep d
 distinct: do not use mnemonic, seed, and private key interchangeably, or label a local keypair
 operation as on-chain account creation unless it actually performs that operation. Verify terminology
 against the implemented format and relevant official documentation when the distinction matters.
-Short technical labels are preferable to explanatory marketing copy; retain information needed to
+Short technical labels are preferable to explanatory marketing copy. Retain information needed to
 understand an operation's effects or handle secrets correctly.
 
 **Good**

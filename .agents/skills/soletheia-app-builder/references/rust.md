@@ -1,14 +1,14 @@
 # Rust
 
-Use for the wallet's application-specific Rust implementation and Flutter boundary.
+Use for Rust service errors and the wallet's Flutter boundary. For Rust module layout across the
+wallet and CLI tools, see [infrastructure modules](structure.md#do-mirror-application-domains-under-each-infrastructure-technology).
 For trait methods and standalone bridge functions, see [method naming](structure.md#prefer-short-verbs-when-the-receiver-identifies-the-object).
 For service error ownership across Rust and Dart, see [service error contracts](structure.md#do-give-each-service-its-own-error-contract).
 
 ### DO keep a service error next to its trait and propagate failures explicitly
 
-Put the error enum in its own file in the service module. Keep its conversions
-with the enum. A Keychain adapter can use a private helper to interpret an
-OSStatus. Use `?` for recoverable failures. When the cause matters to the
+Put the error enum in its own file in the service module. Translate library-specific errors
+in the adapter that owns the dependency. Use `?` for recoverable failures. When the cause matters to the
 caller, preserve the typed cause with `#[from]` or `#[source]`.
 Separate attributed variants with a blank line so each message and its payload
 can be read together.
@@ -34,26 +34,22 @@ let mnemonic = self.mnemonic_store.load(id).expect("could not load mnemonic");
 
 ### DO keep Rust behind the infrastructure package and a focused bridge facade
 
-The wallet builds a single crate at `apps/soletheia_wallet/packages/infrastructure/rust`.
-Keep feature implementations and their Flutter-facing functions in Rust modules. FRB currently
-reads the account creation API, its mnemonic input types, and `crate::api::init`. Use a file named after its module and place
-child modules in the matching directory. Under each infrastructure technology, group implementations
-by the application module that owns their trait and re-export them from that submodule.
+Keep Flutter-facing operations in the bridge API module. Reuse application types that the
+bridge can expose directly. Convert to a bridge representation at the boundary when required.
+Use a file named after its module and place child modules in the matching directory.
 
 **Good**
 
 ```text
-rust/src/api/account.rs -> Flutter-facing account creation API
-rust/src/infrastructure/bip39/mnemonic/bip39_mnemonic_generator.rs -> implements application::mnemonic::MnemonicGenerator
-src/signing.rs + src/signing/<child>.rs -> module layout
+src/api/<domain>.rs exposes a use case through its application types.
+src/<domain>.rs declares children in src/<domain>/.
 ```
 
 **Bad**
 
 ```text
-Restore a shared native backend and CLI without a requested consumer.
-Add empty architecture crates before implementing any capability.
-src/signing/mod.rs -> conflicts with the chosen module convention
+Copy a domain enum into the bridge even though its original type is supported.
+src/<domain>/mod.rs defines a module with the directory name already available.
 ```
 
 ### DO preserve generated integration and the Native Assets build path
@@ -76,5 +72,4 @@ Change loader behavior -> edit the handwritten adapter and exercise initializati
 
 ```text
 Patch generated bindings to hide an API mismatch.
-Reintroduce Cargokit or CocoaPods solely because an old migration used them.
 ```
