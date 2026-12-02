@@ -6,8 +6,9 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
+import 'mint_detail_group.dart';
 import 'mint_detail_view_model.dart';
-import 'mint_extension_tile.dart';
+import 'mint_extension_section.dart';
 import 'mint_project_links.dart';
 import 'mint_supply_field.dart';
 
@@ -23,7 +24,19 @@ class MintDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final metadata = mint.metadata;
+    final source = mint.metadata?.source;
+    final pointer = mint.extensionOf(MintExtensionType.metadataPointer);
+    final pointerTarget = switch (pointer?.value) {
+      MintExtensionMetadataPointer(:final metadataAddress) => metadataAddress,
+      _ => null,
+    };
+    final sourceHeading = switch (source) {
+      MetadataPointerSource() when pointer == null =>
+        l10n.mintExtensionMetadataPointerHeading,
+      MetaplexSource(:final address) when address != pointerTarget =>
+        l10n.tokenMetaplexPda,
+      _ => null,
+    };
     final mintAddress = mint.address.value.toBase58();
     final state = ref.watch(mintDetailViewModelProvider(mintAddress));
     final extra = state.offchain;
@@ -96,50 +109,47 @@ class MintDetail extends ConsumerWidget {
           ],
           overview,
           const SizedBox(height: _groupSpacing),
-          Semantics(
-            header: true,
-            child: TokenFieldLabel(l10n.tokenProgramHeading),
-          ),
-          TokenProgramTile(
-            fallbackTitle: l10n.programDetailTitle,
-            programId: mint.program.programId,
-          ),
-          if (mint.program == TokenProgram.token2022) ...[
-            const SizedBox(height: _groupSpacing),
-            Semantics(
-              header: true,
-              child: TokenFieldLabel(l10n.mintDetailExtensionsHeading),
+          MintDetailGroup(
+            heading: l10n.tokenProgramHeading,
+            child: TokenProgramTile(
+              fallbackTitle: l10n.programDetailTitle,
+              programId: mint.program.programId,
             ),
-            if (mint.extensions.isEmpty)
-              Text(
-                l10n.mintDetailNoExtensions,
+          ),
+          for (final extension in mint.extensions) ...[
+            const SizedBox(height: _groupSpacing),
+            MintExtensionSection(extension: extension, mint: mint),
+          ],
+          if (source != null && sourceHeading != null) ...[
+            const SizedBox(height: _groupSpacing),
+            MintDetailGroup(
+              heading: sourceHeading,
+              child: MetadataAccountTile(
+                mint: mint.address,
+                address: source.address,
+              ),
+            ),
+          ],
+          if (fields.isNotEmpty) ...[
+            const SizedBox(height: _groupSpacing),
+            MintDetailGroup(
+              heading: l10n.mintDetailProjectMetadataHeading,
+              child: TokenDetailSection(children: fields),
+            ),
+          ] else if (source == null &&
+              pointer == null &&
+              !mint.hasTokenMetadataExtension) ...[
+            const SizedBox(height: _groupSpacing),
+            MintDetailGroup(
+              heading: l10n.mintDetailMetadataHeading,
+              child: Text(
+                l10n.mintDetailMetadataUnavailable,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-              )
-            else
-              for (final extension in mint.extensions)
-                MintExtensionTile(extension: extension, mint: mint.address),
-          ],
-          const SizedBox(height: _groupSpacing),
-          Semantics(
-            header: true,
-            child: TokenFieldLabel(l10n.mintDetailMetadataHeading),
-          ),
-          if (metadata == null && fields.isEmpty)
-            Text(
-              l10n.mintDetailMetadataUnavailable,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          if (metadata != null)
-            MetadataAccountTile(mint: mint.address, source: metadata.source),
-          for (final field in fields)
-            Padding(
-              padding: const EdgeInsets.only(top: _groupSpacing),
-              child: field,
-            ),
+          ],
         ],
       ),
     );

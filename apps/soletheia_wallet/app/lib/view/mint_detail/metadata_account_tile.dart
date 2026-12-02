@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,26 +10,27 @@ class MetadataAccountTile extends StatelessWidget {
   const MetadataAccountTile({
     super.key,
     required this.mint,
-    required this.source,
+    required this.address,
   });
 
   final MintAccountAddress mint;
-  final TokenMetadataSource source;
+  final AccountAddress address;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final address = source.address.toBase58();
+    final metadataAddress = address.toBase58();
     return TokenDetailTile(
-      title: Text(switch (source) {
-        MetadataPointerSource() => l10n.tokenMetadataPointer,
-        MetaplexSource() => l10n.tokenMetaplexPda,
-      }),
-      subtitle: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(l10n.mintDetailMetadataAccountTile),
+      subtitle: Text(
+        metadataAddress,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       onTap: () {
         MetadataAccountDetailRoute(
           mint: mint.value.toBase58(),
-          metadataAddress: address,
+          metadataAddress: metadataAddress,
         ).go(context);
       },
     );

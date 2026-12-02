@@ -71,6 +71,17 @@ void main() {
     await showMint(
       tester,
       mint.copyWith(
+        metadata: TokenMetadata(
+          name: const TokenName('Reed'),
+          symbol: const TokenSymbol('REED'),
+          source: TokenMetadataSource.metadataPointer(
+            address: mint.address.value,
+            owner: AccountAddress.fromBase58(mint.program.programId),
+          ),
+          additionalMetadata: TokenAdditionalMetadata({
+            'website': 'Raw on-chain value',
+          }),
+        ),
         extensions: [
           MintExtension.known(
             MintExtensionType.metadataPointer,
@@ -89,36 +100,78 @@ void main() {
               }),
             ),
           ),
+          MintExtension.known(
+            MintExtensionType.transferFeeConfig,
+            value: MintExtensionValue.transferFee(BigInt.one, 25),
+          ),
           const MintExtension.unknown(300),
         ],
       ),
     );
-    await scrollTo(tester, find.text('website'));
-    expect(find.text('Extensions'), findsOneWidget);
-    expect(find.text('MetadataPointer'), findsOneWidget);
-    expect(find.text('Points to this mint'), findsOneWidget);
-    expect(find.text('TokenMetadata'), findsOneWidget);
+    await scrollTo(tester, find.text('Unknown extension #300'));
+    expect(find.text('Extensions'), findsNothing);
+    expect(find.text('Metadata'), findsNothing);
+    expect(find.text('Metadata pointer'), findsOneWidget);
+    expect(find.text('Token metadata'), findsOneWidget);
     expect(find.text('Reed · REED'), findsOneWidget);
-    expect(find.text('Unknown extension #300'), findsOneWidget);
+    expect(find.text('Transfer fee config'), findsOneWidget);
+    expect(find.text('25 bps from epoch 1'), findsOneWidget);
     expect(find.text('website'), findsOneWidget);
     expect(find.text('Raw on-chain value'), findsOneWidget);
-    expect(find.text('Website'), findsNothing);
+    expect(find.text('Project metadata'), findsNothing);
+    final tile = find.widgetWithText(ListTile, 'Metadata account');
+    expect(tile, findsOneWidget);
+    expect(
+      find.descendant(
+        of: tile,
+        matching: find.text(mint.address.value.toBase58()),
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(MetadataAccountDetailView), findsOneWidget);
+    expect(find.byTooltip('Copy metadata account address'), findsOneWidget);
   });
 
-  for (final program in TokenProgram.values) {
-    testWidgets(
-      'shows the extensions empty state only for Token-2022 (${program.name})',
-      (tester) async {
-        await showMint(tester, mint.copyWith(program: program));
-        await scrollTo(tester, find.text('Metadata'));
-        final expected = program == TokenProgram.token2022
-            ? findsOneWidget
-            : findsNothing;
-        expect(find.text('Extensions'), expected);
-        expect(find.text('No extensions'), expected);
-      },
-    );
-  }
+  testWidgets(
+    'keeps an unset pointer separate from a Metaplex metadata account',
+    (tester) async {
+      final pda = AccountAddress(Uint8List(32)..last = 4);
+      await showMint(
+        tester,
+        mint.copyWith(
+          metadata: TokenMetadata(
+            name: const TokenName('Reed'),
+            symbol: const TokenSymbol('REED'),
+            source: TokenMetadataSource.metaplex(
+              address: pda,
+              owner: AccountAddress.fromBase58(
+                TokenMetadataSource.metaplexProgramId,
+              ),
+            ),
+          ),
+          extensions: const [
+            MintExtension.known(
+              MintExtensionType.metadataPointer,
+              value: MintExtensionValue.metadataPointer(metadataAddress: null),
+            ),
+          ],
+        ),
+      );
+      final tile = find.widgetWithText(ListTile, 'Metadata account');
+      await scrollTo(tester, tile);
+      expect(find.text('Metadata pointer'), findsOneWidget);
+      expect(find.text('Not set'), findsOneWidget);
+      expect(find.text('Token metadata'), findsNothing);
+      expect(find.text('Metaplex PDA'), findsOneWidget);
+      expect(
+        find.descendant(of: tile, matching: find.text(pda.toBase58())),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('shows unavailable metadata as plain text below its heading', (
     tester,
@@ -128,6 +181,9 @@ void main() {
     expect(find.text('0 decimals'), findsOneWidget);
     final unavailable = find.text('Unavailable');
     await scrollTo(tester, unavailable);
+    expect(find.text('Extensions'), findsNothing);
+    expect(find.text('No extensions'), findsNothing);
+    expect(find.text('Token metadata'), findsNothing);
     final heading = tester.getRect(find.text('Metadata'));
     final value = tester.getRect(unavailable);
     expect(value.left, heading.left);

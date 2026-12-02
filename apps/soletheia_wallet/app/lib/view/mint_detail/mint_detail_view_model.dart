@@ -19,10 +19,12 @@ MintDetailViewState mintDetailViewModel(Ref ref, String mint) {
   final inlineMetadata = inline is MintExtensionMetadata ? inline : null;
   final uri = metadata?.uri ?? inlineMetadata?.uri;
   return MintDetailViewState(
-    additionalMetadata: TokenAdditionalMetadata({
-      ...?inlineMetadata?.additionalMetadata.value,
-      ...?metadata?.additionalMetadata.value,
-    }),
+    additionalMetadata:
+        metadata != null &&
+            (inlineMetadata == null ||
+                metadata.source.address != account?.address.value)
+        ? metadata.additionalMetadata
+        : const TokenAdditionalMetadata.empty(),
     offchain: uri == null
         ? null
         : ref.watch(tokenOffchainMetadataProvider(uri)).value,

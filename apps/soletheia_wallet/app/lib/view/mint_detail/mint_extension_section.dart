@@ -2,34 +2,97 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../token.dart';
+import 'metadata_account_tile.dart';
+import 'mint_detail_group.dart';
 
-class MintExtensionTile extends StatelessWidget {
-  const MintExtensionTile({
+class MintExtensionSection extends StatelessWidget {
+  const MintExtensionSection({
     super.key,
     required this.extension,
     required this.mint,
   });
 
   final MintExtension extension;
-  final MintAccountAddress mint;
+  final MintAccount mint;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (title, summary) = switch (extension) {
+    final (heading, value) = switch (extension) {
       KnownMintExtension(:final type, :final value) => (
-        type.protocolName,
-        _summary(l10n, value),
+        _heading(l10n, type),
+        value,
       ),
       UnknownMintExtension(:final typeId) => (
         l10n.mintExtensionUnknown(typeId),
         null,
       ),
     };
-    return ListTile(
-      title: Text(title),
-      subtitle: summary == null ? null : Text(summary),
+    if (extension case KnownMintExtension(
+      type: MintExtensionType.metadataPointer,
+    )) {
+      final source = mint.metadata?.source;
+      final address = switch (value) {
+        MintExtensionMetadataPointer(:final metadataAddress) => metadataAddress,
+        _ => source is MetadataPointerSource ? source.address : null,
+      };
+      return MintDetailGroup(
+        heading: heading,
+        child: address == null
+            ? Text(l10n.mintExtensionUnsetAddress)
+            : MetadataAccountTile(mint: mint.address, address: address),
+      );
+    }
+    final summary = _summary(l10n, value);
+    final fields = [
+      if (summary != null) Text(summary),
+      if (value case MintExtensionMetadata(:final additionalMetadata))
+        for (final entry in additionalMetadata.value.entries)
+          TokenDetailField(label: entry.key, value: Text(entry.value)),
+    ];
+    return MintDetailGroup(
+      heading: heading,
+      child: fields.isEmpty ? null : TokenDetailSection(children: fields),
     );
+  }
+
+  String _heading(AppLocalizations l10n, MintExtensionType type) {
+    return switch (type) {
+      MintExtensionType.transferFeeConfig =>
+        l10n.mintExtensionTransferFeeConfigHeading,
+      MintExtensionType.mintCloseAuthority =>
+        l10n.mintExtensionMintCloseAuthorityHeading,
+      MintExtensionType.confidentialTransferMint =>
+        l10n.mintExtensionConfidentialTransferMintHeading,
+      MintExtensionType.defaultAccountState =>
+        l10n.mintExtensionDefaultAccountStateHeading,
+      MintExtensionType.nonTransferable =>
+        l10n.mintExtensionNonTransferableHeading,
+      MintExtensionType.interestBearingConfig =>
+        l10n.mintExtensionInterestBearingConfigHeading,
+      MintExtensionType.permanentDelegate =>
+        l10n.mintExtensionPermanentDelegateHeading,
+      MintExtensionType.transferHook => l10n.mintExtensionTransferHookHeading,
+      MintExtensionType.confidentialTransferFeeConfig =>
+        l10n.mintExtensionConfidentialTransferFeeConfigHeading,
+      MintExtensionType.metadataPointer =>
+        l10n.mintExtensionMetadataPointerHeading,
+      MintExtensionType.tokenMetadata => l10n.mintExtensionTokenMetadataHeading,
+      MintExtensionType.groupPointer => l10n.mintExtensionGroupPointerHeading,
+      MintExtensionType.tokenGroup => l10n.mintExtensionTokenGroupHeading,
+      MintExtensionType.groupMemberPointer =>
+        l10n.mintExtensionGroupMemberPointerHeading,
+      MintExtensionType.tokenGroupMember =>
+        l10n.mintExtensionTokenGroupMemberHeading,
+      MintExtensionType.confidentialMintBurn =>
+        l10n.mintExtensionConfidentialMintBurnHeading,
+      MintExtensionType.scaledUiAmount =>
+        l10n.mintExtensionScaledUiAmountHeading,
+      MintExtensionType.pausable => l10n.mintExtensionPausableHeading,
+      MintExtensionType.permissionedBurn =>
+        l10n.mintExtensionPermissionedBurnHeading,
+    };
   }
 
   String? _summary(AppLocalizations l10n, MintExtensionValue? value) {
@@ -37,7 +100,7 @@ class MintExtensionTile extends StatelessWidget {
       MintExtensionMetadataPointer(metadataAddress: final address) ||
       MintExtensionGroupPointer(groupAddress: final address) ||
       MintExtensionGroupMemberPointer(memberAddress: final address) =>
-        address == mint.value
+        address == mint.address.value
             ? l10n.mintExtensionSelfPointer
             : address?.toBase58() ?? l10n.mintExtensionUnsetAddress,
       MintExtensionTransferHook(programId: final address) ||
