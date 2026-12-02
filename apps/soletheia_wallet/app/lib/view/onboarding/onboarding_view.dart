@@ -9,17 +9,17 @@ class OnboardingView extends StatelessWidget {
   static const double _contentPadding = 24;
   static const double _optionSpacing = 2;
 
-  const OnboardingView({super.key, this.isAddingAccount = false});
+  const OnboardingView({super.key, this.isAddingWalletAccount = false});
 
-  final bool isAddingAccount;
+  final bool isAddingWalletAccount;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: isAddingAccount
-          ? AppBar(title: Text(l10n.addAccountTitle))
+      appBar: isAddingWalletAccount
+          ? AppBar(title: Text(l10n.addWalletAccountTitle))
           : null,
       body: SafeArea(
         child: Center(
@@ -34,10 +34,10 @@ class OnboardingView extends StatelessWidget {
                   children: [
                     OnboardingOptionTile(
                       icon: Icons.add,
-                      title: l10n.onboardingCreateAccountLabel,
-                      subtitle: l10n.onboardingCreateAccountDescription,
+                      title: l10n.onboardingCreateWalletAccountLabel,
+                      subtitle: l10n.onboardingCreateWalletAccountDescription,
                       onTap: () {
-                        const MnemonicAccountCreationRoute().goRelative(
+                        const MnemonicWalletAccountCreationRoute().goRelative(
                           context,
                         );
                       },
@@ -48,7 +48,9 @@ class OnboardingView extends StatelessWidget {
                       title: l10n.onboardingImportMnemonicLabel,
                       subtitle: l10n.onboardingImportMnemonicDescription,
                       onTap: () {
-                        const MnemonicAccountImportRoute().goRelative(context);
+                        const MnemonicWalletAccountImportRoute().goRelative(
+                          context,
+                        );
                       },
                     ),
                     OnboardingOptionTile(
@@ -56,7 +58,7 @@ class OnboardingView extends StatelessWidget {
                       title: l10n.onboardingImportPrivateKeyLabel,
                       subtitle: l10n.onboardingImportPrivateKeyDescription,
                       onTap: () {
-                        const PrivateKeyAccountImportRoute().goRelative(
+                        const PrivateKeyWalletAccountImportRoute().goRelative(
                           context,
                         );
                       },

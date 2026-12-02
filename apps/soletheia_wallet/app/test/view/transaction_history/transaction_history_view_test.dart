@@ -5,16 +5,16 @@ import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_history.dart';
+import 'package:soletheia/wallet_account.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _HistoryReader implements TransactionHistoryReader {
   final addresses = <AccountAddress>[];
@@ -76,13 +76,13 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    final repo = TestAccountRepository();
+    final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
-      await repo.save(const TestUnitOfWork(), Account(address: address));
+      await repo.save(const TestUnitOfWork(), WalletAccount(address: address));
     }
     mainnet = _HistoryReader();
     custom = _HistoryReader();
-    container = await accountTestContainer(
+    container = await walletAccountTestContainer(
       repository: repo,
       historyReader: (endpoint) {
         return endpoint == Cluster.mainnet.defaultEndpoint ? mainnet : custom;
@@ -326,7 +326,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Load older'));
       await container
-          .read(currentAccountAddressProvider.notifier)
+          .read(currentWalletAccountAddressProvider.notifier)
           .select(second);
       await tester.pump();
       await tester.pump();

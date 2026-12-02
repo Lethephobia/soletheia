@@ -8,8 +8,6 @@ import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:soletheia/account.dart';
-import 'package:soletheia/account/account_menu_header.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
@@ -22,9 +20,11 @@ import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
+import 'package:soletheia/wallet_account.dart';
+import 'package:soletheia/wallet_account/wallet_account_menu_header.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _SolReader implements SolBalanceReader {
   _SolReader(this.endpoint, this.customEndpoint);
@@ -154,12 +154,15 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       final owner = AccountAddress(Uint8List(32));
-      final repository = TestAccountRepository();
-      await repository.save(const TestUnitOfWork(), Account(address: owner));
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: owner),
+      );
       final program = width == 390
           ? TokenProgram.original
           : TokenProgram.token2022;
-      final container = await accountTestContainer(
+      final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => _Tokens(extraAccounts: 1, program: program),
       );
@@ -267,14 +270,14 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final first = AccountAddress(Uint8List(32));
       final second = AccountAddress(Uint8List(32)..[0] = 1);
-      final repository = TestAccountRepository();
+      final repository = TestWalletAccountRepository();
       for (final address in [first, second]) {
         await repository.save(
           const TestUnitOfWork(),
-          Account(address: address),
+          WalletAccount(address: address),
         );
       }
-      final container = await accountTestContainer(
+      final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => _Tokens(),
       );
@@ -301,7 +304,7 @@ void main() {
       await switchTo(first);
       expect(router.state.uri.path, detail);
       await switchTo(second);
-      expect(container.read(currentAccountAddressProvider).value, second);
+      expect(container.read(currentWalletAccountAddressProvider).value, second);
       expect(router.state.uri.path, const TokenListRoute().location);
       expect(find.byType(TokenListView), findsOneWidget);
       expect(find.byType(TokenHoldingDetailView), findsNothing);
@@ -331,11 +334,14 @@ void main() {
         tester.view.physicalSize = Size(width, 844);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
-        final repository = TestAccountRepository();
+        final repository = TestWalletAccountRepository();
         final owner = AccountAddress(Uint8List(32));
-        await repository.save(const TestUnitOfWork(), Account(address: owner));
+        await repository.save(
+          const TestUnitOfWork(),
+          WalletAccount(address: owner),
+        );
         final nfts = _Nfts();
-        final container = await accountTestContainer(
+        final container = await walletAccountTestContainer(
           repository: repository,
           nftReader: (_) => nfts,
           holdingReader: (_) => _Tokens(),
@@ -417,13 +423,13 @@ void main() {
         tester.view.physicalSize = Size(width, 420);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
-        final repository = TestAccountRepository();
+        final repository = TestWalletAccountRepository();
         await repository.save(
           const TestUnitOfWork(),
-          Account(address: AccountAddress(Uint8List(32))),
+          WalletAccount(address: AccountAddress(Uint8List(32))),
         );
         final nfts = _Nfts();
-        final container = await accountTestContainer(
+        final container = await walletAccountTestContainer(
           repository: repository,
           nftReader: (_) => nfts,
           holdingReader: (_) => _Tokens(mintCount: 24),
@@ -511,12 +517,12 @@ void main() {
   testWidgets('shows the empty SPL message directly on the list background', (
     tester,
   ) async {
-    final repository = TestAccountRepository();
+    final repository = TestWalletAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
-      Account(address: AccountAddress(Uint8List(32))),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(repository: repository);
+    final container = await walletAccountTestContainer(repository: repository);
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
@@ -538,12 +544,12 @@ void main() {
     tester.view.physicalSize = const Size(700, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final repository = TestAccountRepository();
+    final repository = TestWalletAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
-      Account(address: AccountAddress(Uint8List(32))),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(repository: repository);
+    final container = await walletAccountTestContainer(repository: repository);
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
@@ -551,7 +557,7 @@ void main() {
     await tester.tap(find.byTooltip('Account menu'));
     await tester.pumpAndSettle();
 
-    final menu = find.byType(AccountMenuHeader);
+    final menu = find.byType(WalletAccountMenuHeader);
     final card = find.byType(SolBalanceCard);
     expect(tester.getRect(menu).overlaps(tester.getRect(card)), isTrue);
     Material surfaceOf(Finder widget) {
@@ -728,12 +734,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final repository = TestAccountRepository();
+    final repository = TestWalletAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
-      Account(address: AccountAddress(Uint8List(32))),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(
+    final container = await walletAccountTestContainer(
       repository: repository,
       holdingReader: (_) => _Tokens(
         extraAccounts: 2,
@@ -791,9 +797,12 @@ void main() {
       final owner = AccountAddress(Uint8List(32));
       final mint = base58.encode(owner.bytes);
       final program = TokenProgram.token2022;
-      final repository = TestAccountRepository();
-      await repository.save(const TestUnitOfWork(), Account(address: owner));
-      final container = await accountTestContainer(
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: owner),
+      );
+      final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => _Tokens(
           mintCount: 0,
@@ -817,7 +826,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Sample mint'));
       await tester.pumpAndSettle();
-      final tile = find.widgetWithText(ListTile, 'Metadata pointer');
+      final tile = find.widgetWithText(ListTile, 'Metadata account');
       await tester.scrollUntilVisible(
         tile,
         160,
@@ -827,7 +836,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Metadata'), findsOneWidget);
+      expect(find.text('Metadata pointer'), findsOneWidget);
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(
@@ -862,9 +871,12 @@ void main() {
     const metaplex = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
     final metadataAddress = AccountAddress(Uint8List(32)..last = 8);
     final owner = AccountAddress(Uint8List(32));
-    final repository = TestAccountRepository();
-    await repository.save(const TestUnitOfWork(), Account(address: owner));
-    final container = await accountTestContainer(
+    final repository = TestWalletAccountRepository();
+    await repository.save(
+      const TestUnitOfWork(),
+      WalletAccount(address: owner),
+    );
+    final container = await walletAccountTestContainer(
       repository: repository,
       offchainReader: _OffchainMetadata(),
       holdingReader: (_) => _Tokens(
@@ -1158,7 +1170,8 @@ void main() {
       expect(find.text('Metadata URI'), findsNothing);
       expect(find.text('Metaplex Token Metadata'), findsNothing);
       expect(find.byTooltip('Copy metadata account address'), findsNothing);
-      final metadataTile = find.widgetWithText(ListTile, 'Metaplex PDA');
+      final metadataTile = find.widgetWithText(ListTile, 'Metadata account');
+      expect(find.text('Metaplex PDA'), findsOneWidget);
       await tester.ensureVisible(metadataTile);
       await tester.pumpAndSettle();
       final metadataId = base58.encode(metadataAddress.bytes);
@@ -1438,11 +1451,14 @@ void main() {
     final first = AccountAddress(Uint8List(32));
     final second = AccountAddress(Uint8List(32)..[0] = 1);
     final custom = RpcEndpoint(Uri.parse('https://custom.example/rpc'));
-    final repository = TestAccountRepository();
+    final repository = TestWalletAccountRepository();
     for (final address in [first, second]) {
-      await repository.save(const TestUnitOfWork(), Account(address: address));
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: address),
+      );
     }
-    final container = await accountTestContainer(
+    final container = await walletAccountTestContainer(
       repository: repository,
       holdingReader: (_) => _Tokens(),
       solReader: (endpoint) => _SolReader(endpoint, custom),
@@ -1453,7 +1469,9 @@ void main() {
     );
     expect(find.text('1 SOL'), findsOneWidget);
     expect(find.text('90071992547409.93'), findsOneWidget);
-    await container.read(currentAccountAddressProvider.notifier).select(second);
+    await container
+        .read(currentWalletAccountAddressProvider.notifier)
+        .select(second);
     await tester.pumpAndSettle();
     expect(find.text('1.000000001 SOL'), findsOneWidget);
     await container

@@ -8,7 +8,7 @@ class TransactionHistoryShellRoute extends ShellRouteData {
     return PaneBreakpoint.measure(
       child: ListDetailLayout(
         title: AppLocalizations.of(context).transactionHistoryTitle,
-        actions: const [AccountMenuButton()],
+        actions: const [WalletAccountMenuButton()],
         list: TransactionHistoryView(
           selectedSignature: state.pathParameters['signature'],
         ),
@@ -26,13 +26,13 @@ const _transactionHistoryShellRoute =
           routes: [
             _clusterSwitchRoute,
             _settingsRoute,
-            _accountListShellRoute,
+            _walletAccountListShellRoute,
             TypedGoRoute<TransactionDetailRoute>(
               path: ':signature',
               routes: [
                 _clusterSwitchRoute,
                 _settingsRoute,
-                _accountListShellRoute,
+                _walletAccountListShellRoute,
               ],
             ),
           ],

@@ -2,10 +2,10 @@ import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../account/account_menu_button.dart';
 import '../l10n.dart';
 import '../responsive.dart';
 import '../view/token_holding_detail/token_holding_detail_view_model.dart';
+import '../wallet_account/wallet_account_menu_button.dart';
 import 'token_balances_builder.dart';
 
 class TokenDetailScaffold extends ConsumerWidget {
@@ -51,7 +51,7 @@ class TokenDetailScaffold extends ConsumerWidget {
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
     final buildFlexibleTitle = flexibleTitleBuilder;
-    final actions = wide ? null : const [AccountMenuButton()];
+    final actions = wide ? null : const [WalletAccountMenuButton()];
     final scaffold = Scaffold(
       backgroundColor: surface,
       appBar: buildFlexibleTitle == null

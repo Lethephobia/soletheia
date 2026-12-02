@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 
-import '../support/account_test_container.dart';
 import '../support/pump_wallet_widget.dart';
+import '../support/wallet_account_test_container.dart';
 
 class _MnemonicExporter implements MnemonicExporter {
   var result = Completer<Mnemonic>();
@@ -65,12 +65,12 @@ void main() {
         tester.view.physicalSize = Size(width, 844);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
-        final repository = TestAccountRepository();
+        final repository = TestWalletAccountRepository();
         final id = MnemonicId(Uint8List(16));
         final address = AccountAddress(Uint8List(32));
         await repository.save(
           const TestUnitOfWork(),
-          Account(
+          WalletAccount(
             address: address,
             mnemonicDerivation: MnemonicDerivation(
               mnemonicId: id,
@@ -83,7 +83,7 @@ void main() {
         final keys = _PrivateKeyExporter();
         final files = _KeypairFileSaver();
         final save = find.widgetWithText(TextButton, 'Save keypair JSON');
-        final container = await accountTestContainer(
+        final container = await walletAccountTestContainer(
           repository: repository,
           clipboard: clipboard,
           mnemonicExporter: mnemonics,

@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../wallet_account/wallet_account_menu_button.dart';
 import '../transaction_history/transaction_history_view_model.dart';
 import 'transaction_detail.dart';
 import 'transaction_detail_view_model.dart';
@@ -25,7 +25,7 @@ class TransactionDetailView extends ConsumerWidget {
         backgroundColor: surface,
         scrolledUnderElevation: 0,
         title: Text(l10n.transactionDetailTitle),
-        actions: wide ? null : const [AccountMenuButton()],
+        actions: wide ? null : const [WalletAccountMenuButton()],
       ),
       body: SafeArea(
         child: switch (detail) {

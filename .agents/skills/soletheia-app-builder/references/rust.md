@@ -17,7 +17,7 @@ can be read together.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
-pub enum MnemonicAccountKeyDeriverError {
+pub enum MnemonicWalletAccountKeyDeriverError {
     #[error("could not load mnemonic: {0}")]
     MnemonicLoad(#[from] MnemonicStoreLoadError),
 

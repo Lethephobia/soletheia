@@ -14,34 +14,34 @@
   "@navigationTokenLabel": {
     "description": "Navigation bar and navigation rail label for the token destination."
   },
-  "accountMenuSettingsLabel": "Settings",
-  "@accountMenuSettingsLabel": {
+  "walletAccountMenuSettingsLabel": "Settings",
+  "@walletAccountMenuSettingsLabel": {
     "description": "Account menu item that opens Settings."
   },
-  "addAccountTitle": "Add account",
-  "@addAccountTitle": {"description": "App bar title when choosing how to add another account."},
-  "accountMenuLabel": "Account menu",
-  "@accountMenuLabel": {"description": "Tooltip for the current account avatar."},
-  "switchAccountLabel": "Switch account",
-  "@switchAccountLabel": {"description": "Menu action that opens the account picker."},
-  "accountListMnemonicCount": "Mnemonic · {count, plural, =1{1 account} other{{count} accounts}}",
-  "@accountListMnemonicCount": {
+  "addWalletAccountTitle": "Add account",
+  "@addWalletAccountTitle": {"description": "App bar title when choosing how to add another account."},
+  "walletAccountMenuLabel": "Account menu",
+  "@walletAccountMenuLabel": {"description": "Tooltip for the current account avatar."},
+  "switchWalletAccountLabel": "Switch account",
+  "@switchWalletAccountLabel": {"description": "Menu action that opens the account picker."},
+  "walletAccountListMnemonicCount": "Mnemonic · {count, plural, =1{1 account} other{{count} accounts}}",
+  "@walletAccountListMnemonicCount": {
     "description": "Supporting text for a mnemonic group in the account management list, including the number of saved accounts derived from it.",
     "placeholders": { "count": { "type": "int" } }
   },
-  "accountListPrivateKeysTitle": "Private key imports",
-  "@accountListPrivateKeysTitle": { "description": "Label of the group containing all accounts imported from private keys." },
-  "accountListPrivateKeyCount": "{count, plural, =1{1 account} other{{count} accounts}}",
-  "@accountListPrivateKeyCount": {
+  "walletAccountListPrivateKeysTitle": "Private key imports",
+  "@walletAccountListPrivateKeysTitle": { "description": "Label of the group containing all accounts imported from private keys." },
+  "walletAccountListPrivateKeyCount": "{count, plural, =1{1 account} other{{count} accounts}}",
+  "@walletAccountListPrivateKeyCount": {
     "description": "Number of accounts in the imported private keys group.",
     "placeholders": { "count": { "type": "int" } }
   },
-  "privateKeyAccountListTitle": "Accounts imported from private keys",
-  "@privateKeyAccountListTitle": { "description": "Title above the accounts imported from private keys." },
-  "accountRowExportPrivateKey": "Export private key",
-  "@accountRowExportPrivateKey": { "description": "Account row menu action to authenticate and reveal its private key." },
-  "mnemonicAccountListExportMnemonic": "Export mnemonic",
-  "@mnemonicAccountListExportMnemonic": { "description": "Mnemonic account list menu action to authenticate and reveal its words." },
+  "privateKeyWalletAccountListTitle": "Accounts imported from private keys",
+  "@privateKeyWalletAccountListTitle": { "description": "Title above the accounts imported from private keys." },
+  "walletAccountRowExportPrivateKey": "Export private key",
+  "@walletAccountRowExportPrivateKey": { "description": "Account row menu action to authenticate and reveal its private key." },
+  "mnemonicWalletAccountListExportMnemonic": "Export mnemonic",
+  "@mnemonicWalletAccountListExportMnemonic": { "description": "Mnemonic account list menu action to authenticate and reveal its words." },
   "privateKeyExportTitle": "Private key",
   "@privateKeyExportTitle": { "description": "Title above the exported Base58 keypair." },
   "privateKeyCopySuccess": "Private key copied.",
@@ -71,48 +71,48 @@
   "@secretExportUnsupported": { "description": "Shown when the device platform does not support secret export." },
   "secretExportNotFound": "The secret was not found on this device.",
   "@secretExportNotFound": { "description": "Snackbar when the requested key or mnemonic is missing." },
-  "mnemonicAccountListDeriveAccount": "Derive account",
-  "@mnemonicAccountListDeriveAccount": { "description": "Tooltip for adding an account to the displayed mnemonic." },
-  "mnemonicAccountDerivationTitle": "Add account",
-  "@mnemonicAccountDerivationTitle": { "description": "Title of the dialog for deriving another account from this mnemonic." },
-  "mnemonicAccountDerivationSubmitLabel": "Add",
-  "@mnemonicAccountDerivationSubmitLabel": { "description": "Action to derive and save the account." },
-  "mnemonicAccountDerivationSuccess": "Account added.",
-  "@mnemonicAccountDerivationSuccess": { "description": "Confirmation after saving a derived account." },
-  "mnemonicAccountDerivationFailure": "Could not add the account.",
-  "@mnemonicAccountDerivationFailure": { "description": "Generic failure when deriving another account." },
-  "mnemonicAccountDerivationMismatch": "The passphrase does not match this mnemonic’s existing accounts.",
-  "@mnemonicAccountDerivationMismatch": { "description": "Failure to reproduce the verification address." },
-  "mnemonicAccountDerivationDuplicate": "An account with this address already exists.",
-  "@mnemonicAccountDerivationDuplicate": { "description": "The derived keypair already exists on this device." },
-  "mnemonicAccountDerivationPassphraseLabel": "Passphrase",
-  "@mnemonicAccountDerivationPassphraseLabel": { "description": "BIP-39 passphrase for the existing mnemonic." },
-  "mnemonicAccountDerivationPathLabel": "Derivation path*",
-  "@mnemonicAccountDerivationPathLabel": { "description": "Required path for the additional account." },
-  "mnemonicAccountDerivationInvalidPath": "Enter an absolute derivation path.",
-  "@mnemonicAccountDerivationInvalidPath": { "description": "Invalid path in the add account dialog." },
-  "mnemonicAccountListTitle": "Mnemonic accounts",
-  "@mnemonicAccountListTitle": { "description": "Title above the list of accounts derived from one mnemonic." },
-  "mnemonicAccountListNotFound": "Mnemonic not found",
-  "@mnemonicAccountListNotFound": { "description": "Shown when no saved account belongs to the mnemonic in the account list route." },
-  "accountListAddAccount": "Add account",
-  "@accountListAddAccount": { "description": "Tooltip for the floating button that opens account addition actions." },
-  "accountListCreateAccount": "Create account",
-  "@accountListCreateAccount": { "description": "Account list menu action to create an account with a new mnemonic." },
-  "accountListImportMnemonic": "Import mnemonic",
-  "@accountListImportMnemonic": { "description": "Account list menu action to import an existing mnemonic." },
-  "accountListImportPrivateKey": "Import private key",
-  "@accountListImportPrivateKey": { "description": "Account list menu action to import an account from its private key." },
-  "privateKeyAccountListImport": "Import private key",
-  "@privateKeyAccountListImport": { "description": "Tooltip for the private key group floating action button that opens the import dialog." },
-  "accountListTitle": "Accounts",
-  "@accountListTitle": {"description": "Title of the list used to select an account."},
-  "accountSwitchFailure": "Could not switch accounts.",
-  "@accountSwitchFailure": {"description": "Shown when selecting an account fails."},
-  "accountsLoadFailure": "Could not load accounts.",
-  "@accountsLoadFailure": {"description": "Shown when the account list cannot be read."},
-  "accountsLoadRetry": "Retry",
-  "@accountsLoadRetry": {"description": "Button to retry loading accounts at startup."},
+  "mnemonicWalletAccountListDeriveAccount": "Derive account",
+  "@mnemonicWalletAccountListDeriveAccount": { "description": "Tooltip for adding an account to the displayed mnemonic." },
+  "mnemonicWalletAccountDerivationTitle": "Add account",
+  "@mnemonicWalletAccountDerivationTitle": { "description": "Title of the dialog for deriving another account from this mnemonic." },
+  "mnemonicWalletAccountDerivationSubmitLabel": "Add",
+  "@mnemonicWalletAccountDerivationSubmitLabel": { "description": "Action to derive and save the account." },
+  "mnemonicWalletAccountDerivationSuccess": "Account added.",
+  "@mnemonicWalletAccountDerivationSuccess": { "description": "Confirmation after saving a derived account." },
+  "mnemonicWalletAccountDerivationFailure": "Could not add the account.",
+  "@mnemonicWalletAccountDerivationFailure": { "description": "Generic failure when deriving another account." },
+  "mnemonicWalletAccountDerivationMismatch": "The passphrase does not match this mnemonic’s existing accounts.",
+  "@mnemonicWalletAccountDerivationMismatch": { "description": "Failure to reproduce the verification address." },
+  "mnemonicWalletAccountDerivationDuplicate": "An account with this address already exists.",
+  "@mnemonicWalletAccountDerivationDuplicate": { "description": "The derived keypair already exists on this device." },
+  "mnemonicWalletAccountDerivationPassphraseLabel": "Passphrase",
+  "@mnemonicWalletAccountDerivationPassphraseLabel": { "description": "BIP-39 passphrase for the existing mnemonic." },
+  "mnemonicWalletAccountDerivationPathLabel": "Derivation path*",
+  "@mnemonicWalletAccountDerivationPathLabel": { "description": "Required path for the additional account." },
+  "mnemonicWalletAccountDerivationInvalidPath": "Enter an absolute derivation path.",
+  "@mnemonicWalletAccountDerivationInvalidPath": { "description": "Invalid path in the add account dialog." },
+  "mnemonicWalletAccountListTitle": "Mnemonic accounts",
+  "@mnemonicWalletAccountListTitle": { "description": "Title above the list of accounts derived from one mnemonic." },
+  "mnemonicWalletAccountListNotFound": "Mnemonic not found",
+  "@mnemonicWalletAccountListNotFound": { "description": "Shown when no saved account belongs to the mnemonic in the account list route." },
+  "walletAccountListAddAccount": "Add account",
+  "@walletAccountListAddAccount": { "description": "Tooltip for the floating button that opens account addition actions." },
+  "walletAccountListCreateAccount": "Create account",
+  "@walletAccountListCreateAccount": { "description": "Account list menu action to create an account with a new mnemonic." },
+  "walletAccountListImportMnemonic": "Import mnemonic",
+  "@walletAccountListImportMnemonic": { "description": "Account list menu action to import an existing mnemonic." },
+  "walletAccountListImportPrivateKey": "Import private key",
+  "@walletAccountListImportPrivateKey": { "description": "Account list menu action to import an account from its private key." },
+  "privateKeyWalletAccountListImport": "Import private key",
+  "@privateKeyWalletAccountListImport": { "description": "Tooltip for the private key group floating action button that opens the import dialog." },
+  "walletAccountListTitle": "Accounts",
+  "@walletAccountListTitle": {"description": "Title of the list used to select an account."},
+  "walletAccountSwitchFailure": "Could not switch accounts.",
+  "@walletAccountSwitchFailure": {"description": "Shown when selecting an account fails."},
+  "walletAccountsLoadFailure": "Could not load accounts.",
+  "@walletAccountsLoadFailure": {"description": "Shown when the account list cannot be read."},
+  "walletAccountsLoadRetry": "Retry",
+  "@walletAccountsLoadRetry": {"description": "Button to retry loading accounts at startup."},
   "scanTitle": "Scan",
   "@scanTitle": {"description": "App bar title for the camera QR scanner screen."},
   "receiveTitle": "Receive",
@@ -558,16 +558,16 @@
   "@navigationCollapseLabel": {
     "description": "Tooltip for collapsing the navigation rail."
   },
-  "onboardingCreateAccountLabel": "Create account",
-  "@onboardingCreateAccountLabel": {
+  "onboardingCreateWalletAccountLabel": "Create account",
+  "@onboardingCreateWalletAccountLabel": {
     "description": "Label of the onboarding action that creates an account with a new mnemonic."
   },
-  "onboardingCreateAccountDescription": "BIP-39 mnemonic",
-  "@onboardingCreateAccountDescription": {
+  "onboardingCreateWalletAccountDescription": "BIP-39 mnemonic",
+  "@onboardingCreateWalletAccountDescription": {
     "description": "Standard of the mnemonic generated during account creation."
   },
-  "mnemonicAccountImportTitle": "Import mnemonic",
-  "@mnemonicAccountImportTitle": { "description": "Title of the dialog for importing a BIP-39 mnemonic." },
+  "mnemonicWalletAccountImportTitle": "Import mnemonic",
+  "@mnemonicWalletAccountImportTitle": { "description": "Title of the dialog for importing a BIP-39 mnemonic." },
   "onboardingImportMnemonicLabel": "Import mnemonic",
   "@onboardingImportMnemonicLabel": {
     "description": "Label of the onboarding action for importing an existing mnemonic."
@@ -576,8 +576,8 @@
   "@onboardingImportMnemonicDescription": {
     "description": "Mnemonic standard for the mnemonic import option."
   },
-  "privateKeyAccountImportTitle": "Import private key",
-  "@privateKeyAccountImportTitle": { "description": "Title of the dialog for importing a Solana keypair." },
+  "privateKeyWalletAccountImportTitle": "Import private key",
+  "@privateKeyWalletAccountImportTitle": { "description": "Title of the dialog for importing a Solana keypair." },
   "onboardingImportPrivateKeyLabel": "Import private key",
   "@onboardingImportPrivateKeyLabel": {
     "description": "Label of the onboarding action for importing a private key, using a base58 string or Solana CLI keypair JSON."
@@ -586,64 +586,64 @@
   "@onboardingImportPrivateKeyDescription": {
     "description": "Key type for the private key import option."
   },
-  "mnemonicAccountCreationTitle": "Create account",
-  "@mnemonicAccountCreationTitle": {
+  "mnemonicWalletAccountCreationTitle": "Create account",
+  "@mnemonicWalletAccountCreationTitle": {
     "description": "App bar title of the account creation screen."
   },
-  "accountFormRequiredHelper": "*required",
-  "@accountFormRequiredHelper": {
+  "walletAccountFormRequiredHelper": "*required",
+  "@walletAccountFormRequiredHelper": {
     "description": "Supporting text explaining the required-field asterisk on account creation and import forms."
   },
-  "mnemonicAccountCreationWordlistLabel": "Wordlist",
-  "@mnemonicAccountCreationWordlistLabel": {
+  "mnemonicWalletAccountCreationWordlistLabel": "Wordlist",
+  "@mnemonicWalletAccountCreationWordlistLabel": {
     "description": "Label for the BIP-39 wordlist language selector."
   },
-  "mnemonicAccountCreationWordCountLabel": "Word count",
-  "@mnemonicAccountCreationWordCountLabel": {
+  "mnemonicWalletAccountCreationWordCountLabel": "Word count",
+  "@mnemonicWalletAccountCreationWordCountLabel": {
     "description": "Label for the BIP-39 mnemonic length selector."
   },
-  "mnemonicAccountCreationModeLabel": "Creation mode",
-  "@mnemonicAccountCreationModeLabel": {
+  "mnemonicWalletAccountCreationModeLabel": "Creation mode",
+  "@mnemonicWalletAccountCreationModeLabel": {
     "description": "Visible and accessibility label for the account creation mode selector."
   },
-  "mnemonicAccountCreationRandomMode": "Random",
-  "@mnemonicAccountCreationRandomMode": {
+  "mnemonicWalletAccountCreationRandomMode": "Random",
+  "@mnemonicWalletAccountCreationRandomMode": {
     "description": "Selects secure random mnemonic generation."
   },
-  "mnemonicAccountCreationVanityMode": "Vanity",
-  "@mnemonicAccountCreationVanityMode": {
+  "mnemonicWalletAccountCreationVanityMode": "Vanity",
+  "@mnemonicWalletAccountCreationVanityMode": {
     "description": "Selects a search for a matching account address."
   },
-  "mnemonicAccountCreationCustomEntropyMode": "Custom entropy",
-  "@mnemonicAccountCreationCustomEntropyMode": {
+  "mnemonicWalletAccountCreationCustomEntropyMode": "Custom entropy",
+  "@mnemonicWalletAccountCreationCustomEntropyMode": {
     "description": "Selects account creation with user supplied entropy."
   },
-  "mnemonicAccountCreationEntropyLabel": "Entropy*",
-  "@mnemonicAccountCreationEntropyLabel": {
+  "mnemonicWalletAccountCreationEntropyLabel": "Entropy*",
+  "@mnemonicWalletAccountCreationEntropyLabel": {
     "description": "Required hexadecimal input in custom entropy mode."
   },
-  "mnemonicAccountCreationVanityPrefix": "Prefix",
-  "@mnemonicAccountCreationVanityPrefix": {
+  "mnemonicWalletAccountCreationVanityPrefix": "Prefix",
+  "@mnemonicWalletAccountCreationVanityPrefix": {
     "description": "Beginning of the desired Base58 address."
   },
-  "mnemonicAccountCreationVanitySuffix": "Suffix",
-  "@mnemonicAccountCreationVanitySuffix": {
+  "mnemonicWalletAccountCreationVanitySuffix": "Suffix",
+  "@mnemonicWalletAccountCreationVanitySuffix": {
     "description": "End of the desired Base58 address."
   },
-  "mnemonicAccountCreationVanityHint": "Enter a prefix, a suffix, or both. Base58 is case-sensitive.",
-  "@mnemonicAccountCreationVanityHint": {
+  "mnemonicWalletAccountCreationVanityHint": "Enter a prefix, a suffix, or both. Base58 is case-sensitive.",
+  "@mnemonicWalletAccountCreationVanityHint": {
     "description": "Guidance for a vanity address pattern."
   },
-  "mnemonicAccountCreationVanityMissing": "Enter a prefix or suffix.",
-  "@mnemonicAccountCreationVanityMissing": {
+  "mnemonicWalletAccountCreationVanityMissing": "Enter a prefix or suffix.",
+  "@mnemonicWalletAccountCreationVanityMissing": {
     "description": "Validation when both parts are empty."
   },
-  "mnemonicAccountCreationVanityCharacters": "Use only Base58 characters.",
-  "@mnemonicAccountCreationVanityCharacters": {
+  "mnemonicWalletAccountCreationVanityCharacters": "Use only Base58 characters.",
+  "@mnemonicWalletAccountCreationVanityCharacters": {
     "description": "Validation for non-Base58 characters."
   },
-  "mnemonicAccountCreationVanityTooLong": "Use at most {length} characters per field.",
-  "@mnemonicAccountCreationVanityTooLong": {
+  "mnemonicWalletAccountCreationVanityTooLong": "Use at most {length} characters per field.",
+  "@mnemonicWalletAccountCreationVanityTooLong": {
     "description": "Maximum length of each part of a vanity pattern.",
     "placeholders": {
       "length": {
@@ -651,12 +651,12 @@
       }
     }
   },
-  "mnemonicAccountCreationVanityImpossible": "No account address matches this pattern.",
-  "@mnemonicAccountCreationVanityImpossible": {
+  "mnemonicWalletAccountCreationVanityImpossible": "No account address matches this pattern.",
+  "@mnemonicWalletAccountCreationVanityImpossible": {
     "description": "Shown for an impossible vanity pattern."
   },
-  "mnemonicAccountCreationVanityAttempts": "Expected attempts: ≈ {count}",
-  "@mnemonicAccountCreationVanityAttempts": {
+  "mnemonicWalletAccountCreationVanityAttempts": "Expected attempts: ≈ {count}",
+  "@mnemonicWalletAccountCreationVanityAttempts": {
     "description": "Approximate number of independent address derivations needed.",
     "placeholders": {
       "count": {
@@ -664,44 +664,44 @@
       }
     }
   },
-  "mnemonicAccountCreationVanityTime": "Estimated time: 50% within {median} · 95% within {percentile95}",
-  "@mnemonicAccountCreationVanityTime": {
+  "mnemonicWalletAccountCreationVanityTime": "Estimated time: 50% within {median} · 95% within {percentile95}",
+  "@mnemonicWalletAccountCreationVanityTime": {
     "description": "Time thresholds for finding a matching address, based on the measured device search rate.",
     "placeholders": {
       "median": {"type": "String"},
       "percentile95": {"type": "String"}
     }
   },
-  "mnemonicAccountCreationVanityDuration": "{unit, select, seconds{{value}s} minutes{{value}min} hours{{value}h} days{{value}d} other{{value}yr}}",
-  "@mnemonicAccountCreationVanityDuration": {
+  "mnemonicWalletAccountCreationVanityDuration": "{unit, select, seconds{{value}s} minutes{{value}min} hours{{value}h} days{{value}d} other{{value}yr}}",
+  "@mnemonicWalletAccountCreationVanityDuration": {
     "description": "Compact duration in seconds, minutes, hours, days or years for the vanity search estimate.",
     "placeholders": {
       "unit": {"type": "String"},
       "value": {"type": "String"}
     }
   },
-  "mnemonicAccountCreationVanityProgress": "{count, plural, =1{1 attempt} other{{count} attempts}} · {seconds}s",
-  "@mnemonicAccountCreationVanityProgress": {
+  "mnemonicWalletAccountCreationVanityProgress": "{count, plural, =1{1 attempt} other{{count} attempts}} · {seconds}s",
+  "@mnemonicWalletAccountCreationVanityProgress": {
     "description": "Live completed address checks and elapsed seconds during a vanity search.",
     "placeholders": {
       "count": {"type": "int", "format": "decimalPattern"},
       "seconds": {"type": "int", "format": "decimalPattern"}
     }
   },
-  "mnemonicAccountCreationCancelSearch": "Cancel search",
-  "@mnemonicAccountCreationCancelSearch": {
+  "mnemonicWalletAccountCreationCancelSearch": "Cancel search",
+  "@mnemonicWalletAccountCreationCancelSearch": {
     "description": "Stops a running vanity search before storing a match."
   },
-  "mnemonicAccountCreationSubmitLabel": "Create",
-  "@mnemonicAccountCreationSubmitLabel": {
+  "mnemonicWalletAccountCreationSubmitLabel": "Create",
+  "@mnemonicWalletAccountCreationSubmitLabel": {
     "description": "Button to create the account using the selected options."
   },
-  "mnemonicAccountCreationSuccess": "Account created.",
-  "@mnemonicAccountCreationSuccess": {
+  "mnemonicWalletAccountCreationSuccess": "Account created.",
+  "@mnemonicWalletAccountCreationSuccess": {
     "description": "Confirmation shown after the account and its details have been saved."
   },
-  "mnemonicAccountCreationFailure": "Could not create the account. Try again.",
-  "@mnemonicAccountCreationFailure": {
+  "mnemonicWalletAccountCreationFailure": "Could not create the account. Try again.",
+  "@mnemonicWalletAccountCreationFailure": {
     "description": "Error displayed when account creation fails."
   },
   "mnemonicWordlistEnglish": "English",
@@ -744,8 +744,8 @@
   "@mnemonicWordlistPortuguese": {
     "description": "Name of the Portuguese BIP-39 wordlist, independent of the app locale."
   },
-  "mnemonicAccountCreationEntropyHint": "*Required. Enter {length} hex digits.",
-  "@mnemonicAccountCreationEntropyHint": {
+  "mnemonicWalletAccountCreationEntropyHint": "*Required. Enter {length} hex digits.",
+  "@mnemonicWalletAccountCreationEntropyHint": {
     "description": "Required entropy size for the selected mnemonic length.",
     "placeholders": {
       "length": {
@@ -753,20 +753,20 @@
       }
     }
   },
-  "mnemonicAccountCreationEntropyCounter": "{count}/{length}",
-  "@mnemonicAccountCreationEntropyCounter": {
+  "mnemonicWalletAccountCreationEntropyCounter": "{count}/{length}",
+  "@mnemonicWalletAccountCreationEntropyCounter": {
     "description": "Entered characters and required hexadecimal length in the custom entropy field.",
     "placeholders": {
       "count": { "type": "int" },
       "length": { "type": "int" }
     }
   },
-  "mnemonicAccountCreationEntropyInvalidHex": "Use only hexadecimal digits (0–9, A–F).",
-  "@mnemonicAccountCreationEntropyInvalidHex": {
+  "mnemonicWalletAccountCreationEntropyInvalidHex": "Use only hexadecimal digits (0–9, A–F).",
+  "@mnemonicWalletAccountCreationEntropyInvalidHex": {
     "description": "Validation error when entropy contains a non-hexadecimal character."
   },
-  "mnemonicAccountCreationEntropyInvalidLength": "Enter exactly {length} hexadecimal characters.",
-  "@mnemonicAccountCreationEntropyInvalidLength": {
+  "mnemonicWalletAccountCreationEntropyInvalidLength": "Enter exactly {length} hexadecimal characters.",
+  "@mnemonicWalletAccountCreationEntropyInvalidLength": {
     "description": "Validation error for custom entropy of incorrect length.",
     "placeholders": {
       "length": {
@@ -774,84 +774,84 @@
       }
     }
   },
-  "accountDeletionConfirmLabel": "Delete",
-  "@accountDeletionConfirmLabel": { "description": "Button that confirms deletion of the displayed account and its local secrets." },
-  "accountRowDeleteLabel": "Delete",
-  "@accountRowDeleteLabel": { "description": "Menu item for deleting the displayed account." },
-  "accountDeletionTitle": "Delete account?",
-  "@accountDeletionTitle": {"description": "Title of the local account deletion confirmation."},
-  "accountDeletionConfirmation": "Delete {address} and its private key from this device? Its mnemonic will also be deleted if no other saved account uses it. Make sure you have a backup before continuing.",
-  "@accountDeletionConfirmation": {"description": "Explains the effect of deleting the selected account.", "placeholders": {"address": {"type": "String"}}},
-  "accountDeleted": "Account deleted.",
-  "@accountDeleted": {"description": "Shown after deleting a local account."},
-  "accountDeletionFailure": "Could not finish deleting the account. Try again.",
-  "@accountDeletionFailure": {"description": "Shown when local account deletion needs to be retried."},
-  "accountRowCopyAddress": "Copy address",
-  "@accountRowCopyAddress": { "description": "Menu item for copying the full Solana account address." },
+  "walletAccountDeletionConfirmLabel": "Delete",
+  "@walletAccountDeletionConfirmLabel": { "description": "Button that confirms deletion of the displayed account and its local secrets." },
+  "walletAccountRowDeleteLabel": "Delete",
+  "@walletAccountRowDeleteLabel": { "description": "Menu item for deleting the displayed account." },
+  "walletAccountDeletionTitle": "Delete account?",
+  "@walletAccountDeletionTitle": {"description": "Title of the local account deletion confirmation."},
+  "walletAccountDeletionConfirmation": "Delete {address} and its private key from this device? Its mnemonic will also be deleted if no other saved account uses it. Make sure you have a backup before continuing.",
+  "@walletAccountDeletionConfirmation": {"description": "Explains the effect of deleting the selected account.", "placeholders": {"address": {"type": "String"}}},
+  "walletAccountDeleted": "Account deleted.",
+  "@walletAccountDeleted": {"description": "Shown after deleting a local account."},
+  "walletAccountDeletionFailure": "Could not finish deleting the account. Try again.",
+  "@walletAccountDeletionFailure": {"description": "Shown when local account deletion needs to be retried."},
+  "walletAccountRowCopyAddress": "Copy address",
+  "@walletAccountRowCopyAddress": { "description": "Menu item for copying the full Solana account address." },
   "accountAddressCopied": "Address copied.",
   "@accountAddressCopied": { "description": "Confirmation after copying the account address to the clipboard." },
-  "mnemonicAccountImportPassphraseLabel": "Passphrase",
-  "@mnemonicAccountImportPassphraseLabel": { "description": "Optional BIP-39 passphrase field in the mnemonic import form." },
-  "mnemonicAccountCreationPassphraseLabel": "Passphrase",
-  "@mnemonicAccountCreationPassphraseLabel": {
+  "mnemonicWalletAccountImportPassphraseLabel": "Passphrase",
+  "@mnemonicWalletAccountImportPassphraseLabel": { "description": "Optional BIP-39 passphrase field in the mnemonic import form." },
+  "mnemonicWalletAccountCreationPassphraseLabel": "Passphrase",
+  "@mnemonicWalletAccountCreationPassphraseLabel": {
     "description": "Label for the optional passphrase used in seed derivation."
   },
-  "mnemonicAccountImportDerivationPathLabel": "Derivation path*",
-  "@mnemonicAccountImportDerivationPathLabel": { "description": "Required derivation path field in the mnemonic import form." },
-  "mnemonicAccountCreationDerivationPathLabel": "Derivation path*",
-  "@mnemonicAccountCreationDerivationPathLabel": {
+  "mnemonicWalletAccountImportDerivationPathLabel": "Derivation path*",
+  "@mnemonicWalletAccountImportDerivationPathLabel": { "description": "Required derivation path field in the mnemonic import form." },
+  "mnemonicWalletAccountCreationDerivationPathLabel": "Derivation path*",
+  "@mnemonicWalletAccountCreationDerivationPathLabel": {
     "description": "Label for the absolute Solana derivation path."
   },
-  "mnemonicAccountImportInvalidPath": "Enter an absolute derivation path.",
-  "@mnemonicAccountImportInvalidPath": { "description": "Validation error for the derivation path in the mnemonic import form." },
-  "mnemonicAccountCreationInvalidPath": "Enter an absolute derivation path.",
-  "@mnemonicAccountCreationInvalidPath": {
+  "mnemonicWalletAccountImportInvalidPath": "Enter an absolute derivation path.",
+  "@mnemonicWalletAccountImportInvalidPath": { "description": "Validation error for the derivation path in the mnemonic import form." },
+  "mnemonicWalletAccountCreationInvalidPath": "Enter an absolute derivation path.",
+  "@mnemonicWalletAccountCreationInvalidPath": {
     "description": "Validation message for an invalid derivation path."
   },
-  "accountSaveRetryLabel": "Retry saving",
-  "@accountSaveRetryLabel": {
+  "walletAccountSaveRetryLabel": "Retry saving",
+  "@walletAccountSaveRetryLabel": {
     "description": "Button to retry saving the account details and active selection after creation or import."
   },
-  "accountSaveFailure": "Keys saved. Retry saving the account details.",
-  "@accountSaveFailure": {
+  "walletAccountSaveFailure": "Keys saved. Retry saving the account details.",
+  "@walletAccountSaveFailure": {
     "description": "The keys were saved, but persisting the account details or active selection failed."
   },
-  "mnemonicAccountImportPhraseLabel": "Mnemonic*",
-  "@mnemonicAccountImportPhraseLabel": {
+  "mnemonicWalletAccountImportPhraseLabel": "Mnemonic*",
+  "@mnemonicWalletAccountImportPhraseLabel": {
     "description": "Required BIP-39 mnemonic input."
   },
-  "mnemonicAccountImportInvalidPhrase": "Enter a valid BIP-39 mnemonic.",
-  "@mnemonicAccountImportInvalidPhrase": {
+  "mnemonicWalletAccountImportInvalidPhrase": "Enter a valid BIP-39 mnemonic.",
+  "@mnemonicWalletAccountImportInvalidPhrase": {
     "description": "Validation error for an empty or invalid BIP-39 mnemonic."
   },
-  "privateKeyAccountImportSubmitLabel": "Import",
-  "@privateKeyAccountImportSubmitLabel": { "description": "Button that imports the entered Solana keypair." },
-  "mnemonicAccountImportSubmitLabel": "Import",
-  "@mnemonicAccountImportSubmitLabel": {
+  "privateKeyWalletAccountImportSubmitLabel": "Import",
+  "@privateKeyWalletAccountImportSubmitLabel": { "description": "Button that imports the entered Solana keypair." },
+  "mnemonicWalletAccountImportSubmitLabel": "Import",
+  "@mnemonicWalletAccountImportSubmitLabel": {
     "description": "Submits the mnemonic import form."
   },
-  "privateKeyAccountImportSuccess": "Account imported.",
-  "@privateKeyAccountImportSuccess": { "description": "Confirmation after importing and selecting a private key account." },
-  "mnemonicAccountImportSuccess": "Account imported.",
-  "@mnemonicAccountImportSuccess": {
+  "privateKeyWalletAccountImportSuccess": "Account imported.",
+  "@privateKeyWalletAccountImportSuccess": { "description": "Confirmation after importing and selecting a private key account." },
+  "mnemonicWalletAccountImportSuccess": "Account imported.",
+  "@mnemonicWalletAccountImportSuccess": {
     "description": "Shown after the imported account is saved and selected."
   },
-  "privateKeyAccountImportFailure": "Could not import the account.",
-  "@privateKeyAccountImportFailure": { "description": "Shown when importing a private key account fails." },
-  "mnemonicAccountImportFailure": "Could not import the account.",
-  "@mnemonicAccountImportFailure": {
+  "privateKeyWalletAccountImportFailure": "Could not import the account.",
+  "@privateKeyWalletAccountImportFailure": { "description": "Shown when importing a private key account fails." },
+  "mnemonicWalletAccountImportFailure": "Could not import the account.",
+  "@mnemonicWalletAccountImportFailure": {
     "description": "Shown when importing an account fails."
   },
-  "privateKeyAccountImportKeyLabel": "Private key*",
-  "@privateKeyAccountImportKeyLabel": {
+  "privateKeyWalletAccountImportKeyLabel": "Private key*",
+  "@privateKeyWalletAccountImportKeyLabel": {
     "description": "Required private key field label."
   },
-  "privateKeyAccountImportKeyHelper": "* Required. Base58 or Solana CLI keypair JSON.",
-  "@privateKeyAccountImportKeyHelper": {
+  "privateKeyWalletAccountImportKeyHelper": "* Required. Base58 or Solana CLI keypair JSON.",
+  "@privateKeyWalletAccountImportKeyHelper": {
     "description": "Supported encodings for a 64-byte Solana keypair."
   },
-  "privateKeyAccountImportInvalidKey": "Enter a valid Solana keypair.",
-  "@privateKeyAccountImportInvalidKey": {
+  "privateKeyWalletAccountImportInvalidKey": "Enter a valid Solana keypair.",
+  "@privateKeyWalletAccountImportInvalidKey": {
     "description": "Shown for an empty or invalid private key."
   }
 }

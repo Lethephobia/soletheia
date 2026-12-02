@@ -12,8 +12,8 @@ import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _Holdings implements FungibleTokenHoldingReader {
   const _Holdings(this.mint);
@@ -91,9 +91,12 @@ void main() {
       final records = _Metadata();
       addTearDown(accounts.updates.close);
       addTearDown(records.updates.close);
-      final repository = TestAccountRepository();
-      await repository.save(const TestUnitOfWork(), Account(address: address));
-      final container = await accountTestContainer(
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: address),
+      );
+      final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => _Holdings(mint),
         programAccountReader: (_) => accounts,
@@ -196,7 +199,7 @@ void main() {
       addTearDown(reader.updates.close);
     }
     final customEndpoint = RpcEndpoint(Uri.https('rpc.example.com'));
-    final container = await accountTestContainer(
+    final container = await walletAccountTestContainer(
       programMetadataReader: (endpoint) {
         if (endpoint == Cluster.mainnet.defaultEndpoint) return main;
         if (endpoint == Cluster.devnet.defaultEndpoint) return dev;

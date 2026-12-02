@@ -1,6 +1,6 @@
 export 'router.dart'
     show
-        AddAccountRoute,
+        AddWalletAccountRoute,
         ClusterSwitchRoute,
         LicensesRoute,
         ReceiveRoute,
@@ -9,7 +9,7 @@ export 'router.dart'
         RpcEndpointsRoute,
         RpcEndpointEditRoute,
         OnboardingRoute,
-        MnemonicAccountCreationRoute,
-        MnemonicAccountDerivationRoute,
-        MnemonicAccountImportRoute,
-        PrivateKeyAccountImportRoute;
+        MnemonicWalletAccountCreationRoute,
+        MnemonicWalletAccountDerivationRoute,
+        MnemonicWalletAccountImportRoute,
+        PrivateKeyWalletAccountImportRoute;

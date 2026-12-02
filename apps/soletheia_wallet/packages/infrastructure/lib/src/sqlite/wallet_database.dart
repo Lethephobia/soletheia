@@ -7,7 +7,10 @@ import 'package:path_provider/path_provider.dart';
 part 'wallet_database.g.dart';
 
 @DriftDatabase(
-  include: {'account/accounts.drift', 'network/rpc_endpoints.drift'},
+  include: {
+    'wallet_account/wallet_accounts.drift',
+    'network/rpc_endpoints.drift',
+  },
 )
 class WalletDatabase extends _$WalletDatabase {
   WalletDatabase({Directory? directory})

@@ -2,7 +2,7 @@ use super::keychain_item::KeychainItem;
 use crate::application::storage::KeypairStoreLoadError;
 use crate::application::{
     account::AccountAddress,
-    keypair::{AccountKeypair, PrivateKey},
+    keypair::{PrivateKey, WalletAccountKeypair},
     storage::{KeypairStore, KeypairStoreError},
 };
 use solana_keypair::Address;
@@ -17,7 +17,7 @@ impl KeychainKeypairStore {
     fn decode_keypair(
         data: &[u8],
         address: AccountAddress,
-    ) -> Result<AccountKeypair, KeypairStoreLoadError> {
+    ) -> Result<WalletAccountKeypair, KeypairStoreLoadError> {
         use solana_keypair::{Keypair, Signer};
         let Some((&Self::VERSION, secret)) = data.split_first() else {
             return Err(KeypairStoreLoadError::InvalidRecord);
@@ -29,11 +29,11 @@ impl KeychainKeypairStore {
         if keypair.pubkey().to_bytes() != *address.value() {
             return Err(KeypairStoreLoadError::InvalidRecord);
         }
-        Ok(AccountKeypair::new(address, PrivateKey::new(bytes)))
+        Ok(WalletAccountKeypair::new(address, PrivateKey::new(bytes)))
     }
 
     // v3: user-presence-protected record, version followed by the 32 signing bytes.
-    fn encode_keypair(keypair: &AccountKeypair) -> Zeroizing<Vec<u8>> {
+    fn encode_keypair(keypair: &WalletAccountKeypair) -> Zeroizing<Vec<u8>> {
         let mut data = Zeroizing::new(Vec::with_capacity(1 + keypair.private_key().value().len()));
         data.push(Self::VERSION);
         data.extend_from_slice(keypair.private_key().value());
@@ -57,7 +57,7 @@ impl KeychainKeypairStore {
 }
 
 impl KeypairStore for KeychainKeypairStore {
-    fn load(&self, address: AccountAddress) -> Result<AccountKeypair, KeypairStoreLoadError> {
+    fn load(&self, address: AccountAddress) -> Result<WalletAccountKeypair, KeypairStoreLoadError> {
         let account = Address::new_from_array(*address.value()).to_string();
         let record = KeychainItem::load(Self::SERVICE, &account).map_err(Self::map_load_error)?;
         Self::decode_keypair(&record, address)
@@ -68,7 +68,7 @@ impl KeypairStore for KeychainKeypairStore {
         KeychainItem::delete(Self::SERVICE, &account).map_err(KeypairStoreError::Keychain)
     }
 
-    fn save(&self, keypair: &AccountKeypair) -> Result<(), KeypairStoreError> {
+    fn save(&self, keypair: &WalletAccountKeypair) -> Result<(), KeypairStoreError> {
         let account = Address::new_from_array(*keypair.address().value()).to_string();
         KeychainItem::insert(Self::SERVICE, &account, &Self::encode_keypair(keypair))
             .map_err(Self::map_insert_error)
@@ -80,10 +80,10 @@ mod tests {
     use super::*;
     use solana_keypair::{Keypair, Signer};
 
-    impl AccountKeypair {
-        fn test_keypair() -> AccountKeypair {
+    impl WalletAccountKeypair {
+        fn test_keypair() -> WalletAccountKeypair {
             let key = Keypair::new();
-            AccountKeypair::new(
+            WalletAccountKeypair::new(
                 AccountAddress::new(key.pubkey().to_bytes()),
                 PrivateKey::new(*key.secret_bytes()),
             )
@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn stores_only_the_version_and_signing_bytes() {
-        let key = AccountKeypair::test_keypair();
+        let key = WalletAccountKeypair::test_keypair();
         let record = KeychainKeypairStore::encode_keypair(&key);
 
         assert_eq!(record[0], KeychainKeypairStore::VERSION);
@@ -101,13 +101,13 @@ mod tests {
 
     #[test]
     fn decodes_only_protected_records_for_the_requested_address() {
-        let key = AccountKeypair::test_keypair();
+        let key = WalletAccountKeypair::test_keypair();
         let mut record = KeychainKeypairStore::encode_keypair(&key);
         let decoded = KeychainKeypairStore::decode_keypair(&record, key.address()).unwrap();
         assert!(decoded.private_key().value() == key.private_key().value());
         assert!(KeychainKeypairStore::decode_keypair(
             &record,
-            AccountKeypair::test_keypair().address()
+            WalletAccountKeypair::test_keypair().address()
         )
         .is_err());
         record[0] = 2;
@@ -121,7 +121,7 @@ mod tests {
             delete_generic_password_options, generic_password, PasswordOptions,
         };
 
-        let key = AccountKeypair::test_keypair();
+        let key = WalletAccountKeypair::test_keypair();
         let account = Address::new_from_array(*key.address().value()).to_string();
         let options = || {
             let mut options =

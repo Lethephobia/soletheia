@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../account.dart';
+import '../../wallet_account.dart';
 
 part 'receive_view_model.g.dart';
 
@@ -10,7 +10,7 @@ class ReceiveViewModel extends _$ReceiveViewModel {
   @override
   AsyncValue<String?> build() {
     return ref
-        .watch(currentAccountAddressProvider)
+        .watch(currentWalletAccountAddressProvider)
         .whenData((address) => address?.toBase58());
   }
 

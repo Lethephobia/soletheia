@@ -1,0 +1,250 @@
+import 'dart:async';
+
+import 'package:application/application.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soletheia/clipboard.dart';
+import 'package:soletheia/mnemonic.dart';
+import 'package:soletheia/network.dart';
+import 'package:soletheia/nft.dart';
+import 'package:soletheia/program.dart';
+import 'package:soletheia/token.dart';
+import 'package:soletheia/transaction.dart';
+import 'package:soletheia/unit_of_work.dart';
+import 'package:soletheia/vanity.dart';
+import 'package:soletheia/wallet_account.dart';
+
+import 'test_cluster_selection_store.dart';
+import 'test_network_repository.dart';
+import 'test_wallet_account_selection_store.dart';
+
+class _EmptyProgramAccountReader implements ProgramAccountReader {
+  @override
+  Stream<ProgramAccount?> watchByAddress(AccountAddress address) {
+    return Stream.value(null);
+  }
+}
+
+class _EmptyProgramMetadataReader implements ProgramMetadataReader {
+  @override
+  Stream<Map<AccountAddress, ProgramMetadata>> watchMany(
+    Set<AccountAddress> programs,
+  ) {
+    return Stream.value({});
+  }
+}
+
+class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
+  @override
+  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) =>
+      Stream.value([]);
+}
+
+class _EmptyHistoryReader implements TransactionHistoryReader {
+  static const _empty = TransactionHistoryWindow(
+    entries: [],
+    hasOlder: false,
+    hasNewer: false,
+  );
+
+  @override
+  Future<TransactionHistoryWindow> fetchByAddress(
+    AccountAddress address, {
+    required TransactionHistoryWindowRequest window,
+  }) async => _empty;
+
+  @override
+  Stream<TransactionHistoryWindow> watchByAddress(
+    AccountAddress address, {
+    required TransactionHistoryWindowRequest window,
+  }) => Stream.value(_empty);
+}
+
+class _EmptyNftReader implements NftReader {
+  @override
+  Stream<List<Nft>> watchByOwner(AccountAddress owner) => Stream.value([]);
+}
+
+class _EmptyTokenRegistry implements TokenRegistry {
+  @override
+  Future<Map<MintAccountAddress, TokenRegistryEntry>> lookupMany(
+    Cluster cluster,
+    Set<MintAccountAddress> mints,
+  ) async {
+    return {};
+  }
+}
+
+class _EmptySolReader implements SolBalanceReader {
+  @override
+  Stream<Lamports> watch(AccountAddress owner) =>
+      Stream.value(Lamports(BigInt.zero));
+}
+
+class TestUnitOfWork implements UnitOfWork {
+  const TestUnitOfWork();
+}
+
+class TestUnitOfWorkFactory implements UnitOfWorkFactory {
+  const TestUnitOfWorkFactory();
+
+  @override
+  Future<T> run<T>(Future<T> Function(UnitOfWork uow) operation) {
+    return operation(const TestUnitOfWork());
+  }
+}
+
+class _TestWalletAccountKeyDeleter implements WalletAccountKeyDeleter {
+  @override
+  Future<void> delete(
+    AccountAddress address, {
+    MnemonicId? unusedMnemonic,
+  }) async {}
+}
+
+class TestWalletAccountRepository implements WalletAccountRepository {
+  final _changes = StreamController<List<WalletAccount>>.broadcast();
+  final _walletAccounts = <AccountAddress, WalletAccount>{};
+
+  @override
+  Stream<List<WalletAccount>> watchAll() async* {
+    yield _walletAccounts.values.toList();
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> save(UnitOfWork uow, WalletAccount walletAccount) async {
+    _walletAccounts[walletAccount.address] = walletAccount;
+    _changes.add(_walletAccounts.values.toList());
+  }
+
+  @override
+  Future<({MnemonicId? unusedMnemonic, bool isEmpty})> delete(
+    UnitOfWork uow,
+    AccountAddress address,
+  ) async {
+    final removed = _walletAccounts.remove(address);
+    if (removed == null) throw const WalletAccountNotFoundException();
+    final id = removed.mnemonicDerivation?.mnemonicId;
+    _changes.add(_walletAccounts.values.toList());
+    final shared = _walletAccounts.values.any(
+      (walletAccount) => walletAccount.mnemonicDerivation?.mnemonicId == id,
+    );
+    return (
+      unusedMnemonic: shared ? null : id,
+      isEmpty: _walletAccounts.isEmpty,
+    );
+  }
+
+  Future<void> close() => _changes.close();
+}
+
+Future<ProviderContainer> walletAccountTestContainer({
+  Future<double?>? vanityRate,
+  SecureClipboard? clipboard,
+  MnemonicExporter? mnemonicExporter,
+  PrivateKeyExporter? privateKeyExporter,
+  KeypairFileSaver? keypairFileSaver,
+  MnemonicWalletAccountCreator? creator,
+  MnemonicWalletAccountDeriver? deriver,
+  MnemonicWalletAccountKeyCreator? keyCreator,
+  MnemonicWalletAccountImporter? importer,
+  PrivateKeyWalletAccountImporter? privateKeyImporter,
+  TestWalletAccountRepository? repository,
+  SolBalanceReader Function(RpcEndpoint)? solReader,
+  FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
+  NftReader Function(RpcEndpoint)? nftReader,
+  TransactionHistoryReader Function(RpcEndpoint)? historyReader,
+  ProgramAccountReader Function(RpcEndpoint)? programAccountReader,
+  ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
+  TokenRegistry? tokenRegistry,
+  TokenOffchainMetadataReader? offchainReader,
+  RpcEndpointVerifier? verifier,
+  WalletAccountSelectionStore? walletAccountStore,
+  ClusterSelectionStore? clusterStore,
+}) async {
+  final network = TestNetworkRepository();
+  addTearDown(network.close);
+  final store = repository ?? TestWalletAccountRepository();
+  addTearDown(store.close);
+  final container = ProviderContainer.test(
+    overrides: [
+      vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
+      if (offchainReader != null)
+        tokenOffchainMetadataReaderProvider.overrideWith(
+          (ref, cluster) => offchainReader,
+        ),
+      tokenRegistryProvider.overrideWithValue(
+        tokenRegistry ?? _EmptyTokenRegistry(),
+      ),
+      solBalanceReaderProvider.overrideWith(
+        (ref, endpoint) => solReader?.call(endpoint) ?? _EmptySolReader(),
+      ),
+      fungibleTokenHoldingReaderProvider.overrideWith(
+        (ref, endpoint) =>
+            holdingReader?.call(endpoint) ?? _EmptyFungibleTokenHoldingReader(),
+      ),
+      programAccountReaderProvider.overrideWith((ref, endpoint) {
+        return programAccountReader?.call(endpoint) ??
+            _EmptyProgramAccountReader();
+      }),
+      programMetadataReaderProvider.overrideWith((ref, endpoint) {
+        return programMetadataReader?.call(endpoint) ??
+            _EmptyProgramMetadataReader();
+      }),
+      nftReaderProvider.overrideWith(
+        (ref, endpoint) => nftReader?.call(endpoint) ?? _EmptyNftReader(),
+      ),
+      transactionHistoryReaderProvider.overrideWith((ref, endpoint) {
+        return historyReader?.call(endpoint) ?? _EmptyHistoryReader();
+      }),
+      if (clipboard != null)
+        secureClipboardProvider.overrideWithValue(clipboard),
+      if (mnemonicExporter != null)
+        mnemonicExporterProvider.overrideWithValue(mnemonicExporter),
+      if (keypairFileSaver != null)
+        keypairFileSaverProvider.overrideWithValue(keypairFileSaver),
+      if (privateKeyExporter != null)
+        privateKeyExporterProvider.overrideWithValue(privateKeyExporter),
+      walletAccountSelectionStoreProvider.overrideWithValue(
+        walletAccountStore ?? TestWalletAccountSelectionStore(),
+      ),
+      clusterSelectionStoreProvider.overrideWithValue(
+        clusterStore ?? TestClusterSelectionStore(),
+      ),
+      networkRepositoryProvider.overrideWithValue(network),
+      if (verifier != null)
+        rpcEndpointVerifierProvider.overrideWithValue(verifier),
+      unitOfWorkFactoryProvider.overrideWithValue(
+        const TestUnitOfWorkFactory(),
+      ),
+      walletAccountRepositoryProvider.overrideWithValue(store),
+      walletAccountDeleterProvider.overrideWith((ref) {
+        return DefaultWalletAccountDeleter(
+          _TestWalletAccountKeyDeleter(),
+          store,
+          const TestUnitOfWorkFactory(),
+        );
+      }),
+      if (importer != null)
+        mnemonicWalletAccountImporterProvider.overrideWithValue(importer),
+      if (privateKeyImporter != null)
+        privateKeyWalletAccountImporterProvider.overrideWithValue(
+          privateKeyImporter,
+        ),
+      if (keyCreator != null)
+        mnemonicWalletAccountCreatorProvider.overrideWith((ref) {
+          return DefaultMnemonicWalletAccountCreator(
+            keyCreator,
+            store,
+            ref.watch(unitOfWorkFactoryProvider),
+          );
+        }),
+      if (deriver != null)
+        mnemonicWalletAccountDeriverProvider.overrideWithValue(deriver),
+      if (creator != null)
+        mnemonicWalletAccountCreatorProvider.overrideWithValue(creator),
+    ],
+  );
+  return container;
+}

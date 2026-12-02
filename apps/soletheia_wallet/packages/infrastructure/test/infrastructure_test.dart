@@ -44,9 +44,9 @@ void main() {
   test('a running native vanity search can be stopped before saving', () async {
     final cancel = Completer<void>();
     final samples = <app.VanitySearchProgress>[];
-    final operation = const RustMnemonicAccountKeyCreator().create(
+    final operation = const RustMnemonicWalletAccountKeyCreator().create(
       wordlist: app.MnemonicWordlist.english,
-      mode: app.MnemonicAccountCreationMode.vanity(
+      mode: app.MnemonicWalletAccountCreationMode.vanity(
         wordCount: app.MnemonicWordCount.words12,
         pattern: app.VanityAddressPattern(prefix: 'z' * 44),
       ),
@@ -83,14 +83,14 @@ void main() {
     'derivation reports a missing or inaccessible mnemonic through the bridge',
     () async {
       await expectLater(
-        const RustMnemonicAccountKeyDeriver().derive(
+        const RustMnemonicWalletAccountKeyDeriver().derive(
           mnemonicId: app.MnemonicId(Uint8List(16)),
           passphrase: app.MnemonicPassphrase.empty(),
           existingAddress: app.AccountAddress(Uint8List(32)),
           existingPath: app.DerivationPath.parse('m/44/501/0/0'),
           newPath: app.DerivationPath.parse('m/44/501/1/0'),
         ),
-        throwsA(isA<MnemonicAccountKeyDeriverError>()),
+        throwsA(isA<MnemonicWalletAccountKeyDeriverError>()),
       );
     },
   );

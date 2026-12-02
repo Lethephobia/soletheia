@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1939315759;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -673076552;
 
 // Section: executor
 
@@ -326,21 +326,21 @@ fn wire__crate__application__vanity__vanity_search_control__VanitySearchControl_
         },
     )
 }
-fn wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_account_keys_impl(
+fn wire__crate__api__wallet_account__create_mnemonic_wallet_account_keys__create_mnemonic_wallet_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "create_mnemonic_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "create_mnemonic_wallet_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
             let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_wordlist = <crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist>::sse_decode(&mut deserializer);
-let api_mode = <crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode>::sse_decode(&mut deserializer);
+let api_mode = <crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode>::sse_decode(&mut deserializer);
 let api_passphrase = <MnemonicPassphrase>::sse_decode(&mut deserializer);
 let api_derivation_path = <DerivationPath>::sse_decode(&mut deserializer);
 let api_search = <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VanitySearchControl>>>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
-                    transform_result_sse::<_, crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError>((move ||  {
+                    transform_result_sse::<_, crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError>((move ||  {
                         let mut api_search_guard = None;
 let decode_indices_ = flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(&api_search, 0, false)]);
         for i in decode_indices_ {
@@ -350,63 +350,33 @@ let decode_indices_ = flutter_rust_bridge::for_generated::lockable_compute_decod
             }
         }
         let api_search_guard = api_search_guard.unwrap();
- let output_ok = crate::api::account::create_mnemonic_account_keys::create_mnemonic_account_keys(api_wordlist, api_mode, api_passphrase, api_derivation_path, &*api_search_guard)?;   std::result::Result::Ok(output_ok)
+ let output_ok = crate::api::wallet_account::create_mnemonic_wallet_account_keys::create_mnemonic_wallet_account_keys(api_wordlist, api_mode, api_passphrase, api_derivation_path, &*api_search_guard)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
-fn wire__crate__api__account__delete_account_keys__delete_account_keys_impl(
+fn wire__crate__api__wallet_account__delete_wallet_account_keys__delete_wallet_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "delete_account_keys",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_address =
-                <crate::application::account::account_address::AccountAddress>::sse_decode(
-                    &mut deserializer,
-                );
-            let api_unused_mnemonic =
-                <Option<crate::application::storage::mnemonic_id::MnemonicId>>::sse_decode(
-                    &mut deserializer,
-                );
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<
-                    _,
-                    crate::application::account::account_key_deleter_error::AccountKeyDeleterError,
-                >((move || {
-                    let output_ok = crate::api::account::delete_account_keys::delete_account_keys(
-                        api_address,
-                        api_unused_mnemonic,
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "delete_wallet_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_address = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);
+let api_unused_mnemonic = <Option<crate::application::storage::mnemonic_id::MnemonicId>>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError>((move ||  {
+                         let output_ok = crate::api::wallet_account::delete_wallet_account_keys::delete_wallet_account_keys(api_address, api_unused_mnemonic)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
-fn wire__crate__api__account__derive_mnemonic_account_keys__derive_mnemonic_account_keys_impl(
+fn wire__crate__api__wallet_account__derive_mnemonic_wallet_account_keys__derive_mnemonic_wallet_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "derive_mnemonic_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "derive_mnemonic_wallet_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
             let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_mnemonic_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(&mut deserializer);
@@ -414,12 +384,12 @@ let api_passphrase = <MnemonicPassphrase>::sse_decode(&mut deserializer);
 let api_existing_address = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);
 let api_existing_path = <DerivationPath>::sse_decode(&mut deserializer);
 let api_new_path = <DerivationPath>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
-                    transform_result_sse::<_, crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError>((move ||  {
-                         let output_ok = crate::api::account::derive_mnemonic_account_keys::derive_mnemonic_account_keys(api_mnemonic_id, api_passphrase, api_existing_address, api_existing_path, api_new_path)?;   std::result::Result::Ok(output_ok)
+                    transform_result_sse::<_, crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError>((move ||  {
+                         let output_ok = crate::api::wallet_account::derive_mnemonic_wallet_account_keys::derive_mnemonic_wallet_account_keys(api_mnemonic_id, api_passphrase, api_existing_address, api_existing_path, api_new_path)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
-fn wire__crate__api__account__encode_keypair_json__encode_keypair_json_impl(
+fn wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
@@ -450,16 +420,17 @@ fn wire__crate__api__account__encode_keypair_json__encode_keypair_json_impl(
                 _,
                 crate::application::keypair::keypair_json_encoder_error::KeypairJsonEncoderError,
             >((move || {
-                let output_ok = crate::api::account::encode_keypair_json::encode_keypair_json(
-                    api_address,
-                    api_base58,
-                )?;
+                let output_ok =
+                    crate::api::wallet_account::encode_keypair_json::encode_keypair_json(
+                        api_address,
+                        api_base58,
+                    )?;
                 std::result::Result::Ok(output_ok)
             })())
         },
     )
 }
-fn wire__crate__api__account__export_mnemonic__export_mnemonic_impl(
+fn wire__crate__api__wallet_account__export_mnemonic__export_mnemonic_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -490,14 +461,15 @@ fn wire__crate__api__account__export_mnemonic__export_mnemonic_impl(
                     _,
                     crate::application::mnemonic::mnemonic_exporter_error::MnemonicExporterError,
                 >((move || {
-                    let output_ok = crate::api::account::export_mnemonic::export_mnemonic(api_id)?;
+                    let output_ok =
+                        crate::api::wallet_account::export_mnemonic::export_mnemonic(api_id)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__account__export_private_key__export_private_key_impl(
+fn wire__crate__api__wallet_account__export_private_key__export_private_key_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -508,39 +480,39 @@ fn wire__crate__api__account__export_private_key__export_private_key_impl(
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_address = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
                     transform_result_sse::<_, crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError>((move ||  {
-                         let output_ok = crate::api::account::export_private_key::export_private_key(api_address)?;   std::result::Result::Ok(output_ok)
+                         let output_ok = crate::api::wallet_account::export_private_key::export_private_key(api_address)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
-fn wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(
+fn wire__crate__api__wallet_account__import_mnemonic_wallet_account_keys__import_mnemonic_wallet_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "import_mnemonic_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "import_mnemonic_wallet_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
             let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_phrase = <String>::sse_decode(&mut deserializer);
 let api_passphrase = <MnemonicPassphrase>::sse_decode(&mut deserializer);
 let api_derivation_path = <DerivationPath>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
-                    transform_result_sse::<_, crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError>((move ||  {
-                         let output_ok = crate::api::account::import_mnemonic_account_keys::import_mnemonic_account_keys(api_phrase, api_passphrase, api_derivation_path)?;   std::result::Result::Ok(output_ok)
+                    transform_result_sse::<_, crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError>((move ||  {
+                         let output_ok = crate::api::wallet_account::import_mnemonic_wallet_account_keys::import_mnemonic_wallet_account_keys(api_phrase, api_passphrase, api_derivation_path)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
-fn wire__crate__api__account__import_private_key_account_keys__import_private_key_account_keys_impl(
+fn wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "import_private_key_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "import_private_key_wallet_account_keys", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
             let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_private_key = <String>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
-                    transform_result_sse::<_, crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError>((move ||  {
-                         let output_ok = crate::api::account::import_private_key_account_keys::import_private_key_account_keys(api_private_key)?;   std::result::Result::Ok(output_ok)
+                    transform_result_sse::<_, crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError>((move ||  {
+                         let output_ok = crate::api::wallet_account::import_private_key_wallet_account_keys::import_private_key_wallet_account_keys(api_private_key)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
@@ -750,29 +722,6 @@ impl SseDecode for crate::application::account::account_address::AccountAddress 
     }
 }
 
-impl SseDecode for crate::application::account::account_key_deleter_error::AccountKeyDeleterError {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut tag_ = <i32>::sse_decode(deserializer);
-        match tag_ {
-            0 => {
-                let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-                return crate::application::account::account_key_deleter_error::AccountKeyDeleterError::KeypairStorage(var_field0);
-            }
-            1 => {
-                let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
-                return crate::application::account::account_key_deleter_error::AccountKeyDeleterError::MnemonicStorage(var_field0);
-            }
-            2 => {
-                return crate::application::account::account_key_deleter_error::AccountKeyDeleterError::UnsupportedPlatform;
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
-    }
-}
-
 impl SseDecode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -856,112 +805,6 @@ impl SseDecode for Vec<u8> {
         return ans_;
     }
 }
-
-impl SseDecode for crate::application::account::mnemonic_account::MnemonicAccount {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_address =
-            <crate::application::account::account_address::AccountAddress>::sse_decode(
-                deserializer,
-            );
-        let mut var_mnemonicId =
-            <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
-        return crate::application::account::mnemonic_account::MnemonicAccount {
-            address: var_address,
-            mnemonic_id: var_mnemonicId,
-        };
-    }
-}
-
-impl SseDecode
-    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
-{
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut tag_ = <i32>::sse_decode(deserializer);
-        match tag_ {
-            0 => {
-                let mut var_field0 = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
-                return crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Random(var_field0);
-            }
-            1 => {
-                let mut var_field0 = <MnemonicEntropy>::sse_decode(deserializer);
-                return crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Entropy(var_field0);
-            }
-            2 => {
-                let mut var_wordCount = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
-                let mut var_pattern = <VanityAddressPattern>::sse_decode(deserializer);
-                return crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Vanity{word_count: var_wordCount, pattern: var_pattern};
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
-    }
-}
-
-impl SseDecode for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
-            match tag_ {0 => { return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform; }
-1 => { return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::VanitySearchCancelled; }
-2 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::EntropyGeneration(var_field0); }
-3 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(var_field0); }
-4 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(var_field0); }
-5 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(var_field0); }
-6 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(var_field0); }
-7 => { let mut var_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
-let mut var_save = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-let mut var_cleanup = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
- _ => { unimplemented!(""); }}}
-                }
-
-impl SseDecode for crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
-            match tag_ {0 => { return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::UnsupportedPlatform; }
-1 => { let mut var_field0 = <crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::MnemonicLoad(var_field0); }
-2 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairDerivation(var_field0); }
-3 => { return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::AddressMismatch; }
-4 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairStorage(var_field0); }
- _ => { unimplemented!(""); }}}
-                }
-
-impl SseDecode for crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
-            match tag_ {0 => { return crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::UnsupportedPlatform; }
-1 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_parser_error::MnemonicParserError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::MnemonicParsing(var_field0); }
-2 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::KeypairDerivation(var_field0); }
-3 => { let mut var_field0 = <crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::AccountWrite(var_field0); }
- _ => { unimplemented!(""); }}}
-                }
-
-impl SseDecode for crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
-            match tag_ {0 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicStorage(var_field0); }
-1 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::KeypairStorage(var_field0); }
-2 => { let mut var_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
-let mut var_save = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-let mut var_cleanup = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
-return crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
- _ => { unimplemented!(""); }}}
-                }
 
 impl SseDecode for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
                     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1084,6 +927,97 @@ impl SseDecode for crate::application::storage::mnemonic_store_load_error::Mnemo
     }
 }
 
+impl SseDecode
+    for crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_address =
+            <crate::application::account::account_address::AccountAddress>::sse_decode(
+                deserializer,
+            );
+        let mut var_mnemonicId =
+            <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
+        return crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount{address: var_address, mnemonic_id: var_mnemonicId};
+    }
+}
+
+impl SseDecode for crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Random(var_field0); }
+1 => { let mut var_field0 = <MnemonicEntropy>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Entropy(var_field0); }
+2 => { let mut var_wordCount = <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_decode(deserializer);
+let mut var_pattern = <VanityAddressPattern>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Vanity{word_count: var_wordCount, pattern: var_pattern}; }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseDecode for crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::UnsupportedPlatform; }
+1 => { return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::VanitySearchCancelled; }
+2 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::EntropyGeneration(var_field0); }
+3 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicGeneration(var_field0); }
+4 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::KeypairDerivation(var_field0); }
+5 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicStorage(var_field0); }
+6 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::KeypairStorage(var_field0); }
+7 => { let mut var_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
+let mut var_save = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+let mut var_cleanup = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseDecode for crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { return crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::UnsupportedPlatform; }
+1 => { let mut var_field0 = <crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::MnemonicLoad(var_field0); }
+2 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::KeypairDerivation(var_field0); }
+3 => { return crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::AddressMismatch; }
+4 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::KeypairStorage(var_field0); }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseDecode for crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { return crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::UnsupportedPlatform; }
+1 => { let mut var_field0 = <crate::application::mnemonic::mnemonic_parser_error::MnemonicParserError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::MnemonicParsing(var_field0); }
+2 => { let mut var_field0 = <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::KeypairDerivation(var_field0); }
+3 => { let mut var_field0 = <crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::WalletAccountWrite(var_field0); }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseDecode for crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::MnemonicStorage(var_field0); }
+1 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::KeypairStorage(var_field0); }
+2 => { let mut var_id = <crate::application::storage::mnemonic_id::MnemonicId>::sse_decode(deserializer);
+let mut var_save = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+let mut var_cleanup = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::MnemonicCleanup{id: var_id, save: var_save, cleanup: var_cleanup}; }
+ _ => { unimplemented!(""); }}}
+                }
+
 impl SseDecode for crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1154,16 +1088,6 @@ impl SseDecode for Option<u64> {
     }
 }
 
-impl SseDecode for crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
-            match tag_ {0 => { return crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::InvalidPrivateKey; }
-1 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
-return crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::Store(var_field0); }
-2 => { return crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::UnsupportedPlatform; }
- _ => { unimplemented!(""); }}}
-                }
-
 impl SseDecode
     for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
 {
@@ -1193,6 +1117,16 @@ impl SseDecode
         }
     }
 }
+
+impl SseDecode for crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { return crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::InvalidPrivateKey; }
+1 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::Store(var_field0); }
+2 => { return crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::UnsupportedPlatform; }
+ _ => { unimplemented!(""); }}}
+                }
 
 impl SseDecode for u64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1251,6 +1185,17 @@ impl SseDecode
     }
 }
 
+impl SseDecode for crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut tag_ = <i32>::sse_decode(deserializer);
+            match tag_ {0 => { let mut var_field0 = <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::KeypairStorage(var_field0); }
+1 => { let mut var_field0 = <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_decode(deserializer);
+return crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::MnemonicStorage(var_field0); }
+2 => { return crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::UnsupportedPlatform; }
+ _ => { unimplemented!(""); }}}
+                }
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1269,13 +1214,13 @@ fn pde_ffi_dispatcher_primary_impl(
     match func_id {
                         3 => wire__crate__application__mnemonic__mnemonic_passphrase__MnemonicPassphrase_default_impl(port, ptr, rust_vec_len, data_len),
 8 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_default_impl(port, ptr, rust_vec_len, data_len),
-10 => wire__crate__api__account__create_mnemonic_account_keys__create_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-11 => wire__crate__api__account__delete_account_keys__delete_account_keys_impl(port, ptr, rust_vec_len, data_len),
-12 => wire__crate__api__account__derive_mnemonic_account_keys__derive_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-14 => wire__crate__api__account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
-15 => wire__crate__api__account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
-16 => wire__crate__api__account__import_mnemonic_account_keys__import_mnemonic_account_keys_impl(port, ptr, rust_vec_len, data_len),
-17 => wire__crate__api__account__import_private_key_account_keys__import_private_key_account_keys_impl(port, ptr, rust_vec_len, data_len),
+10 => wire__crate__api__wallet_account__create_mnemonic_wallet_account_keys__create_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+11 => wire__crate__api__wallet_account__delete_wallet_account_keys__delete_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+12 => wire__crate__api__wallet_account__derive_mnemonic_wallet_account_keys__derive_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+14 => wire__crate__api__wallet_account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
+15 => wire__crate__api__wallet_account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
+16 => wire__crate__api__wallet_account__import_mnemonic_wallet_account_keys__import_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+17 => wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
 18 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
 19 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
@@ -1297,7 +1242,7 @@ fn pde_ffi_dispatcher_sync_impl(
 6 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_active_attempts_impl(ptr, rust_vec_len, data_len),
 7 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_cancel_impl(ptr, rust_vec_len, data_len),
 9 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_new_impl(ptr, rust_vec_len, data_len),
-13 => wire__crate__api__account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
+13 => wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1409,34 +1354,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::account::account_addr
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
-    for crate::application::account::account_key_deleter_error::AccountKeyDeleterError
-{
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {crate::application::account::account_key_deleter_error::AccountKeyDeleterError::KeypairStorage(field0) => { [0.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::account_key_deleter_error::AccountKeyDeleterError::MnemonicStorage(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::account_key_deleter_error::AccountKeyDeleterError::UnsupportedPlatform => { [2.into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::application::account::account_key_deleter_error::AccountKeyDeleterError
-{
-}
-impl
-    flutter_rust_bridge::IntoIntoDart<
-        crate::application::account::account_key_deleter_error::AccountKeyDeleterError,
-    > for crate::application::account::account_key_deleter_error::AccountKeyDeleterError
-{
-    fn into_into_dart(
-        self,
-    ) -> crate::application::account::account_key_deleter_error::AccountKeyDeleterError {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart
     for crate::application::keypair::keypair_deriver_error::KeypairDeriverError
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1521,149 +1438,6 @@ impl
         self
     }
 }
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart
-    for crate::application::account::mnemonic_account::MnemonicAccount
-{
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.address.into_into_dart().into_dart(),
-            self.mnemonic_id.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::application::account::mnemonic_account::MnemonicAccount
-{
-}
-impl
-    flutter_rust_bridge::IntoIntoDart<
-        crate::application::account::mnemonic_account::MnemonicAccount,
-    > for crate::application::account::mnemonic_account::MnemonicAccount
-{
-    fn into_into_dart(self) -> crate::application::account::mnemonic_account::MnemonicAccount {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart
-    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
-{
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Random(field0) => { [0.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Entropy(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Vanity{word_count,pattern} => { [2.into_dart(),
-word_count.into_into_dart().into_dart(),
-pattern.into_into_dart().into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
-{
-}
-impl
-    flutter_rust_bridge::IntoIntoDart<
-        crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode,
-    > for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
-{
-    fn into_into_dart(
-        self,
-    ) -> crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
-    {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
-                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-                    match self {crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::VanitySearchCancelled => { [1.into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::EntropyGeneration(field0) => { [2.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(field0) => { [3.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(field0) => { [4.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(field0) => { [5.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(field0) => { [6.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { [7.into_dart(),
-id.into_into_dart().into_dart(),
-save.into_into_dart().into_dart(),
-cleanup.into_into_dart().into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-                }
-            }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {}
-impl flutter_rust_bridge::IntoIntoDart<crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError> for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
-            fn into_into_dart(self) -> crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
-                self
-            }
-        }
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {
-                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-                    match self {crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::MnemonicLoad(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairDerivation(field0) => { [2.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::AddressMismatch => { [3.into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairStorage(field0) => { [4.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-                }
-            }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {}
-impl flutter_rust_bridge::IntoIntoDart<crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError> for crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {
-            fn into_into_dart(self) -> crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {
-                self
-            }
-        }
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError {
-                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-                    match self {crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::MnemonicParsing(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::KeypairDerivation(field0) => { [2.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::AccountWrite(field0) => { [3.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-                }
-            }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError {}
-impl flutter_rust_bridge::IntoIntoDart<crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError> for crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError {
-            fn into_into_dart(self) -> crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError {
-                self
-            }
-        }
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError {
-                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-                    match self {crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicStorage(field0) => { [0.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::KeypairStorage(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicCleanup{id,save,cleanup} => { [2.into_dart(),
-id.into_into_dart().into_dart(),
-save.into_into_dart().into_dart(),
-cleanup.into_into_dart().into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-                }
-            }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError {}
-impl flutter_rust_bridge::IntoIntoDart<crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError> for crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError {
-            fn into_into_dart(self) -> crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError {
-                self
-            }
-        }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
                 fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1831,6 +1605,139 @@ impl
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
+    for crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.address.into_into_dart().into_dart(),
+            self.mnemonic_id.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount,
+    > for crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Random(field0) => { [0.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Entropy(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Vanity{word_count,pattern} => { [2.into_dart(),
+word_count.into_into_dart().into_dart(),
+pattern.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode> for crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode {
+            fn into_into_dart(self) -> crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::VanitySearchCancelled => { [1.into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::EntropyGeneration(field0) => { [2.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicGeneration(field0) => { [3.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::KeypairDerivation(field0) => { [4.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicStorage(field0) => { [5.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::KeypairStorage(field0) => { [6.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { [7.into_dart(),
+id.into_into_dart().into_dart(),
+save.into_into_dart().into_dart(),
+cleanup.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError> for crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError {
+            fn into_into_dart(self) -> crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::MnemonicLoad(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::KeypairDerivation(field0) => { [2.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::AddressMismatch => { [3.into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::KeypairStorage(field0) => { [4.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError> for crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError {
+            fn into_into_dart(self) -> crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::UnsupportedPlatform => { [0.into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::MnemonicParsing(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::KeypairDerivation(field0) => { [2.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::WalletAccountWrite(field0) => { [3.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError> for crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError {
+            fn into_into_dart(self) -> crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::MnemonicStorage(field0) => { [0.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::KeypairStorage(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::MnemonicCleanup{id,save,cleanup} => { [2.into_dart(),
+id.into_into_dart().into_dart(),
+save.into_into_dart().into_dart(),
+cleanup.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError> for crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError {
+            fn into_into_dart(self) -> crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
     for crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1893,22 +1800,6 @@ impl
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError {
-                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-                    match self {crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::InvalidPrivateKey => { [0.into_dart()].into_dart() }
-crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::Store(field0) => { [1.into_dart(),
-field0.into_into_dart().into_dart()].into_dart() }
-crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::UnsupportedPlatform => { [2.into_dart()].into_dart() }
- _ => { unimplemented!(""); }}
-                }
-            }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError {}
-impl flutter_rust_bridge::IntoIntoDart<crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError> for crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError {
-            fn into_into_dart(self) -> crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError {
-                self
-            }
-        }
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
     for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
 {
@@ -1938,6 +1829,22 @@ impl
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::InvalidPrivateKey => { [0.into_dart()].into_dart() }
+crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::Store(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::UnsupportedPlatform => { [2.into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError> for crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError {
+            fn into_into_dart(self) -> crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
     for crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternError
 {
@@ -1965,6 +1872,23 @@ impl
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    match self {crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::KeypairStorage(field0) => { [0.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::MnemonicStorage(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::UnsupportedPlatform => { [2.into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+                }
+            }
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError> for crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError {
+            fn into_into_dart(self) -> crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError {
+                self
+            }
+        }
 
 impl SseEncode for DerivationPath {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2075,18 +1999,6 @@ impl SseEncode for crate::application::account::account_address::AccountAddress 
     }
 }
 
-impl SseEncode for crate::application::account::account_key_deleter_error::AccountKeyDeleterError {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {crate::application::account::account_key_deleter_error::AccountKeyDeleterError::KeypairStorage(field0) => { <i32>::sse_encode(0, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::account_key_deleter_error::AccountKeyDeleterError::MnemonicStorage(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::account_key_deleter_error::AccountKeyDeleterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
- _ => { unimplemented!(""); }}
-    }
-}
-
 impl SseEncode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2162,95 +2074,6 @@ impl SseEncode for Vec<u8> {
     }
 }
 
-impl SseEncode for crate::application::account::mnemonic_account::MnemonicAccount {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::application::account::account_address::AccountAddress>::sse_encode(
-            self.address,
-            serializer,
-        );
-        <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(
-            self.mnemonic_id,
-            serializer,
-        );
-    }
-}
-
-impl SseEncode
-    for crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode
-{
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Random(field0) => { <i32>::sse_encode(0, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Entropy(field0) => { <i32>::sse_encode(1, serializer); <MnemonicEntropy>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_creation_mode::MnemonicAccountCreationMode::Vanity{word_count,pattern} => { <i32>::sse_encode(2, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(word_count, serializer);
-<VanityAddressPattern>::sse_encode(pattern, serializer);
- }
- _ => { unimplemented!(""); }}
-    }
-}
-
-impl SseEncode for crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::VanitySearchCancelled => { <i32>::sse_encode(1, serializer);  }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::EntropyGeneration(field0) => { <i32>::sse_encode(2, serializer); <crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicGeneration(field0) => { <i32>::sse_encode(3, serializer); <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairDerivation(field0) => { <i32>::sse_encode(4, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicStorage(field0) => { <i32>::sse_encode(5, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::KeypairStorage(field0) => { <i32>::sse_encode(6, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_creator_error::MnemonicAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { <i32>::sse_encode(7, serializer); <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(id, serializer);
-<crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(save, serializer);
-<crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(cleanup, serializer);
- }
- _ => { unimplemented!(""); }}}
-                }
-
-impl SseEncode for crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::MnemonicLoad(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairDerivation(field0) => { <i32>::sse_encode(2, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::AddressMismatch => { <i32>::sse_encode(3, serializer);  }
-crate::application::account::mnemonic_account_key_deriver_error::MnemonicAccountKeyDeriverError::KeypairStorage(field0) => { <i32>::sse_encode(4, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
- }
- _ => { unimplemented!(""); }}}
-                }
-
-impl SseEncode for crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
-crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::MnemonicParsing(field0) => { <i32>::sse_encode(1, serializer); <crate::application::mnemonic::mnemonic_parser_error::MnemonicParserError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::KeypairDerivation(field0) => { <i32>::sse_encode(2, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_importer_error::MnemonicAccountKeyImporterError::AccountWrite(field0) => { <i32>::sse_encode(3, serializer); <crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError>::sse_encode(field0, serializer);
- }
- _ => { unimplemented!(""); }}}
-                }
-
-impl SseEncode for crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicStorage(field0) => { <i32>::sse_encode(0, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::KeypairStorage(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::mnemonic_account_key_writer_error::MnemonicAccountKeyWriterError::MnemonicCleanup{id,save,cleanup} => { <i32>::sse_encode(2, serializer); <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(id, serializer);
-<crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(save, serializer);
-<crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(cleanup, serializer);
- }
- _ => { unimplemented!(""); }}}
-                }
-
 impl SseEncode for crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError {
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {<i32>::sse_encode(match self {crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError::Randomness => { 0 }
@@ -2316,6 +2139,93 @@ crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError::
  _ => { unimplemented!(""); }}
     }
 }
+
+impl SseEncode
+    for crate::application::wallet_account::mnemonic_wallet_account::MnemonicWalletAccount
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::application::account::account_address::AccountAddress>::sse_encode(
+            self.address,
+            serializer,
+        );
+        <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(
+            self.mnemonic_id,
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Random(field0) => { <i32>::sse_encode(0, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Entropy(field0) => { <i32>::sse_encode(1, serializer); <MnemonicEntropy>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_creation_mode::MnemonicWalletAccountCreationMode::Vanity{word_count,pattern} => { <i32>::sse_encode(2, serializer); <crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount>::sse_encode(word_count, serializer);
+<VanityAddressPattern>::sse_encode(pattern, serializer);
+ }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseEncode for crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::VanitySearchCancelled => { <i32>::sse_encode(1, serializer);  }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::EntropyGeneration(field0) => { <i32>::sse_encode(2, serializer); <crate::application::mnemonic::mnemonic_entropy_generator_error::MnemonicEntropyGeneratorError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicGeneration(field0) => { <i32>::sse_encode(3, serializer); <crate::application::mnemonic::mnemonic_generator_error::MnemonicGeneratorError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::KeypairDerivation(field0) => { <i32>::sse_encode(4, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicStorage(field0) => { <i32>::sse_encode(5, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::KeypairStorage(field0) => { <i32>::sse_encode(6, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_creator_error::MnemonicWalletAccountKeyCreatorError::MnemonicCleanup{id,save,cleanup} => { <i32>::sse_encode(7, serializer); <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(id, serializer);
+<crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(save, serializer);
+<crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(cleanup, serializer);
+ }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseEncode for crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::MnemonicLoad(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::mnemonic_store_load_error::MnemonicStoreLoadError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::KeypairDerivation(field0) => { <i32>::sse_encode(2, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::AddressMismatch => { <i32>::sse_encode(3, serializer);  }
+crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError::KeypairStorage(field0) => { <i32>::sse_encode(4, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+ }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseEncode for crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::UnsupportedPlatform => { <i32>::sse_encode(0, serializer);  }
+crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::MnemonicParsing(field0) => { <i32>::sse_encode(1, serializer); <crate::application::mnemonic::mnemonic_parser_error::MnemonicParserError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::KeypairDerivation(field0) => { <i32>::sse_encode(2, serializer); <crate::application::keypair::keypair_deriver_error::KeypairDeriverError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_importer_error::MnemonicWalletAccountKeyImporterError::WalletAccountWrite(field0) => { <i32>::sse_encode(3, serializer); <crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError>::sse_encode(field0, serializer);
+ }
+ _ => { unimplemented!(""); }}}
+                }
+
+impl SseEncode for crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::MnemonicStorage(field0) => { <i32>::sse_encode(0, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::KeypairStorage(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::mnemonic_wallet_account_key_writer_error::MnemonicWalletAccountKeyWriterError::MnemonicCleanup{id,save,cleanup} => { <i32>::sse_encode(2, serializer); <crate::application::storage::mnemonic_id::MnemonicId>::sse_encode(id, serializer);
+<crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(save, serializer);
+<crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(cleanup, serializer);
+ }
+ _ => { unimplemented!(""); }}}
+                }
 
 impl SseEncode for crate::application::mnemonic::mnemonic_word_count::MnemonicWordCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2383,15 +2293,6 @@ impl SseEncode for Option<u64> {
     }
 }
 
-impl SseEncode for crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError {
-                    // Codec=Sse (Serialization based), see doc to use other codecs
-                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::InvalidPrivateKey => { <i32>::sse_encode(0, serializer);  }
-crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::Store(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
- }
-crate::application::account::private_key_account_key_importer_error::PrivateKeyAccountKeyImporterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
- _ => { unimplemented!(""); }}}
-                }
-
 impl SseEncode
     for crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
 {
@@ -2406,6 +2307,15 @@ crate::application::keypair::private_key_exporter_error::PrivateKeyExporterError
  _ => { unimplemented!(""); }}
     }
 }
+
+impl SseEncode for crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::InvalidPrivateKey => { <i32>::sse_encode(0, serializer);  }
+crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::Store(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
+ _ => { unimplemented!(""); }}}
+                }
 
 impl SseEncode for u64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2473,6 +2383,16 @@ crate::application::vanity::vanity_address_pattern_error::VanityAddressPatternEr
  _ => { unimplemented!(""); }}, serializer);
     }
 }
+
+impl SseEncode for crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {match self {crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::KeypairStorage(field0) => { <i32>::sse_encode(0, serializer); <crate::application::storage::keypair_store_error::KeypairStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::MnemonicStorage(field0) => { <i32>::sse_encode(1, serializer); <crate::application::storage::mnemonic_store_error::MnemonicStoreError>::sse_encode(field0, serializer);
+ }
+crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
+ _ => { unimplemented!(""); }}}
+                }
 
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs

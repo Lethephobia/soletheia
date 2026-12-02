@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'account.dart';
 import 'l10n.dart';
 import 'routing.dart';
 import 'theme.dart';
+import 'wallet_account.dart';
 
 class App extends ConsumerStatefulWidget {
   const App({super.key});
@@ -18,14 +18,14 @@ class _AppState extends ConsumerState<App> {
     AppLocalizations.delegate,
     ...GlobalMaterialLocalizations.delegates,
   ];
-  bool _accountsReady = false;
+  bool _walletAccountsReady = false;
 
   @override
   Widget build(BuildContext context) {
-    if (!_accountsReady) {
-      final accounts = ref.watch(accountsProvider);
-      if (accounts is AsyncData) {
-        _accountsReady = true;
+    if (!_walletAccountsReady) {
+      final walletAccounts = ref.watch(walletAccountsProvider);
+      if (walletAccounts is AsyncData) {
+        _walletAccountsReady = true;
       } else {
         return MaterialApp(
           onGenerateTitle: _title,
@@ -37,14 +37,15 @@ class _AppState extends ConsumerState<App> {
               child: Builder(
                 builder: (context) {
                   final l10n = AppLocalizations.of(context);
-                  return switch (accounts) {
+                  return switch (walletAccounts) {
                     AsyncValue(hasError: true) => Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(l10n.accountsLoadFailure),
+                        Text(l10n.walletAccountsLoadFailure),
                         TextButton(
-                          onPressed: () => ref.invalidate(accountsProvider),
-                          child: Text(l10n.accountsLoadRetry),
+                          onPressed: () =>
+                              ref.invalidate(walletAccountsProvider),
+                          child: Text(l10n.walletAccountsLoadRetry),
                         ),
                       ],
                     ),

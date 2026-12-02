@@ -3,9 +3,9 @@ part of '../router.dart';
 @TypedGoRoute<OnboardingRoute>(
   path: '/onboarding',
   routes: [
-    _mnemonicAccountCreationRoute,
-    _mnemonicAccountImportRoute,
-    _privateKeyAccountImportRoute,
+    _mnemonicWalletAccountCreationRoute,
+    _mnemonicWalletAccountImportRoute,
+    _privateKeyWalletAccountImportRoute,
     _licensesRoute,
   ],
 )

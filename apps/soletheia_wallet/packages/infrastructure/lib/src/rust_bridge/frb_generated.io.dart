@@ -3,24 +3,16 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
-import 'api/account/create_mnemonic_account_keys.dart';
-import 'api/account/delete_account_keys.dart';
-import 'api/account/derive_mnemonic_account_keys.dart';
-import 'api/account/encode_keypair_json.dart';
-import 'api/account/export_mnemonic.dart';
-import 'api/account/export_private_key.dart';
-import 'api/account/import_mnemonic_account_keys.dart';
-import 'api/account/import_private_key_account_keys.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
+import 'api/wallet_account/create_mnemonic_wallet_account_keys.dart';
+import 'api/wallet_account/delete_wallet_account_keys.dart';
+import 'api/wallet_account/derive_mnemonic_wallet_account_keys.dart';
+import 'api/wallet_account/encode_keypair_json.dart';
+import 'api/wallet_account/export_mnemonic.dart';
+import 'api/wallet_account/export_private_key.dart';
+import 'api/wallet_account/import_mnemonic_wallet_account_keys.dart';
+import 'api/wallet_account/import_private_key_wallet_account_keys.dart';
 import 'application/account/account_address.dart';
-import 'application/account/account_key_deleter_error.dart';
-import 'application/account/mnemonic_account.dart';
-import 'application/account/mnemonic_account_creation_mode.dart';
-import 'application/account/mnemonic_account_key_creator_error.dart';
-import 'application/account/mnemonic_account_key_deriver_error.dart';
-import 'application/account/mnemonic_account_key_importer_error.dart';
-import 'application/account/mnemonic_account_key_writer_error.dart';
-import 'application/account/private_key_account_key_importer_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/keypair_json_encoder_error.dart';
@@ -40,6 +32,14 @@ import 'application/storage/mnemonic_store_load_error.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
+import 'application/wallet_account/mnemonic_wallet_account.dart';
+import 'application/wallet_account/mnemonic_wallet_account_creation_mode.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_creator_error.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_deriver_error.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_importer_error.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_writer_error.dart';
+import 'application/wallet_account/private_key_wallet_account_key_importer_error.dart';
+import 'application/wallet_account/wallet_account_key_deleter_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -151,9 +151,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountAddress dco_decode_account_address(dynamic raw);
 
   @protected
-  AccountKeyDeleterError dco_decode_account_key_deleter_error(dynamic raw);
-
-  @protected
   AccountAddress dco_decode_box_autoadd_account_address(dynamic raw);
 
   @protected
@@ -161,14 +158,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   KeypairStoreError dco_decode_box_autoadd_keypair_store_error(dynamic raw);
-
-  @protected
-  MnemonicAccountCreationMode
-  dco_decode_box_autoadd_mnemonic_account_creation_mode(dynamic raw);
-
-  @protected
-  MnemonicAccountKeyWriterError
-  dco_decode_box_autoadd_mnemonic_account_key_writer_error(dynamic raw);
 
   @protected
   MnemonicGeneratorError dco_decode_box_autoadd_mnemonic_generator_error(
@@ -188,6 +177,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicStoreLoadError dco_decode_box_autoadd_mnemonic_store_load_error(
     dynamic raw,
   );
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  dco_decode_box_autoadd_mnemonic_wallet_account_creation_mode(dynamic raw);
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw);
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
@@ -217,33 +214,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
-  MnemonicAccount dco_decode_mnemonic_account(dynamic raw);
-
-  @protected
-  MnemonicAccountCreationMode dco_decode_mnemonic_account_creation_mode(
-    dynamic raw,
-  );
-
-  @protected
-  MnemonicAccountKeyCreatorError dco_decode_mnemonic_account_key_creator_error(
-    dynamic raw,
-  );
-
-  @protected
-  MnemonicAccountKeyDeriverError dco_decode_mnemonic_account_key_deriver_error(
-    dynamic raw,
-  );
-
-  @protected
-  MnemonicAccountKeyImporterError
-  dco_decode_mnemonic_account_key_importer_error(dynamic raw);
-
-  @protected
-  MnemonicAccountKeyWriterError dco_decode_mnemonic_account_key_writer_error(
-    dynamic raw,
-  );
-
-  @protected
   MnemonicEntropyGeneratorError dco_decode_mnemonic_entropy_generator_error(
     dynamic raw,
   );
@@ -267,6 +237,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MnemonicStoreLoadError dco_decode_mnemonic_store_load_error(dynamic raw);
 
   @protected
+  MnemonicWalletAccount dco_decode_mnemonic_wallet_account(dynamic raw);
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  dco_decode_mnemonic_wallet_account_creation_mode(dynamic raw);
+
+  @protected
+  MnemonicWalletAccountKeyCreatorError
+  dco_decode_mnemonic_wallet_account_key_creator_error(dynamic raw);
+
+  @protected
+  MnemonicWalletAccountKeyDeriverError
+  dco_decode_mnemonic_wallet_account_key_deriver_error(dynamic raw);
+
+  @protected
+  MnemonicWalletAccountKeyImporterError
+  dco_decode_mnemonic_wallet_account_key_importer_error(dynamic raw);
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  dco_decode_mnemonic_wallet_account_key_writer_error(dynamic raw);
+
+  @protected
   MnemonicWordCount dco_decode_mnemonic_word_count(dynamic raw);
 
   @protected
@@ -282,11 +275,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
-  PrivateKeyAccountKeyImporterError
-  dco_decode_private_key_account_key_importer_error(dynamic raw);
+  PrivateKeyExporterError dco_decode_private_key_exporter_error(dynamic raw);
 
   @protected
-  PrivateKeyExporterError dco_decode_private_key_exporter_error(dynamic raw);
+  PrivateKeyWalletAccountKeyImporterError
+  dco_decode_private_key_wallet_account_key_importer_error(dynamic raw);
 
   @protected
   BigInt dco_decode_u_64(dynamic raw);
@@ -308,6 +301,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VanityAddressPatternError dco_decode_vanity_address_pattern_error(
+    dynamic raw,
+  );
+
+  @protected
+  WalletAccountKeyDeleterError dco_decode_wallet_account_key_deleter_error(
     dynamic raw,
   );
 
@@ -384,11 +382,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountAddress sse_decode_account_address(SseDeserializer deserializer);
 
   @protected
-  AccountKeyDeleterError sse_decode_account_key_deleter_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   AccountAddress sse_decode_box_autoadd_account_address(
     SseDeserializer deserializer,
   );
@@ -398,18 +391,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   KeypairStoreError sse_decode_box_autoadd_keypair_store_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  MnemonicAccountCreationMode
-  sse_decode_box_autoadd_mnemonic_account_creation_mode(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  MnemonicAccountKeyWriterError
-  sse_decode_box_autoadd_mnemonic_account_key_writer_error(
     SseDeserializer deserializer,
   );
 
@@ -433,6 +414,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicStoreLoadError sse_decode_box_autoadd_mnemonic_store_load_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  sse_decode_box_autoadd_mnemonic_wallet_account_creation_mode(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  sse_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(
     SseDeserializer deserializer,
   );
 
@@ -470,33 +463,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
-  MnemonicAccount sse_decode_mnemonic_account(SseDeserializer deserializer);
-
-  @protected
-  MnemonicAccountCreationMode sse_decode_mnemonic_account_creation_mode(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  MnemonicAccountKeyCreatorError sse_decode_mnemonic_account_key_creator_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  MnemonicAccountKeyDeriverError sse_decode_mnemonic_account_key_deriver_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  MnemonicAccountKeyImporterError
-  sse_decode_mnemonic_account_key_importer_error(SseDeserializer deserializer);
-
-  @protected
-  MnemonicAccountKeyWriterError sse_decode_mnemonic_account_key_writer_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   MnemonicEntropyGeneratorError sse_decode_mnemonic_entropy_generator_error(
     SseDeserializer deserializer,
   );
@@ -530,6 +496,41 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MnemonicWalletAccount sse_decode_mnemonic_wallet_account(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  sse_decode_mnemonic_wallet_account_creation_mode(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountKeyCreatorError
+  sse_decode_mnemonic_wallet_account_key_creator_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountKeyDeriverError
+  sse_decode_mnemonic_wallet_account_key_deriver_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountKeyImporterError
+  sse_decode_mnemonic_wallet_account_key_importer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  sse_decode_mnemonic_wallet_account_key_writer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MnemonicWordCount sse_decode_mnemonic_word_count(
     SseDeserializer deserializer,
   );
@@ -549,13 +550,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
-  PrivateKeyAccountKeyImporterError
-  sse_decode_private_key_account_key_importer_error(
+  PrivateKeyExporterError sse_decode_private_key_exporter_error(
     SseDeserializer deserializer,
   );
 
   @protected
-  PrivateKeyExporterError sse_decode_private_key_exporter_error(
+  PrivateKeyWalletAccountKeyImporterError
+  sse_decode_private_key_wallet_account_key_importer_error(
     SseDeserializer deserializer,
   );
 
@@ -579,6 +580,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VanityAddressPatternError sse_decode_vanity_address_pattern_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WalletAccountKeyDeleterError sse_decode_wallet_account_key_deleter_error(
     SseDeserializer deserializer,
   );
 
@@ -672,12 +678,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_account_key_deleter_error(
-    AccountKeyDeleterError self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_account_address(
     AccountAddress self,
     SseSerializer serializer,
@@ -689,18 +689,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_keypair_store_error(
     KeypairStoreError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_mnemonic_account_creation_mode(
-    MnemonicAccountCreationMode self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_mnemonic_account_key_writer_error(
-    MnemonicAccountKeyWriterError self,
     SseSerializer serializer,
   );
 
@@ -731,6 +719,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_mnemonic_store_load_error(
     MnemonicStoreLoadError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_mnemonic_wallet_account_creation_mode(
+    MnemonicWalletAccountCreationMode self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+    MnemonicWalletAccountKeyWriterError self,
     SseSerializer serializer,
   );
 
@@ -774,42 +774,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_mnemonic_account(
-    MnemonicAccount self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_mnemonic_account_creation_mode(
-    MnemonicAccountCreationMode self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_mnemonic_account_key_creator_error(
-    MnemonicAccountKeyCreatorError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_mnemonic_account_key_deriver_error(
-    MnemonicAccountKeyDeriverError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_mnemonic_account_key_importer_error(
-    MnemonicAccountKeyImporterError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_mnemonic_account_key_writer_error(
-    MnemonicAccountKeyWriterError self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_mnemonic_entropy_generator_error(
     MnemonicEntropyGeneratorError self,
     SseSerializer serializer,
@@ -849,6 +813,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_mnemonic_wallet_account(
+    MnemonicWalletAccount self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_creation_mode(
+    MnemonicWalletAccountCreationMode self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_creator_error(
+    MnemonicWalletAccountKeyCreatorError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_deriver_error(
+    MnemonicWalletAccountKeyDeriverError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_importer_error(
+    MnemonicWalletAccountKeyImporterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_writer_error(
+    MnemonicWalletAccountKeyWriterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mnemonic_word_count(
     MnemonicWordCount self,
     SseSerializer serializer,
@@ -873,14 +873,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_private_key_account_key_importer_error(
-    PrivateKeyAccountKeyImporterError self,
+  void sse_encode_private_key_exporter_error(
+    PrivateKeyExporterError self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_private_key_exporter_error(
-    PrivateKeyExporterError self,
+  void sse_encode_private_key_wallet_account_key_importer_error(
+    PrivateKeyWalletAccountKeyImporterError self,
     SseSerializer serializer,
   );
 
@@ -905,6 +905,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_vanity_address_pattern_error(
     VanityAddressPatternError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_wallet_account_key_deleter_error(
+    WalletAccountKeyDeleterError self,
     SseSerializer serializer,
   );
 

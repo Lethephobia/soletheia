@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/view.dart';
 
-import '../support/account_test_container.dart';
 import '../support/pump_wallet_widget.dart';
+import '../support/wallet_account_test_container.dart';
 
 void main() {
   testWidgets('stays dark regardless of system brightness', (tester) async {
@@ -22,7 +22,7 @@ void main() {
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(
-        container: await accountTestContainer(),
+        container: await walletAccountTestContainer(),
         child: const App(),
       ),
     );

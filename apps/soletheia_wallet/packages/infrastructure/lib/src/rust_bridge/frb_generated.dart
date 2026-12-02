@@ -3,24 +3,16 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
-import 'api/account/create_mnemonic_account_keys.dart';
-import 'api/account/delete_account_keys.dart';
-import 'api/account/derive_mnemonic_account_keys.dart';
-import 'api/account/encode_keypair_json.dart';
-import 'api/account/export_mnemonic.dart';
-import 'api/account/export_private_key.dart';
-import 'api/account/import_mnemonic_account_keys.dart';
-import 'api/account/import_private_key_account_keys.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
+import 'api/wallet_account/create_mnemonic_wallet_account_keys.dart';
+import 'api/wallet_account/delete_wallet_account_keys.dart';
+import 'api/wallet_account/derive_mnemonic_wallet_account_keys.dart';
+import 'api/wallet_account/encode_keypair_json.dart';
+import 'api/wallet_account/export_mnemonic.dart';
+import 'api/wallet_account/export_private_key.dart';
+import 'api/wallet_account/import_mnemonic_wallet_account_keys.dart';
+import 'api/wallet_account/import_private_key_wallet_account_keys.dart';
 import 'application/account/account_address.dart';
-import 'application/account/account_key_deleter_error.dart';
-import 'application/account/mnemonic_account.dart';
-import 'application/account/mnemonic_account_creation_mode.dart';
-import 'application/account/mnemonic_account_key_creator_error.dart';
-import 'application/account/mnemonic_account_key_deriver_error.dart';
-import 'application/account/mnemonic_account_key_importer_error.dart';
-import 'application/account/mnemonic_account_key_writer_error.dart';
-import 'application/account/private_key_account_key_importer_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/keypair_json_encoder_error.dart';
@@ -40,6 +32,14 @@ import 'application/storage/mnemonic_store_load_error.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
+import 'application/wallet_account/mnemonic_wallet_account.dart';
+import 'application/wallet_account/mnemonic_wallet_account_creation_mode.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_creator_error.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_deriver_error.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_importer_error.dart';
+import 'application/wallet_account/mnemonic_wallet_account_key_writer_error.dart';
+import 'application/wallet_account/private_key_wallet_account_key_importer_error.dart';
+import 'application/wallet_account/wallet_account_key_deleter_error.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -106,7 +106,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1939315759;
+  int get rustContentHash => -673076552;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -155,22 +155,23 @@ abstract class RustLibApi extends BaseApi {
   VanitySearchControl
   crateApplicationVanityVanitySearchControlVanitySearchControlNew();
 
-  Future<MnemonicAccount>
-  crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys({
+  Future<MnemonicWalletAccount>
+  crateApiWalletAccountCreateMnemonicWalletAccountKeysCreateMnemonicWalletAccountKeys({
     required MnemonicWordlist wordlist,
-    required MnemonicAccountCreationMode mode,
+    required MnemonicWalletAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
     required VanitySearchControl search,
   });
 
-  Future<void> crateApiAccountDeleteAccountKeysDeleteAccountKeys({
+  Future<void>
+  crateApiWalletAccountDeleteWalletAccountKeysDeleteWalletAccountKeys({
     required AccountAddress address,
     MnemonicId? unusedMnemonic,
   });
 
   Future<AccountAddress>
-  crateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeys({
+  crateApiWalletAccountDeriveMnemonicWalletAccountKeysDeriveMnemonicWalletAccountKeys({
     required MnemonicId mnemonicId,
     required MnemonicPassphrase passphrase,
     required AccountAddress existingAddress,
@@ -178,28 +179,28 @@ abstract class RustLibApi extends BaseApi {
     required DerivationPath newPath,
   });
 
-  Uint8List crateApiAccountEncodeKeypairJsonEncodeKeypairJson({
+  Uint8List crateApiWalletAccountEncodeKeypairJsonEncodeKeypairJson({
     required AccountAddress address,
     required String base58,
   });
 
-  Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
+  Future<List<String>> crateApiWalletAccountExportMnemonicExportMnemonic({
     required MnemonicId id,
   });
 
-  Future<String> crateApiAccountExportPrivateKeyExportPrivateKey({
+  Future<String> crateApiWalletAccountExportPrivateKeyExportPrivateKey({
     required AccountAddress address,
   });
 
-  Future<MnemonicAccount>
-  crateApiAccountImportMnemonicAccountKeysImportMnemonicAccountKeys({
+  Future<MnemonicWalletAccount>
+  crateApiWalletAccountImportMnemonicWalletAccountKeysImportMnemonicWalletAccountKeys({
     required String phrase,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
   });
 
   Future<AccountAddress>
-  crateApiAccountImportPrivateKeyAccountKeysImportPrivateKeyAccountKeys({
+  crateApiWalletAccountImportPrivateKeyWalletAccountKeysImportPrivateKeyWalletAccountKeys({
     required String privateKey,
   });
 
@@ -552,10 +553,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "VanitySearchControl_new", argNames: []);
 
   @override
-  Future<MnemonicAccount>
-  crateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeys({
+  Future<MnemonicWalletAccount>
+  crateApiWalletAccountCreateMnemonicWalletAccountKeysCreateMnemonicWalletAccountKeys({
     required MnemonicWordlist wordlist,
-    required MnemonicAccountCreationMode mode,
+    required MnemonicWalletAccountCreationMode mode,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
     required VanitySearchControl search,
@@ -565,7 +566,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_mnemonic_wordlist(wordlist, serializer);
-          sse_encode_box_autoadd_mnemonic_account_creation_mode(
+          sse_encode_box_autoadd_mnemonic_wallet_account_creation_mode(
             mode,
             serializer,
           );
@@ -589,11 +590,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_mnemonic_account,
-          decodeErrorData: sse_decode_mnemonic_account_key_creator_error,
+          decodeSuccessData: sse_decode_mnemonic_wallet_account,
+          decodeErrorData: sse_decode_mnemonic_wallet_account_key_creator_error,
         ),
         constMeta:
-            kCrateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeysConstMeta,
+            kCrateApiWalletAccountCreateMnemonicWalletAccountKeysCreateMnemonicWalletAccountKeysConstMeta,
         argValues: [wordlist, mode, passphrase, derivationPath, search],
         apiImpl: this,
       ),
@@ -601,9 +602,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAccountCreateMnemonicAccountKeysCreateMnemonicAccountKeysConstMeta =>
+  get kCrateApiWalletAccountCreateMnemonicWalletAccountKeysCreateMnemonicWalletAccountKeysConstMeta =>
       const TaskConstMeta(
-        debugName: "create_mnemonic_account_keys",
+        debugName: "create_mnemonic_wallet_account_keys",
         argNames: [
           "wordlist",
           "mode",
@@ -614,7 +615,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiAccountDeleteAccountKeysDeleteAccountKeys({
+  Future<void>
+  crateApiWalletAccountDeleteWalletAccountKeysDeleteWalletAccountKeys({
     required AccountAddress address,
     MnemonicId? unusedMnemonic,
   }) {
@@ -633,9 +635,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_account_key_deleter_error,
+          decodeErrorData: sse_decode_wallet_account_key_deleter_error,
         ),
-        constMeta: kCrateApiAccountDeleteAccountKeysDeleteAccountKeysConstMeta,
+        constMeta:
+            kCrateApiWalletAccountDeleteWalletAccountKeysDeleteWalletAccountKeysConstMeta,
         argValues: [address, unusedMnemonic],
         apiImpl: this,
       ),
@@ -643,15 +646,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAccountDeleteAccountKeysDeleteAccountKeysConstMeta =>
+  get kCrateApiWalletAccountDeleteWalletAccountKeysDeleteWalletAccountKeysConstMeta =>
       const TaskConstMeta(
-        debugName: "delete_account_keys",
+        debugName: "delete_wallet_account_keys",
         argNames: ["address", "unusedMnemonic"],
       );
 
   @override
   Future<AccountAddress>
-  crateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeys({
+  crateApiWalletAccountDeriveMnemonicWalletAccountKeysDeriveMnemonicWalletAccountKeys({
     required MnemonicId mnemonicId,
     required MnemonicPassphrase passphrase,
     required AccountAddress existingAddress,
@@ -685,10 +688,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_account_address,
-          decodeErrorData: sse_decode_mnemonic_account_key_deriver_error,
+          decodeErrorData: sse_decode_mnemonic_wallet_account_key_deriver_error,
         ),
         constMeta:
-            kCrateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeysConstMeta,
+            kCrateApiWalletAccountDeriveMnemonicWalletAccountKeysDeriveMnemonicWalletAccountKeysConstMeta,
         argValues: [
           mnemonicId,
           passphrase,
@@ -702,9 +705,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAccountDeriveMnemonicAccountKeysDeriveMnemonicAccountKeysConstMeta =>
+  get kCrateApiWalletAccountDeriveMnemonicWalletAccountKeysDeriveMnemonicWalletAccountKeysConstMeta =>
       const TaskConstMeta(
-        debugName: "derive_mnemonic_account_keys",
+        debugName: "derive_mnemonic_wallet_account_keys",
         argNames: [
           "mnemonicId",
           "passphrase",
@@ -715,7 +718,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Uint8List crateApiAccountEncodeKeypairJsonEncodeKeypairJson({
+  Uint8List crateApiWalletAccountEncodeKeypairJsonEncodeKeypairJson({
     required AccountAddress address,
     required String base58,
   }) {
@@ -731,7 +734,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
           decodeErrorData: sse_decode_keypair_json_encoder_error,
         ),
-        constMeta: kCrateApiAccountEncodeKeypairJsonEncodeKeypairJsonConstMeta,
+        constMeta:
+            kCrateApiWalletAccountEncodeKeypairJsonEncodeKeypairJsonConstMeta,
         argValues: [address, base58],
         apiImpl: this,
       ),
@@ -739,14 +743,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAccountEncodeKeypairJsonEncodeKeypairJsonConstMeta =>
+  get kCrateApiWalletAccountEncodeKeypairJsonEncodeKeypairJsonConstMeta =>
       const TaskConstMeta(
         debugName: "encode_keypair_json",
         argNames: ["address", "base58"],
       );
 
   @override
-  Future<List<String>> crateApiAccountExportMnemonicExportMnemonic({
+  Future<List<String>> crateApiWalletAccountExportMnemonicExportMnemonic({
     required MnemonicId id,
   }) {
     return handler.executeNormal(
@@ -765,18 +769,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_list_String,
           decodeErrorData: sse_decode_mnemonic_exporter_error,
         ),
-        constMeta: kCrateApiAccountExportMnemonicExportMnemonicConstMeta,
+        constMeta: kCrateApiWalletAccountExportMnemonicExportMnemonicConstMeta,
         argValues: [id],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiAccountExportMnemonicExportMnemonicConstMeta =>
+  TaskConstMeta
+  get kCrateApiWalletAccountExportMnemonicExportMnemonicConstMeta =>
       const TaskConstMeta(debugName: "export_mnemonic", argNames: ["id"]);
 
   @override
-  Future<String> crateApiAccountExportPrivateKeyExportPrivateKey({
+  Future<String> crateApiWalletAccountExportPrivateKeyExportPrivateKey({
     required AccountAddress address,
   }) {
     return handler.executeNormal(
@@ -795,22 +800,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_private_key_exporter_error,
         ),
-        constMeta: kCrateApiAccountExportPrivateKeyExportPrivateKeyConstMeta,
+        constMeta:
+            kCrateApiWalletAccountExportPrivateKeyExportPrivateKeyConstMeta,
         argValues: [address],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiAccountExportPrivateKeyExportPrivateKeyConstMeta =>
+  TaskConstMeta
+  get kCrateApiWalletAccountExportPrivateKeyExportPrivateKeyConstMeta =>
       const TaskConstMeta(
         debugName: "export_private_key",
         argNames: ["address"],
       );
 
   @override
-  Future<MnemonicAccount>
-  crateApiAccountImportMnemonicAccountKeysImportMnemonicAccountKeys({
+  Future<MnemonicWalletAccount>
+  crateApiWalletAccountImportMnemonicWalletAccountKeysImportMnemonicWalletAccountKeys({
     required String phrase,
     required MnemonicPassphrase passphrase,
     required DerivationPath derivationPath,
@@ -836,11 +843,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_mnemonic_account,
-          decodeErrorData: sse_decode_mnemonic_account_key_importer_error,
+          decodeSuccessData: sse_decode_mnemonic_wallet_account,
+          decodeErrorData:
+              sse_decode_mnemonic_wallet_account_key_importer_error,
         ),
         constMeta:
-            kCrateApiAccountImportMnemonicAccountKeysImportMnemonicAccountKeysConstMeta,
+            kCrateApiWalletAccountImportMnemonicWalletAccountKeysImportMnemonicWalletAccountKeysConstMeta,
         argValues: [phrase, passphrase, derivationPath],
         apiImpl: this,
       ),
@@ -848,15 +856,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAccountImportMnemonicAccountKeysImportMnemonicAccountKeysConstMeta =>
+  get kCrateApiWalletAccountImportMnemonicWalletAccountKeysImportMnemonicWalletAccountKeysConstMeta =>
       const TaskConstMeta(
-        debugName: "import_mnemonic_account_keys",
+        debugName: "import_mnemonic_wallet_account_keys",
         argNames: ["phrase", "passphrase", "derivationPath"],
       );
 
   @override
   Future<AccountAddress>
-  crateApiAccountImportPrivateKeyAccountKeysImportPrivateKeyAccountKeys({
+  crateApiWalletAccountImportPrivateKeyWalletAccountKeysImportPrivateKeyWalletAccountKeys({
     required String privateKey,
   }) {
     return handler.executeNormal(
@@ -873,10 +881,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_account_address,
-          decodeErrorData: sse_decode_private_key_account_key_importer_error,
+          decodeErrorData:
+              sse_decode_private_key_wallet_account_key_importer_error,
         ),
         constMeta:
-            kCrateApiAccountImportPrivateKeyAccountKeysImportPrivateKeyAccountKeysConstMeta,
+            kCrateApiWalletAccountImportPrivateKeyWalletAccountKeysImportPrivateKeyWalletAccountKeysConstMeta,
         argValues: [privateKey],
         apiImpl: this,
       ),
@@ -884,9 +893,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAccountImportPrivateKeyAccountKeysImportPrivateKeyAccountKeysConstMeta =>
+  get kCrateApiWalletAccountImportPrivateKeyWalletAccountKeysImportPrivateKeyWalletAccountKeysConstMeta =>
       const TaskConstMeta(
-        debugName: "import_private_key_account_keys",
+        debugName: "import_private_key_wallet_account_keys",
         argNames: ["privateKey"],
       );
 
@@ -1105,25 +1114,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AccountKeyDeleterError dco_decode_account_key_deleter_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return AccountKeyDeleterError_KeypairStorage(
-          dco_decode_box_autoadd_keypair_store_error(raw[1]),
-        );
-      case 1:
-        return AccountKeyDeleterError_MnemonicStorage(
-          dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
-        );
-      case 2:
-        return AccountKeyDeleterError_UnsupportedPlatform();
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
   AccountAddress dco_decode_box_autoadd_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_account_address(raw);
@@ -1139,20 +1129,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   KeypairStoreError dco_decode_box_autoadd_keypair_store_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_keypair_store_error(raw);
-  }
-
-  @protected
-  MnemonicAccountCreationMode
-  dco_decode_box_autoadd_mnemonic_account_creation_mode(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_mnemonic_account_creation_mode(raw);
-  }
-
-  @protected
-  MnemonicAccountKeyWriterError
-  dco_decode_box_autoadd_mnemonic_account_key_writer_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_mnemonic_account_key_writer_error(raw);
   }
 
   @protected
@@ -1189,6 +1165,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mnemonic_store_load_error(raw);
+  }
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  dco_decode_box_autoadd_mnemonic_wallet_account_creation_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mnemonic_wallet_account_creation_mode(raw);
+  }
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mnemonic_wallet_account_key_writer_error(raw);
   }
 
   @protected
@@ -1250,164 +1240,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
-  }
-
-  @protected
-  MnemonicAccount dco_decode_mnemonic_account(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return MnemonicAccount(
-      address: dco_decode_account_address(arr[0]),
-      mnemonicId: dco_decode_mnemonic_id(arr[1]),
-    );
-  }
-
-  @protected
-  MnemonicAccountCreationMode dco_decode_mnemonic_account_creation_mode(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicAccountCreationMode_Random(
-          dco_decode_mnemonic_word_count(raw[1]),
-        );
-      case 1:
-        return MnemonicAccountCreationMode_Entropy(
-          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
-            raw[1],
-          ),
-        );
-      case 2:
-        return MnemonicAccountCreationMode_Vanity(
-          wordCount: dco_decode_mnemonic_word_count(raw[1]),
-          pattern:
-              dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
-                raw[2],
-              ),
-        );
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyCreatorError dco_decode_mnemonic_account_key_creator_error(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicAccountKeyCreatorError_UnsupportedPlatform();
-      case 1:
-        return MnemonicAccountKeyCreatorError_VanitySearchCancelled();
-      case 2:
-        return MnemonicAccountKeyCreatorError_EntropyGeneration(
-          dco_decode_mnemonic_entropy_generator_error(raw[1]),
-        );
-      case 3:
-        return MnemonicAccountKeyCreatorError_MnemonicGeneration(
-          dco_decode_box_autoadd_mnemonic_generator_error(raw[1]),
-        );
-      case 4:
-        return MnemonicAccountKeyCreatorError_KeypairDerivation(
-          dco_decode_keypair_deriver_error(raw[1]),
-        );
-      case 5:
-        return MnemonicAccountKeyCreatorError_MnemonicStorage(
-          dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
-        );
-      case 6:
-        return MnemonicAccountKeyCreatorError_KeypairStorage(
-          dco_decode_box_autoadd_keypair_store_error(raw[1]),
-        );
-      case 7:
-        return MnemonicAccountKeyCreatorError_MnemonicCleanup(
-          id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
-          save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
-          cleanup: dco_decode_box_autoadd_mnemonic_store_error(raw[3]),
-        );
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyDeriverError dco_decode_mnemonic_account_key_deriver_error(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicAccountKeyDeriverError_UnsupportedPlatform();
-      case 1:
-        return MnemonicAccountKeyDeriverError_MnemonicLoad(
-          dco_decode_box_autoadd_mnemonic_store_load_error(raw[1]),
-        );
-      case 2:
-        return MnemonicAccountKeyDeriverError_KeypairDerivation(
-          dco_decode_keypair_deriver_error(raw[1]),
-        );
-      case 3:
-        return MnemonicAccountKeyDeriverError_AddressMismatch();
-      case 4:
-        return MnemonicAccountKeyDeriverError_KeypairStorage(
-          dco_decode_box_autoadd_keypair_store_error(raw[1]),
-        );
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyImporterError
-  dco_decode_mnemonic_account_key_importer_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicAccountKeyImporterError_UnsupportedPlatform();
-      case 1:
-        return MnemonicAccountKeyImporterError_MnemonicParsing(
-          dco_decode_box_autoadd_mnemonic_parser_error(raw[1]),
-        );
-      case 2:
-        return MnemonicAccountKeyImporterError_KeypairDerivation(
-          dco_decode_keypair_deriver_error(raw[1]),
-        );
-      case 3:
-        return MnemonicAccountKeyImporterError_AccountWrite(
-          dco_decode_box_autoadd_mnemonic_account_key_writer_error(raw[1]),
-        );
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyWriterError dco_decode_mnemonic_account_key_writer_error(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return MnemonicAccountKeyWriterError_MnemonicStorage(
-          dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
-        );
-      case 1:
-        return MnemonicAccountKeyWriterError_KeypairStorage(
-          dco_decode_box_autoadd_keypair_store_error(raw[1]),
-        );
-      case 2:
-        return MnemonicAccountKeyWriterError_MnemonicCleanup(
-          id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
-          save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
-          cleanup: dco_decode_box_autoadd_mnemonic_store_error(raw[3]),
-        );
-      default:
-        throw Exception("unreachable");
-    }
   }
 
   @protected
@@ -1503,6 +1335,162 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicWalletAccount dco_decode_mnemonic_wallet_account(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return MnemonicWalletAccount(
+      address: dco_decode_account_address(arr[0]),
+      mnemonicId: dco_decode_mnemonic_id(arr[1]),
+    );
+  }
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  dco_decode_mnemonic_wallet_account_creation_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicWalletAccountCreationMode_Random(
+          dco_decode_mnemonic_word_count(raw[1]),
+        );
+      case 1:
+        return MnemonicWalletAccountCreationMode_Entropy(
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
+            raw[1],
+          ),
+        );
+      case 2:
+        return MnemonicWalletAccountCreationMode_Vanity(
+          wordCount: dco_decode_mnemonic_word_count(raw[1]),
+          pattern:
+              dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+                raw[2],
+              ),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyCreatorError
+  dco_decode_mnemonic_wallet_account_key_creator_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicWalletAccountKeyCreatorError_UnsupportedPlatform();
+      case 1:
+        return MnemonicWalletAccountKeyCreatorError_VanitySearchCancelled();
+      case 2:
+        return MnemonicWalletAccountKeyCreatorError_EntropyGeneration(
+          dco_decode_mnemonic_entropy_generator_error(raw[1]),
+        );
+      case 3:
+        return MnemonicWalletAccountKeyCreatorError_MnemonicGeneration(
+          dco_decode_box_autoadd_mnemonic_generator_error(raw[1]),
+        );
+      case 4:
+        return MnemonicWalletAccountKeyCreatorError_KeypairDerivation(
+          dco_decode_keypair_deriver_error(raw[1]),
+        );
+      case 5:
+        return MnemonicWalletAccountKeyCreatorError_MnemonicStorage(
+          dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
+        );
+      case 6:
+        return MnemonicWalletAccountKeyCreatorError_KeypairStorage(
+          dco_decode_box_autoadd_keypair_store_error(raw[1]),
+        );
+      case 7:
+        return MnemonicWalletAccountKeyCreatorError_MnemonicCleanup(
+          id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
+          save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
+          cleanup: dco_decode_box_autoadd_mnemonic_store_error(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyDeriverError
+  dco_decode_mnemonic_wallet_account_key_deriver_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicWalletAccountKeyDeriverError_UnsupportedPlatform();
+      case 1:
+        return MnemonicWalletAccountKeyDeriverError_MnemonicLoad(
+          dco_decode_box_autoadd_mnemonic_store_load_error(raw[1]),
+        );
+      case 2:
+        return MnemonicWalletAccountKeyDeriverError_KeypairDerivation(
+          dco_decode_keypair_deriver_error(raw[1]),
+        );
+      case 3:
+        return MnemonicWalletAccountKeyDeriverError_AddressMismatch();
+      case 4:
+        return MnemonicWalletAccountKeyDeriverError_KeypairStorage(
+          dco_decode_box_autoadd_keypair_store_error(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyImporterError
+  dco_decode_mnemonic_wallet_account_key_importer_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicWalletAccountKeyImporterError_UnsupportedPlatform();
+      case 1:
+        return MnemonicWalletAccountKeyImporterError_MnemonicParsing(
+          dco_decode_box_autoadd_mnemonic_parser_error(raw[1]),
+        );
+      case 2:
+        return MnemonicWalletAccountKeyImporterError_KeypairDerivation(
+          dco_decode_keypair_deriver_error(raw[1]),
+        );
+      case 3:
+        return MnemonicWalletAccountKeyImporterError_WalletAccountWrite(
+          dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+            raw[1],
+          ),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  dco_decode_mnemonic_wallet_account_key_writer_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return MnemonicWalletAccountKeyWriterError_MnemonicStorage(
+          dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
+        );
+      case 1:
+        return MnemonicWalletAccountKeyWriterError_KeypairStorage(
+          dco_decode_box_autoadd_keypair_store_error(raw[1]),
+        );
+      case 2:
+        return MnemonicWalletAccountKeyWriterError_MnemonicCleanup(
+          id: dco_decode_box_autoadd_mnemonic_id(raw[1]),
+          save: dco_decode_box_autoadd_keypair_store_error(raw[2]),
+          cleanup: dco_decode_box_autoadd_mnemonic_store_error(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   MnemonicWordCount dco_decode_mnemonic_word_count(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MnemonicWordCount.values[raw as int];
@@ -1533,24 +1521,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PrivateKeyAccountKeyImporterError
-  dco_decode_private_key_account_key_importer_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return PrivateKeyAccountKeyImporterError_InvalidPrivateKey();
-      case 1:
-        return PrivateKeyAccountKeyImporterError_Store(
-          dco_decode_box_autoadd_keypair_store_error(raw[1]),
-        );
-      case 2:
-        return PrivateKeyAccountKeyImporterError_UnsupportedPlatform();
-      default:
-        throw Exception("unreachable");
-    }
-  }
-
-  @protected
   PrivateKeyExporterError dco_decode_private_key_exporter_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -1564,6 +1534,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return PrivateKeyExporterError_Keychain(dco_decode_i_32(raw[1]));
       case 4:
         return PrivateKeyExporterError_UnsupportedPlatform();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  PrivateKeyWalletAccountKeyImporterError
+  dco_decode_private_key_wallet_account_key_importer_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return PrivateKeyWalletAccountKeyImporterError_InvalidPrivateKey();
+      case 1:
+        return PrivateKeyWalletAccountKeyImporterError_Store(
+          dco_decode_box_autoadd_keypair_store_error(raw[1]),
+        );
+      case 2:
+        return PrivateKeyWalletAccountKeyImporterError_UnsupportedPlatform();
       default:
         throw Exception("unreachable");
     }
@@ -1611,6 +1599,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return VanityAddressPatternError.values[raw as int];
+  }
+
+  @protected
+  WalletAccountKeyDeleterError dco_decode_wallet_account_key_deleter_error(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return WalletAccountKeyDeleterError_KeypairStorage(
+          dco_decode_box_autoadd_keypair_store_error(raw[1]),
+        );
+      case 1:
+        return WalletAccountKeyDeleterError_MnemonicStorage(
+          dco_decode_box_autoadd_mnemonic_store_error(raw[1]),
+        );
+      case 2:
+        return WalletAccountKeyDeleterError_UnsupportedPlatform();
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -1760,31 +1769,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AccountKeyDeleterError sse_decode_account_key_deleter_error(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
-          deserializer,
-        );
-        return AccountKeyDeleterError_KeypairStorage(var_field0);
-      case 1:
-        var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
-          deserializer,
-        );
-        return AccountKeyDeleterError_MnemonicStorage(var_field0);
-      case 2:
-        return AccountKeyDeleterError_UnsupportedPlatform();
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
   AccountAddress sse_decode_box_autoadd_account_address(
     SseDeserializer deserializer,
   ) {
@@ -1804,24 +1788,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_keypair_store_error(deserializer));
-  }
-
-  @protected
-  MnemonicAccountCreationMode
-  sse_decode_box_autoadd_mnemonic_account_creation_mode(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_mnemonic_account_creation_mode(deserializer));
-  }
-
-  @protected
-  MnemonicAccountKeyWriterError
-  sse_decode_box_autoadd_mnemonic_account_key_writer_error(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_mnemonic_account_key_writer_error(deserializer));
   }
 
   @protected
@@ -1860,6 +1826,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mnemonic_store_load_error(deserializer));
+  }
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  sse_decode_box_autoadd_mnemonic_wallet_account_creation_mode(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mnemonic_wallet_account_creation_mode(deserializer));
+  }
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  sse_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mnemonic_wallet_account_key_writer_error(deserializer));
   }
 
   @protected
@@ -1940,189 +1924,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
-  }
-
-  @protected
-  MnemonicAccount sse_decode_mnemonic_account(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_account_address(deserializer);
-    var var_mnemonicId = sse_decode_mnemonic_id(deserializer);
-    return MnemonicAccount(address: var_address, mnemonicId: var_mnemonicId);
-  }
-
-  @protected
-  MnemonicAccountCreationMode sse_decode_mnemonic_account_creation_mode(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_field0 = sse_decode_mnemonic_word_count(deserializer);
-        return MnemonicAccountCreationMode_Random(var_field0);
-      case 1:
-        var var_field0 =
-            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
-              deserializer,
-            );
-        return MnemonicAccountCreationMode_Entropy(var_field0);
-      case 2:
-        var var_wordCount = sse_decode_mnemonic_word_count(deserializer);
-        var var_pattern =
-            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
-              deserializer,
-            );
-        return MnemonicAccountCreationMode_Vanity(
-          wordCount: var_wordCount,
-          pattern: var_pattern,
-        );
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyCreatorError sse_decode_mnemonic_account_key_creator_error(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return MnemonicAccountKeyCreatorError_UnsupportedPlatform();
-      case 1:
-        return MnemonicAccountKeyCreatorError_VanitySearchCancelled();
-      case 2:
-        var var_field0 = sse_decode_mnemonic_entropy_generator_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyCreatorError_EntropyGeneration(var_field0);
-      case 3:
-        var var_field0 = sse_decode_box_autoadd_mnemonic_generator_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyCreatorError_MnemonicGeneration(var_field0);
-      case 4:
-        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
-        return MnemonicAccountKeyCreatorError_KeypairDerivation(var_field0);
-      case 5:
-        var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyCreatorError_MnemonicStorage(var_field0);
-      case 6:
-        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyCreatorError_KeypairStorage(var_field0);
-      case 7:
-        var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
-        var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
-        var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyCreatorError_MnemonicCleanup(
-          id: var_id,
-          save: var_save,
-          cleanup: var_cleanup,
-        );
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyDeriverError sse_decode_mnemonic_account_key_deriver_error(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return MnemonicAccountKeyDeriverError_UnsupportedPlatform();
-      case 1:
-        var var_field0 = sse_decode_box_autoadd_mnemonic_store_load_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyDeriverError_MnemonicLoad(var_field0);
-      case 2:
-        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
-        return MnemonicAccountKeyDeriverError_KeypairDerivation(var_field0);
-      case 3:
-        return MnemonicAccountKeyDeriverError_AddressMismatch();
-      case 4:
-        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyDeriverError_KeypairStorage(var_field0);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyImporterError
-  sse_decode_mnemonic_account_key_importer_error(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return MnemonicAccountKeyImporterError_UnsupportedPlatform();
-      case 1:
-        var var_field0 = sse_decode_box_autoadd_mnemonic_parser_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyImporterError_MnemonicParsing(var_field0);
-      case 2:
-        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
-        return MnemonicAccountKeyImporterError_KeypairDerivation(var_field0);
-      case 3:
-        var var_field0 =
-            sse_decode_box_autoadd_mnemonic_account_key_writer_error(
-              deserializer,
-            );
-        return MnemonicAccountKeyImporterError_AccountWrite(var_field0);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  MnemonicAccountKeyWriterError sse_decode_mnemonic_account_key_writer_error(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyWriterError_MnemonicStorage(var_field0);
-      case 1:
-        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyWriterError_KeypairStorage(var_field0);
-      case 2:
-        var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
-        var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
-        var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
-          deserializer,
-        );
-        return MnemonicAccountKeyWriterError_MnemonicCleanup(
-          id: var_id,
-          save: var_save,
-          cleanup: var_cleanup,
-        );
-      default:
-        throw UnimplementedError('');
-    }
   }
 
   @protected
@@ -2235,6 +2036,214 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MnemonicWalletAccount sse_decode_mnemonic_wallet_account(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_address = sse_decode_account_address(deserializer);
+    var var_mnemonicId = sse_decode_mnemonic_id(deserializer);
+    return MnemonicWalletAccount(
+      address: var_address,
+      mnemonicId: var_mnemonicId,
+    );
+  }
+
+  @protected
+  MnemonicWalletAccountCreationMode
+  sse_decode_mnemonic_wallet_account_creation_mode(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_mnemonic_word_count(deserializer);
+        return MnemonicWalletAccountCreationMode_Random(var_field0);
+      case 1:
+        var var_field0 =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
+              deserializer,
+            );
+        return MnemonicWalletAccountCreationMode_Entropy(var_field0);
+      case 2:
+        var var_wordCount = sse_decode_mnemonic_word_count(deserializer);
+        var var_pattern =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+              deserializer,
+            );
+        return MnemonicWalletAccountCreationMode_Vanity(
+          wordCount: var_wordCount,
+          pattern: var_pattern,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyCreatorError
+  sse_decode_mnemonic_wallet_account_key_creator_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return MnemonicWalletAccountKeyCreatorError_UnsupportedPlatform();
+      case 1:
+        return MnemonicWalletAccountKeyCreatorError_VanitySearchCancelled();
+      case 2:
+        var var_field0 = sse_decode_mnemonic_entropy_generator_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyCreatorError_EntropyGeneration(
+          var_field0,
+        );
+      case 3:
+        var var_field0 = sse_decode_box_autoadd_mnemonic_generator_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyCreatorError_MnemonicGeneration(
+          var_field0,
+        );
+      case 4:
+        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
+        return MnemonicWalletAccountKeyCreatorError_KeypairDerivation(
+          var_field0,
+        );
+      case 5:
+        var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyCreatorError_MnemonicStorage(var_field0);
+      case 6:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyCreatorError_KeypairStorage(var_field0);
+      case 7:
+        var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
+        var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
+        var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyCreatorError_MnemonicCleanup(
+          id: var_id,
+          save: var_save,
+          cleanup: var_cleanup,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyDeriverError
+  sse_decode_mnemonic_wallet_account_key_deriver_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return MnemonicWalletAccountKeyDeriverError_UnsupportedPlatform();
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_mnemonic_store_load_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyDeriverError_MnemonicLoad(var_field0);
+      case 2:
+        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
+        return MnemonicWalletAccountKeyDeriverError_KeypairDerivation(
+          var_field0,
+        );
+      case 3:
+        return MnemonicWalletAccountKeyDeriverError_AddressMismatch();
+      case 4:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyDeriverError_KeypairStorage(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyImporterError
+  sse_decode_mnemonic_wallet_account_key_importer_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return MnemonicWalletAccountKeyImporterError_UnsupportedPlatform();
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_mnemonic_parser_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyImporterError_MnemonicParsing(
+          var_field0,
+        );
+      case 2:
+        var var_field0 = sse_decode_keypair_deriver_error(deserializer);
+        return MnemonicWalletAccountKeyImporterError_KeypairDerivation(
+          var_field0,
+        );
+      case 3:
+        var var_field0 =
+            sse_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+              deserializer,
+            );
+        return MnemonicWalletAccountKeyImporterError_WalletAccountWrite(
+          var_field0,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  MnemonicWalletAccountKeyWriterError
+  sse_decode_mnemonic_wallet_account_key_writer_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyWriterError_MnemonicStorage(var_field0);
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyWriterError_KeypairStorage(var_field0);
+      case 2:
+        var var_id = sse_decode_box_autoadd_mnemonic_id(deserializer);
+        var var_save = sse_decode_box_autoadd_keypair_store_error(deserializer);
+        var var_cleanup = sse_decode_box_autoadd_mnemonic_store_error(
+          deserializer,
+        );
+        return MnemonicWalletAccountKeyWriterError_MnemonicCleanup(
+          id: var_id,
+          save: var_save,
+          cleanup: var_cleanup,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   MnemonicWordCount sse_decode_mnemonic_word_count(
     SseDeserializer deserializer,
   ) {
@@ -2286,29 +2295,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PrivateKeyAccountKeyImporterError
-  sse_decode_private_key_account_key_importer_error(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return PrivateKeyAccountKeyImporterError_InvalidPrivateKey();
-      case 1:
-        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
-          deserializer,
-        );
-        return PrivateKeyAccountKeyImporterError_Store(var_field0);
-      case 2:
-        return PrivateKeyAccountKeyImporterError_UnsupportedPlatform();
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
   PrivateKeyExporterError sse_decode_private_key_exporter_error(
     SseDeserializer deserializer,
   ) {
@@ -2327,6 +2313,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return PrivateKeyExporterError_Keychain(var_field0);
       case 4:
         return PrivateKeyExporterError_UnsupportedPlatform();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  PrivateKeyWalletAccountKeyImporterError
+  sse_decode_private_key_wallet_account_key_importer_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return PrivateKeyWalletAccountKeyImporterError_InvalidPrivateKey();
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
+          deserializer,
+        );
+        return PrivateKeyWalletAccountKeyImporterError_Store(var_field0);
+      case 2:
+        return PrivateKeyWalletAccountKeyImporterError_UnsupportedPlatform();
       default:
         throw UnimplementedError('');
     }
@@ -2376,6 +2385,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return VanityAddressPatternError.values[inner];
+  }
+
+  @protected
+  WalletAccountKeyDeleterError sse_decode_wallet_account_key_deleter_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_error(
+          deserializer,
+        );
+        return WalletAccountKeyDeleterError_KeypairStorage(var_field0);
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_mnemonic_store_error(
+          deserializer,
+        );
+        return WalletAccountKeyDeleterError_MnemonicStorage(var_field0);
+      case 2:
+        return WalletAccountKeyDeleterError_UnsupportedPlatform();
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -2543,24 +2577,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_account_key_deleter_error(
-    AccountKeyDeleterError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case AccountKeyDeleterError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(0, serializer);
-        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
-      case AccountKeyDeleterError_MnemonicStorage(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
-      case AccountKeyDeleterError_UnsupportedPlatform():
-        sse_encode_i_32(2, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_box_autoadd_account_address(
     AccountAddress self,
     SseSerializer serializer,
@@ -2582,24 +2598,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_keypair_store_error(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_mnemonic_account_creation_mode(
-    MnemonicAccountCreationMode self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_mnemonic_account_creation_mode(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_mnemonic_account_key_writer_error(
-    MnemonicAccountKeyWriterError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_mnemonic_account_key_writer_error(self, serializer);
   }
 
   @protected
@@ -2645,6 +2643,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_mnemonic_store_load_error(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_mnemonic_wallet_account_creation_mode(
+    MnemonicWalletAccountCreationMode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mnemonic_wallet_account_creation_mode(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+    MnemonicWalletAccountKeyWriterError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mnemonic_wallet_account_key_writer_error(self, serializer);
   }
 
   @protected
@@ -2727,167 +2743,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
-  }
-
-  @protected
-  void sse_encode_mnemonic_account(
-    MnemonicAccount self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_account_address(self.address, serializer);
-    sse_encode_mnemonic_id(self.mnemonicId, serializer);
-  }
-
-  @protected
-  void sse_encode_mnemonic_account_creation_mode(
-    MnemonicAccountCreationMode self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicAccountCreationMode_Random(field0: final field0):
-        sse_encode_i_32(0, serializer);
-        sse_encode_mnemonic_word_count(field0, serializer);
-      case MnemonicAccountCreationMode_Entropy(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
-          field0,
-          serializer,
-        );
-      case MnemonicAccountCreationMode_Vanity(
-        wordCount: final wordCount,
-        pattern: final pattern,
-      ):
-        sse_encode_i_32(2, serializer);
-        sse_encode_mnemonic_word_count(wordCount, serializer);
-        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
-          pattern,
-          serializer,
-        );
-    }
-  }
-
-  @protected
-  void sse_encode_mnemonic_account_key_creator_error(
-    MnemonicAccountKeyCreatorError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicAccountKeyCreatorError_UnsupportedPlatform():
-        sse_encode_i_32(0, serializer);
-      case MnemonicAccountKeyCreatorError_VanitySearchCancelled():
-        sse_encode_i_32(1, serializer);
-      case MnemonicAccountKeyCreatorError_EntropyGeneration(
-        field0: final field0,
-      ):
-        sse_encode_i_32(2, serializer);
-        sse_encode_mnemonic_entropy_generator_error(field0, serializer);
-      case MnemonicAccountKeyCreatorError_MnemonicGeneration(
-        field0: final field0,
-      ):
-        sse_encode_i_32(3, serializer);
-        sse_encode_box_autoadd_mnemonic_generator_error(field0, serializer);
-      case MnemonicAccountKeyCreatorError_KeypairDerivation(
-        field0: final field0,
-      ):
-        sse_encode_i_32(4, serializer);
-        sse_encode_keypair_deriver_error(field0, serializer);
-      case MnemonicAccountKeyCreatorError_MnemonicStorage(field0: final field0):
-        sse_encode_i_32(5, serializer);
-        sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
-      case MnemonicAccountKeyCreatorError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(6, serializer);
-        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
-      case MnemonicAccountKeyCreatorError_MnemonicCleanup(
-        id: final id,
-        save: final save,
-        cleanup: final cleanup,
-      ):
-        sse_encode_i_32(7, serializer);
-        sse_encode_box_autoadd_mnemonic_id(id, serializer);
-        sse_encode_box_autoadd_keypair_store_error(save, serializer);
-        sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_mnemonic_account_key_deriver_error(
-    MnemonicAccountKeyDeriverError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicAccountKeyDeriverError_UnsupportedPlatform():
-        sse_encode_i_32(0, serializer);
-      case MnemonicAccountKeyDeriverError_MnemonicLoad(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_mnemonic_store_load_error(field0, serializer);
-      case MnemonicAccountKeyDeriverError_KeypairDerivation(
-        field0: final field0,
-      ):
-        sse_encode_i_32(2, serializer);
-        sse_encode_keypair_deriver_error(field0, serializer);
-      case MnemonicAccountKeyDeriverError_AddressMismatch():
-        sse_encode_i_32(3, serializer);
-      case MnemonicAccountKeyDeriverError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(4, serializer);
-        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_mnemonic_account_key_importer_error(
-    MnemonicAccountKeyImporterError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicAccountKeyImporterError_UnsupportedPlatform():
-        sse_encode_i_32(0, serializer);
-      case MnemonicAccountKeyImporterError_MnemonicParsing(
-        field0: final field0,
-      ):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_mnemonic_parser_error(field0, serializer);
-      case MnemonicAccountKeyImporterError_KeypairDerivation(
-        field0: final field0,
-      ):
-        sse_encode_i_32(2, serializer);
-        sse_encode_keypair_deriver_error(field0, serializer);
-      case MnemonicAccountKeyImporterError_AccountWrite(field0: final field0):
-        sse_encode_i_32(3, serializer);
-        sse_encode_box_autoadd_mnemonic_account_key_writer_error(
-          field0,
-          serializer,
-        );
-    }
-  }
-
-  @protected
-  void sse_encode_mnemonic_account_key_writer_error(
-    MnemonicAccountKeyWriterError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case MnemonicAccountKeyWriterError_MnemonicStorage(field0: final field0):
-        sse_encode_i_32(0, serializer);
-        sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
-      case MnemonicAccountKeyWriterError_KeypairStorage(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
-      case MnemonicAccountKeyWriterError_MnemonicCleanup(
-        id: final id,
-        save: final save,
-        cleanup: final cleanup,
-      ):
-        sse_encode_i_32(2, serializer);
-        sse_encode_box_autoadd_mnemonic_id(id, serializer);
-        sse_encode_box_autoadd_keypair_store_error(save, serializer);
-        sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
-    }
   }
 
   @protected
@@ -2987,6 +2842,181 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_mnemonic_wallet_account(
+    MnemonicWalletAccount self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_account_address(self.address, serializer);
+    sse_encode_mnemonic_id(self.mnemonicId, serializer);
+  }
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_creation_mode(
+    MnemonicWalletAccountCreationMode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicWalletAccountCreationMode_Random(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_mnemonic_word_count(field0, serializer);
+      case MnemonicWalletAccountCreationMode_Entropy(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMnemonicEntropy(
+          field0,
+          serializer,
+        );
+      case MnemonicWalletAccountCreationMode_Vanity(
+        wordCount: final wordCount,
+        pattern: final pattern,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_mnemonic_word_count(wordCount, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanityAddressPattern(
+          pattern,
+          serializer,
+        );
+    }
+  }
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_creator_error(
+    MnemonicWalletAccountKeyCreatorError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicWalletAccountKeyCreatorError_UnsupportedPlatform():
+        sse_encode_i_32(0, serializer);
+      case MnemonicWalletAccountKeyCreatorError_VanitySearchCancelled():
+        sse_encode_i_32(1, serializer);
+      case MnemonicWalletAccountKeyCreatorError_EntropyGeneration(
+        field0: final field0,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_mnemonic_entropy_generator_error(field0, serializer);
+      case MnemonicWalletAccountKeyCreatorError_MnemonicGeneration(
+        field0: final field0,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_box_autoadd_mnemonic_generator_error(field0, serializer);
+      case MnemonicWalletAccountKeyCreatorError_KeypairDerivation(
+        field0: final field0,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_keypair_deriver_error(field0, serializer);
+      case MnemonicWalletAccountKeyCreatorError_MnemonicStorage(
+        field0: final field0,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
+      case MnemonicWalletAccountKeyCreatorError_KeypairStorage(
+        field0: final field0,
+      ):
+        sse_encode_i_32(6, serializer);
+        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
+      case MnemonicWalletAccountKeyCreatorError_MnemonicCleanup(
+        id: final id,
+        save: final save,
+        cleanup: final cleanup,
+      ):
+        sse_encode_i_32(7, serializer);
+        sse_encode_box_autoadd_mnemonic_id(id, serializer);
+        sse_encode_box_autoadd_keypair_store_error(save, serializer);
+        sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_deriver_error(
+    MnemonicWalletAccountKeyDeriverError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicWalletAccountKeyDeriverError_UnsupportedPlatform():
+        sse_encode_i_32(0, serializer);
+      case MnemonicWalletAccountKeyDeriverError_MnemonicLoad(
+        field0: final field0,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_mnemonic_store_load_error(field0, serializer);
+      case MnemonicWalletAccountKeyDeriverError_KeypairDerivation(
+        field0: final field0,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_keypair_deriver_error(field0, serializer);
+      case MnemonicWalletAccountKeyDeriverError_AddressMismatch():
+        sse_encode_i_32(3, serializer);
+      case MnemonicWalletAccountKeyDeriverError_KeypairStorage(
+        field0: final field0,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_importer_error(
+    MnemonicWalletAccountKeyImporterError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicWalletAccountKeyImporterError_UnsupportedPlatform():
+        sse_encode_i_32(0, serializer);
+      case MnemonicWalletAccountKeyImporterError_MnemonicParsing(
+        field0: final field0,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_mnemonic_parser_error(field0, serializer);
+      case MnemonicWalletAccountKeyImporterError_KeypairDerivation(
+        field0: final field0,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_keypair_deriver_error(field0, serializer);
+      case MnemonicWalletAccountKeyImporterError_WalletAccountWrite(
+        field0: final field0,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+          field0,
+          serializer,
+        );
+    }
+  }
+
+  @protected
+  void sse_encode_mnemonic_wallet_account_key_writer_error(
+    MnemonicWalletAccountKeyWriterError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case MnemonicWalletAccountKeyWriterError_MnemonicStorage(
+        field0: final field0,
+      ):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
+      case MnemonicWalletAccountKeyWriterError_KeypairStorage(
+        field0: final field0,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
+      case MnemonicWalletAccountKeyWriterError_MnemonicCleanup(
+        id: final id,
+        save: final save,
+        cleanup: final cleanup,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_mnemonic_id(id, serializer);
+        sse_encode_box_autoadd_keypair_store_error(save, serializer);
+        sse_encode_box_autoadd_mnemonic_store_error(cleanup, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_mnemonic_word_count(
     MnemonicWordCount self,
     SseSerializer serializer,
@@ -3038,23 +3068,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_private_key_account_key_importer_error(
-    PrivateKeyAccountKeyImporterError self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case PrivateKeyAccountKeyImporterError_InvalidPrivateKey():
-        sse_encode_i_32(0, serializer);
-      case PrivateKeyAccountKeyImporterError_Store(field0: final field0):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
-      case PrivateKeyAccountKeyImporterError_UnsupportedPlatform():
-        sse_encode_i_32(2, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_private_key_exporter_error(
     PrivateKeyExporterError self,
     SseSerializer serializer,
@@ -3072,6 +3085,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(field0, serializer);
       case PrivateKeyExporterError_UnsupportedPlatform():
         sse_encode_i_32(4, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_private_key_wallet_account_key_importer_error(
+    PrivateKeyWalletAccountKeyImporterError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case PrivateKeyWalletAccountKeyImporterError_InvalidPrivateKey():
+        sse_encode_i_32(0, serializer);
+      case PrivateKeyWalletAccountKeyImporterError_Store(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
+      case PrivateKeyWalletAccountKeyImporterError_UnsupportedPlatform():
+        sse_encode_i_32(2, serializer);
     }
   }
 
@@ -3117,6 +3147,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_wallet_account_key_deleter_error(
+    WalletAccountKeyDeleterError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case WalletAccountKeyDeleterError_KeypairStorage(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_keypair_store_error(field0, serializer);
+      case WalletAccountKeyDeleterError_MnemonicStorage(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_mnemonic_store_error(field0, serializer);
+      case WalletAccountKeyDeleterError_UnsupportedPlatform():
+        sse_encode_i_32(2, serializer);
+    }
   }
 
   @protected

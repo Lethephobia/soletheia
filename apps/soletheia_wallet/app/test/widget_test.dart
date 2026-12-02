@@ -8,24 +8,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/shell.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/wallet_account.dart';
 
-import 'support/account_test_container.dart';
 import 'support/pump_wallet_widget.dart';
+import 'support/wallet_account_test_container.dart';
 
 void main() {
   testWidgets('retries the initial account load and keeps the active router', (
     tester,
   ) async {
-    final attempts = <StreamController<List<Account>>>[];
+    final attempts = <StreamController<List<WalletAccount>>>[];
     final container = ProviderContainer.test(
       overrides: [
-        accountsProvider.overrideWith((ref) {
-          final stream = StreamController<List<Account>>();
+        walletAccountsProvider.overrideWith((ref) {
+          final stream = StreamController<List<WalletAccount>>();
           attempts.add(stream);
           ref.onDispose(stream.close);
           return stream.stream;
@@ -52,15 +52,15 @@ void main() {
     await tester.tap(find.text('Licenses'));
     await tester.pumpAndSettle();
     final location = router.state.uri;
-    attempts.last.add([Account(address: AccountAddress(Uint8List(32)))]);
+    attempts.last.add([WalletAccount(address: AccountAddress(Uint8List(32)))]);
     await tester.pumpAndSettle();
     expect(container.read(routerProvider), same(router));
     expect(router.state.uri, location);
   });
 
   testWidgets('guards direct links to either account flow', (tester) async {
-    final repository = TestAccountRepository();
-    final container = await accountTestContainer(repository: repository);
+    final repository = TestWalletAccountRepository();
+    final container = await walletAccountTestContainer(repository: repository);
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
@@ -71,9 +71,12 @@ void main() {
     expect(router.state.uri.path, '/onboarding');
 
     final address = AccountAddress(Uint8List(32));
-    await repository.save(const TestUnitOfWork(), Account(address: address));
+    await repository.save(
+      const TestUnitOfWork(),
+      WalletAccount(address: address),
+    );
     await container
-        .read(currentAccountAddressProvider.notifier)
+        .read(currentWalletAccountAddressProvider.notifier)
         .select(address);
     router.go('/onboarding/licenses');
     await tester.pumpAndSettle();
@@ -97,12 +100,12 @@ void main() {
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(
-        container: await accountTestContainer(),
+        container: await walletAccountTestContainer(),
         child: const App(),
       ),
     );
     expect(find.byType(OnboardingView), findsOneWidget);
-    expect(find.byType(AccountShell), findsNothing);
+    expect(find.byType(WalletAccountShell), findsNothing);
     expect(find.byType(AppBar), findsNothing);
     expect(find.byTooltip('Back'), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
@@ -149,13 +152,13 @@ void main() {
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(
-        container: await accountTestContainer(),
+        container: await walletAccountTestContainer(),
         child: const App(),
       ),
     );
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
-    expect(find.byType(MnemonicAccountCreationView), findsOneWidget);
+    expect(find.byType(MnemonicWalletAccountCreationView), findsOneWidget);
     expect(tester.getSize(find.byType(AppBar)).width, 390);
     final wordlist = find.byType(DropdownMenuFormField<MnemonicWordlist>);
     expect(
@@ -248,19 +251,23 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      final repository = TestAccountRepository();
+      final repository = TestWalletAccountRepository();
       await repository.save(
         const TestUnitOfWork(),
-        Account(address: AccountAddress(Uint8List(32))),
+        WalletAccount(address: AccountAddress(Uint8List(32))),
       );
-      final second = Account(address: AccountAddress(Uint8List(32)..[31] = 1));
+      final second = WalletAccount(
+        address: AccountAddress(Uint8List(32)..[31] = 1),
+      );
       await repository.save(const TestUnitOfWork(), second);
-      final container = await accountTestContainer(repository: repository);
+      final container = await walletAccountTestContainer(
+        repository: repository,
+      );
       await pumpWalletWidget(
         tester,
         UncontrolledProviderScope(container: container, child: const App()),
       );
-      expect(find.byType(AccountShell), findsOneWidget);
+      expect(find.byType(WalletAccountShell), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('Scan'), findsNothing);
       await tester.tap(find.byTooltip('Receive'));
@@ -451,7 +458,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.element(find.byType(TokenListLayout)), same(token));
       expect(
-        await container.read(currentAccountAddressProvider.future),
+        await container.read(currentWalletAccountAddressProvider.future),
         second.address,
       );
       await tester.tap(find.byTooltip('Account menu'));
@@ -479,18 +486,22 @@ void main() {
   testWidgets(
     'account deletion confirms the target and returns to onboarding after the last account',
     (tester) async {
-      final repository = TestAccountRepository();
-      final first = Account(
+      final repository = TestWalletAccountRepository();
+      final first = WalletAccount(
         address: AccountAddress(Uint8List(32)),
         mnemonicDerivation: MnemonicDerivation(
           mnemonicId: MnemonicId(Uint8List(16)),
           derivationPath: DerivationPath.parse("m/0'"),
         ),
       );
-      final second = Account(address: AccountAddress(Uint8List(32)..[31] = 1));
+      final second = WalletAccount(
+        address: AccountAddress(Uint8List(32)..[31] = 1),
+      );
       await repository.save(const TestUnitOfWork(), first);
       await repository.save(const TestUnitOfWork(), second);
-      final container = await accountTestContainer(repository: repository);
+      final container = await walletAccountTestContainer(
+        repository: repository,
+      );
       await pumpWalletWidget(
         tester,
         UncontrolledProviderScope(container: container, child: const App()),
@@ -538,7 +549,7 @@ void main() {
         if (address == '${'1' * 31}2') {
           expect(router.state.uri.path, listPath);
           expect(
-            await container.read(currentAccountAddressProvider.future),
+            await container.read(currentWalletAccountAddressProvider.future),
             first.address,
           );
           expect(find.text('Private key imports'), findsNothing);
@@ -558,7 +569,7 @@ void main() {
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(
-        container: await accountTestContainer(),
+        container: await walletAccountTestContainer(),
         child: const App(),
       ),
     );

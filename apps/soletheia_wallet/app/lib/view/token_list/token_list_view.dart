@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../wallet_account/wallet_account_menu_button.dart';
 import 'token_list.dart';
 
 class TokenListView extends StatelessWidget {
@@ -30,7 +30,7 @@ class TokenListView extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text(AppLocalizations.of(context).tokenTitle),
-        actions: const [AccountMenuButton()],
+        actions: const [WalletAccountMenuButton()],
       ),
       body: SafeArea(
         child: Padding(

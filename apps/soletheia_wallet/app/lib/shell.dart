@@ -1,3 +1,3 @@
-export 'shell/account.dart';
-export 'shell/account_list.dart';
 export 'shell/token_list.dart';
+export 'shell/wallet_account.dart';
+export 'shell/wallet_account_list.dart';

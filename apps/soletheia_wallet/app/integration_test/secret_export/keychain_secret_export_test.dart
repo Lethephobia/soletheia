@@ -10,12 +10,12 @@ void main() {
     'exports and reimports both secrets after device authentication',
     (tester) async {
       await initializeRust();
-      const deleter = RustAccountKeyDeleter();
+      const deleter = RustWalletAccountKeyDeleter();
       const passphrase = MnemonicPassphrase('export test');
       final path = DerivationPath.parse("m/44'/501'/0'/0'");
-      final account = await const RustMnemonicAccountKeyCreator().create(
+      final account = await const RustMnemonicWalletAccountKeyCreator().create(
         wordlist: MnemonicWordlist.english,
-        mode: const MnemonicAccountCreationMode.random(
+        mode: const MnemonicWalletAccountCreationMode.random(
           MnemonicWordCount.words12,
         ),
         passphrase: passphrase,
@@ -35,11 +35,12 @@ void main() {
       final key = await const RustPrivateKeyExporter().export(account.address);
       await deleteOriginal();
 
-      final imported = await const RustMnemonicAccountKeyImporter().import(
-        phrase: mnemonic.words.join(' '),
-        passphrase: passphrase,
-        derivationPath: path,
-      );
+      final imported = await const RustMnemonicWalletAccountKeyImporter()
+          .import(
+            phrase: mnemonic.words.join(' '),
+            passphrase: passphrase,
+            derivationPath: path,
+          );
       Future<void> deleteImported() {
         return deleter.delete(
           imported.address,
@@ -50,9 +51,8 @@ void main() {
       addTearDown(deleteImported);
       expect(imported.address, account.address);
       await deleteImported();
-      final address = await const RustPrivateKeyAccountKeyImporter().import(
-        privateKey: key.base58,
-      );
+      final address = await const RustPrivateKeyWalletAccountKeyImporter()
+          .import(privateKey: key.base58);
       addTearDown(() => deleter.delete(address));
       expect(address, account.address);
     },

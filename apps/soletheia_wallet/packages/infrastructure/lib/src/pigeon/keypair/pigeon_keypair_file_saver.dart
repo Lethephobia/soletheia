@@ -1,10 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/wallet_account.dart';
 import 'package:flutter/services.dart' show PlatformException;
 
 import '../../pigeon_bridge/keypair/keypair_file_api.dart';
-import '../../rust_bridge/api/account/encode_keypair_json.dart' as rust;
+import '../../rust_bridge/api/wallet_account/encode_keypair_json.dart' as rust;
 import '../../rust_bridge/application/account/account_address.dart' as rust;
 import '../../rust_bridge/application/keypair/keypair_json_encoder_error.dart'
     as rust;

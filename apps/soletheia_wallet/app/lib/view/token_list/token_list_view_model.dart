@@ -1,11 +1,11 @@
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../account/current_account_network_query.dart';
 import '../../token/fungible_token_holdings.dart';
 import '../../token/sol_balance.dart';
 import '../../token/token_display_info_query.dart';
 import '../../token/token_display_infos.dart';
+import '../../wallet_account/current_wallet_account_network_query.dart';
 import 'token_list_view_state.dart';
 
 part 'token_list_view_model.g.dart';
@@ -14,7 +14,9 @@ part 'token_list_view_model.g.dart';
 class TokenListViewModel extends _$TokenListViewModel {
   @override
   FutureOr<TokenListViewState?> build() {
-    final query = ref.watch(currentAccountNetworkQueryProvider).requireValue;
+    final query = ref
+        .watch(currentWalletAccountNetworkQueryProvider)
+        .requireValue;
     if (query == null) return null;
     final sol = ref.watch(solBalanceProvider(query));
     final holdings = ref.watch(fungibleTokenHoldingsProvider(query));

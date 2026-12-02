@@ -1,7 +1,7 @@
 import 'package:application/account.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../account/copyable_address.dart';
+import '../account.dart';
 import 'token_detail_field.dart';
 
 class TokenDetailAddressField extends StatelessWidget {

@@ -11,8 +11,8 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/token.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _Holdings implements FungibleTokenHoldingReader {
   _Holdings({this.metadata});
@@ -134,9 +134,12 @@ void main() {
         ),
       );
       addTearDown(holdings.changes.close);
-      final repository = TestAccountRepository();
-      await repository.save(const TestUnitOfWork(), Account(address: owner));
-      final container = await accountTestContainer(
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: owner),
+      );
+      final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => holdings,
         tokenRegistry: registry,
@@ -176,12 +179,12 @@ void main() {
     final holdings = _Holdings();
     addTearDown(holdings.changes.close);
     final registry = _Registry();
-    final repository = TestAccountRepository();
+    final repository = TestWalletAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
-      Account(address: AccountAddress(Uint8List(32))),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(
+    final container = await walletAccountTestContainer(
       repository: repository,
       holdingReader: (_) => holdings,
       tokenRegistry: registry,

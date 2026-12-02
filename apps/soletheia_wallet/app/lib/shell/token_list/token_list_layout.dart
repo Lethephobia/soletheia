@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../view/token_list.dart';
+import '../../wallet_account/wallet_account_menu_button.dart';
 
 class TokenListLayout extends StatefulWidget {
   const TokenListLayout({
@@ -39,7 +39,7 @@ class _TokenListLayoutState extends State<TokenListLayout> {
   Widget build(BuildContext context) {
     return ListDetailLayout(
       title: AppLocalizations.of(context).tokenTitle,
-      actions: const [AccountMenuButton()],
+      actions: const [WalletAccountMenuButton()],
       list: TokenListView(
         selectedMint: widget.selectedMint,
         selectedAssetId: widget.selectedAssetId,

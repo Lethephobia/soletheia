@@ -1,4 +1,4 @@
-import 'package:application/account.dart';
+import 'package:application/wallet_account.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

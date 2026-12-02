@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_menu_button.dart';
 import '../../l10n.dart';
+import '../../wallet_account/wallet_account_menu_button.dart';
 
 class SwapView extends StatelessWidget {
   const SwapView({super.key});
@@ -10,7 +10,7 @@ class SwapView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        actions: const [AccountMenuButton()],
+        actions: const [WalletAccountMenuButton()],
         title: Text(AppLocalizations.of(context).swapTitle),
       ),
     );

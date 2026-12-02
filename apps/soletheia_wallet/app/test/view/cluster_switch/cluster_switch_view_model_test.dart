@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/view/cluster_switch/cluster_switch_view_model.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/test_cluster_selection_store.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _DelayedStore extends TestClusterSelectionStore {
   final gate = Completer<void>();
@@ -23,7 +23,7 @@ class _DelayedStore extends TestClusterSelectionStore {
 void main() {
   test('keeps the draft local and applies it only once while saving', () async {
     final store = _DelayedStore();
-    final container = await accountTestContainer(clusterStore: store);
+    final container = await walletAccountTestContainer(clusterStore: store);
     final result = container.listen(clusterSwitchViewModelProvider, (_, _) {});
     await container.read(currentClusterProvider.future);
     await container.read(rpcEndpointsProvider.future);

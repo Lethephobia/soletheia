@@ -1,0 +1,1 @@
+export 'mnemonic_wallet_account_list/mnemonic_wallet_account_list_view.dart';

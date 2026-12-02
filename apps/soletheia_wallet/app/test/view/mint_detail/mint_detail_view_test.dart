@@ -9,8 +9,8 @@ import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _Holdings implements FungibleTokenHoldingReader {
   const _Holdings(this.mint);
@@ -34,12 +34,12 @@ void main() {
   );
 
   Future<void> showMint(WidgetTester tester, MintAccount account) async {
-    final repository = TestAccountRepository();
+    final repository = TestWalletAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
-      Account(address: AccountAddress(Uint8List(32))),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(
+    final container = await walletAccountTestContainer(
       repository: repository,
       holdingReader: (_) => _Holdings(account),
     );

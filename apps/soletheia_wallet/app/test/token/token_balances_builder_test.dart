@@ -5,12 +5,12 @@ import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:soletheia/account.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/token.dart';
+import 'package:soletheia/wallet_account.dart';
 
-import '../support/account_test_container.dart';
+import '../support/wallet_account_test_container.dart';
 
 class _SolReader implements SolBalanceReader {
   @override
@@ -35,12 +35,15 @@ void main() {
     (tester) async {
       final sol = _SolReader();
       addTearDown(sol.close);
-      final repository = TestAccountRepository();
+      final repository = TestWalletAccountRepository();
       final second = AccountAddress(Uint8List(32)..first = 2);
       for (final owner in [AccountAddress(Uint8List(32)), second]) {
-        await repository.save(const TestUnitOfWork(), Account(address: owner));
+        await repository.save(
+          const TestUnitOfWork(),
+          WalletAccount(address: owner),
+        );
       }
-      final container = await accountTestContainer(
+      final container = await walletAccountTestContainer(
         repository: repository,
         solReader: (_) => sol,
       );
@@ -87,7 +90,7 @@ void main() {
       expect(find.text('Retry'), findsNothing);
 
       await container
-          .read(currentAccountAddressProvider.notifier)
+          .read(currentWalletAccountAddressProvider.notifier)
           .select(second);
       await pumpUpdates();
       expectLoading();

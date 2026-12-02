@@ -6,13 +6,13 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:soletheia/account/account_menu_header.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
+import 'package:soletheia/wallet_account/wallet_account_menu_header.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _Verifier implements RpcEndpointVerifier {
   @override
@@ -27,12 +27,12 @@ void main() {
   testWidgets('switches to Devnet and edits Mainnet without switching back', (
     tester,
   ) async {
-    final accounts = TestAccountRepository();
+    final accounts = TestWalletAccountRepository();
     await accounts.save(
       const TestUnitOfWork(),
-      Account(address: AccountAddress(Uint8List(32))),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
     );
-    final container = await accountTestContainer(
+    final container = await walletAccountTestContainer(
       repository: accounts,
       verifier: _Verifier(),
     );
@@ -53,7 +53,10 @@ void main() {
     expect(find.widgetWithText(SolBalanceCard, 'Mainnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.widgetWithText(AccountMenuHeader, 'Mainnet'), findsOneWidget);
+    expect(
+      find.widgetWithText(WalletAccountMenuHeader, 'Mainnet'),
+      findsOneWidget,
+    );
     await tap(find.text('Switch cluster'));
     for (final cluster in Cluster.values) {
       expect(
@@ -74,7 +77,10 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.widgetWithText(SolBalanceCard, 'Devnet'), findsNothing);
     await tap(find.byTooltip('Account menu'));
-    expect(find.widgetWithText(AccountMenuHeader, 'Devnet'), findsOneWidget);
+    expect(
+      find.widgetWithText(WalletAccountMenuHeader, 'Devnet'),
+      findsOneWidget,
+    );
     await tap(find.text('Settings'));
     await tap(find.text('RPC endpoints'));
     await tap(find.text('Mainnet'));
@@ -103,8 +109,11 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap(find.byTooltip('Account menu'));
-    expect(find.widgetWithText(AccountMenuHeader, 'Devnet'), findsOneWidget);
-    final header = tester.getRect(find.byType(AccountMenuHeader));
+    expect(
+      find.widgetWithText(WalletAccountMenuHeader, 'Devnet'),
+      findsOneWidget,
+    );
+    final header = tester.getRect(find.byType(WalletAccountMenuHeader));
     expect(header.width, lessThanOrEqualTo(280));
     expect(header.right, lessThanOrEqualTo(tester.view.physicalSize.width));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

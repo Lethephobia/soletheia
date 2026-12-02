@@ -19,7 +19,7 @@ impl<S: KeypairStore> PrivateKeyExporter for SolanaPrivateKeyExporter<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::keypair::{AccountKeypair, KeypairParser, PrivateKey};
+    use crate::application::keypair::{KeypairParser, PrivateKey, WalletAccountKeypair};
     use crate::application::storage::{KeypairStoreError, KeypairStoreLoadError};
     use crate::infrastructure::solana::keypair::SolanaKeypairParser;
     use solana_keypair::Signer;
@@ -27,17 +27,20 @@ mod tests {
     struct SavedKey(Keypair);
 
     impl KeypairStore for SavedKey {
-        fn load(&self, address: AccountAddress) -> Result<AccountKeypair, KeypairStoreLoadError> {
+        fn load(
+            &self,
+            address: AccountAddress,
+        ) -> Result<WalletAccountKeypair, KeypairStoreLoadError> {
             if *address.value() != self.0.pubkey().to_bytes() {
                 return Err(KeypairStoreLoadError::NotFound);
             }
-            Ok(AccountKeypair::new(
+            Ok(WalletAccountKeypair::new(
                 address,
                 PrivateKey::new(*self.0.secret_bytes()),
             ))
         }
 
-        fn save(&self, _: &AccountKeypair) -> Result<(), KeypairStoreError> {
+        fn save(&self, _: &WalletAccountKeypair) -> Result<(), KeypairStoreError> {
             unreachable!()
         }
 

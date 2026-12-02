@@ -1,6 +1,6 @@
-export 'routing/account.dart';
-export 'routing/account_list.dart';
 export 'routing/root.dart';
+export 'routing/router.dart';
 export 'routing/token_list.dart';
 export 'routing/transaction_history.dart';
-export 'routing/router.dart';
+export 'routing/wallet_account.dart';
+export 'routing/wallet_account_list.dart';

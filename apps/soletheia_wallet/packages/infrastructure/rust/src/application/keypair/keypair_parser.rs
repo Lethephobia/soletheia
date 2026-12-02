@@ -1,5 +1,5 @@
-use super::{AccountKeypair, KeypairParserError};
+use super::{KeypairParserError, WalletAccountKeypair};
 
 pub trait KeypairParser {
-    fn parse(&self, input: &str) -> Result<AccountKeypair, KeypairParserError>;
+    fn parse(&self, input: &str) -> Result<WalletAccountKeypair, KeypairParserError>;
 }

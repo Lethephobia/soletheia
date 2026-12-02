@@ -1,4 +1,4 @@
-use super::{AccountKeypair, DerivationPath, KeypairDeriverError};
+use super::{DerivationPath, KeypairDeriverError, WalletAccountKeypair};
 use crate::application::mnemonic::{Mnemonic, MnemonicPassphrase};
 
 pub trait KeypairDeriver {
@@ -7,5 +7,5 @@ pub trait KeypairDeriver {
         mnemonic: &Mnemonic,
         passphrase: &MnemonicPassphrase,
         derivation_path: &DerivationPath,
-    ) -> Result<AccountKeypair, KeypairDeriverError>;
+    ) -> Result<WalletAccountKeypair, KeypairDeriverError>;
 }

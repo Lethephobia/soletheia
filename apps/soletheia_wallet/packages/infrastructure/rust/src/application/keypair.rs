@@ -1,14 +1,14 @@
-mod account_keypair;
 mod base58_keypair;
 pub(crate) mod derivation_path;
 mod keypair_deriver;
 pub(crate) mod keypair_deriver_error;
+mod wallet_account_keypair;
 
-pub use account_keypair::AccountKeypair;
 pub use base58_keypair::Base58Keypair;
 pub use derivation_path::DerivationPath;
 pub use keypair_deriver::KeypairDeriver;
 pub use keypair_deriver_error::KeypairDeriverError;
+pub use wallet_account_keypair::WalletAccountKeypair;
 
 mod keypair_parser;
 mod keypair_parser_error;

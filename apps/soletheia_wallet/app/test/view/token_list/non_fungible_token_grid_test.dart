@@ -5,13 +5,13 @@ import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/wallet_account.dart';
 
-import '../../support/account_test_container.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
 
 class _Nfts implements NftReader {
   final owners = <AccountAddress>[];
@@ -30,12 +30,15 @@ void main() {
   final first = AccountAddress(Uint8List(32)..first = 1);
   final second = AccountAddress(Uint8List(32)..first = 2);
   final nft = Nft(id: NftAssetId(first), standard: const NftStandard.core());
-  late TestAccountRepository accounts;
+  late TestWalletAccountRepository accounts;
 
   setUp(() async {
-    accounts = TestAccountRepository();
+    accounts = TestWalletAccountRepository();
     for (final address in [first, second]) {
-      await accounts.save(const TestUnitOfWork(), Account(address: address));
+      await accounts.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: address),
+      );
     }
   });
 
@@ -44,7 +47,7 @@ void main() {
     (tester) async {
       final mainnet = _Nfts();
       final devnet = _Nfts();
-      final container = await accountTestContainer(
+      final container = await walletAccountTestContainer(
         repository: accounts,
         nftReader: (endpoint) {
           return endpoint == Cluster.mainnet.defaultEndpoint ? mainnet : devnet;
@@ -62,7 +65,7 @@ void main() {
       expect(find.text(first.toBase58()), findsOneWidget);
       expect(find.byIcon(Icons.image_outlined), findsOneWidget);
       await container
-          .read(currentAccountAddressProvider.notifier)
+          .read(currentWalletAccountAddressProvider.notifier)
           .select(second);
       await tester.pump();
       await tester.pump();
@@ -111,7 +114,7 @@ void main() {
     'retries an initial error, keeps same-owner data on refresh errors, and removes transferred NFTs',
     (tester) async {
       final reader = _Nfts();
-      final container = await accountTestContainer(
+      final container = await walletAccountTestContainer(
         repository: accounts,
         nftReader: (_) => reader,
       );

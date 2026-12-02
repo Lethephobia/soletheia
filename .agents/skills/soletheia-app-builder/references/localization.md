@@ -18,8 +18,8 @@ translation matches. Navigation labels and page titles have separate purposes.
   "@navigationAccountLabel": {
     "description": "Navigation bar and navigation rail label for the accounts destination."
   },
-  "accountListTitle": "Accounts",
-  "@accountListTitle": {
+  "walletAccountListTitle": "Accounts",
+  "@walletAccountListTitle": {
     "description": "App bar title of the account list screen."
   }
 }

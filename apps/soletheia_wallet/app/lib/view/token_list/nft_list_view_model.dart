@@ -1,9 +1,9 @@
 import 'package:application/nft.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../account.dart';
 import '../../network.dart';
 import '../../nft.dart';
+import '../../wallet_account.dart';
 
 part 'nft_list_view_model.g.dart';
 
@@ -11,7 +11,7 @@ part 'nft_list_view_model.g.dart';
 class NftListViewModel extends _$NftListViewModel {
   @override
   AsyncValue<List<Nft>> build() {
-    return switch (ref.watch(currentAccountNetworkQueryProvider)) {
+    return switch (ref.watch(currentWalletAccountNetworkQueryProvider)) {
       AsyncData(value: final query?) => ref.watch(ownedNftsProvider(query)),
       AsyncData() => const AsyncData([]),
       AsyncLoading() => const AsyncLoading(),
@@ -23,12 +23,12 @@ class NftListViewModel extends _$NftListViewModel {
   }
 
   void retry() {
-    final query = ref.read(currentAccountNetworkQueryProvider);
+    final query = ref.read(currentWalletAccountNetworkQueryProvider);
     if (query case AsyncData(value: final selection?)) {
       ref.invalidate(ownedNftsProvider(selection));
     } else {
-      if (ref.read(currentAccountAddressProvider).hasError) {
-        ref.invalidate(currentAccountAddressProvider);
+      if (ref.read(currentWalletAccountAddressProvider).hasError) {
+        ref.invalidate(currentWalletAccountAddressProvider);
       }
       if (ref.read(currentClusterProvider).hasError) {
         ref.invalidate(currentClusterProvider);

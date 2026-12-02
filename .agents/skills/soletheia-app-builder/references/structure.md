@@ -36,11 +36,11 @@ clearly when imported directly.
 ```rust
 mnemonic_parser.parse(phrase)
 mnemonic_store.save(&mnemonic)
-create_account(wordlist, source, passphrase, derivation_path)
+derive_mnemonic_wallet_account_keys(id, passphrase, existing_address, existing_path, new_path)
 ```
 
 ```dart
-final accounts = accountRepository.watchAll();
+final accounts = walletAccountRepository.watchAll();
 final mints = mintAccountReader.watchMany(addresses);
 ```
 
@@ -53,7 +53,7 @@ create(wordlist, source, passphrase, derivation_path)
 ```
 
 ```dart
-final accounts = accountRepository.watchAllAccounts();
+final accounts = walletAccountRepository.watchAllAccounts();
 final mints = mintAccountReader.watch(addresses); // Hides the batch operation.
 ```
 
@@ -214,7 +214,7 @@ choose localized messages in the UI.
 
 ```dart
 // Keys were imported successfully. The caller can retry saving this account.
-throw MnemonicAccountImporterException(account, error);
+throw MnemonicWalletAccountImporterException(account, error);
 ```
 
 **Bad**

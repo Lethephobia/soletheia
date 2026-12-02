@@ -1,6 +1,6 @@
 import 'package:application/application.dart';
 
-import '../../rust_bridge/api/account/export_mnemonic.dart' as rust;
+import '../../rust_bridge/api/wallet_account/export_mnemonic.dart' as rust;
 import '../../rust_bridge/application/mnemonic/mnemonic_exporter_error.dart'
     as rust;
 import '../../rust_bridge/application/storage/mnemonic_id.dart' as rust;

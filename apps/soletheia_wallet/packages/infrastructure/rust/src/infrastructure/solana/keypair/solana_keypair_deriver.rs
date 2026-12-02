@@ -1,6 +1,8 @@
 use crate::application::{
     account::AccountAddress,
-    keypair::{AccountKeypair, DerivationPath, KeypairDeriver, KeypairDeriverError, PrivateKey},
+    keypair::{
+        DerivationPath, KeypairDeriver, KeypairDeriverError, PrivateKey, WalletAccountKeypair,
+    },
     mnemonic::{Mnemonic, MnemonicPassphrase},
 };
 use crate::infrastructure::bip39::mnemonic::Bip39MnemonicGenerator;
@@ -31,14 +33,14 @@ impl KeypairDeriver for SolanaKeypairDeriver {
         mnemonic: &Mnemonic,
         passphrase: &MnemonicPassphrase,
         derivation_path: &DerivationPath,
-    ) -> Result<AccountKeypair, KeypairDeriverError> {
+    ) -> Result<WalletAccountKeypair, KeypairDeriverError> {
         let seed = Self::derive_seed(mnemonic, passphrase)?;
         let path = SolanaDerivationPath::from_absolute_path_str(derivation_path.value())
             .map_err(|_| KeypairDeriverError::InvalidPath)?;
         let keypair = keypair_from_seed_and_derivation_path(seed.as_slice(), Some(path))
             .map_err(|_| KeypairDeriverError::DerivationFailed)?;
 
-        Ok(AccountKeypair::new(
+        Ok(WalletAccountKeypair::new(
             AccountAddress::new(keypair.pubkey().to_bytes()),
             PrivateKey::new(*keypair.secret_bytes()),
         ))

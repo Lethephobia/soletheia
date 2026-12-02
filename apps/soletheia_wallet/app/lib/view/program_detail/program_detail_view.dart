@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_menu_button.dart';
-import '../../account/copyable_address.dart';
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../program/program_avatar.dart';
 import '../../responsive.dart';
 import '../../token/token_detail_field.dart';
+import '../../wallet_account/wallet_account_menu_button.dart';
 import 'program_account_section.dart';
 import 'program_detail_view_model.dart';
 import 'program_metadata_section.dart';
@@ -47,7 +47,7 @@ class ProgramDetailView extends ConsumerWidget {
             ),
           ],
         ),
-        actions: wide ? null : const [AccountMenuButton()],
+        actions: wide ? null : const [WalletAccountMenuButton()],
       ),
       body: SafeArea(
         child: SelectionArea(

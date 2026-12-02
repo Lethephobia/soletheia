@@ -1,7 +1,7 @@
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/copyable_address.dart';
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token/token_detail_field.dart';
