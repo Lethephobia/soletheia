@@ -1,6 +1,10 @@
+export 'network/block_time.dart';
+export 'network/block_time_exception.dart';
 export 'network/cluster.dart';
 export 'network/cluster_selection_store.dart';
 export 'network/network_repository.dart';
 export 'network/rpc_endpoint.dart';
 export 'network/rpc_endpoint_exception.dart';
 export 'network/rpc_endpoint_verifier.dart';
+export 'network/slot.dart';
+export 'network/slot_exception.dart';

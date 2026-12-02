@@ -17,3 +17,4 @@ export 'json_rpc/token/json_rpc_sol_balance_reader.dart';
 export 'json_rpc/token/json_rpc_sol_balance_reader_config.dart';
 export 'json_rpc/token/json_rpc_token_account_reader.dart';
 export 'json_rpc/token/json_rpc_token_account_reader_config.dart';
+export 'json_rpc/transaction.dart';

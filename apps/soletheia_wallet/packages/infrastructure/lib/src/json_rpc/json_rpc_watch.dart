@@ -11,6 +11,7 @@ class JsonRpcWatch<T> {
     required Stream<JsonRpcSubscriptionEvent<K, N>> events,
     required void Function(K key, N notification) onNotification,
     required Future<T> Function({required bool refreshAll}) read,
+    void Function()? onCancel,
   }) {
     Timer? poll;
     Timer? refresh;
@@ -68,6 +69,7 @@ class JsonRpcWatch<T> {
       },
       onCancel: () async {
         stopped = true;
+        onCancel?.call();
         poll?.cancel();
         refresh?.cancel();
         await subscription.cancel();

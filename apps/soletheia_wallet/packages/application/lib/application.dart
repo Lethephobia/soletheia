@@ -6,6 +6,7 @@ export 'unit_of_work.dart';
 export 'network.dart';
 export 'nft.dart';
 export 'token.dart';
+export 'transaction.dart';
 export 'price.dart';
 export 'program.dart';
 export 'vanity.dart';
