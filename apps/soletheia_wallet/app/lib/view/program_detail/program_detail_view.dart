@@ -1,48 +1,72 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../account/account_menu_button.dart';
 import '../../account/copyable_address.dart';
 import '../../l10n.dart';
+import '../../program/program_avatar.dart';
 import '../../responsive.dart';
+import '../../token/token_detail_field.dart';
+import 'program_account_section.dart';
+import 'program_detail_view_model.dart';
+import 'program_metadata_section.dart';
 
-class ProgramDetailView extends StatelessWidget {
+class ProgramDetailView extends ConsumerWidget {
   const ProgramDetailView({super.key, required this.programId});
 
   static const _padding = EdgeInsets.all(16);
+  static const _fieldSpacing = 12.0;
+  static const _sectionSpacing = 24.0;
   final String programId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final theme = Theme.of(context);
-    final surface = theme.colorScheme.surface;
+    final surface = Theme.of(context).colorScheme.surface;
+    final metadata = ref.watch(
+      programDetailViewModelProvider(programId)
+          .select((state) => state.metadata.asData?.value),
+    );
     final scaffold = Scaffold(
       backgroundColor: surface,
       appBar: AppBar(
         backgroundColor: surface,
-        title: Text(programName(l10n, programId) ?? l10n.programDetailTitle),
+        title: Row(
+          spacing: _fieldSpacing,
+          children: [
+            ProgramAvatar(logo: metadata?.logo),
+            Flexible(
+              child: Text(
+                metadata?.name?.value ??
+                    programName(l10n, programId) ??
+                    l10n.programDetailTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: wide ? null : const [AccountMenuButton()],
       ),
       body: SafeArea(
         child: SelectionArea(
           child: ListView(
+            primary: false,
             padding: _padding,
             children: [
-              Text(
-                l10n.programDetailProgramId,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: CopyableAddress(
+              TokenDetailField(
+                label: l10n.programDetailProgramId,
+                value: CopyableAddress(
                   address: programId,
                   copyTooltip: l10n.programCopyId,
                   copiedMessage: l10n.programIdCopied,
                 ),
               ),
+              const SizedBox(height: _fieldSpacing),
+              ProgramAccountSection(programId: programId),
+              const SizedBox(height: _sectionSpacing),
+              ProgramMetadataSection(programId: programId),
             ],
           ),
         ),

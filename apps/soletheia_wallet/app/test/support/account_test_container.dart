@@ -8,6 +8,7 @@ import 'package:soletheia/clipboard.dart';
 import 'package:soletheia/mnemonic.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/nft.dart';
+import 'package:soletheia/program.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/unit_of_work.dart';
 import 'package:soletheia/vanity.dart';
@@ -15,6 +16,22 @@ import 'package:soletheia/vanity.dart';
 import 'test_account_selection_store.dart';
 import 'test_cluster_selection_store.dart';
 import 'test_network_repository.dart';
+
+class _EmptyProgramAccountReader implements ProgramAccountReader {
+  @override
+  Stream<ProgramAccount?> watchByAddress(AccountAddress address) {
+    return Stream.value(null);
+  }
+}
+
+class _EmptyProgramMetadataReader implements ProgramMetadataReader {
+  @override
+  Stream<Map<AccountAddress, ProgramMetadata>> watchMany(
+    Set<AccountAddress> programs,
+  ) {
+    return Stream.value({});
+  }
+}
 
 class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
   @override
@@ -113,6 +130,8 @@ Future<ProviderContainer> accountTestContainer({
   SolBalanceReader Function(RpcEndpoint)? solReader,
   FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
   NftReader Function(RpcEndpoint)? nftReader,
+  ProgramAccountReader Function(RpcEndpoint)? programAccountReader,
+  ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
   TokenRegistry? tokenRegistry,
   TokenOffchainMetadataReader? offchainReader,
   RpcEndpointVerifier? verifier,
@@ -140,6 +159,14 @@ Future<ProviderContainer> accountTestContainer({
         (ref, endpoint) =>
             holdingReader?.call(endpoint) ?? _EmptyFungibleTokenHoldingReader(),
       ),
+      programAccountReaderProvider.overrideWith((ref, endpoint) {
+        return programAccountReader?.call(endpoint) ??
+            _EmptyProgramAccountReader();
+      }),
+      programMetadataReaderProvider.overrideWith((ref, endpoint) {
+        return programMetadataReader?.call(endpoint) ??
+            _EmptyProgramMetadataReader();
+      }),
       nftReaderProvider.overrideWith(
         (ref, endpoint) => nftReader?.call(endpoint) ?? _EmptyNftReader(),
       ),
