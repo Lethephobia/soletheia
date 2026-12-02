@@ -26,7 +26,7 @@ class TransactionHistoryList extends ConsumerWidget {
       primary: false,
       slivers: [
         SliverPadding(
-          padding: wide ? EdgeInsets.zero : _padding,
+          padding: wide ? ListDetailLayout.listPadding : _padding,
           sliver: SliverMainAxisGroup(
             slivers: [
               if (state.latest.hasError)

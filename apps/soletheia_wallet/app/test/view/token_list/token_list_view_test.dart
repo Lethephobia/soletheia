@@ -457,6 +457,10 @@ void main() {
             .descendant(of: list, matching: find.byType(ListTile))
             .first;
         final viewport = tester.getRect(list);
+        expect(
+          find.descendant(of: list, matching: find.bySubtype<RawScrollbar>()),
+          width == 390 ? findsOneWidget : findsNothing,
+        );
         final row = tester.getRect(firstRow);
         expect(row.left, viewport.left + 16);
         expect(row.right, viewport.right - 16);
@@ -527,6 +531,7 @@ void main() {
         expect(scrollPosition(nftList).pixels, nftOffset);
         expect(nfts.owners, hasLength(1));
       },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     );
   }
 

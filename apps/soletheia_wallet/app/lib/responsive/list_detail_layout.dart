@@ -33,16 +33,19 @@ class ListDetailLayout extends StatelessWidget {
         actions: actions,
       ),
       body: SafeArea(
-        child: Row(
-          children: [
-            ListPane(horizontalInset: listPadding.horizontal, child: list),
-            Expanded(
-              child: Padding(
-                padding: _detailPadding,
-                child: DetailPane.measure(child: navigator),
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: Row(
+            children: [
+              ListPane(horizontalInset: listPadding.horizontal, child: list),
+              Expanded(
+                child: Padding(
+                  padding: _detailPadding,
+                  child: DetailPane.measure(child: navigator),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

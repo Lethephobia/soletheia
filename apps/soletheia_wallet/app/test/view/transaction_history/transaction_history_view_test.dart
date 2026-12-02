@@ -123,7 +123,19 @@ void main() {
       );
       final list = find.byType(TransactionHistoryView);
       final detail = find.byType(TransactionDetailView);
-      expect(tester.getRect(list).right, lessThan(tester.getRect(detail).left));
+      final listScroll = find.byKey(
+        const PageStorageKey('transaction-history'),
+      );
+      final firstRow = find
+          .descendant(of: list, matching: find.byType(ListTile))
+          .first;
+      final viewport = tester.getRect(listScroll);
+      expect(viewport.right, tester.getRect(detail).left);
+      expect(tester.getRect(firstRow).right, viewport.right - 16);
+      expect(tester.getRect(firstRow).left, viewport.left + 16);
+      final scrollbars = find.bySubtype<RawScrollbar>();
+      expect(find.descendant(of: list, matching: scrollbars), findsNothing);
+      expect(find.descendant(of: detail, matching: scrollbars), findsNothing);
       final scroll = find.descendant(
         of: detail,
         matching: find.byType(ListView),
@@ -160,6 +172,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(list, findsNothing);
       expect(detail, findsOneWidget);
+      expect(find.descendant(of: detail, matching: scrollbars), findsOneWidget);
       expect(tester.getSize(fields).width, tester.getSize(scroll).width - 32);
       expect(tester.getSize(fields).width, greaterThan(720));
       tester.view.physicalSize = const Size(390, 840);
@@ -185,6 +198,7 @@ void main() {
       expect(mainnet.heads, hasLength(1));
       expect(mainnet.pages, hasLength(1));
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 
   testWidgets('keeps the list scroll position when returning from detail', (
