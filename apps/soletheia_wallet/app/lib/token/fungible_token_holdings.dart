@@ -3,7 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'fungible_token_holding_reader.dart';
 import 'no_retry.dart';
-import 'token_owner_query.dart';
+import '../account/account_network_query.dart';
 
 part 'fungible_token_holdings.g.dart';
 
@@ -11,9 +11,9 @@ part 'fungible_token_holdings.g.dart';
 @Riverpod(retry: noRetry)
 Stream<List<FungibleTokenHolding>> fungibleTokenHoldings(
   Ref ref,
-  TokenOwnerQuery query,
+  AccountNetworkQuery query,
 ) {
   return ref
       .watch(fungibleTokenHoldingReaderProvider(query.endpoint))
-      .watchByOwner(query.owner);
+      .watchByOwner(query.address);
 }

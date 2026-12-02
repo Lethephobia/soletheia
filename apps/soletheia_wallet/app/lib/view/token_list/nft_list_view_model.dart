@@ -4,7 +4,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../account.dart';
 import '../../network.dart';
 import '../../nft.dart';
-import '../../token/current_token_owner_query.dart';
 
 part 'nft_list_view_model.g.dart';
 
@@ -12,7 +11,7 @@ part 'nft_list_view_model.g.dart';
 class NftListViewModel extends _$NftListViewModel {
   @override
   AsyncValue<List<Nft>> build() {
-    return switch (ref.watch(currentTokenOwnerQueryProvider)) {
+    return switch (ref.watch(currentAccountNetworkQueryProvider)) {
       AsyncData(value: final query?) => ref.watch(ownedNftsProvider(query)),
       AsyncData() => const AsyncData([]),
       AsyncLoading() => const AsyncLoading(),
@@ -24,7 +23,7 @@ class NftListViewModel extends _$NftListViewModel {
   }
 
   void retry() {
-    final query = ref.read(currentTokenOwnerQueryProvider);
+    final query = ref.read(currentAccountNetworkQueryProvider);
     if (query case AsyncData(value: final selection?)) {
       ref.invalidate(ownedNftsProvider(selection));
     } else {

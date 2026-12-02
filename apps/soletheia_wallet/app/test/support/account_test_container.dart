@@ -10,6 +10,7 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/nft.dart';
 import 'package:soletheia/program.dart';
 import 'package:soletheia/token.dart';
+import 'package:soletheia/transaction.dart';
 import 'package:soletheia/unit_of_work.dart';
 import 'package:soletheia/vanity.dart';
 
@@ -37,6 +38,26 @@ class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
   @override
   Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) =>
       Stream.value([]);
+}
+
+class _EmptyHistoryReader implements TransactionHistoryReader {
+  static const _empty = TransactionHistoryWindow(
+    entries: [],
+    hasOlder: false,
+    hasNewer: false,
+  );
+
+  @override
+  Future<TransactionHistoryWindow> fetchByAddress(
+    AccountAddress address, {
+    required TransactionHistoryWindowRequest window,
+  }) async => _empty;
+
+  @override
+  Stream<TransactionHistoryWindow> watchByAddress(
+    AccountAddress address, {
+    required TransactionHistoryWindowRequest window,
+  }) => Stream.value(_empty);
 }
 
 class _EmptyNftReader implements NftReader {
@@ -130,6 +151,7 @@ Future<ProviderContainer> accountTestContainer({
   SolBalanceReader Function(RpcEndpoint)? solReader,
   FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
   NftReader Function(RpcEndpoint)? nftReader,
+  TransactionHistoryReader Function(RpcEndpoint)? historyReader,
   ProgramAccountReader Function(RpcEndpoint)? programAccountReader,
   ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
   TokenRegistry? tokenRegistry,
@@ -170,6 +192,9 @@ Future<ProviderContainer> accountTestContainer({
       nftReaderProvider.overrideWith(
         (ref, endpoint) => nftReader?.call(endpoint) ?? _EmptyNftReader(),
       ),
+      transactionHistoryReaderProvider.overrideWith((ref, endpoint) {
+        return historyReader?.call(endpoint) ?? _EmptyHistoryReader();
+      }),
       if (clipboard != null)
         secureClipboardProvider.overrideWithValue(clipboard),
       if (mnemonicExporter != null)

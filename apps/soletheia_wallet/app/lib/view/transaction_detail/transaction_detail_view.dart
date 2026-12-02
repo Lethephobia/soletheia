@@ -1,0 +1,60 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../account/account_menu_button.dart';
+import '../../l10n.dart';
+import '../../responsive.dart';
+import '../transaction_history/transaction_history_view_model.dart';
+import 'transaction_detail.dart';
+import 'transaction_detail_view_model.dart';
+
+class TransactionDetailView extends ConsumerWidget {
+  const TransactionDetailView({super.key, required this.signature});
+
+  final String signature;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(transactionDetailViewModelProvider(signature));
+    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
+    final surface = Theme.of(context).colorScheme.surface;
+    final l10n = AppLocalizations.of(context);
+    final scaffold = Scaffold(
+      backgroundColor: surface,
+      appBar: AppBar(
+        backgroundColor: surface,
+        scrolledUnderElevation: 0,
+        title: Text(l10n.transactionDetailTitle),
+        actions: wide ? null : const [AccountMenuButton()],
+      ),
+      body: SafeArea(
+        child: switch (detail) {
+          AsyncData(value: final entry?) => TransactionDetail(entry: entry),
+          AsyncData() => Center(child: Text(l10n.transactionDetailUnavailable)),
+          AsyncLoading() => const Center(child: CircularProgressIndicator()),
+          AsyncError() => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.transactionHistoryLoadError),
+                TextButton(
+                  onPressed: ref
+                      .read(transactionHistoryViewModelProvider.notifier)
+                      .retry,
+                  child: Text(l10n.transactionHistoryRetry),
+                ),
+              ],
+            ),
+          ),
+        },
+      ),
+    );
+    if (!wide) return scaffold;
+    return Card.filled(
+      color: surface,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: scaffold,
+    );
+  }
+}

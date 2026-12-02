@@ -1,7 +1,9 @@
 export 'account/account_deleter.dart';
+export 'account/account_network_query.dart';
 export 'account/account_repository.dart';
 export 'account/accounts.dart';
 export 'account/current_account_address.dart';
+export 'account/current_account_network_query.dart';
 export 'account/keypair_file_saver.dart';
 export 'account/mnemonic_account_creator.dart';
 export 'account/mnemonic_account_deriver.dart';

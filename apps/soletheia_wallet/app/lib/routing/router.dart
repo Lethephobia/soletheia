@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../account.dart';
+import '../account/account_menu_button.dart';
+import '../l10n.dart';
 import '../responsive.dart';
 import '../shell/account.dart';
 import '../shell/account_list.dart';
@@ -32,6 +34,7 @@ import '../view/swap.dart';
 import '../view/token_account_detail.dart';
 import '../view/token_holding_detail.dart';
 import '../view/token_list.dart';
+import '../view/transaction_detail.dart';
 import '../view/transaction_history.dart';
 
 part 'account/account_shell_route.dart';
@@ -39,7 +42,6 @@ part 'account/token_branch.dart';
 part 'account/trade_branch.dart';
 part 'account/trade_route.dart';
 part 'account/transaction_history_branch.dart';
-part 'account/transaction_history_route.dart';
 part 'account_list/account_list_route.dart';
 part 'account_list/account_list_shell_route.dart';
 part 'account_list/mnemonic_account_list_route.dart';
@@ -65,6 +67,9 @@ part 'token_list/token_account_detail_route.dart';
 part 'token_list/token_holding_detail_route.dart';
 part 'token_list/token_list_route.dart';
 part 'token_list/token_list_shell_route.dart';
+part 'transaction_history/transaction_detail_route.dart';
+part 'transaction_history/transaction_history_route.dart';
+part 'transaction_history/transaction_history_shell_route.dart';
 part 'router.g.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();

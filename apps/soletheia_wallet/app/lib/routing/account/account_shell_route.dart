@@ -4,12 +4,7 @@ part of '../router.dart';
   branches: [
     TypedStatefulShellBranch<TokenBranch>(routes: [_tokenListShellRoute]),
     TypedStatefulShellBranch<TransactionHistoryBranch>(
-      routes: [
-        TypedGoRoute<TransactionHistoryRoute>(
-          path: '/transactions',
-          routes: [_clusterSwitchRoute, _settingsRoute, _accountListShellRoute],
-        ),
-      ],
+      routes: [_transactionHistoryShellRoute],
     ),
     TypedStatefulShellBranch<TradeBranch>(
       routes: [

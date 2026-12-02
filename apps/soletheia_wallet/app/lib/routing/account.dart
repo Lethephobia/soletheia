@@ -4,5 +4,4 @@ export 'router.dart'
         TokenBranch,
         TradeBranch,
         TradeRoute,
-        TransactionHistoryBranch,
-        TransactionHistoryRoute;
+        TransactionHistoryBranch;

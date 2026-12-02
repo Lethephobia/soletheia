@@ -1,0 +1,41 @@
+part of '../router.dart';
+
+class TransactionHistoryShellRoute extends ShellRouteData {
+  const TransactionHistoryShellRoute();
+
+  @override
+  Widget builder(BuildContext context, GoRouterState state, Widget navigator) {
+    return PaneBreakpoint.measure(
+      child: ListDetailLayout(
+        title: AppLocalizations.of(context).transactionHistoryTitle,
+        actions: const [AccountMenuButton()],
+        list: TransactionHistoryView(
+          selectedSignature: state.pathParameters['signature'],
+        ),
+        navigator: navigator,
+      ),
+    );
+  }
+}
+
+const _transactionHistoryShellRoute =
+    TypedShellRoute<TransactionHistoryShellRoute>(
+      routes: [
+        TypedGoRoute<TransactionHistoryRoute>(
+          path: '/transactions',
+          routes: [
+            _clusterSwitchRoute,
+            _settingsRoute,
+            _accountListShellRoute,
+            TypedGoRoute<TransactionDetailRoute>(
+              path: ':signature',
+              routes: [
+                _clusterSwitchRoute,
+                _settingsRoute,
+                _accountListShellRoute,
+              ],
+            ),
+          ],
+        ),
+      ],
+    );

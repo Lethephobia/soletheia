@@ -23,6 +23,5 @@ export 'token/token_field_label.dart';
 export 'token/token_image.dart';
 export 'token/token_offchain_metadata.dart';
 export 'token/token_offchain_metadata_reader.dart';
-export 'token/token_owner_query.dart';
 export 'token/token_program_tile.dart';
 export 'token/token_registry.dart';

@@ -33,6 +33,7 @@ class _AccountShellState extends State<AccountShell> {
     final showsBottomNavigation =
         !showsNavigationRail &&
         !parameters.containsKey('mint') &&
+        !parameters.containsKey('signature') &&
         !parameters.containsKey('sample');
     return Scaffold(
       floatingActionButton: showsBottomNavigation && isTokenBranch

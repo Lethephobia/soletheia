@@ -22,8 +22,6 @@ class TokenListLayout extends StatefulWidget {
 }
 
 class _TokenListLayoutState extends State<TokenListLayout> {
-  static const _padding = 16.0;
-
   @override
   void didUpdateWidget(TokenListLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -39,34 +37,14 @@ class _TokenListLayoutState extends State<TokenListLayout> {
 
   @override
   Widget build(BuildContext context) {
-    if (!PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) {
-      return widget.navigator;
-    }
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        notificationPredicate: (_) => false,
-        automaticallyImplyLeading: false,
-        title: Text(l10n.tokenTitle),
-        actions: const [AccountMenuButton()],
+    return ListDetailLayout(
+      title: AppLocalizations.of(context).tokenTitle,
+      actions: const [AccountMenuButton()],
+      list: TokenListView(
+        selectedMint: widget.selectedMint,
+        selectedAssetId: widget.selectedAssetId,
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, _padding),
-          child: Row(
-            children: [
-              ListPane(
-                child: TokenListView(
-                  selectedMint: widget.selectedMint,
-                  selectedAssetId: widget.selectedAssetId,
-                ),
-              ),
-              const SizedBox(width: _padding),
-              Expanded(child: widget.navigator),
-            ],
-          ),
-        ),
-      ),
+      navigator: widget.navigator,
     );
   }
 }
