@@ -51,3 +51,5 @@ export 'token/token_registry_exception.dart';
 export 'token/token_symbol.dart';
 export 'token/token_trait_type.dart';
 export 'token/token_trait_value.dart';
+export 'token/transfer_fee_basis_points.dart';
+export 'token/transfer_fee_basis_points_exception.dart';

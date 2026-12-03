@@ -1,10 +1,12 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
+import '../network/epoch.dart';
 import 'token_additional_metadata.dart';
 import 'token_metadata_uri.dart';
 import 'token_name.dart';
 import 'token_symbol.dart';
+import 'transfer_fee_basis_points.dart';
 
 part 'mint_extension_value.freezed.dart';
 
@@ -42,8 +44,8 @@ sealed class MintExtensionValue with _$MintExtensionValue {
     TokenAdditionalMetadata additionalMetadata,
   }) = MintExtensionMetadata;
   const factory MintExtensionValue.transferFee(
-    BigInt epoch,
-    int transferFeeBasisPoints,
+    Epoch epoch,
+    TransferFeeBasisPoints transferFeeBasisPoints,
   ) = MintExtensionTransferFee;
   const factory MintExtensionValue.interestRate(int currentRate) =
       MintExtensionInterestRate;

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/network.dart';
 import 'package:application/token.dart';
 
 import 'token_metadata_fields.dart';
@@ -91,13 +92,16 @@ class MintExtensionDecoder {
                 additionalMetadata: fields.additionalMetadata,
               );
       case MintExtensionType.transferFeeConfig:
+        if (bytes.length != 108) return null;
         // The newer fee follows the withheld amount and older fee schedule.
-        return bytes.length == 108
-            ? MintExtensionValue.transferFee(
-                _u64(data, 90),
-                data.getUint16(106, Endian.little),
-              )
-            : null;
+        try {
+          return MintExtensionValue.transferFee(
+            Epoch(_u64(data, 90)),
+            TransferFeeBasisPoints(data.getUint16(106, Endian.little)),
+          );
+        } on TransferFeeBasisPointsOutOfRange {
+          return null;
+        }
       case MintExtensionType.interestBearingConfig:
         return bytes.length == 52
             ? MintExtensionValue.interestRate(data.getInt16(50, Endian.little))

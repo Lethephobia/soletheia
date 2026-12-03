@@ -104,7 +104,10 @@ void main() {
           ),
           MintExtension.known(
             MintExtensionType.transferFeeConfig,
-            value: MintExtensionValue.transferFee(BigInt.one, 25),
+            value: MintExtensionValue.transferFee(
+              Epoch(BigInt.one),
+              TransferFeeBasisPoints(25),
+            ),
           ),
           const MintExtension.unknown(300),
         ],

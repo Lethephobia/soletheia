@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:infrastructure/src/json_rpc/token/mint_extension_decoder.dart';
 import 'package:test/test.dart';
@@ -160,7 +161,10 @@ void main() {
       expect(
         entries.whereType<KnownMintExtension>().map((entry) => entry.value),
         [
-          MintExtensionValue.transferFee(BigInt.from(560), 275),
+          MintExtensionValue.transferFee(
+            Epoch(BigInt.from(560)),
+            TransferFeeBasisPoints(275),
+          ),
           MintExtensionValue.mintCloseAuthority(address),
           const MintExtensionValue.autoApproval(autoApproveNewAccounts: true),
           const MintExtensionValue.defaultState(frozen: true),
@@ -179,6 +183,14 @@ void main() {
       );
     },
   );
+
+  test('keeps other extensions when a transfer fee rate exceeds 100%', () {
+    final fee = ByteData(108)..setUint16(106, 10001, Endian.little);
+    expect(decode([...tlv(1, fee.buffer.asUint8List()), ...tlv(9, [])]), const [
+      MintExtension.known(MintExtensionType.transferFeeConfig),
+      MintExtension.known(MintExtensionType.nonTransferable),
+    ]);
+  });
 
   test(
     'skips unavailable values and stops at a truncated record or padding',

@@ -2,6 +2,8 @@ export 'network/block_time.dart';
 export 'network/block_time_exception.dart';
 export 'network/cluster.dart';
 export 'network/cluster_selection_store.dart';
+export 'network/epoch.dart';
+export 'network/epoch_exception.dart';
 export 'network/network_repository.dart';
 export 'network/rpc_endpoint.dart';
 export 'network/rpc_endpoint_exception.dart';
