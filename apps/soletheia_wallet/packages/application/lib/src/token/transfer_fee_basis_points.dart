@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'decimal_string.dart';
 import 'transfer_fee_basis_points_exception.dart';
 
 part 'transfer_fee_basis_points.freezed.dart';
@@ -16,4 +17,7 @@ sealed class TransferFeeBasisPoints with _$TransferFeeBasisPoints {
   }
 
   final int value;
+
+  /// Returns the decimal percentage without the percent sign.
+  String toPercentageString() => decimalString(BigInt.from(value), 2);
 }

@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Token metadata'), findsOneWidget);
     expect(find.text('Reed · REED'), findsOneWidget);
     expect(find.text('Transfer fee config'), findsOneWidget);
-    expect(find.text('25 bps from epoch 1'), findsOneWidget);
+    expect(find.text('25 bps (0.25%) from epoch 1'), findsOneWidget);
     expect(find.text('website'), findsOneWidget);
     expect(find.text('Raw on-chain value'), findsOneWidget);
     expect(find.text('Project metadata'), findsNothing);

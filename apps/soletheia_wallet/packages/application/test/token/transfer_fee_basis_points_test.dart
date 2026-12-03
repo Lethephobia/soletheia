@@ -12,4 +12,13 @@ void main() {
       );
     }
   });
+
+  test('formats the percentage exactly without trailing zeros', () {
+    expect(TransferFeeBasisPoints(0).toPercentageString(), '0');
+    expect(TransferFeeBasisPoints(1).toPercentageString(), '0.01');
+    expect(TransferFeeBasisPoints(25).toPercentageString(), '0.25');
+    expect(TransferFeeBasisPoints(100).toPercentageString(), '1');
+    expect(TransferFeeBasisPoints(250).toPercentageString(), '2.5');
+    expect(TransferFeeBasisPoints(10000).toPercentageString(), '100');
+  });
 }

@@ -172,6 +172,7 @@ class MintExtensionSection extends StatelessWidget {
       MintExtensionTransferFee(:final epoch, :final transferFeeBasisPoints) =>
         l10n.mintExtensionTransferFee(
           transferFeeBasisPoints.value,
+          transferFeeBasisPoints.toPercentageString(),
           epoch.value.toString(),
         ),
       MintExtensionInterestRate(:final currentRate) =>
