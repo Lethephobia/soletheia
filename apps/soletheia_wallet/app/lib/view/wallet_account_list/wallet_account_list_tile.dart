@@ -2,9 +2,9 @@ import 'package:application/wallet_account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../routing/wallet_account_list.dart';
-import '../../wallet_account/wallet_account_avatar.dart';
 import 'wallet_account_list_view_model.dart';
 import 'wallet_account_row_menu.dart';
 import 'wallet_account_switch_status.dart';
@@ -32,7 +32,7 @@ class WalletAccountListTile extends ConsumerWidget {
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: WalletAccountAvatar(address: walletAccount.address),
+          leading: AccountAddressAvatar(address: walletAccount.address),
           title: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Tooltip(

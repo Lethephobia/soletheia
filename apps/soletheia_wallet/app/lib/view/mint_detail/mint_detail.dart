@@ -37,12 +37,11 @@ class MintDetail extends ConsumerWidget {
         l10n.tokenMetaplexPda,
       _ => null,
     };
-    final mintAddress = mint.address.value.toBase58();
-    final state = ref.watch(mintDetailViewModelProvider(mintAddress));
+    final state = ref.watch(mintDetailViewModelProvider(mint));
     final extra = state.offchain;
     final fields = [
       if (extra?.externalUrl != null || extra?.extensions != null)
-        MintProjectLinks(mint: mintAddress),
+        MintProjectLinks(mint: mint),
       for (final entry in state.additionalMetadata.value.entries)
         TokenDetailField(label: entry.key, value: Text(entry.value)),
       for (final attribute
@@ -84,14 +83,10 @@ class MintDetail extends ConsumerWidget {
         TokenAuthorityField(
           label: l10n.mintDetailMintAuthority,
           authority: mint.mintAuthority,
-          copyTooltip: l10n.mintDetailCopyMintAuthority,
-          copiedMessage: l10n.mintDetailMintAuthorityCopied,
         ),
         TokenAuthorityField(
           label: l10n.mintDetailFreezeAuthority,
           authority: mint.freezeAuthority,
-          copyTooltip: l10n.mintDetailCopyFreezeAuthority,
-          copiedMessage: l10n.mintDetailFreezeAuthorityCopied,
         ),
       ],
     );

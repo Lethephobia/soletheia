@@ -2,6 +2,7 @@ import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../routing/token_list.dart';
 import '../../token.dart';
@@ -19,6 +20,10 @@ class MetadataAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (AccountDetailRoute.contains(context)) {
+      if (address == mint.value) return Text(l10n.mintExtensionSelfPointer);
+      return AccountListTile(address: address);
+    }
     final metadataAddress = address.toBase58();
     return TokenDetailTile(
       title: Text(l10n.mintDetailMetadataAccountTile),

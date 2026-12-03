@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../routing/wallet_account_list.dart';
-import '../../wallet_account/wallet_account_avatar.dart';
 import 'wallet_account_list_entry.dart';
 import 'wallet_account_list_view_model.dart';
 import 'wallet_account_switch_status.dart';
@@ -51,7 +51,7 @@ class WalletAccountGroupTile extends ConsumerWidget {
           selectedTileColor: colors.secondaryContainer,
           leading: address == null
               ? const Icon(Icons.key_outlined)
-              : WalletAccountAvatar(address: address),
+              : AccountAddressAvatar(address: address),
           title: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Tooltip(

@@ -12,12 +12,13 @@ import 'program_detail_view_model.dart';
 import 'program_metadata_section.dart';
 
 class ProgramDetailView extends ConsumerWidget {
-  const ProgramDetailView({super.key, required this.programId});
+  const ProgramDetailView({super.key, required this.programId, this.leading});
 
   static const _padding = EdgeInsets.all(16);
   static const _fieldSpacing = 12.0;
   static const _sectionSpacing = 24.0;
   final String programId;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,6 +32,7 @@ class ProgramDetailView extends ConsumerWidget {
     final scaffold = Scaffold(
       backgroundColor: surface,
       appBar: AppBar(
+        leading: leading,
         backgroundColor: surface,
         title: Row(
           spacing: _fieldSpacing,
@@ -50,8 +52,9 @@ class ProgramDetailView extends ConsumerWidget {
         actions: wide ? null : const [WalletAccountMenuButton()],
       ),
       body: SafeArea(
-        child: SelectionArea(
+        child: DetailSelectionArea(
           child: ListView(
+            key: PageStorageKey(programId),
             primary: false,
             padding: DetailPane.contentPaddingOf(context, _padding),
             children: [

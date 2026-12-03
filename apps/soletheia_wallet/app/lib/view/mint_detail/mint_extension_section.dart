@@ -1,6 +1,8 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
@@ -39,14 +41,58 @@ class MintExtensionSection extends StatelessWidget {
       };
       return MintDetailGroup(
         heading: heading,
-        child: address == null
-            ? Text(l10n.mintExtensionUnsetAddress)
-            : MetadataAccountTile(mint: mint.address, address: address),
+        child: TokenDetailSection(
+          children: [
+            if (address == null)
+              Text(l10n.mintExtensionUnsetAddress)
+            else
+              MetadataAccountTile(mint: mint.address, address: address),
+            if (value case MintExtensionMetadataPointer(
+              authority: final authority?,
+            ))
+              _authority(l10n, authority),
+          ],
+        ),
       );
     }
     final summary = _summary(l10n, value);
     final fields = [
       if (summary != null) Text(summary),
+      if (value
+          case MintExtensionGroupPointer(groupAddress: final address) ||
+              MintExtensionGroupMemberPointer(memberAddress: final address))
+        if (address == null)
+          Text(l10n.mintExtensionUnsetAddress)
+        else if (address == mint.address.value)
+          Text(l10n.mintExtensionSelfPointer)
+        else
+          AccountListTile(address: address),
+      if (value
+          case MintExtensionTransferHook(programId: final address) ||
+              MintExtensionPermanentDelegate(delegate: final address) ||
+              MintExtensionMintCloseAuthority(closeAuthority: final address) ||
+              MintExtensionPermissionedBurn(authority: final address))
+        if (address == null)
+          Text(l10n.mintExtensionUnsetAddress)
+        else
+          AccountListTile(address: address),
+      if (value
+          case MintExtensionGroupPointer(authority: final authority?) ||
+              MintExtensionGroupMemberPointer(authority: final authority?) ||
+              MintExtensionTransferHook(authority: final authority?))
+        _authority(l10n, authority),
+      if (value case MintExtensionGroupMember(:final group))
+        AccountListTile(address: group),
+      if (value case MintExtensionMetadata(updateAuthority: final authority?))
+        TokenDetailField(
+          label: l10n.metadataAccountDetailUpdateAuthority,
+          value: AccountListTile(address: authority),
+        ),
+      if (value case MintExtensionMetadata(uri: final uri?))
+        TokenDetailField(
+          label: l10n.tokenMetadataUri,
+          value: MetadataUriLink(uri.value),
+        ),
       if (value case MintExtensionMetadata(:final additionalMetadata))
         for (final entry in additionalMetadata.value.entries)
           TokenDetailField(label: entry.key, value: Text(entry.value)),
@@ -54,6 +100,13 @@ class MintExtensionSection extends StatelessWidget {
     return MintDetailGroup(
       heading: heading,
       child: fields.isEmpty ? null : TokenDetailSection(children: fields),
+    );
+  }
+
+  Widget _authority(AppLocalizations l10n, AccountAddress address) {
+    return TokenDetailField(
+      label: l10n.mintExtensionAuthority,
+      value: AccountListTile(address: address),
     );
   }
 
@@ -97,18 +150,13 @@ class MintExtensionSection extends StatelessWidget {
 
   String? _summary(AppLocalizations l10n, MintExtensionValue? value) {
     return switch (value) {
-      MintExtensionMetadataPointer(metadataAddress: final address) ||
-      MintExtensionGroupPointer(groupAddress: final address) ||
-      MintExtensionGroupMemberPointer(memberAddress: final address) =>
-        address == mint.address.value
-            ? l10n.mintExtensionSelfPointer
-            : address?.toBase58() ?? l10n.mintExtensionUnsetAddress,
-      MintExtensionTransferHook(programId: final address) ||
-      MintExtensionPermanentDelegate(delegate: final address) ||
-      MintExtensionMintCloseAuthority(closeAuthority: final address) ||
-      MintExtensionPermissionedBurn(
-        authority: final address,
-      ) => address?.toBase58() ?? l10n.mintExtensionUnsetAddress,
+      MintExtensionMetadataPointer() ||
+      MintExtensionGroupPointer() ||
+      MintExtensionGroupMemberPointer() ||
+      MintExtensionTransferHook() ||
+      MintExtensionPermanentDelegate() ||
+      MintExtensionMintCloseAuthority() ||
+      MintExtensionPermissionedBurn() => null,
       MintExtensionMetadata(:final name, :final symbol) => switch ((
         name.value,
         symbol.value,
@@ -139,11 +187,8 @@ class MintExtensionSection extends StatelessWidget {
         paused ? l10n.mintExtensionPaused : l10n.mintExtensionNotPaused,
       MintExtensionGroup(:final size, :final maxSize) =>
         l10n.mintExtensionGroup(size.toString(), maxSize.toString()),
-      MintExtensionGroupMember(:final group, :final memberNumber) =>
-        l10n.mintExtensionGroupMember(
-          memberNumber.toString(),
-          group.toBase58(),
-        ),
+      MintExtensionGroupMember(:final memberNumber) =>
+        l10n.mintExtensionMemberNumber(memberNumber.toString()),
       MintExtensionScale(
         :final multiplier,
         :final newMultiplier,

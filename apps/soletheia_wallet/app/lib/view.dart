@@ -1,3 +1,4 @@
+export 'view/account_detail.dart';
 export 'view/cluster_switch.dart';
 export 'view/metadata_account_detail.dart';
 export 'view/mint_detail.dart';

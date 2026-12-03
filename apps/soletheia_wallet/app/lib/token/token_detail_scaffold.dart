@@ -64,7 +64,7 @@ class TokenDetailScaffold extends ConsumerWidget {
             )
           : null,
       body: SafeArea(
-        child: SelectionArea(
+        child: DetailSelectionArea(
           child: CustomScrollView(
             primary: false,
             key: PageStorageKey(mint),

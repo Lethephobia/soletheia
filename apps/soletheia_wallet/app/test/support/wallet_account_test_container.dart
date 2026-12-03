@@ -157,6 +157,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   NftReader Function(RpcEndpoint)? nftReader,
   TransactionHistoryReader Function(RpcEndpoint)? historyReader,
   AccountReader Function(RpcEndpoint)? accountReader,
+  MintAccountReader? mintReader,
   ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
   TokenRegistry? tokenRegistry,
   TokenOffchainMetadataReader? offchainReader,
@@ -185,6 +186,8 @@ Future<ProviderContainer> walletAccountTestContainer({
         (ref, endpoint) =>
             holdingReader?.call(endpoint) ?? _EmptyFungibleTokenHoldingReader(),
       ),
+      if (mintReader != null)
+        mintAccountReaderProvider.overrideWith((ref, endpoint) => mintReader),
       accountReaderProvider.overrideWith((ref, endpoint) {
         return accountReader?.call(endpoint) ?? _EmptyAccountReader();
       }),

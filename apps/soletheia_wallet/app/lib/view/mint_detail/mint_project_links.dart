@@ -1,3 +1,4 @@
+import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,7 +9,7 @@ import 'mint_detail_view_model.dart';
 class MintProjectLinks extends ConsumerWidget {
   const MintProjectLinks({super.key, required this.mint});
 
-  final String mint;
+  final MintAccount mint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

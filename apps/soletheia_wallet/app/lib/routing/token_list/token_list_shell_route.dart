@@ -25,6 +25,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
     TypedGoRoute<TokenListRoute>(
       path: '/tokens',
       routes: [
+        _accountDetailRoute,
         TypedGoRoute<NftDetailRoute>(
           path: 'non-fungible/:assetId',
           routes: [
@@ -46,6 +47,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
             TypedGoRoute<TokenAccountDetailRoute>(
               path: 'token-accounts/:tokenAccountAddress',
               routes: [
+                _accountDetailRoute,
                 _programDetailRoute,
                 _receiveRoute,
                 _clusterSwitchRoute,
@@ -59,6 +61,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
                 TypedGoRoute<MetadataAccountDetailRoute>(
                   path: 'metadata/:metadataAddress',
                   routes: [
+                    _accountDetailRoute,
                     _programDetailRoute,
                     _receiveRoute,
                     _clusterSwitchRoute,
@@ -66,6 +69,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
                     _walletAccountListShellRoute,
                   ],
                 ),
+                _accountDetailRoute,
                 _programDetailRoute,
                 _receiveRoute,
                 _clusterSwitchRoute,

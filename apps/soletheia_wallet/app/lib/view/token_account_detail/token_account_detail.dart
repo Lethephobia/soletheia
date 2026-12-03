@@ -1,6 +1,7 @@
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
@@ -16,12 +17,13 @@ class TokenAccountDetail extends StatelessWidget {
   static const _groupSpacing = 16.0;
 
   final TokenAccount account;
-  final TokenDecimals decimals;
+  final TokenDecimals? decimals;
   final TokenSymbol? symbol;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final decimals = this.decimals;
     return SliverPadding(
       padding: DetailPane.contentPaddingOf(
         context,
@@ -38,26 +40,26 @@ class TokenAccountDetail extends StatelessWidget {
                 copiedMessage: l10n.tokenAccountDetailAddressCopied,
               ),
               TokenDetailField(
-                label: l10n.tokenAccountDetailBalance,
+                label: decimals == null
+                    ? l10n.accountRawTokenAmount
+                    : l10n.tokenAccountDetailBalance,
                 value: TokenAmountLabel(
-                  amount: account.amount.toDecimalString(decimals),
+                  amount: decimals == null
+                      ? account.amount.value.toString()
+                      : account.amount.toDecimalString(decimals),
                   symbol: symbol,
                   symbolStyle: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
-              TokenDetailAddressField(
+              TokenDetailField(
                 label: l10n.tokenAccountDetailOwner,
-                address: account.owner,
-                copyTooltip: l10n.tokenAccountDetailCopyOwner,
-                copiedMessage: l10n.tokenAccountDetailOwnerCopied,
+                value: AccountListTile(address: account.owner),
               ),
-              TokenDetailAddressField(
+              TokenDetailField(
                 label: l10n.tokenAccountDetailMint,
-                address: account.mint.value,
-                copyTooltip: l10n.mintDetailCopyMintAddress,
-                copiedMessage: l10n.mintDetailMintAddressCopied,
+                value: AccountListTile(address: account.mint.value),
               ),
               TokenDetailField(
                 label: l10n.tokenAccountDetailAta,

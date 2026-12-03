@@ -3,6 +3,7 @@ import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
@@ -27,11 +28,9 @@ class ProgramAccountSection extends ConsumerWidget {
       AsyncData(value: null) => Text(l10n.programDetailAccountMissing),
       AsyncData(:final value?) => TokenDetailSection(
         children: [
-          TokenDetailAddressField(
+          TokenDetailField(
             label: l10n.programDetailOwner,
-            address: value.owner,
-            copyTooltip: l10n.programDetailCopyOwner,
-            copiedMessage: l10n.accountAddressCopied,
+            value: AccountListTile(address: value.owner),
           ),
           TokenDetailField(
             label: l10n.programDetailExecutable,
@@ -42,22 +41,18 @@ class ProgramAccountSection extends ConsumerWidget {
           if (value case ProgramAccountVariant(
             value: ProgramAccount(programData: final data?),
           )) ...[
-            TokenDetailAddressField(
+            TokenDetailField(
               label: l10n.programDetailProgramData,
-              address: data.programdataAddress,
-              copyTooltip: l10n.programDetailCopyProgramData,
-              copiedMessage: l10n.accountAddressCopied,
+              value: AccountListTile(address: data.programdataAddress),
             ),
             TokenDetailField(
               label: l10n.programDetailDeploymentSlot,
               value: Text(data.slot.toString()),
             ),
             if (data.upgradeAuthorityAddress case final address?)
-              TokenDetailAddressField(
+              TokenDetailField(
                 label: l10n.programDetailUpgradeAuthority,
-                address: address,
-                copyTooltip: l10n.programDetailCopyUpgradeAuthority,
-                copiedMessage: l10n.accountAddressCopied,
+                value: AccountListTile(address: address),
               )
             else
               TokenDetailField(

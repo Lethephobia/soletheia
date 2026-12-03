@@ -28,13 +28,15 @@ class _Holdings implements FungibleTokenHoldingReader {
 }
 
 class _Accounts implements AccountReader {
+  _Accounts(this.program);
+  final AccountAddress program;
   final updates = StreamController<Account?>.broadcast();
   final addresses = <AccountAddress>[];
 
   @override
   Stream<Account?> watchByAddress(AccountAddress address) {
     addresses.add(address);
-    return updates.stream;
+    return address == program ? updates.stream : Stream.value(null);
   }
 }
 
@@ -90,7 +92,7 @@ void main() {
   testWidgets(
     'the program tile and route share live metadata and load the executable only on the detail route',
     (tester) async {
-      final accounts = _Accounts();
+      final accounts = _Accounts(address);
       final records = _Metadata();
       addTearDown(accounts.updates.close);
       addTearDown(records.updates.close);
@@ -147,7 +149,11 @@ void main() {
       expect(records.queries, [
         {address},
       ]);
-      expect(accounts.addresses, [address]);
+      expect(accounts.addresses.where((key) => key == address), [address]);
+      expect(
+        accounts.addresses,
+        containsAll([loader, data, upgradeAuthority, metadataAuthority]),
+      );
       for (final text in [
         'Published program',
         '12345',
@@ -186,7 +192,10 @@ void main() {
       expect(find.text('Published description'), findsOneWidget);
       await tester.tap(find.text('Retry'));
       await tester.pump();
-      expect(accounts.addresses, [address, address]);
+      expect(accounts.addresses.where((key) => key == address), [
+        address,
+        address,
+      ]);
       accounts.updates.add(
         Account.otherData(
           OtherDataAccount(

@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,7 +34,14 @@ class TokenProgramTile extends ConsumerWidget {
       ),
       subtitle: Text(programId, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () {
-        ProgramDetailRoute(programId: programId).goRelative(context);
+        if (AccountDetailRoute.contains(context)) {
+          AccountDetailRoute.open(
+            context,
+            AccountAddress.fromBase58(programId),
+          );
+        } else {
+          ProgramDetailRoute(programId: programId).goRelative(context);
+        }
       },
     );
   }

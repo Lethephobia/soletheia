@@ -2,9 +2,9 @@ import 'package:application/account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../account.dart';
 import '../l10n.dart';
 import '../network.dart';
-import 'wallet_account_avatar.dart';
 
 class WalletAccountMenuHeader extends ConsumerWidget {
   const WalletAccountMenuHeader({
@@ -33,7 +33,7 @@ class WalletAccountMenuHeader extends ConsumerWidget {
         padding: _padding,
         child: Row(
           children: [
-            WalletAccountAvatar(address: address),
+            AccountAddressAvatar(address: address),
             _gap,
             Flexible(
               child: SelectionArea(

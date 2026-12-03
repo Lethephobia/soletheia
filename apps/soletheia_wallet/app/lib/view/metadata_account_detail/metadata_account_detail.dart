@@ -1,36 +1,26 @@
+import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
-import 'metadata_account_detail_view_model.dart';
 
 class MetadataAccountDetail extends ConsumerWidget {
-  const MetadataAccountDetail({
-    super.key,
-    required this.mint,
-    required this.metadataAddress,
-  });
+  const MetadataAccountDetail({super.key, required this.metadata, this.mint});
 
-  final String mint;
-  final String metadataAddress;
+  final TokenMetadata metadata;
+  final MintAccountAddress? mint;
   static const _groupSpacing = 16.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final detail = ref.watch(
-      metadataAccountDetailViewModelProvider(mint, metadataAddress),
-    );
-    if (detail == null) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(child: Text(l10n.tokenMetadataUnavailable)),
-      );
-    }
-    final (:metadata, :extra) = detail;
     final uri = metadata.uri;
+    final extra = uri == null
+        ? null
+        : ref.watch(tokenOffchainMetadataProvider(uri)).value;
     final website = extra?.externalUrl ?? extra?.extensions?.website;
     return SliverPadding(
       padding: DetailPane.contentPaddingOf(
@@ -47,6 +37,21 @@ class MetadataAccountDetail extends ConsumerWidget {
                 copyTooltip: l10n.metadataAccountDetailCopyAddress,
                 copiedMessage: l10n.metadataAccountDetailAddressCopied,
               ),
+              if (mint != null && metadata.name.value.isNotEmpty)
+                TokenDetailField(
+                  label: l10n.accountMetadataName,
+                  value: Text(metadata.name.value),
+                ),
+              if (mint != null && metadata.symbol.value.isNotEmpty)
+                TokenDetailField(
+                  label: l10n.accountMetadataSymbol,
+                  value: Text(metadata.symbol.value),
+                ),
+              if (mint case final mint?)
+                TokenDetailField(
+                  label: l10n.tokenAccountDetailMint,
+                  value: AccountListTile(address: mint.value),
+                ),
               if (uri != null)
                 TokenDetailField(
                   label: l10n.tokenMetadataUri,
@@ -55,8 +60,6 @@ class MetadataAccountDetail extends ConsumerWidget {
               TokenAuthorityField(
                 label: l10n.metadataAccountDetailUpdateAuthority,
                 authority: metadata.updateAuthority,
-                copyTooltip: l10n.metadataAccountDetailCopyUpdateAuthority,
-                copiedMessage: l10n.metadataAccountDetailUpdateAuthorityCopied,
               ),
               if (metadata.isMutable case final isMutable?)
                 TokenDetailField(

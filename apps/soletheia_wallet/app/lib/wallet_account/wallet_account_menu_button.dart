@@ -2,13 +2,13 @@ import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../account.dart';
 import '../l10n.dart';
 import '../responsive.dart';
 import '../routing/root.dart';
 import '../routing/wallet_account_list.dart';
 import '../view/wallet_account_list/wallet_account_list_view_model.dart';
 import 'current_wallet_account_address.dart';
-import 'wallet_account_avatar.dart';
 import 'wallet_account_menu_group.dart';
 import 'wallet_account_menu_header.dart';
 import 'wallet_accounts.dart';
@@ -53,7 +53,7 @@ class WalletAccountMenuButton extends ConsumerWidget {
     if (Bp.of(context) == Bp.compact) {
       return IconButton(
         tooltip: l10n.walletAccountMenuLabel,
-        icon: WalletAccountAvatar(address: address),
+        icon: AccountAddressAvatar(address: address),
         onPressed: () async {
           final action = await showModalBottomSheet<VoidCallback>(
             context: context,
@@ -148,7 +148,7 @@ class WalletAccountMenuButton extends ConsumerWidget {
       builder: (context, controller, child) {
         return IconButton(
           tooltip: l10n.walletAccountMenuLabel,
-          icon: WalletAccountAvatar(address: address),
+          icon: AccountAddressAvatar(address: address),
           onPressed: () {
             if (controller.isOpen) {
               controller.close();

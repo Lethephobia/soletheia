@@ -1133,23 +1133,28 @@ void main() {
       expect(find.byTooltip('Copy freeze authority address'), findsNothing);
       expect(find.byTooltip('Copy program ID'), findsNothing);
       copied.clear();
-      final expectedCopies = {
-        'Copy mint address': address.data!,
-        'Copy mint authority address': base58.encode(Uint8List(32)..last = 42),
-      };
-      for (final tooltip in expectedCopies.keys) {
-        final button = find.byTooltip(tooltip);
-        if (button.hitTestable().evaluate().isEmpty) {
-          await tester.ensureVisible(button);
-          await tester.pumpAndSettle();
-        }
-        await tester.tap(button);
-        await tester.pumpAndSettle();
-        await tester.pump(const Duration(seconds: 5));
-        await tester.pumpAndSettle();
-      }
-      expect(copied, expectedCopies.values.toList());
+      final mintCopy = find.byTooltip('Copy mint address');
+      await tester.ensureVisible(mintCopy);
+      await tester.tap(mintCopy);
+      await tester.pumpAndSettle();
+      expect(copied, [address.data!]);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       final mintPath = '/tokens/mint/${'1' * 32}/details';
+      expect(router.state.uri.path, mintPath);
+      final authorityAddress = base58.encode(Uint8List(32)..last = 42);
+      final authorityTile = find.widgetWithText(ListTile, authorityAddress);
+      await tester.ensureVisible(authorityTile);
+      expect(
+        find.descendant(of: authorityTile, matching: find.byType(IconButton)),
+        findsNothing,
+      );
+      await tester.tap(authorityTile);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$mintPath/account/$authorityAddress');
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(router.state.uri.path, mintPath);
       Future<void> checkProgram(
         String label,

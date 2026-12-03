@@ -2,6 +2,7 @@ import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
@@ -44,17 +45,13 @@ class ProgramMetadataSection extends ConsumerWidget {
       children: [
         if (metadata.description case final description?)
           Text(description.value),
-        TokenDetailAddressField(
+        TokenDetailField(
           label: l10n.programDetailMetadataAddress,
-          address: metadata.address,
-          copyTooltip: l10n.programDetailCopyMetadataAddress,
-          copiedMessage: l10n.accountAddressCopied,
+          value: AccountListTile(address: metadata.address),
         ),
         TokenAuthorityField(
           label: l10n.programDetailMetadataAuthority,
           authority: metadata.authority,
-          copyTooltip: l10n.programDetailCopyMetadataAuthority,
-          copiedMessage: l10n.accountAddressCopied,
         ),
         TokenDetailField(
           label: l10n.programDetailMetadataMutable,

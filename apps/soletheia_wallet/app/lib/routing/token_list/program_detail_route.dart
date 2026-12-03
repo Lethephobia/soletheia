@@ -14,6 +14,7 @@ class ProgramDetailRoute extends RelativeGoRouteData with $ProgramDetailRoute {
 const _programDetailRoute = TypedRelativeGoRoute<ProgramDetailRoute>(
   path: 'program/:programId',
   routes: [
+    _accountDetailRoute,
     _receiveRoute,
     _clusterSwitchRoute,
     _settingsRoute,

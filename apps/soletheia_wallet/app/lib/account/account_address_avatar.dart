@@ -1,8 +1,8 @@
 import 'package:application/account.dart';
 import 'package:material_ui/material_ui.dart';
 
-class WalletAccountAvatar extends StatelessWidget {
-  const WalletAccountAvatar({super.key, required this.address});
+class AccountAddressAvatar extends StatelessWidget {
+  const AccountAddressAvatar({super.key, required this.address});
 
   final AccountAddress address;
   static const _radius = 16.0;
