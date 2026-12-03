@@ -2,6 +2,42 @@
 
 Use for Flutter module boundaries, public exports, file naming, Dart and Rust method names, provider definitions, and Dart application exceptions.
 
+### DO put each Dart enum value on its own line and leave a blank line between Freezed variants
+
+Apply this project style to hand-written Dart. End a simple enum's last value with a
+trailing comma so the configured formatter keeps the vertical layout. In an enhanced
+enum with members, end the value list with a semicolon. In a Freezed sealed class,
+separate adjacent variant factories with one blank line. Keep a variant's documentation
+and annotations with its factory.
+
+**Good**
+
+```dart
+enum Phase {
+  idle,
+  active,
+}
+
+@freezed
+sealed class Result with _$Result {
+  const factory Result.ready() = Ready;
+
+  const factory Result.failed(String reason) = Failed;
+}
+```
+
+**Bad**
+
+```dart
+enum Phase { idle, active }
+
+@freezed
+sealed class Result with _$Result {
+  const factory Result.ready() = Ready;
+  const factory Result.failed(String reason) = Failed;
+}
+```
+
 ### DON'T declare extensions in hand-written Dart
 
 This project uses the owning type's methods or a named function with an explicit

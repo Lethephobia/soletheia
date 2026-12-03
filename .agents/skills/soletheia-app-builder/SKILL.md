@@ -35,7 +35,7 @@ alongside the project conventions below.
 
 - [Domain modeling](references/domain-modeling.md) for protocol field names, value objects, variants and open-ended attributes.
 - [Services](references/services.md) for dependency injection, repository transactions, readers, subscriptions and display resolution.
-- [Structure](references/structure.md) for files, technology and domain modules, barrels, naming, provider generation and error contracts.
+- [Structure](references/structure.md) for files, modules, barrels, naming, Dart enum and Freezed variant formatting, provider generation and error contracts.
 - [Routing](references/routing.md) for typed routes, branches and shell ownership.
 - [UI](references/ui.md) for ViewModel and widget ownership, Material components, responsive layout and draft state.
 - [Localization](references/localization.md) for ARB keys, translator context and message reuse.

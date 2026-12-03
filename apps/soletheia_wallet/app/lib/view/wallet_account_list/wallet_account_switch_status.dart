@@ -1,1 +1,6 @@
-enum WalletAccountSwitchStatus { idle, selecting, selected, failed }
+enum WalletAccountSwitchStatus {
+  idle,
+  selecting,
+  selected,
+  failed,
+}

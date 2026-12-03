@@ -18,11 +18,16 @@ sealed class Account with _$Account {
   const Account._();
 
   const factory Account.program(ProgramAccount value) = ProgramAccountVariant;
+
   const factory Account.system(SystemAccount value) = SystemAccountVariant;
+
   const factory Account.mint(MintAccount value) = MintAccountVariant;
+
   const factory Account.token(TokenAccount value) = TokenAccountVariant;
+
   const factory Account.metadata(TokenMetadataAccount value) =
       TokenMetadataAccountVariant;
+
   const factory Account.otherData(OtherDataAccount value) =
       OtherDataAccountVariant;
 

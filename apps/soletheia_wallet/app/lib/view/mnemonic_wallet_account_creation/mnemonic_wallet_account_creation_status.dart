@@ -8,19 +8,25 @@ sealed class MnemonicWalletAccountCreationStatus
     with _$MnemonicWalletAccountCreationStatus {
   const factory MnemonicWalletAccountCreationStatus.idle() =
       MnemonicWalletAccountCreationIdle;
+
   const factory MnemonicWalletAccountCreationStatus.creating() =
       MnemonicWalletAccountCreating;
+
   const factory MnemonicWalletAccountCreationStatus.searching(
     VanitySearchProgress progress,
   ) = MnemonicWalletAccountSearching;
+
   const factory MnemonicWalletAccountCreationStatus.saving(
     WalletAccount walletAccount,
   ) = MnemonicWalletAccountSaving;
+
   const factory MnemonicWalletAccountCreationStatus.creationFailed() =
       MnemonicWalletAccountCreationFailed;
+
   const factory MnemonicWalletAccountCreationStatus.saveFailed(
     WalletAccount walletAccount,
   ) = MnemonicWalletAccountSaveFailed;
+
   const factory MnemonicWalletAccountCreationStatus.succeeded(
     MnemonicId mnemonicId,
   ) = MnemonicWalletAccountCreationSucceeded;

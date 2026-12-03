@@ -1,1 +1,5 @@
-enum TransactionConfirmationStatus { processed, confirmed, finalized }
+enum TransactionConfirmationStatus {
+  processed,
+  confirmed,
+  finalized,
+}
