@@ -17,9 +17,14 @@ class JsonRpcResponse<T> {
       return response['result'];
     }
     if (response['error'] case {
-      'code': final int code,
+      'code': final rawCode,
       'message': final String message,
     }) {
+      final code = switch (rawCode) {
+        final int value => value,
+        final BigInt value when value.isValidInt => value.toInt(),
+        _ => throw const JsonRpcInvalidResponse(),
+      };
       throw JsonRpcServerError(code, message, response['error']['data']);
     }
     throw const JsonRpcInvalidResponse();

@@ -1,6 +1,9 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
+import '../account/account_data.dart';
+import '../account/account_payload.dart';
+import 'lamports.dart';
 import 'mint_account_address.dart';
 import 'mint_extension.dart';
 import 'mint_extension_type.dart';
@@ -12,10 +15,12 @@ import 'token_program.dart';
 part 'mint_account.freezed.dart';
 
 @freezed
-sealed class MintAccount with _$MintAccount {
+sealed class MintAccount extends AccountPayload with _$MintAccount {
   const MintAccount._();
 
   const factory MintAccount({
+    required Lamports lamports,
+    required AccountData data,
     required MintAccountAddress address,
     required TokenProgram program,
     required TokenDecimals decimals,
@@ -26,6 +31,12 @@ sealed class MintAccount with _$MintAccount {
     @Default(false) bool isMetaplexNft,
     TokenMetadata? metadata,
   }) = _MintAccount;
+
+  @override
+  AccountAddress get accountAddress => address.value;
+
+  @override
+  AccountAddress get ownerProgram => program.address;
 
   KnownMintExtension? extensionOf(MintExtensionType type) {
     for (final extension in extensions.whereType<KnownMintExtension>()) {

@@ -43,7 +43,7 @@ class PmpSecurityRecord {
     AccountAddress program,
     JsonRpcAccountData? account,
   ) {
-    if (account == null || account.owner != programId) return null;
+    if (account == null || account.owner.toBase58() != programId) return null;
     final bytes = account.bytes;
     // UTF-8 JSON is the PMP security document format.
     if (bytes.length < _headerLength ||

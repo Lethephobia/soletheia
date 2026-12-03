@@ -29,6 +29,8 @@ class _Holdings implements FungibleTokenHoldingReader {
       return [
         FungibleTokenHolding(
           mintAccount: MintAccount(
+            lamports: Lamports(BigInt.zero),
+            data: AccountData(Uint8List(0)),
             address: mint,
             metadata: metadata,
             program: TokenProgram.original,
@@ -37,6 +39,8 @@ class _Holdings implements FungibleTokenHoldingReader {
           ),
           accounts: [
             TokenAccount(
+              lamports: Lamports(BigInt.zero),
+              data: AccountData(Uint8List(0)),
               program: TokenProgram.original,
               address: TokenAccountAddress(owner),
               owner: owner,
@@ -92,6 +96,8 @@ void main() {
         symbol: const TokenSymbol('EX'),
       );
       final mint = MintAccount(
+        lamports: Lamports(BigInt.zero),
+        data: AccountData(Uint8List(0)),
         address: MintAccountAddress(address),
         program: TokenProgram.token2022,
         decimals: TokenDecimals(0),

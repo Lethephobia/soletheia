@@ -4,9 +4,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart';
 
-class ProgramRpcFixture extends JsonRpcWebSocketClient {
-  ProgramRpcFixture() : super(Uri.parse('ws://localhost'));
+class AccountRpcFixture extends JsonRpcWebSocketClient {
+  AccountRpcFixture() : super(Uri.parse('ws://localhost'));
 
   final accounts = <String, Map<String, Object>>{};
   final requests = <({String method, List<dynamic> params})>[];
@@ -32,7 +33,7 @@ class ProgramRpcFixture extends JsonRpcWebSocketClient {
         _ => throw StateError(method),
       };
       return http.Response(
-        jsonEncode({
+        stringifyJsonWithBigInts({
           'jsonrpc': '2.0',
           'id': body['id'],
           'result': {
@@ -54,6 +55,7 @@ class ProgramRpcFixture extends JsonRpcWebSocketClient {
     accounts[address] = {
       'owner': owner,
       'executable': executable,
+      'lamports': 1000000,
       'data': [base64Encode(bytes), 'base64'],
     };
   }

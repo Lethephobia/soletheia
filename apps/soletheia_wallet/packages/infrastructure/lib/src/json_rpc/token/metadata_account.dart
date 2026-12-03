@@ -6,14 +6,17 @@ import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
 import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
+import '../json_rpc_account_data.dart';
 import 'mint_extension_decoder.dart';
 import 'token_metadata_fields.dart';
 
 class MetadataAccount {
-  const MetadataAccount(this.owner, this.bytes);
+  const MetadataAccount(this.account);
 
-  final String owner;
-  final Uint8List bytes;
+  final JsonRpcAccountData account;
+
+  String get owner => account.owner.toBase58();
+  Uint8List get bytes => account.bytes;
 
   static const metaplex = TokenMetadataSource.metaplexProgramId;
 
@@ -33,13 +36,16 @@ class MetadataAccount {
     return address.value;
   }
 
-  MintAccount? readMint(MintAccountAddress address) {
+  MintAccount? readMint() {
+    if (account.executable) return null;
+    final address = MintAccountAddress(account.address);
     final program = TokenProgram.values.firstWhereOrNull(
-      (value) => value.programId == owner,
+      (value) => value.address == account.owner,
     );
     if (program == null || bytes.length < 82 || bytes[45] != 1) return null;
     if (bytes.length != 82 &&
         (program != TokenProgram.token2022 ||
+            bytes.length == 355 ||
             bytes.length <= 165 ||
             bytes[165] != 1)) {
       return null;
@@ -52,6 +58,8 @@ class MetadataAccount {
     final supply = BigInt.from(data.getUint64(36, Endian.little))
         .toUnsigned(64);
     return MintAccount(
+      lamports: account.lamports,
+      data: account.data,
       address: address,
       program: program,
       decimals: TokenDecimals(bytes[44]),

@@ -1,4 +1,5 @@
-import 'dart:convert';
+import 'package:application/account.dart';
+import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart';
 
 import 'json_rpc_account_data.dart';
 import 'json_rpc_exception.dart';
@@ -30,24 +31,21 @@ class GetMultipleAccounts
   }
 
   @override
+  Object? decodeEnvelope(String source) => parseJsonWithBigInts(source);
+
+  @override
   Map<String, JsonRpcAccountData?> decodeResult(Object? json) {
     if (json case {'value': final List<dynamic> values}
         when values.length == addresses.length) {
       return {
         for (var i = 0; i < values.length; i++)
-          addresses[i]: _decodeAccount(values[i]),
+          addresses[i]: values[i] == null
+              ? null
+              : JsonRpcAccountData.fromJson(
+                  AccountAddress.fromBase58(addresses[i]),
+                  values[i],
+                ),
       };
-    }
-    throw const JsonRpcInvalidResponse();
-  }
-
-  static JsonRpcAccountData? _decodeAccount(Object? value) {
-    if (value == null) return null;
-    if (value case {
-      'owner': final String owner,
-      'data': [final String encoded, 'base64'],
-    }) {
-      return (owner: owner, bytes: base64Decode(encoded));
     }
     throw const JsonRpcInvalidResponse();
   }

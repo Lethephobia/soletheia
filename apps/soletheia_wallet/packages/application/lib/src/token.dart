@@ -33,6 +33,7 @@ export 'token/token_file_uri.dart';
 export 'token/token_image_uri.dart';
 export 'token/token_media_category.dart';
 export 'token/token_metadata.dart';
+export 'token/token_metadata_account.dart';
 export 'token/token_metadata_attribute.dart';
 export 'token/token_metadata_file.dart';
 export 'token/token_metadata_properties.dart';

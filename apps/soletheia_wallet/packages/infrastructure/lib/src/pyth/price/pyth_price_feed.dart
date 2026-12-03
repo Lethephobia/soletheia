@@ -49,7 +49,7 @@ class PythPriceFeed {
 
   PriceObservation? decode(JsonRpcAccountData account) {
     final bytes = account.bytes;
-    if (account.owner != _receiver ||
+    if (account.owner.toBase58() != _receiver ||
         bytes.length < _fullUpdateLength ||
         bytes[_verificationOffset] != 1 ||
         !const ListEquality<int>().equals(

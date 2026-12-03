@@ -44,7 +44,7 @@ class JsonRpcClient {
         .timeout(config.timeout);
     if (response.statusCode != 200) throw JsonRpcHttpError(response.statusCode);
     final rawResult = JsonRpcResponse.readResult(
-      jsonDecode(utf8.decode(response.bodyBytes)),
+      method.decodeEnvelope(utf8.decode(response.bodyBytes)),
       requestId: id,
     );
     return JsonRpcResponse(method.decodeResult(rawResult));

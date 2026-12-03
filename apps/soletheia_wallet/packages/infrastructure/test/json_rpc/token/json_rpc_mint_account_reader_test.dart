@@ -60,6 +60,8 @@ void main() {
 
   Map<String, Object> account(String owner, List<int> bytes) {
     return {
+      'lamports': 456,
+      'executable': false,
       'owner': owner,
       'data': [base64Encode(bytes), 'base64'],
     };
@@ -622,6 +624,12 @@ void main() {
     };
     expect(await reader.watchMany(mints).first, {
       mint: MintAccount(
+        lamports: Lamports(BigInt.from(456)),
+        data: AccountData(
+          Uint8List(82)
+            ..[44] = 9
+            ..[45] = 1,
+        ),
         address: mint,
         program: TokenProgram.original,
         decimals: TokenDecimals(9),

@@ -1,3 +1,5 @@
+import 'package:application/account.dart';
+import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +39,9 @@ class ProgramAccountSection extends ConsumerWidget {
               value.executable ? l10n.programDetailYes : l10n.programDetailNo,
             ),
           ),
-          if (value.programData case final data?) ...[
+          if (value case ProgramAccountVariant(
+            value: ProgramAccount(programData: final data?),
+          )) ...[
             TokenDetailAddressField(
               label: l10n.programDetailProgramData,
               address: data.programdataAddress,

@@ -39,6 +39,8 @@ void main() {
     final stream = StreamIterator(reader.watchByOwner(owner));
     addTearDown(stream.cancel);
     final first = TokenAccount(
+      lamports: Lamports(BigInt.zero),
+      data: AccountData(Uint8List(0)),
       program: TokenProgram.original,
       owner: owner,
       isAssociated: false,
@@ -59,6 +61,8 @@ void main() {
     final firstEmission = stream.moveNext();
     await Future<void>.delayed(Duration.zero);
     final info = MintAccount(
+      lamports: Lamports(BigInt.zero),
+      data: AccountData(Uint8List(0)),
       address: mint,
       program: TokenProgram.original,
       decimals: TokenDecimals(6),

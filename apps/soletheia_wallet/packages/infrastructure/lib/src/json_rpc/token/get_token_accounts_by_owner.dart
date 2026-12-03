@@ -1,11 +1,12 @@
 import 'package:application/account.dart';
 import 'package:application/token.dart';
+import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart';
 
+import '../json_rpc_account_data.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
-import 'token_account_data.dart';
 
-class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccountData>> {
+class GetTokenAccountsByOwner extends JsonRpcMethod<List<JsonRpcAccountData>> {
   const GetTokenAccountsByOwner(
     this.owner, {
     required this.program,
@@ -24,7 +25,7 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccountData>> {
       owner,
       {'programId': program.programId},
       {
-        'encoding': 'jsonParsed',
+        'encoding': 'base64',
         'commitment': commitment,
         'minContextSlot': minContextSlot,
       },
@@ -32,37 +33,21 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<TokenAccountData>> {
   }
 
   @override
-  List<TokenAccountData> decodeResult(Object? json) {
+  Object? decodeEnvelope(String source) => parseJsonWithBigInts(source);
+
+  @override
+  List<JsonRpcAccountData> decodeResult(Object? json) {
     if (json case {'value': final List accounts}) {
       return [for (final entry in accounts) _decodeAccount(entry)];
     }
     throw const JsonRpcInvalidResponse();
   }
 
-  TokenAccountData _decodeAccount(Object? json) {
-    if (json
-        case {
-          'pubkey': final String address,
-          'account': {
-            'owner': final String ownerProgramId,
-            'data': {
-              'parsed': {
-                'type': 'account',
-                'info': {
-                  'owner': final String accountOwner,
-                  'mint': final String mint,
-                  'tokenAmount': {'amount': final String raw},
-                },
-              },
-            },
-          },
-        }
-        when ownerProgramId == program.programId) {
-      return (
-        address: TokenAccountAddress(AccountAddress.fromBase58(address)),
-        owner: AccountAddress.fromBase58(accountOwner),
-        mint: MintAccountAddress(AccountAddress.fromBase58(mint)),
-        amount: TokenAmount(BigInt.parse(raw, radix: 10)),
+  JsonRpcAccountData _decodeAccount(Object? json) {
+    if (json case {'pubkey': final String address, 'account': final value}) {
+      return JsonRpcAccountData.fromJson(
+        AccountAddress.fromBase58(address),
+        value,
       );
     }
     throw const JsonRpcInvalidResponse();

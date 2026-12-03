@@ -55,6 +55,8 @@ void main() {
 
   Map<String, Object> account(String encoded, {String owner = receiver}) {
     return {
+      'lamports': 1000,
+      'executable': false,
       'owner': owner,
       'data': [encoded, 'base64'],
     };

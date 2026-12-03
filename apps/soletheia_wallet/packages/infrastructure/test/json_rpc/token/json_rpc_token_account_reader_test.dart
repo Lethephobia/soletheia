@@ -31,10 +31,20 @@ void main() {
   late Completer<void> subscribed;
   late Completer<void> disconnected;
 
+  Uint8List tokenBytes(String mint, String amount, {String? accountOwner}) {
+    final bytes = Uint8List(165)
+      ..setAll(0, base58.decode(mint))
+      ..setAll(32, base58.decode(accountOwner ?? ownerText))
+      ..[108] = 1;
+    ByteData.sublistView(
+      bytes,
+    ).setUint64(64, BigInt.parse(amount).toSigned(64).toInt(), Endian.little);
+    return bytes;
+  }
+
   Map<String, Object> token(
     String mint,
     String amount, {
-    int decimals = 9,
     int key = 1,
     String? accountOwner,
     String programId = original,
@@ -43,16 +53,12 @@ void main() {
       'pubkey': base58.encode(Uint8List(32)..last = key),
       'account': {
         'owner': programId,
-        'data': {
-          'parsed': {
-            'type': 'account',
-            'info': {
-              'owner': accountOwner ?? ownerText,
-              'mint': mint,
-              'tokenAmount': {'amount': amount, 'decimals': decimals},
-            },
-          },
-        },
+        'executable': false,
+        'lamports': 456,
+        'data': [
+          base64Encode(tokenBytes(mint, amount, accountOwner: accountOwner)),
+          'base64',
+        ],
       },
     };
   }
@@ -130,6 +136,9 @@ void main() {
       requests.add(rpc);
       final params = rpc['params'] as List;
       expect(params.first, ownerText);
+      if (rpc['method'] == 'getTokenAccountsByOwner') {
+        expect(params.last['encoding'], 'base64');
+      }
       final value = rpc['method'] == 'getBalance'
           ? lamports
           : accounts[params[1]['programId']];
@@ -236,6 +245,8 @@ void main() {
       expect(balances.current, [
         for (final (key, raw) in [(1, '9007199254740993'), (2, '2'), (3, '0')])
           TokenAccount(
+            lamports: Lamports(BigInt.from(456)),
+            data: AccountData(tokenBytes(ownerText, raw)),
             program: TokenProgram.original,
             owner: owner,
             isAssociated: false,
@@ -374,9 +385,11 @@ void main() {
     },
   );
 
-  test('rejects negative raw amounts', () async {
+  test('rejects invalid binary token account data', () async {
     rejectSocket = true;
-    accounts[original] = [token(ownerText, '-1')];
+    final invalid = token(ownerText, '1');
+    (invalid['account']! as Map<String, Object>)['data'] = ['AA==', 'base64'];
+    accounts[original] = [invalid];
     watch();
     await expectLater(
       balances.moveNext(),

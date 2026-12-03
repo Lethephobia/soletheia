@@ -104,9 +104,7 @@ class MintAccountWatch {
       );
       for (final entry in response.result.entries) {
         final raw = entry.value;
-        _accounts[entry.key] = raw == null
-            ? null
-            : MetadataAccount(raw.owner, raw.bytes);
+        _accounts[entry.key] = raw == null ? null : MetadataAccount(raw);
       }
     }
   }
@@ -131,7 +129,7 @@ class MintAccountWatch {
           >{};
       final editions = <MintAccountAddress, String>{};
       for (final mint in mints) {
-        final baseMint = _accounts[_addresses[mint]]?.readMint(mint);
+        final baseMint = _accounts[_addresses[mint]]?.readMint();
         if (baseMint == null) continue;
         mintAccounts[mint] = baseMint;
         final pda = pdas[mint]!;

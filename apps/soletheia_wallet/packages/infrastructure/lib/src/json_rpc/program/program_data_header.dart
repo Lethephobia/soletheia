@@ -2,8 +2,7 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 
-typedef ProgramAccountHeader = ({
-  int contextSlot,
+typedef ProgramDataHeader = ({
   AccountAddress owner,
   bool executable,
   Uint8List bytes,

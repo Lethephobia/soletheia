@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/clipboard.dart';
 import 'package:soletheia/mnemonic.dart';
 import 'package:soletheia/network.dart';
@@ -18,9 +19,9 @@ import 'test_cluster_selection_store.dart';
 import 'test_network_repository.dart';
 import 'test_wallet_account_selection_store.dart';
 
-class _EmptyProgramAccountReader implements ProgramAccountReader {
+class _EmptyAccountReader implements AccountReader {
   @override
-  Stream<ProgramAccount?> watchByAddress(AccountAddress address) {
+  Stream<Account?> watchByAddress(AccountAddress address) {
     return Stream.value(null);
   }
 }
@@ -155,7 +156,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
   NftReader Function(RpcEndpoint)? nftReader,
   TransactionHistoryReader Function(RpcEndpoint)? historyReader,
-  ProgramAccountReader Function(RpcEndpoint)? programAccountReader,
+  AccountReader Function(RpcEndpoint)? accountReader,
   ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
   TokenRegistry? tokenRegistry,
   TokenOffchainMetadataReader? offchainReader,
@@ -184,9 +185,8 @@ Future<ProviderContainer> walletAccountTestContainer({
         (ref, endpoint) =>
             holdingReader?.call(endpoint) ?? _EmptyFungibleTokenHoldingReader(),
       ),
-      programAccountReaderProvider.overrideWith((ref, endpoint) {
-        return programAccountReader?.call(endpoint) ??
-            _EmptyProgramAccountReader();
+      accountReaderProvider.overrideWith((ref, endpoint) {
+        return accountReader?.call(endpoint) ?? _EmptyAccountReader();
       }),
       programMetadataReaderProvider.overrideWith((ref, endpoint) {
         return programMetadataReader?.call(endpoint) ??

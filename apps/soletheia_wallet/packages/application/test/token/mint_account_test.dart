@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final address = AccountAddress(Uint8List(32));
   final mint = MintAccount(
+    lamports: Lamports(BigInt.zero),
+    data: AccountData(Uint8List(0)),
     address: MintAccountAddress(address),
     program: TokenProgram.token2022,
     decimals: TokenDecimals(0),

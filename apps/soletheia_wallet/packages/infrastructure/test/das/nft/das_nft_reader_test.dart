@@ -383,6 +383,8 @@ void main() {
       final accounts = StreamController<List<TokenAccount>>();
       final mints = _Mints();
       final mint = MintAccount(
+        lamports: Lamports(BigInt.zero),
+        data: AccountData(Uint8List(0)),
         address: MintAccountAddress(address(11)),
         program: TokenProgram.token2022,
         decimals: TokenDecimals(0),
@@ -392,6 +394,8 @@ void main() {
         ],
       );
       final account = TokenAccount(
+        lamports: Lamports(BigInt.zero),
+        data: AccountData(Uint8List(0)),
         address: TokenAccountAddress(address(12)),
         owner: owner,
         mint: mint.address,
@@ -455,6 +459,8 @@ void main() {
         config: const DasNftReaderConfig(refreshInterval: interval),
       ).watchByOwner(owner).listen(events.add, onError: events.add);
       final mint = MintAccount(
+        lamports: Lamports(BigInt.zero),
+        data: AccountData(Uint8List(0)),
         address: MintAccountAddress(address(2)),
         program: TokenProgram.token2022,
         decimals: TokenDecimals(0),
@@ -473,6 +479,8 @@ void main() {
         ),
       );
       final account = TokenAccount(
+        lamports: Lamports(BigInt.zero),
+        data: AccountData(Uint8List(0)),
         address: TokenAccountAddress(address(3)),
         owner: owner,
         program: mint.program,

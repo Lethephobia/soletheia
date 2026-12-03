@@ -10,7 +10,7 @@ import 'package:http/testing.dart';
 import 'package:infrastructure/pmp.dart';
 import 'package:test/test.dart';
 
-import '../../support/program_rpc_fixture.dart';
+import '../../support/account_rpc_fixture.dart';
 
 void main() {
   const pmp = 'ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S';
@@ -23,7 +23,7 @@ void main() {
   // Published canonical security PDA of this Memo program on Mainnet.
   const pda = '4vUBNhsYPKFTsckdTrJq3BUtjsLdZpGoiD5asrBwY7Nj';
   final authority = AccountAddress(Uint8List(32)..first = 9);
-  late ProgramRpcFixture rpc;
+  late AccountRpcFixture rpc;
   late http.Client documents;
   PmpProgramMetadataReader reader({
     Duration interval = const Duration(days: 1),
@@ -60,7 +60,7 @@ void main() {
   }
 
   setUp(() {
-    rpc = ProgramRpcFixture();
+    rpc = AccountRpcFixture();
     documents = MockClient(
       (request) async => throw StateError('Unexpected URL request'),
     );

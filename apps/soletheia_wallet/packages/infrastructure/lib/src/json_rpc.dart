@@ -1,3 +1,4 @@
+export 'json_rpc/account.dart';
 export 'json_rpc/inscription.dart';
 export 'json_rpc/json_rpc_client.dart';
 export 'json_rpc/json_rpc_client_config.dart';
@@ -10,7 +11,6 @@ export 'json_rpc/json_rpc_watch.dart';
 export 'json_rpc/json_rpc_web_socket_client.dart';
 export 'json_rpc/json_rpc_web_socket_client_config.dart';
 export 'json_rpc/network.dart';
-export 'json_rpc/program.dart';
 export 'json_rpc/token/json_rpc_mint_account_reader.dart';
 export 'json_rpc/token/json_rpc_mint_account_reader_config.dart';
 export 'json_rpc/token/json_rpc_sol_balance_reader.dart';

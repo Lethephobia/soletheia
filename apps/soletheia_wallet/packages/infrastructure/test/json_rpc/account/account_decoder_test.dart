@@ -1,0 +1,211 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:infrastructure/src/json_rpc/account/account_decoder.dart';
+import 'package:infrastructure/src/json_rpc/json_rpc_account_data.dart';
+import 'package:test/test.dart';
+
+void main() {
+  const system = '11111111111111111111111111111111';
+  final owner = AccountAddress.fromBase58(system);
+  final mint = MintAccountAddress(
+    AccountAddress.fromBase58('So11111111111111111111111111111111111111112'),
+  );
+  final address = AccountAddress(Uint8List(32)..last = 9);
+  final maxU64 = (BigInt.one << 64) - BigInt.one;
+
+  JsonRpcAccountData info(
+    String programId,
+    Uint8List bytes, {
+    AccountAddress? key,
+    bool executable = false,
+  }) {
+    return JsonRpcAccountData(
+      address: key ?? address,
+      owner: AccountAddress.fromBase58(programId),
+      lamports: Lamports(BigInt.one),
+      executable: executable,
+      data: AccountData(bytes),
+    );
+  }
+
+  test(
+    'keeps system-owned data and recognizes executable accounts first',
+    () async {
+      final bytes = Uint8List(80)..last = 4;
+      final account = await AccountDecoder.read(info(system, bytes));
+      expect(
+        account,
+        Account.system(
+          SystemAccount(
+            address: address,
+            lamports: Lamports(BigInt.one),
+            data: AccountData(bytes),
+          ),
+        ),
+      );
+      expect(account.owner, owner);
+      expect(account.executable, isFalse);
+      bytes.last = 5;
+      expect(account.data.bytes.last, 4);
+      expect(account.data.space, 80);
+      expect(
+        await AccountDecoder.read(info(system, bytes, executable: true)),
+        isA<ProgramAccountVariant>(),
+      );
+    },
+  );
+
+  for (final program in TokenProgram.values) {
+    test('decodes a mint owned by ${program.name}', () async {
+      final bytes = Uint8List(82)
+        ..[44] = 9
+        ..[45] = 1;
+      bytes.fillRange(36, 44, 255);
+      final account = await AccountDecoder.read(
+        info(program.programId, bytes),
+      ) as MintAccountVariant;
+      expect(account.value.address.value, address);
+      expect(account.address, address);
+      expect(account.owner, program.address);
+      expect(account.data.bytes, bytes);
+      expect(account.lamports.value, BigInt.one);
+      expect(account.value.program, program);
+      expect(account.value.decimals.value, 9);
+      expect(account.value.supply.value, maxU64);
+    });
+
+    test(
+      'decodes a frozen ${program.name} ATA and keeps its token owner separate',
+      () async {
+        final extended = program == TokenProgram.token2022;
+        final ata = AccountAddress.fromBase58(
+          extended
+              ? '2sZUUBGq1i6aE47ZoxCaCW89jmYm2EXLPPmNMgMDXHMS'
+              : 'aqxoAhCwpy3oB1BpNw9hL1HdLYLgPpbPjzxDrrQj3Fs',
+        );
+        final bytes = Uint8List(extended ? 170 : 165)
+          ..setAll(0, mint.value.bytes)
+          ..setAll(32, owner.bytes)
+          ..fillRange(64, 72, 255)
+          ..[108] = 2;
+        if (extended) {
+          bytes[165] = 2;
+          bytes[166] = 7; // ImmutableOwner, zero-length extension.
+        }
+        final account = await AccountDecoder.read(
+          info(program.programId, bytes, key: ata),
+        ) as TokenAccountVariant;
+        expect(account.owner.toBase58(), program.programId);
+        expect(account.address, ata);
+        expect(account.data.bytes, bytes);
+        expect(account.value.owner, owner);
+        expect(account.value.mint, mint);
+        expect(account.value.address.value, ata);
+        expect(account.value.amount.value, maxU64);
+        expect(account.value.isAssociated, isTrue);
+      },
+    );
+  }
+
+  test('keeps TokenMetadata in its Token-2022 mint', () async {
+    final fields = [
+      ...Uint8List(32),
+      ...address.bytes,
+      1,
+      0,
+      0,
+      0,
+      65,
+      1,
+      0,
+      0,
+      0,
+      66,
+      ...Uint8List(8),
+    ];
+    final bytes =
+        Uint8List.fromList([
+            ...Uint8List(166),
+            19,
+            0,
+            fields.length,
+            0,
+            ...fields,
+          ])
+          ..[45] = 1
+          ..[165] = 1;
+    final account = await AccountDecoder.read(
+      info(TokenProgram.token2022.programId, bytes),
+    ) as MintAccountVariant;
+    final extension =
+        account.value.extensionOf(MintExtensionType.tokenMetadata)!.value
+            as MintExtensionMetadata;
+    expect(extension.name.value, 'A');
+    expect(extension.symbol.value, 'B');
+  });
+
+  test(
+    'decodes a standalone Metaplex metadata account with its mint',
+    () async {
+      List<int> string(String value) {
+        final bytes = utf8.encode(value);
+        return [bytes.length, 0, 0, 0, ...bytes];
+      }
+
+      final bytes = Uint8List.fromList([
+        4,
+        ...owner.bytes,
+        ...mint.value.bytes,
+        ...string('Dollar'),
+        ...string('USD'),
+        ...string('https://example.com/token'),
+        0,
+        0,
+        0,
+        0,
+        1,
+      ]);
+      final account = await AccountDecoder.read(
+        info(TokenMetadataSource.metaplexProgramId, bytes),
+      ) as TokenMetadataAccountVariant;
+      expect(account.address, address);
+      expect(account.owner.toBase58(), TokenMetadataSource.metaplexProgramId);
+      expect(account.data.bytes, bytes);
+      expect(account.value.mint, mint);
+      expect(account.value.metadata.name.value, 'Dollar');
+      expect(account.value.metadata.source.address, address);
+      expect(account.value.metadata.updateAuthority, owner);
+    },
+  );
+
+  test(
+    'preserves bytes of unknown layouts even under recognized owners',
+    () async {
+      for (final (owner, bytes) in [
+        (TokenMetadataSource.metaplexProgramId, Uint8List(100)..first = 6),
+        (TokenMetadataSource.metaplexProgramId, Uint8List(3)..first = 4),
+        (TokenProgram.original.programId, Uint8List(165)..[108] = 9),
+        (
+          TokenProgram.token2022.programId,
+          Uint8List(355)
+            ..[45] = 1
+            ..[165] = 1,
+        ),
+        (
+          TokenProgram.token2022.programId,
+          Uint8List(355)
+            ..[108] = 1
+            ..[165] = 2,
+        ),
+        (address.toBase58(), Uint8List(82)..[45] = 1),
+      ]) {
+        final account = await AccountDecoder.read(info(owner, bytes));
+        expect(account, isA<OtherDataAccountVariant>());
+        expect(account.data.bytes, bytes);
+      }
+    },
+  );
+}

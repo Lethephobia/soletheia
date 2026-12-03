@@ -11,6 +11,8 @@ void main() {
     tester,
   ) async {
     final mint = MintAccount(
+      lamports: Lamports(BigInt.zero),
+      data: AccountData(Uint8List(0)),
       address: MintAccountAddress(AccountAddress(Uint8List(32))),
       program: TokenProgram.token2022,
       decimals: TokenDecimals(6),

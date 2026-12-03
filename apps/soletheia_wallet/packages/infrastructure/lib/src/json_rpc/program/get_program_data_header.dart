@@ -5,10 +5,10 @@ import 'package:application/account.dart';
 import '../json_rpc_account_watch.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
-import 'program_account_header.dart';
+import 'program_data_header.dart';
 
-class GetProgramAccountHeader extends JsonRpcMethod<ProgramAccountHeader?> {
-  const GetProgramAccountHeader(this.address, this.minContextSlot)
+class GetProgramDataHeader extends JsonRpcMethod<ProgramDataHeader?> {
+  const GetProgramDataHeader(this.address, this.minContextSlot)
     : super('getAccountInfo');
 
   final String address;
@@ -30,10 +30,9 @@ class GetProgramAccountHeader extends JsonRpcMethod<ProgramAccountHeader?> {
   }
 
   @override
-  ProgramAccountHeader? decodeResult(Object? json) {
+  ProgramDataHeader? decodeResult(Object? json) {
     if (json case {'value': null}) return null;
     if (json case {
-      'context': {'slot': final int slot},
       'value': {
         'owner': final String owner,
         'executable': final bool executable,
@@ -41,7 +40,6 @@ class GetProgramAccountHeader extends JsonRpcMethod<ProgramAccountHeader?> {
       },
     }) {
       return (
-        contextSlot: slot,
         owner: AccountAddress.fromBase58(owner),
         executable: executable,
         bytes: base64Decode(encoded),

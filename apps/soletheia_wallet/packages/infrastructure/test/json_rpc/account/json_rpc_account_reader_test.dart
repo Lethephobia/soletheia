@@ -6,7 +6,7 @@ import 'package:application/program.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:test/test.dart';
 
-import '../../support/program_rpc_fixture.dart';
+import '../../support/account_rpc_fixture.dart';
 
 void main() {
   const loader = 'BPFLoaderUpgradeab1e11111111111111111111111';
@@ -14,8 +14,8 @@ void main() {
   final data = AccountAddress(Uint8List(32)..first = 11);
   final authority = AccountAddress(Uint8List(32)..first = 12);
   final key = program.toBase58();
-  late ProgramRpcFixture rpc;
-  late ProgramAccountReader reader;
+  late AccountRpcFixture rpc;
+  late AccountReader reader;
 
   Uint8List programData({AccountAddress? authority}) {
     final bytes = Uint8List(45)..first = 3;
@@ -28,11 +28,8 @@ void main() {
   }
 
   setUp(() {
-    rpc = ProgramRpcFixture();
-    reader = JsonRpcProgramAccountReader(
-      client: rpc.client,
-      webSocketClient: rpc,
-    );
+    rpc = AccountRpcFixture();
+    reader = JsonRpcAccountReader(client: rpc.client, webSocketClient: rpc);
   });
 
   test(
@@ -40,7 +37,7 @@ void main() {
     () async {
       final iterator = StreamIterator(reader.watchByAddress(program));
       addTearDown(iterator.cancel);
-      Future<ProgramAccount?> next() async {
+      Future<Account?> next() async {
         expect(await iterator.moveNext(), isTrue);
         return iterator.current;
       }
@@ -60,12 +57,12 @@ void main() {
         programData(authority: authority),
       );
       rpc.notify(key, 12);
-      final account = (await next())!;
+      final account = (await next())! as ProgramAccountVariant;
       expect(account.address, program);
       expect(account.owner.toBase58(), loader);
       expect(account.executable, isTrue);
       expect(
-        account.programData,
+        account.value.programData,
         ProgramData(
           programdataAddress: data,
           slot: 123456789,
@@ -78,13 +75,27 @@ void main() {
         greaterThanOrEqualTo(12),
       );
       expect(
-        rpc.requests.every((r) => r.params.last['dataSlice']['length'] == 45),
+        rpc.requests
+            .where((r) => r.params.first == key)
+            .every((r) => !r.params.last.containsKey('dataSlice')),
         isTrue,
       );
 
+      expect(rpc.requests.last.params.last['dataSlice'], {
+        'offset': 0,
+        'length': 45,
+      });
+      rpc.requests.clear();
       rpc.setAccount(data.toBase58(), loader, programData());
       rpc.notify(data.toBase58(), 23);
-      expect((await next())!.programData!.upgradeAuthorityAddress, isNull);
+      expect(
+        ((await next())! as ProgramAccountVariant)
+            .value
+            .programData!
+            .upgradeAuthorityAddress,
+        isNull,
+      );
+      expect(rpc.requests.map((r) => r.params.first), [data.toBase58()]);
 
       rpc.setAccount(
         key,
@@ -93,7 +104,10 @@ void main() {
         executable: true,
       );
       rpc.reconnect();
-      expect((await next())!.programData, isNull);
+      expect(
+        ((await next())! as ProgramAccountVariant).value.programData,
+        isNull,
+      );
       expect(rpc.subscriptions, {key});
       rpc.accounts.remove(key);
       rpc.notify(key, 30);
@@ -103,16 +117,40 @@ void main() {
     },
   );
 
+  test('preserves u64 lamports and reclassifies accounts with or without rentEpoch', () async {
+    const system = '11111111111111111111111111111111';
+    final max = (BigInt.one << 64) - BigInt.one;
+    rpc.setAccount(key, system, [8, 7]);
+    rpc.accounts[key]!.addAll({'rentEpoch': max, 'lamports': max - BigInt.one});
+    final iterator = StreamIterator(reader.watchByAddress(program));
+    addTearDown(iterator.cancel);
+    expect(await iterator.moveNext(), isTrue);
+    final account = iterator.current! as SystemAccountVariant;
+    expect(account.address, program);
+    expect(account.lamports.value, max - BigInt.one);
+    expect(account.data.bytes, [8, 7]);
+    expect(rpc.requests, hasLength(1));
+    rpc.setAccount(key, authority.toBase58(), [4, 5]);
+    rpc.notify(key, 101);
+    expect(await iterator.moveNext(), isTrue);
+    expect(iterator.current, isA<OtherDataAccountVariant>());
+    expect(iterator.current!.owner, authority);
+    expect(iterator.current!.data.bytes, [4, 5]);
+    expect(rpc.subscriptions, {key});
+    expect(rpc.requests, hasLength(2));
+  });
+
   test('invalid or missing ProgramData is an error, and an identical recovery is emitted', () async {
     rpc.setAccount(key, loader, [2, 0, 0, 0, ...data.bytes], executable: true);
     rpc.setAccount(data.toBase58(), loader, programData());
     final events = reader
         .watchByAddress(program)
         .transform(
-          StreamTransformer<ProgramAccount?, Object?>.fromHandlers(
+          StreamTransformer<Account?, Object?>.fromHandlers(
             handleData: (value, sink) => sink.add(value),
-            handleError: (Object error, StackTrace stack, sink) =>
-                sink.add(error),
+            handleError: (Object error, StackTrace stack, sink) {
+              sink.add(error);
+            },
           ),
         );
     final iterator = StreamIterator(events);
@@ -127,7 +165,7 @@ void main() {
       }
       rpc.notify(data.toBase58(), 20);
       expect(await iterator.moveNext(), isTrue);
-      expect(iterator.current, isA<ProgramAccountReadFailed>());
+      expect(iterator.current, isA<AccountReadFailed>());
     }
     rpc.setAccount(data.toBase58(), loader, programData());
     rpc.reconnect();

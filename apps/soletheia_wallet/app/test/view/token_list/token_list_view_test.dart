@@ -83,6 +83,8 @@ class _Tokens implements FungibleTokenHoldingReader {
       for (var i = 0; i < mintCount; i++)
         FungibleTokenHolding(
           mintAccount: MintAccount(
+            lamports: Lamports(BigInt.zero),
+            data: AccountData(Uint8List(0)),
             address: MintAccountAddress(
               AccountAddress(Uint8List(32)..[31] = 5 + i),
             ),
@@ -94,6 +96,8 @@ class _Tokens implements FungibleTokenHoldingReader {
         ),
       FungibleTokenHolding(
         mintAccount: MintAccount(
+          lamports: Lamports(BigInt.zero),
+          data: AccountData(Uint8List(0)),
           address: MintAccountAddress(owner),
           program: program,
           decimals: TokenDecimals(2),
@@ -103,6 +107,8 @@ class _Tokens implements FungibleTokenHoldingReader {
         ),
         accounts: [
           TokenAccount(
+            lamports: Lamports(BigInt.zero),
+            data: AccountData(Uint8List(0)),
             program: program,
             owner: owner,
             isAssociated: true,
@@ -112,6 +118,8 @@ class _Tokens implements FungibleTokenHoldingReader {
           ),
           for (var i = 1; i <= extraAccounts; i++)
             TokenAccount(
+              lamports: Lamports(BigInt.zero),
+              data: AccountData(Uint8List(0)),
               program: program,
               owner: owner,
               isAssociated: false,

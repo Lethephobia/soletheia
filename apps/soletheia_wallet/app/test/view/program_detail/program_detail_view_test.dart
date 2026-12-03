@@ -27,12 +27,12 @@ class _Holdings implements FungibleTokenHoldingReader {
   }
 }
 
-class _Accounts implements ProgramAccountReader {
-  final updates = StreamController<ProgramAccount?>.broadcast();
+class _Accounts implements AccountReader {
+  final updates = StreamController<Account?>.broadcast();
   final addresses = <AccountAddress>[];
 
   @override
-  Stream<ProgramAccount?> watchByAddress(AccountAddress address) {
+  Stream<Account?> watchByAddress(AccountAddress address) {
     addresses.add(address);
     return updates.stream;
   }
@@ -54,6 +54,8 @@ class _Metadata implements ProgramMetadataReader {
 
 void main() {
   final mint = MintAccount(
+    lamports: Lamports(BigInt.zero),
+    data: AccountData(Uint8List(0)),
     address: MintAccountAddress(AccountAddress(Uint8List(32)..last = 1)),
     program: TokenProgram.token2022,
     decimals: TokenDecimals(0),
@@ -68,7 +70,8 @@ void main() {
   final account = ProgramAccount(
     address: address,
     owner: loader,
-    executable: true,
+    lamports: Lamports(BigInt.one),
+    data: AccountData(Uint8List(0)),
     programData: ProgramData(
       programdataAddress: data,
       slot: 12345,
@@ -99,7 +102,7 @@ void main() {
       final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => _Holdings(mint),
-        programAccountReader: (_) => accounts,
+        accountReader: (_) => accounts,
         programMetadataReader: (_) => records,
       );
       await pumpWalletWidget(
@@ -137,7 +140,7 @@ void main() {
       await tester.tap(tile);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      accounts.updates.add(account);
+      accounts.updates.add(Account.program(account));
       await tester.pumpAndSettle();
       final page = find.byType(ProgramDetailView);
       expect(page, findsOneWidget);
@@ -159,9 +162,11 @@ void main() {
       }
       records.updates.add({});
       accounts.updates.add(
-        account.copyWith(
-          programData: account.programData!.copyWith(
-            upgradeAuthorityAddress: null,
+        Account.program(
+          account.copyWith(
+            programData: account.programData!.copyWith(
+              upgradeAuthorityAddress: null,
+            ),
           ),
         ),
       );
@@ -173,7 +178,7 @@ void main() {
       expect(find.text('None (immutable)'), findsOneWidget);
       expect(find.text('No program metadata available.'), findsOneWidget);
 
-      accounts.updates.addError(ProgramAccountReadFailed(Exception()));
+      accounts.updates.addError(AccountReadFailed(Exception()));
       records.updates.add({address: metadata});
       await tester.pumpAndSettle();
       expect(find.text('Could not load the program account.'), findsOneWidget);
@@ -182,6 +187,22 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pump();
       expect(accounts.addresses, [address, address]);
+      accounts.updates.add(
+        Account.otherData(
+          OtherDataAccount(
+            address: address,
+            owner: loader,
+            lamports: account.lamports,
+            data: account.data,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No'), findsOneWidget);
+      expect(
+        find.text('Program account not found on this cluster.'),
+        findsNothing,
+      );
       accounts.updates.add(null);
       await tester.pumpAndSettle();
       expect(

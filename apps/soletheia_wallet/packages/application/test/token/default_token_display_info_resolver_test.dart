@@ -55,6 +55,8 @@ void main() {
 
   MintAccount mint(int index, {TokenMetadata? metadata}) {
     return MintAccount(
+      lamports: Lamports(BigInt.zero),
+      data: AccountData(Uint8List(0)),
       address: MintAccountAddress(AccountAddress(Uint8List(32)..last = index)),
       program: TokenProgram.original,
       decimals: TokenDecimals(6),
