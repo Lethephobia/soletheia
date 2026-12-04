@@ -1172,10 +1172,26 @@ void main() {
           find.descendant(of: programTile, matching: find.byType(IconButton)),
           findsNothing,
         );
-        final subtitle = tester.widget<ListTile>(programTile).subtitle! as Text;
-        expect(subtitle.data, id);
+        final address = find.descendant(
+          of: programTile,
+          matching: find.text(id),
+        );
+        final subtitle = tester.widget<Text>(address);
         expect(subtitle.maxLines, 1);
         expect(subtitle.overflow, TextOverflow.ellipsis);
+        await Scrollable.ensureVisible(
+          tester.element(programTile),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer();
+        await mouse.moveTo(tester.getCenter(address));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.text(id, findRichText: true), findsNWidgets(2));
+        await mouse.removePointer();
+        await tester.pumpAndSettle();
         await tester.tap(programTitle);
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '$parentPath/program/$id');

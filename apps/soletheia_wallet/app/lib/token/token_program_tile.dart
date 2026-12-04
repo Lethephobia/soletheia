@@ -32,7 +32,14 @@ class TokenProgramTile extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(programId, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Tooltip(
+          message: programId,
+          excludeFromSemantics: true,
+          child: Text(programId, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
       onTap: () {
         if (AccountDetailRoute.contains(context)) {
           AccountDetailRoute.open(
