@@ -16,9 +16,7 @@ class ReceiveModeFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final icon = Icon(
-      showsAddress ? Icons.photo_camera_outlined : Icons.qr_code,
-    );
+    final icon = Icon(showsAddress ? Icons.qr_code_scanner : Icons.qr_code);
     final tooltip = showsAddress
         ? l10n.receiveScanTooltip
         : l10n.receiveMyAddressTooltip;

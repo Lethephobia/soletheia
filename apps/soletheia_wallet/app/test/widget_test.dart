@@ -273,7 +273,10 @@ void main() {
       await tester.tap(find.byTooltip('Receive'));
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/tokens/receive');
-      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+      expect(
+        find.widgetWithIcon(FloatingActionButton, Icons.qr_code_scanner),
+        findsOneWidget,
+      );
       expect(find.text('Scan'), findsNothing);
       await tester.tap(find.byTooltip('Scan QR code'));
       await tester.pumpAndSettle();
