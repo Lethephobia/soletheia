@@ -9,6 +9,7 @@ abstract class MintDetailViewState with _$MintDetailViewState {
   const factory MintDetailViewState({
     Epoch? currentEpoch,
     TokenOffchainMetadata? offchain,
+    TokenMetadataJson? inlineMetadataJson,
     @Default(TokenAdditionalMetadata.empty())
     TokenAdditionalMetadata additionalMetadata,
   }) = _MintDetailViewState;

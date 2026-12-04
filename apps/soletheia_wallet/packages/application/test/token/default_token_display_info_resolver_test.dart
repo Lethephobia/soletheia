@@ -83,6 +83,9 @@ void main() {
     final fromJson = mint(3, metadata: metadata(' ', 'CHAIN', uri));
     final partial = mint(4, metadata: metadata('On-chain', '', uri));
     offchain.documents[uri] = TokenOffchainMetadata(
+      json: TokenMetadataJson(
+        '{"name":"From JSON","symbol":" ","image":"${logo.value}"}',
+      ),
       name: const TokenName('From JSON'),
       symbol: const TokenSymbol(' '),
       image: logo,
@@ -144,7 +147,10 @@ void main() {
         }),
       ),
     );
-    offchain.documents[uri] = TokenOffchainMetadata(image: logo);
+    offchain.documents[uri] = TokenOffchainMetadata(
+      json: TokenMetadataJson('{"image":"${logo.value}"}'),
+      image: logo,
+    );
     final result = await resolver.resolveMany(Cluster.devnet, [token]);
     expect(result[token.address]?.image, logo);
     expect(registry.requests, isEmpty);
@@ -153,6 +159,9 @@ void main() {
   test('skips the registry when JSON completes the display info', () async {
     final token = mint(1, metadata: metadata('Chain', '', uri));
     offchain.documents[uri] = TokenOffchainMetadata(
+      json: TokenMetadataJson(
+        '{"name":"JSON","symbol":"JSON","image":"${logo.value}"}',
+      ),
       name: const TokenName('JSON'),
       symbol: const TokenSymbol('JSON'),
       image: logo,
@@ -175,6 +184,7 @@ void main() {
     final unsupported = mint(2, metadata: metadata('', 'C', otherUri));
     final unlisted = mint(3);
     offchain.documents[otherUri] = TokenOffchainMetadata(
+      json: const TokenMetadataJson('{"name":"JSON","image":"ipfs://example"}'),
       name: const TokenName('JSON'),
       image: TokenImageUri(Uri.parse('ipfs://example')),
     );
@@ -206,6 +216,7 @@ void main() {
   test('preserves partial results on registry failure and retries on a later resolution', () async {
     final token = mint(1, metadata: metadata(' ', 'Chain', uri));
     offchain.documents[uri] = const TokenOffchainMetadata(
+      json: TokenMetadataJson('{"name":"JSON"}'),
       name: TokenName('JSON'),
     );
     registry.failure = const InvalidTokenRegistryResponse();

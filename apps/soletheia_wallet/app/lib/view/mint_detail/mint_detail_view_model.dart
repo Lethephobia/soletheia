@@ -13,7 +13,17 @@ MintDetailViewState mintDetailViewModel(Ref ref, MintAccount mint) {
   final metadata = mint.metadata;
   final inline = mint.extensionOf(MintExtensionType.tokenMetadata)?.value;
   final inlineMetadata = inline is MintExtensionTokenMetadata ? inline : null;
-  final uri = metadata?.uri ?? inlineMetadata?.uri;
+  final inlineUri = inlineMetadata?.uri;
+  final uri = metadata?.uri ?? inlineUri;
+  TokenOffchainMetadata? readMetadata(TokenMetadataUri? uri) {
+    if (uri == null) return null;
+    return switch (ref.watch(tokenOffchainMetadataProvider(uri))) {
+      AsyncData(isLoading: false, :final value) => value,
+      _ => null,
+    };
+  }
+
+  final offchain = readMetadata(uri);
   final feeConfig = mint
       .extensionOf(MintExtensionType.transferFeeConfig)
       ?.value;
@@ -34,8 +44,8 @@ MintDetailViewState mintDetailViewModel(Ref ref, MintAccount mint) {
                 metadata.source.address != mint.address.value)
         ? metadata.additionalMetadata
         : const TokenAdditionalMetadata.empty(),
-    offchain: uri == null
-        ? null
-        : ref.watch(tokenOffchainMetadataProvider(uri)).value,
+    offchain: offchain,
+    inlineMetadataJson:
+        (inlineUri == uri ? offchain : readMetadata(inlineUri))?.json,
   );
 }

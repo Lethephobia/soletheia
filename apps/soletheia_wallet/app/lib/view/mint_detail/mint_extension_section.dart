@@ -1,4 +1,5 @@
 import 'package:application/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
@@ -6,9 +7,10 @@ import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_group.dart';
+import 'mint_detail_view_model.dart';
 import 'mint_transfer_fee_config_section.dart';
 
-class MintExtensionSection extends StatelessWidget {
+class MintExtensionSection extends ConsumerWidget {
   const MintExtensionSection({
     super.key,
     required this.extension,
@@ -25,13 +27,13 @@ class MintExtensionSection extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    final content = _content(AppLocalizations.of(context));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final content = _content(AppLocalizations.of(context), ref);
     if (content == null) return const SizedBox.shrink();
     return Padding(padding: padding, child: content);
   }
 
-  Widget? _content(AppLocalizations l10n) {
+  Widget? _content(AppLocalizations l10n, WidgetRef ref) {
     final value = switch (extension) {
       KnownMintExtension(:final value) => value,
       UnknownMintExtension() => null,
@@ -151,9 +153,12 @@ class MintExtensionSection extends StatelessWidget {
           authority: authority,
         ),
       if (value case MintExtensionTokenMetadata(uri: final uri?))
-        TokenDetailField(
-          label: l10n.tokenMetadataUri,
-          value: MetadataUriLink(uri.value),
+        TokenMetadataUriField(
+          uri,
+          document: ref.watch(
+            mintDetailViewModelProvider(mint)
+                .select((state) => state.inlineMetadataJson),
+          ),
         ),
       if (value case MintExtensionTokenMetadata(:final additionalMetadata))
         for (final entry in additionalMetadata.value.entries)

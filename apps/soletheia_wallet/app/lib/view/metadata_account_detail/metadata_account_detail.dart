@@ -20,7 +20,10 @@ class MetadataAccountDetail extends ConsumerWidget {
     final uri = metadata.uri;
     final extra = uri == null
         ? null
-        : ref.watch(tokenOffchainMetadataProvider(uri)).value;
+        : switch (ref.watch(tokenOffchainMetadataProvider(uri))) {
+            AsyncData(isLoading: false, :final value) => value,
+            _ => null,
+          };
     final website = extra?.externalUrl ?? extra?.extensions?.website;
     return SliverPadding(
       padding: DetailPane.contentPaddingOf(
@@ -53,10 +56,7 @@ class MetadataAccountDetail extends ConsumerWidget {
                   value: AccountListTile(address: mint.value),
                 ),
               if (uri != null)
-                TokenDetailField(
-                  label: l10n.tokenMetadataUri,
-                  value: MetadataUriLink(uri.value),
-                ),
+                TokenMetadataUriField(uri, document: extra?.json),
               TokenAuthorityField(
                 label: l10n.metadataAccountDetailUpdateAuthority,
                 authority: metadata.updateAuthority,

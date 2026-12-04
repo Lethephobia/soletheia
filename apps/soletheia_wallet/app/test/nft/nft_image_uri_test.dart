@@ -28,7 +28,10 @@ void main() {
         tokenOffchainMetadataProvider.overrideWith((ref, uri) async {
           expect(uri, metadata);
           reads++;
-          return TokenOffchainMetadata(image: image);
+          return TokenOffchainMetadata(
+            json: TokenMetadataJson('{"image":"${image.value}"}'),
+            image: image,
+          );
         }),
       ],
     );

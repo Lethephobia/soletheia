@@ -64,7 +64,10 @@ class _OffchainReader implements TokenOffchainMetadataReader {
   @override
   Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
     requests.add(uri);
-    return const TokenOffchainMetadata(name: TokenName('Off-chain name'));
+    return const TokenOffchainMetadata(
+      json: TokenMetadataJson('{"name":"Off-chain name"}'),
+      name: TokenName('Off-chain name'),
+    );
   }
 }
 

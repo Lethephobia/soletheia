@@ -55,11 +55,13 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
       throw const TokenOffchainMetadataReadFailed();
     }
     try {
-      final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      final source = utf8.decode(bytes);
+      final json = jsonDecode(source) as Map<String, dynamic>;
       final image = _uri(json['image'], uri);
       final animation = _uri(json['animation_url'], uri);
       final externalUrl = json['external_url'];
       return TokenOffchainMetadata(
+        json: TokenMetadataJson(source),
         name: switch (json['name']) {
           final String name => TokenName(name),
           _ => null,

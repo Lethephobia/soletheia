@@ -30,6 +30,21 @@ class _Holdings implements FungibleTokenHoldingReader {
   }
 }
 
+class _OffchainMetadata implements TokenOffchainMetadataReader {
+  _OffchainMetadata(this.documents);
+
+  final Map<TokenMetadataUri, TokenMetadataJson> documents;
+  final requests = <TokenMetadataUri>[];
+
+  @override
+  Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
+    requests.add(uri);
+    final document = documents[uri];
+    if (document == null) throw const TokenOffchainMetadataReadFailed();
+    return TokenOffchainMetadata(json: document);
+  }
+}
+
 void main() {
   final mint = MintAccount(
     lamports: Lamports(BigInt.zero),
@@ -89,6 +104,7 @@ void main() {
     WidgetTester tester,
     MintAccount account, {
     Stream<ClusterProgress> progress = const Stream.empty(),
+    TokenOffchainMetadataReader? offchainReader,
   }) async {
     final repository = TestWalletAccountRepository();
     await repository.save(
@@ -98,6 +114,7 @@ void main() {
     final container = await walletAccountTestContainer(
       repository: repository,
       holdingReader: (_) => _Holdings(account),
+      offchainReader: offchainReader,
       clusterProgress: progress,
     );
     await pumpWalletWidget(
@@ -247,6 +264,77 @@ void main() {
       expect(tester.widget<AccountListTile>(tile).address, address);
     }
   });
+
+  for (final available in [true, false]) {
+    testWidgets(
+      'shows the inline metadata URI with JSON available: $available',
+      (
+        tester,
+      ) async {
+        final inline = TokenMetadataUri.tryParse(
+          'https://example.test/mint.json',
+        )!;
+        final external = TokenMetadataUri.tryParse(
+          'https://example.test/external.json',
+        )!;
+        const source = TokenMetadataJson('{"nested":{"custom":1.00}}\n');
+        const other = TokenMetadataJson('{"other":true}');
+        final reader = _OffchainMetadata({
+          if (available) inline: source,
+          external: other,
+        });
+        await showMint(
+          tester,
+          mint.copyWith(
+            metadata: TokenMetadata(
+              name: const TokenName('External'),
+              symbol: const TokenSymbol('EXT'),
+              uri: external,
+              source: TokenMetadataSource.metaplex(
+                address: AccountAddress(Uint8List(32)..last = 2),
+                owner: AccountAddress.fromBase58(
+                  TokenMetadataSource.metaplexProgramId,
+                ),
+              ),
+            ),
+            extensions: [
+              MintExtension.known(
+                MintExtensionType.tokenMetadata,
+                value: MintExtensionValue.tokenMetadata(
+                  const TokenName('Inline'),
+                  const TokenSymbol('IN'),
+                  inline,
+                ),
+              ),
+            ],
+          ),
+          offchainReader: reader,
+        );
+        await scrollTo(tester, find.text(inline.value.toString()));
+        final panel = find.text(source.format());
+        expect(panel, available ? findsOneWidget : findsNothing);
+        expect(find.text(other.format()), findsNothing);
+        expect(
+          find.byTooltip('Copy JSON'),
+          available ? findsOneWidget : findsNothing,
+        );
+        expect(reader.requests.where((uri) => uri == inline), hasLength(1));
+        if (available) {
+          final material = tester.widget<Material>(
+            find.ancestor(of: panel, matching: find.byType(Material)).first,
+          );
+          expect(
+            material.color,
+            Theme.of(tester.element(panel)).colorScheme.surfaceContainerLow,
+          );
+          expect(
+            find.ancestor(of: panel, matching: find.byType(SelectionArea)),
+            findsWidgets,
+          );
+        }
+      },
+    );
+  }
 
   testWidgets('shows mint extensions with their on-chain settings', (
     tester,

@@ -46,9 +46,16 @@ class _SolReader implements SolBalanceReader {
 }
 
 class _OffchainMetadata implements TokenOffchainMetadataReader {
+  static const json = TokenMetadataJson(
+    '{"external_url":"https://example.test/website",'
+    '"extensions":{"tgann":"https://t.me/news","tggroup":"https://t.me/chat"},'
+    '"attributes":[{"trait_type":"Network","value":"Solana"}],"custom":1.00}\n',
+  );
+
   @override
   Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
     return TokenOffchainMetadata(
+      json: json,
       externalUrl: TokenExternalUri(Uri.https('example.test', '/website')),
       extensions: TokenOffchainMetadataExtensions(
         tgann: TokenExternalUri(Uri.https('t.me', '/news')),
@@ -1257,8 +1264,22 @@ void main() {
         find.descendant(of: metadataView, matching: find.byType(Scaffold)),
       );
       final metadataBar = metadataScaffold.appBar! as AppBar;
-      expect(find.text('Owner'), findsOneWidget);
       expect((metadataBar.title! as Text).data, 'Metadata account');
+      expect(find.text(_OffchainMetadata.json.format()), findsOneWidget);
+      copied.clear();
+      await tester.tap(find.byTooltip('Copy metadata account address'));
+      await tester.pumpAndSettle();
+      expect(copied, [metadataId]);
+      final copyJson = find.byTooltip('Copy JSON');
+      await Scrollable.ensureVisible(tester.element(copyJson), alignment: 0.5);
+      await tester.pumpAndSettle();
+      copied.clear();
+      await tester.tap(copyJson);
+      await tester.pumpAndSettle();
+      expect(copied, [_OffchainMetadata.json.value]);
+      // The copy confirmations cover the last tile on a compact screen.
+      ScaffoldMessenger.of(tester.element(copyJson)).clearSnackBars();
+      await tester.pumpAndSettle();
       expect(find.text('Immutable'), findsOneWidget);
       expect(
         find.text(AccountAddress(Uint8List(32)..last = 68).toBase58()),
@@ -1273,10 +1294,14 @@ void main() {
         find.byType(TokenListView),
         twoPanes ? findsOneWidget : findsNothing,
       );
-      copied.clear();
-      await tester.tap(find.byTooltip('Copy metadata account address'));
-      await tester.pumpAndSettle();
-      expect(copied, [metadataId]);
+      await tester.scrollUntilVisible(
+        find.text('Metaplex Token Metadata'),
+        180,
+        scrollable: find
+            .descendant(of: metadataView, matching: find.byType(Scrollable))
+            .first,
+      );
+      expect(find.text('Owner'), findsOneWidget);
       await checkProgram('Metaplex Token Metadata', metaplex, metadataPath);
       await tester.tap(
         find.descendant(of: metadataView, matching: find.byType(BackButton)),

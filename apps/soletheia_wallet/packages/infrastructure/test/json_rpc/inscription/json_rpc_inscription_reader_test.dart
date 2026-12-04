@@ -55,10 +55,11 @@ void main() {
   });
 
   test('resolves a relative logo in inscription JSON and reads both from the configured RPC', () async {
+    const document = '{ "image": "$logo", "custom": 1.00 }\n';
     account = {
       'owner': owner,
       'data': [
-        base64Encode(utf8.encode(jsonEncode({'image': logo}))),
+        base64Encode(utf8.encode(document)),
         'base64',
       ],
     };
@@ -67,6 +68,7 @@ void main() {
       cluster: Cluster.devnet,
       inscriptionReader: reader,
     ).read(TokenMetadataUri.tryParse(uri.toString())!);
+    expect(metadata.json.value, document);
     account = {
       'owner': owner,
       'data': [

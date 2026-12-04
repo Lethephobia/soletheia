@@ -23,29 +23,31 @@ void main() {
   test(
     'reads the standard fields and shares requests for the same URI',
     () async {
+      final document = jsonEncode({
+        'publisher_field': [true, 4],
+        'name': 'Coin',
+        'symbol': 'C',
+        'description': 'Demo',
+        'image': 'logo.png',
+        'external_url': 'https://example.org',
+        'animation_url': 'movie.mp4',
+        'attributes': [
+          {'trait_type': 'Category', 'value': 'Utility'},
+        ],
+        'properties': {
+          'category': 'video',
+          'files': [
+            {'uri': 'movie.mp4', 'type': 'video/mp4', 'cdn': true},
+          ],
+        },
+      });
       var count = 0;
       final reader = HttpTokenOffchainMetadataReader(
         MockClient((request) async {
           count++;
           expect(request.url, uri.value);
           return http.Response(
-            jsonEncode({
-              'name': 'Coin',
-              'symbol': 'C',
-              'description': 'Demo',
-              'image': 'logo.png',
-              'external_url': 'https://example.org',
-              'animation_url': 'movie.mp4',
-              'attributes': [
-                {'trait_type': 'Category', 'value': 'Utility'},
-              ],
-              'properties': {
-                'category': 'video',
-                'files': [
-                  {'uri': 'movie.mp4', 'type': 'video/mp4', 'cdn': true},
-                ],
-              },
-            }),
+            document,
             200,
           );
         }),
@@ -57,6 +59,7 @@ void main() {
       expect(
         metadata,
         TokenOffchainMetadata(
+          json: TokenMetadataJson(document),
           name: const TokenName('Coin'),
           symbol: const TokenSymbol('C'),
           description: const TokenDescription('Demo'),
@@ -165,7 +168,10 @@ void main() {
     );
     expect(
       await reader.read(uri),
-      const TokenOffchainMetadata(description: TokenDescription('Demo')),
+      const TokenOffchainMetadata(
+        json: TokenMetadataJson('{"description":"Demo"}'),
+        description: TokenDescription('Demo'),
+      ),
     );
   });
 }
