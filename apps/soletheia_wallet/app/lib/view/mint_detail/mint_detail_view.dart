@@ -23,7 +23,11 @@ class MintDetailView extends StatelessWidget {
         return MintDetailTitle(mint: token.mintAccount, info: info);
       },
       sliverBuilder: (token, info) {
-        return MintDetail(token.mintAccount, symbol: info.symbol);
+        return MintDetail(
+          token.mintAccount,
+          titleName: info.name,
+          symbol: info.symbol,
+        );
       },
     );
   }

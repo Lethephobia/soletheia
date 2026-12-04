@@ -5,21 +5,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
-import '../../network/cluster_progress.dart';
 import '../../token.dart';
 import 'format_mint_amount.dart';
 import 'mint_detail_group.dart';
+import 'mint_detail_view_model.dart';
 
 class MintTransferFeeConfigSection extends ConsumerWidget {
   const MintTransferFeeConfigSection({
     super.key,
+    required this.mint,
     required this.config,
-    required this.decimals,
     required this.symbol,
   });
 
+  final MintAccount mint;
   final MintExtensionTransferFeeConfig config;
-  final TokenDecimals decimals;
   final TokenSymbol? symbol;
 
   static const _groupSpacing = 16.0;
@@ -29,12 +29,7 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final currentEpoch = ref.watch(
-      clusterProgressProvider.select((progress) {
-        return switch (progress) {
-          AsyncData(isLoading: false, :final value) => value.currentEpoch,
-          AsyncLoading() || AsyncError() || AsyncData() => null,
-        };
-      }),
+      mintDetailViewModelProvider(mint).select((state) => state.currentEpoch),
     );
     final (heading, schedules) = switch (currentEpoch) {
       null => (
@@ -92,7 +87,7 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
           child: TokenAmountLabel(
             amount: formatMintAmount(
               config.withheldAmount,
-              decimals,
+              mint.decimals,
               l10n.localeName,
             ),
             symbol: symbol,
@@ -121,7 +116,11 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final rate = fee.transferFeeBasisPoints;
-    final amount = formatMintAmount(fee.maximumFee, decimals, l10n.localeName);
+    final amount = formatMintAmount(
+      fee.maximumFee,
+      mint.decimals,
+      l10n.localeName,
+    );
     final unit = symbol?.value.trim() ?? '';
     final maximumFee = unit.isEmpty
         ? amount

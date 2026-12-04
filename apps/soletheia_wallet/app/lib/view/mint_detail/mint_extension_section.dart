@@ -14,25 +14,28 @@ class MintExtensionSection extends StatelessWidget {
     super.key,
     required this.extension,
     required this.mint,
+    required this.titleName,
     required this.symbol,
+    required this.padding,
   });
 
   final MintExtension extension;
   final MintAccount mint;
+  final TokenName? titleName;
   final TokenSymbol? symbol;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final (heading, value) = switch (extension) {
-      KnownMintExtension(:final type, :final value) => (
-        _heading(l10n, type),
-        value,
-      ),
-      UnknownMintExtension(:final typeId) => (
-        l10n.mintExtensionUnknown(typeId.value),
-        null,
-      ),
+    final content = _content(AppLocalizations.of(context));
+    if (content == null) return const SizedBox.shrink();
+    return Padding(padding: padding, child: content);
+  }
+
+  Widget? _content(AppLocalizations l10n) {
+    final value = switch (extension) {
+      KnownMintExtension(:final value) => value,
+      UnknownMintExtension() => null,
     };
     if (extension case KnownMintExtension(
       type: MintExtensionType.metadataPointer,
@@ -43,7 +46,7 @@ class MintExtensionSection extends StatelessWidget {
         _ => source is MetadataPointerSource ? source.address : null,
       };
       return MintDetailGroup(
-        heading: heading,
+        heading: l10n.mintExtensionMetadataPointerHeading,
         child: TokenDetailSection(
           children: [
             if (address == null)
@@ -53,15 +56,18 @@ class MintExtensionSection extends StatelessWidget {
             if (value case MintExtensionMetadataPointer(
               authority: final authority?,
             ))
-              _authority(l10n, authority),
+              TokenAuthorityField(
+                label: l10n.mintExtensionMetadataPointerAuthority,
+                authority: authority,
+              ),
           ],
         ),
       );
     }
     if (value is MintExtensionTransferFeeConfig) {
       return MintTransferFeeConfigSection(
+        mint: mint,
         config: value,
-        decimals: mint.decimals,
         symbol: symbol,
       );
     }
@@ -129,9 +135,9 @@ class MintExtensionSection extends StatelessWidget {
       if (value case MintExtensionTokenMetadata(
         updateAuthority: final authority?,
       ))
-        TokenDetailField(
-          label: l10n.metadataAccountDetailUpdateAuthority,
-          value: AccountListTile(address: authority),
+        TokenAuthorityField(
+          label: l10n.mintExtensionMetadataUpdateAuthority,
+          authority: authority,
         ),
       if (value case MintExtensionTokenMetadata(uri: final uri?))
         TokenDetailField(
@@ -142,10 +148,17 @@ class MintExtensionSection extends StatelessWidget {
         for (final entry in additionalMetadata.value.entries)
           TokenDetailField(label: entry.key, value: Text(entry.value)),
     ];
-    return MintDetailGroup(
-      heading: heading,
-      child: fields.isEmpty ? null : TokenDetailSection(children: fields),
-    );
+    final content = fields.isEmpty
+        ? null
+        : TokenDetailSection(children: fields);
+    final heading = switch (extension) {
+      KnownMintExtension(:final type) => _heading(l10n, type),
+      UnknownMintExtension(:final typeId) => l10n.mintExtensionUnknown(
+        typeId.value,
+      ),
+    };
+    if (heading == null) return content;
+    return MintDetailGroup(heading: heading, child: content);
   }
 
   Widget _authority(AppLocalizations l10n, AccountAddress address) {
@@ -155,7 +168,7 @@ class MintExtensionSection extends StatelessWidget {
     );
   }
 
-  String _heading(AppLocalizations l10n, MintExtensionType type) {
+  String? _heading(AppLocalizations l10n, MintExtensionType type) {
     return switch (type) {
       MintExtensionType.transferFeeConfig =>
         l10n.mintExtensionTransferFeeConfigHeading,
@@ -176,7 +189,7 @@ class MintExtensionSection extends StatelessWidget {
         l10n.mintExtensionConfidentialTransferFeeConfigHeading,
       MintExtensionType.metadataPointer =>
         l10n.mintExtensionMetadataPointerHeading,
-      MintExtensionType.tokenMetadata => l10n.mintExtensionTokenMetadataHeading,
+      MintExtensionType.tokenMetadata => null,
       MintExtensionType.groupPointer => l10n.mintExtensionGroupPointerHeading,
       MintExtensionType.tokenGroup => l10n.mintExtensionTokenGroupHeading,
       MintExtensionType.groupMemberPointer =>
@@ -205,8 +218,8 @@ class MintExtensionSection extends StatelessWidget {
       MintExtensionConfidentialMintBurn() ||
       MintExtensionPermissionedBurn() => null,
       MintExtensionTokenMetadata(:final name, :final symbol) => switch ((
-        name.value,
-        symbol.value,
+        name == titleName ? '' : name.value,
+        symbol == this.symbol ? '' : symbol.value,
       )) {
         ('', '') => null,
         ('', final symbol) => symbol,

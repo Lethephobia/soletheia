@@ -13,11 +13,17 @@ import 'mint_project_links.dart';
 import 'mint_supply_field.dart';
 
 class MintDetail extends ConsumerWidget {
-  const MintDetail(this.mint, {super.key, required this.symbol});
+  const MintDetail(
+    this.mint, {
+    super.key,
+    this.titleName,
+    required this.symbol,
+  });
 
   static const _groupSpacing = 16.0;
 
   final MintAccount mint;
+  final TokenName? titleName;
   final TokenSymbol? symbol;
 
   @override
@@ -111,14 +117,14 @@ class MintDetail extends ConsumerWidget {
               programId: mint.program.programId,
             ),
           ),
-          for (final extension in mint.extensions) ...[
-            const SizedBox(height: _groupSpacing),
+          for (final extension in mint.extensions)
             MintExtensionSection(
               extension: extension,
               mint: mint,
+              titleName: titleName,
               symbol: symbol,
+              padding: const EdgeInsets.only(top: _groupSpacing),
             ),
-          ],
           if (source != null && sourceHeading != null) ...[
             const SizedBox(height: _groupSpacing),
             MintDetailGroup(

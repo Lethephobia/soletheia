@@ -10,6 +10,7 @@ import 'package:soletheia/app.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/mint_detail/mint_detail_group.dart';
+import 'package:soletheia/view/mint_detail/mint_extension_section.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
@@ -58,6 +59,32 @@ void main() {
     ),
   );
 
+  ClusterProgress progressAtSlot(int slot) {
+    return ClusterProgress(
+      epochInfo: EpochInfo(
+        epoch: Epoch(BigInt.zero),
+        absoluteSlot: Slot(30),
+        slotIndex: SlotIndex(30),
+        slotsInEpoch: SlotCount(32),
+        blockHeight: BlockHeight(BigInt.from(29)),
+        transactionCount: null,
+      ),
+      epochSchedule: EpochSchedule(
+        slotsPerEpoch: SlotCount(32),
+        leaderScheduleSlotOffset: SlotCount(32),
+        warmup: false,
+        firstNormalEpoch: Epoch(BigInt.zero),
+        firstNormalSlot: Slot(0),
+      ),
+      slotInfo: SlotInfo(
+        slot: Slot(slot),
+        parent: Slot(slot - 1),
+        root: Slot(0),
+      ),
+      slotLeaders: const {},
+    );
+  }
+
   Future<void> showMint(
     WidgetTester tester,
     MintAccount account, {
@@ -83,10 +110,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> scrollTo(WidgetTester tester, Finder target) async {
+  Future<void> scrollTo(
+    WidgetTester tester,
+    Finder target, {
+    double delta = 160,
+  }) async {
     await tester.scrollUntilVisible(
       target,
-      160,
+      delta,
       scrollable: find.descendant(
         of: find.byType(MintDetailView),
         matching: find.byType(Scrollable),
@@ -171,13 +202,21 @@ void main() {
   testWidgets('shows mint extensions with their on-chain settings', (
     tester,
   ) async {
+    final pointerAuthority = AccountAddress(Uint8List(32)..last = 2);
+    final updateAuthority = AccountAddress(Uint8List(32)..last = 3);
+    final uri = TokenMetadataUri.tryParse(
+      'https://example.test/metadata.json',
+    )!;
     await showMint(
       tester,
       mint.copyWith(
         decimals: TokenDecimals(2),
+        mintAuthority: pointerAuthority,
         metadata: TokenMetadata(
           name: const TokenName('Reed'),
           symbol: const TokenSymbol('REED'),
+          updateAuthority: updateAuthority,
+          uri: uri,
           source: TokenMetadataSource.metadataPointer(
             address: mint.address.value,
             owner: AccountAddress.fromBase58(mint.program.programId),
@@ -190,6 +229,7 @@ void main() {
           MintExtension.known(
             MintExtensionType.metadataPointer,
             value: MintExtensionValue.metadataPointer(
+              authority: pointerAuthority,
               metadataAddress: mint.address.value,
             ),
           ),
@@ -198,7 +238,8 @@ void main() {
             value: MintExtensionValue.tokenMetadata(
               const TokenName('Reed'),
               const TokenSymbol('REED'),
-              null,
+              uri,
+              updateAuthority: updateAuthority,
               additionalMetadata: TokenAdditionalMetadata({
                 'website': 'Raw on-chain value',
               }),
@@ -209,12 +250,42 @@ void main() {
         ],
       ),
     );
-    await scrollTo(tester, find.text('Unknown extension #300'));
+    expect(find.text('Reed'), findsWidgets);
+    expect(find.text('REED'), findsWidgets);
+    final metadata = find.widgetWithText(MintExtensionSection, 'Metadata URI');
+    await scrollTo(tester, metadata);
+    for (final value in ['Reed', 'REED', 'Reed · REED']) {
+      expect(
+        find.descendant(of: metadata, matching: find.text(value)),
+        findsNothing,
+      );
+    }
+    expect(
+      find.descendant(of: metadata, matching: find.text(uri.value.toString())),
+      findsOneWidget,
+    );
+    for (final (label, address) in [
+      ('Metadata pointer authority', pointerAuthority),
+      ('Metadata update authority', updateAuthority),
+    ]) {
+      final field = find.widgetWithText(TokenAuthorityField, label);
+      final tile = find.descendant(
+        of: field,
+        matching: find.byType(AccountListTile),
+      );
+      expect(tester.widget<AccountListTile>(tile).address, address);
+    }
     expect(find.text('Extensions'), findsNothing);
     expect(find.text('Metadata'), findsNothing);
     expect(find.text('Metadata pointer'), findsOneWidget);
-    expect(find.text('Token metadata'), findsOneWidget);
-    expect(find.text('Reed · REED'), findsOneWidget);
+    expect(find.text('Token metadata'), findsNothing);
+    expect(
+      find.descendant(of: metadata, matching: find.byType(MintDetailGroup)),
+      findsNothing,
+    );
+    expect(find.text('website'), findsOneWidget);
+    expect(find.text('Raw on-chain value'), findsOneWidget);
+    await scrollTo(tester, find.text('Unknown extension #300'));
     Finder group(String heading) {
       final group = find.widgetWithText(MintDetailGroup, heading);
       expect(group, findsOneWidget);
@@ -259,10 +330,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('website'), findsOneWidget);
-    expect(find.text('Raw on-chain value'), findsOneWidget);
     expect(find.text('Project metadata'), findsNothing);
     final tile = find.widgetWithText(ListTile, 'Metadata account');
+    await scrollTo(tester, tile, delta: -160);
     expect(tile, findsOneWidget);
     expect(
       find.descendant(
@@ -280,6 +350,140 @@ void main() {
   });
 
   testWidgets(
+    'keeps the on-chain name when only the symbol matches the mint header',
+    (tester) async {
+      await showMint(
+        tester,
+        mint.copyWith(
+          metadata: TokenMetadata(
+            name: const TokenName('Display name'),
+            symbol: const TokenSymbol('REED'),
+            source: TokenMetadataSource.metaplex(
+              address: AccountAddress(Uint8List(32)..last = 4),
+              owner: AccountAddress(Uint8List(32)..last = 5),
+            ),
+          ),
+          extensions: const [
+            MintExtension.known(
+              MintExtensionType.tokenMetadata,
+              value: MintExtensionValue.tokenMetadata(
+                TokenName('On-chain name'),
+                TokenSymbol('REED'),
+                null,
+              ),
+            ),
+          ],
+        ),
+      );
+      final metadata = find.widgetWithText(
+        MintExtensionSection,
+        'On-chain name',
+      );
+      await scrollTo(tester, metadata);
+      expect(
+        find.descendant(of: metadata, matching: find.text('On-chain name')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: metadata, matching: find.textContaining('REED')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'leaves no empty metadata section when the header already shows every field',
+    (tester) async {
+      const name = TokenName('Reed');
+      const symbol = TokenSymbol('REED');
+      await showMint(
+        tester,
+        mint.copyWith(
+          metadata: TokenMetadata(
+            name: name,
+            symbol: symbol,
+            source: TokenMetadataSource.metadataPointer(
+              address: mint.address.value,
+              owner: AccountAddress.fromBase58(mint.program.programId),
+            ),
+          ),
+          extensions: const [
+            MintExtension.known(
+              MintExtensionType.tokenMetadata,
+              value: MintExtensionValue.tokenMetadata(name, symbol, null),
+            ),
+          ],
+        ),
+      );
+      await scrollTo(tester, find.text('Metadata pointer'));
+      expect(find.text('Token metadata'), findsNothing);
+      expect(tester.getSize(find.byType(MintExtensionSection)).height, 0);
+    },
+  );
+
+  for (final width in [400.0, 1360.0]) {
+    testWidgets(
+      'keeps the scroll extent and epoch subscription at the bottom at width $width',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 730);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        var subscriptions = 0;
+        final progress = StreamController<ClusterProgress>.broadcast(
+          onListen: () => subscriptions++,
+        );
+        addTearDown(progress.close);
+        await showMint(
+          tester,
+          mint.copyWith(
+            extensions: [
+              transferFeeConfig,
+              for (var id = 300; id <= 330; id++)
+                MintExtension.unknown(MintExtensionTypeId(id)),
+            ],
+          ),
+          progress: progress.stream,
+        );
+        await scrollTo(tester, find.text('Transfer fee config'));
+        progress.add(progressAtSlot(32));
+        await tester.pumpAndSettle();
+        final activeFee = find.text('From epoch 1 · Max 345');
+        expect(activeFee, findsOneWidget);
+
+        await scrollTo(tester, find.text('Unknown extension #330'));
+        expect(activeFee, findsNothing);
+        expect(progress.hasListener, isTrue);
+
+        final detail = find.byType(MintDetailView);
+        final scrollable = find.descendant(
+          of: detail,
+          matching: find.byType(Scrollable),
+        );
+        final position = tester.state<ScrollableState>(scrollable).position;
+        final bottom = position.maxScrollExtent;
+        position.jumpTo(bottom);
+        await tester.pumpAndSettle();
+        await tester.trackpadFling(scrollable, const Offset(0, -500), 2000);
+        expect(position.pixels, greaterThan(bottom));
+        for (var frame = 0; frame < 90; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(position.maxScrollExtent, bottom);
+        }
+        expect(position.pixels, bottom);
+        expect(position.isScrollingNotifier.value, isFalse);
+
+        await scrollTo(tester, activeFee, delta: -160);
+        expect(subscriptions, 1);
+        Navigator.of(tester.element(detail)).pop();
+        await tester.pumpAndSettle();
+        expect(progress.hasListener, isFalse);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+  }
+
+  testWidgets(
     'updates the active and scheduled fees across the epoch boundary and recovers after an error',
     (tester) async {
       final progress = StreamController<ClusterProgress>();
@@ -295,31 +499,7 @@ void main() {
       await scrollTo(tester, find.text('Transfer fee config'));
 
       Future<void> notifySlot(int slot) async {
-        progress.add(
-          ClusterProgress(
-            epochInfo: EpochInfo(
-              epoch: Epoch(BigInt.zero),
-              absoluteSlot: Slot(30),
-              slotIndex: SlotIndex(30),
-              slotsInEpoch: SlotCount(32),
-              blockHeight: BlockHeight(BigInt.from(29)),
-              transactionCount: null,
-            ),
-            epochSchedule: EpochSchedule(
-              slotsPerEpoch: SlotCount(32),
-              leaderScheduleSlotOffset: SlotCount(32),
-              warmup: false,
-              firstNormalEpoch: Epoch(BigInt.zero),
-              firstNormalSlot: Slot(0),
-            ),
-            slotInfo: SlotInfo(
-              slot: Slot(slot),
-              parent: Slot(slot - 1),
-              root: Slot(0),
-            ),
-            slotLeaders: const {},
-          ),
-        );
+        progress.add(progressAtSlot(slot));
         await tester.pumpAndSettle();
       }
 
