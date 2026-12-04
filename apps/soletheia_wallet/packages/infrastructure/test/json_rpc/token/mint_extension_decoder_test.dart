@@ -130,10 +130,17 @@ void main() {
     'decodes little-endian schedules, signed rates, switches, and group data',
     () {
       final fee = ByteData(108)
+        ..setUint64(64, 417, Endian.little)
         ..setUint64(72, 52, Endian.little) // Older schedule.
+        ..setUint64(80, 1500, Endian.little)
         ..setUint16(88, 10, Endian.little)
         ..setUint64(90, 560, Endian.little)
+        ..setUint64(98, 4800, Endian.little)
         ..setUint16(106, 275, Endian.little);
+      final withdrawAuthority = AccountAddress(Uint8List(32)..last = 57);
+      final feeBytes = fee.buffer.asUint8List()
+        ..setRange(0, 32, address.bytes)
+        ..setRange(32, 64, withdrawAuthority.bytes);
       final rate = ByteData(52)..setInt16(50, -25, Endian.little);
       final group = ByteData(80)..setUint64(64, 9, Endian.little);
       final groupBytes = group.buffer.asUint8List()..fillRange(72, 80, 255);
@@ -145,7 +152,7 @@ void main() {
         ..setInt64(40, 100, Endian.little)
         ..setFloat64(48, 2.50, Endian.little);
       final entries = decode([
-        ...tlv(1, fee.buffer.asUint8List()),
+        ...tlv(1, feeBytes),
         ...tlv(3, address.bytes),
         ...tlv(4, Uint8List(65)..[32] = 1),
         ...tlv(6, [2]),
@@ -161,23 +168,45 @@ void main() {
       expect(
         entries.whereType<KnownMintExtension>().map((entry) => entry.value),
         [
-          MintExtensionValue.transferFee(
-            Epoch(BigInt.from(560)),
-            TransferFeeBasisPoints(275),
+          MintExtensionValue.transferFeeConfig(
+            transferFeeConfigAuthority: address,
+            withdrawWithheldAuthority: withdrawAuthority,
+            withheldAmount: TokenAmount(BigInt.from(417)),
+            olderTransferFee: TransferFee(
+              epoch: Epoch(BigInt.from(52)),
+              maximumFee: TokenAmount(BigInt.from(1500)),
+              transferFeeBasisPoints: TransferFeeBasisPoints(10),
+            ),
+            newerTransferFee: TransferFee(
+              epoch: Epoch(BigInt.from(560)),
+              maximumFee: TokenAmount(BigInt.from(4800)),
+              transferFeeBasisPoints: TransferFeeBasisPoints(275),
+            ),
           ),
           MintExtensionValue.mintCloseAuthority(address),
           const MintExtensionValue.autoApproval(autoApproveNewAccounts: true),
-          const MintExtensionValue.defaultState(frozen: true),
-          const MintExtensionValue.interestRate(-25),
+          const MintExtensionValue.defaultState(
+            DefaultTokenAccountState.frozen,
+          ),
+          MintExtensionValue.interestRate(InterestRateBasisPoints(-25)),
           MintExtensionValue.transferHook(programId: address),
           const MintExtensionValue.harvestToMint(harvestToMintEnabled: true),
           const MintExtensionValue.groupPointer(groupAddress: null),
           MintExtensionValue.group(
-            BigInt.from(9),
-            (BigInt.one << 64) - BigInt.one,
+            TokenGroup(
+              size: TokenGroupSize(BigInt.from(9)),
+              maxSize: TokenGroupSize((BigInt.one << 64) - BigInt.one),
+            ),
           ),
-          MintExtensionValue.groupMember(address, BigInt.from(123)),
-          const MintExtensionValue.scale(1.25, 2.5, 100),
+          MintExtensionValue.groupMember(
+            address,
+            TokenGroupMemberNumber(BigInt.from(123)),
+          ),
+          MintExtensionValue.scale(
+            ScaledUiAmountMultiplier(1.25),
+            ScaledUiAmountMultiplier(2.5),
+            const UnixTimestamp(100),
+          ),
           const MintExtensionValue.pausable(paused: false),
         ],
       );
@@ -185,11 +214,67 @@ void main() {
   );
 
   test('keeps other extensions when a transfer fee rate exceeds 100%', () {
-    final fee = ByteData(108)..setUint16(106, 10001, Endian.little);
-    expect(decode([...tlv(1, fee.buffer.asUint8List()), ...tlv(9, [])]), const [
-      MintExtension.known(MintExtensionType.transferFeeConfig),
-      MintExtension.known(MintExtensionType.nonTransferable),
+    for (final offset in [88, 106]) {
+      final fee = ByteData(108)..setUint16(offset, 10001, Endian.little);
+      expect(
+        decode([...tlv(1, fee.buffer.asUint8List()), ...tlv(9, [])]),
+        const [
+          MintExtension.known(MintExtensionType.transferFeeConfig),
+          MintExtension.known(MintExtensionType.nonTransferable),
+        ],
+      );
+    }
+  });
+
+  test('decodes absent fee authorities and zero fees', () {
+    final fee = TransferFee(
+      epoch: Epoch(BigInt.zero),
+      maximumFee: TokenAmount(BigInt.zero),
+      transferFeeBasisPoints: TransferFeeBasisPoints(0),
+    );
+    expect(decode(tlv(1, Uint8List(108))), [
+      MintExtension.known(
+        MintExtensionType.transferFeeConfig,
+        value: MintExtensionValue.transferFeeConfig(
+          transferFeeConfigAuthority: null,
+          withdrawWithheldAuthority: null,
+          withheldAmount: TokenAmount(BigInt.zero),
+          olderTransferFee: fee,
+          newerTransferFee: fee,
+        ),
+      ),
     ]);
+  });
+
+  test('retains extension types when their state or values are invalid', () {
+    final group = ByteData(80)..setUint64(64, 1, Endian.little);
+    for (final offset in [32, 48]) {
+      final scale = ByteData(56)
+        ..setFloat64(32, 1, Endian.little)
+        ..setFloat64(48, 1, Endian.little)
+        ..setFloat64(offset, double.nan, Endian.little);
+      expect(
+        decode([
+          ...tlv(21, group.buffer.asUint8List()),
+          ...tlv(25, scale.buffer.asUint8List()),
+          ...tlv(6, [0]),
+          ...tlv(6, [3]),
+          ...tlv(6, [1]),
+        ]),
+        const [
+          MintExtension.known(MintExtensionType.tokenGroup),
+          MintExtension.known(MintExtensionType.scaledUiAmount),
+          MintExtension.known(MintExtensionType.defaultAccountState),
+          MintExtension.known(MintExtensionType.defaultAccountState),
+          MintExtension.known(
+            MintExtensionType.defaultAccountState,
+            value: MintExtensionValue.defaultState(
+              DefaultTokenAccountState.initialized,
+            ),
+          ),
+        ],
+      );
+    }
   });
 
   test(
@@ -206,9 +291,9 @@ void main() {
             ...tlv(300, [1, 2]),
             ...tail,
           ]),
-          const [
-            MintExtension.known(MintExtensionType.metadataPointer),
-            MintExtension.unknown(300),
+          [
+            const MintExtension.known(MintExtensionType.metadataPointer),
+            MintExtension.unknown(MintExtensionTypeId(300)),
           ],
         );
       }

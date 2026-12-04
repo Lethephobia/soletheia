@@ -113,7 +113,11 @@ class MintDetail extends ConsumerWidget {
           ),
           for (final extension in mint.extensions) ...[
             const SizedBox(height: _groupSpacing),
-            MintExtensionSection(extension: extension, mint: mint),
+            MintExtensionSection(
+              extension: extension,
+              mint: mint,
+              symbol: symbol,
+            ),
           ],
           if (source != null && sourceHeading != null) ...[
             const SizedBox(height: _groupSpacing),

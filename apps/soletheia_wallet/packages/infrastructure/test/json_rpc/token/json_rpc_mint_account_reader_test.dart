@@ -443,10 +443,10 @@ void main() {
       final stream = StreamIterator(reader.watchMany({mint}));
       addTearDown(stream.cancel);
       expect(await stream.moveNext(), isTrue);
-      expect(stream.current[mint]!.extensions, const [
-        MintExtension.known(MintExtensionType.nonTransferable),
-        MintExtension.unknown(300),
-        MintExtension.known(
+      expect(stream.current[mint]!.extensions, [
+        const MintExtension.known(MintExtensionType.nonTransferable),
+        MintExtension.unknown(MintExtensionTypeId(300)),
+        const MintExtension.known(
           MintExtensionType.pausable,
           value: MintExtensionValue.pausable(paused: true),
         ),

@@ -7,16 +7,19 @@ import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_group.dart';
+import 'mint_transfer_fee_config_section.dart';
 
 class MintExtensionSection extends StatelessWidget {
   const MintExtensionSection({
     super.key,
     required this.extension,
     required this.mint,
+    required this.symbol,
   });
 
   final MintExtension extension;
   final MintAccount mint;
+  final TokenSymbol? symbol;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +30,7 @@ class MintExtensionSection extends StatelessWidget {
         value,
       ),
       UnknownMintExtension(:final typeId) => (
-        l10n.mintExtensionUnknown(typeId),
+        l10n.mintExtensionUnknown(typeId.value),
         null,
       ),
     };
@@ -52,6 +55,16 @@ class MintExtensionSection extends StatelessWidget {
             ))
               _authority(l10n, authority),
           ],
+        ),
+      );
+    }
+    if (value is MintExtensionTransferFeeConfig) {
+      return MintDetailGroup(
+        heading: heading,
+        child: MintTransferFeeConfigSection(
+          config: value,
+          decimals: mint.decimals,
+          symbol: symbol,
         ),
       );
     }
@@ -169,16 +182,16 @@ class MintExtensionSection extends StatelessWidget {
           symbol,
         ),
       },
-      MintExtensionTransferFee(:final epoch, :final transferFeeBasisPoints) =>
-        l10n.mintExtensionTransferFee(
-          transferFeeBasisPoints.value,
-          transferFeeBasisPoints.toPercentageString(),
-          epoch.value.toString(),
-        ),
+      MintExtensionTransferFeeConfig() => null,
       MintExtensionInterestRate(:final currentRate) =>
-        l10n.mintExtensionInterestRate(currentRate),
-      MintExtensionDefaultState(:final frozen) =>
-        frozen ? l10n.mintExtensionFrozen : l10n.mintExtensionInitialized,
+        l10n.mintExtensionInterestRate(
+          currentRate.value,
+          currentRate.toPercentageString(),
+        ),
+      MintExtensionDefaultState(:final state) => switch (state) {
+        DefaultTokenAccountState.initialized => l10n.mintExtensionInitialized,
+        DefaultTokenAccountState.frozen => l10n.mintExtensionFrozen,
+      },
       MintExtensionAutoApproval(:final autoApproveNewAccounts) =>
         autoApproveNewAccounts
             ? l10n.mintExtensionAutomaticApproval
@@ -189,21 +202,23 @@ class MintExtensionSection extends StatelessWidget {
             : l10n.mintExtensionHarvestDisabled,
       MintExtensionPausable(:final paused) =>
         paused ? l10n.mintExtensionPaused : l10n.mintExtensionNotPaused,
-      MintExtensionGroup(:final size, :final maxSize) =>
-        l10n.mintExtensionGroup(size.toString(), maxSize.toString()),
+      MintExtensionGroup(:final value) => l10n.mintExtensionGroup(
+        value.size.value.toString(),
+        value.maxSize.value.toString(),
+      ),
       MintExtensionGroupMember(:final memberNumber) =>
-        l10n.mintExtensionMemberNumber(memberNumber.toString()),
+        l10n.mintExtensionMemberNumber(memberNumber.value.toString()),
       MintExtensionScale(
         :final multiplier,
         :final newMultiplier,
         :final newMultiplierEffectiveTimestamp,
       ) =>
         multiplier == newMultiplier
-            ? l10n.mintExtensionMultiplier(multiplier.toString())
+            ? l10n.mintExtensionMultiplier(multiplier.value.toString())
             : l10n.mintExtensionMultiplierSchedule(
-                multiplier.toString(),
-                newMultiplier.toString(),
-                newMultiplierEffectiveTimestamp.toString(),
+                multiplier.value.toString(),
+                newMultiplier.value.toString(),
+                newMultiplierEffectiveTimestamp.value.toString(),
               ),
       null => null,
     };

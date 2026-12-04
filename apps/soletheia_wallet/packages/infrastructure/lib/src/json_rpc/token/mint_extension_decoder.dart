@@ -15,10 +15,10 @@ class MintExtensionDecoder {
     final extensions = <MintExtension>[];
     var offset = _tlvOffset;
     while (offset + 4 <= bytes.length) {
-      final id = data.getUint16(offset, Endian.little);
+      final id = MintExtensionTypeId(data.getUint16(offset, Endian.little));
       final length = data.getUint16(offset + 2, Endian.little);
       offset += 4;
-      if (id == 0 || offset + length > bytes.length) break;
+      if (id.value == 0 || offset + length > bytes.length) break;
       final type = MintExtensionType.fromId(id);
       if (type == null) {
         extensions.add(MintExtension.unknown(id));
@@ -93,24 +93,34 @@ class MintExtensionDecoder {
               );
       case MintExtensionType.transferFeeConfig:
         if (bytes.length != 108) return null;
-        // The newer fee follows the withheld amount and older fee schedule.
         try {
-          return MintExtensionValue.transferFee(
-            Epoch(_u64(data, 90)),
-            TransferFeeBasisPoints(data.getUint16(106, Endian.little)),
+          return MintExtensionValue.transferFeeConfig(
+            transferFeeConfigAuthority: _optionalAddress(bytes, 0),
+            withdrawWithheldAuthority: _optionalAddress(bytes, 32),
+            withheldAmount: TokenAmount(_u64(data, 64)),
+            olderTransferFee: _transferFee(data, 72),
+            newerTransferFee: _transferFee(data, 90),
           );
         } on TransferFeeBasisPointsOutOfRange {
           return null;
         }
       case MintExtensionType.interestBearingConfig:
         return bytes.length == 52
-            ? MintExtensionValue.interestRate(data.getInt16(50, Endian.little))
+            ? MintExtensionValue.interestRate(
+                InterestRateBasisPoints(data.getInt16(50, Endian.little)),
+              )
             : null;
       case MintExtensionType.defaultAccountState:
-        if (bytes.length != 1 || (bytes.first != 1 && bytes.first != 2)) {
-          return null;
-        }
-        return MintExtensionValue.defaultState(frozen: bytes.first == 2);
+        if (bytes.length != 1) return null;
+        return switch (bytes.first) {
+          1 => const MintExtensionValue.defaultState(
+            DefaultTokenAccountState.initialized,
+          ),
+          2 => const MintExtensionValue.defaultState(
+            DefaultTokenAccountState.frozen,
+          ),
+          _ => null,
+        };
       case MintExtensionType.confidentialTransferMint:
         return bytes.length == 65
             ? MintExtensionValue.autoApproval(
@@ -128,28 +138,49 @@ class MintExtensionDecoder {
             ? MintExtensionValue.pausable(paused: bytes[32] != 0)
             : null;
       case MintExtensionType.tokenGroup:
-        return bytes.length == 80
-            ? MintExtensionValue.group(_u64(data, 64), _u64(data, 72))
-            : null;
+        if (bytes.length != 80) return null;
+        try {
+          return MintExtensionValue.group(
+            TokenGroup(
+              size: TokenGroupSize(_u64(data, 64)),
+              maxSize: TokenGroupSize(_u64(data, 72)),
+            ),
+          );
+        } on TokenGroupSizeExceedsMaximum {
+          return null;
+        }
       case MintExtensionType.tokenGroupMember:
         return bytes.length == 72
             ? MintExtensionValue.groupMember(
                 AccountAddress(Uint8List.sublistView(bytes, 32, 64)),
-                _u64(data, 64),
+                TokenGroupMemberNumber(_u64(data, 64)),
               )
             : null;
       case MintExtensionType.scaledUiAmount:
-        return bytes.length == 56
-            ? MintExtensionValue.scale(
-                data.getFloat64(32, Endian.little),
-                data.getFloat64(48, Endian.little),
-                data.getInt64(40, Endian.little),
-              )
-            : null;
+        if (bytes.length != 56) return null;
+        try {
+          return MintExtensionValue.scale(
+            ScaledUiAmountMultiplier(data.getFloat64(32, Endian.little)),
+            ScaledUiAmountMultiplier(data.getFloat64(48, Endian.little)),
+            UnixTimestamp(data.getInt64(40, Endian.little)),
+          );
+        } on ScaledUiAmountMultiplierOutOfRange {
+          return null;
+        }
       case MintExtensionType.nonTransferable:
       case MintExtensionType.confidentialMintBurn:
         return null;
     }
+  }
+
+  static TransferFee _transferFee(ByteData data, int offset) {
+    return TransferFee(
+      epoch: Epoch(_u64(data, offset)),
+      maximumFee: TokenAmount(_u64(data, offset + 8)),
+      transferFeeBasisPoints: TransferFeeBasisPoints(
+        data.getUint16(offset + 16, Endian.little),
+      ),
+    );
   }
 
   static AccountAddress? _optionalAddress(Uint8List bytes, int offset) {

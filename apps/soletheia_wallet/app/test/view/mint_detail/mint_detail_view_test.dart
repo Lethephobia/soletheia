@@ -73,6 +73,7 @@ void main() {
     await showMint(
       tester,
       mint.copyWith(
+        decimals: TokenDecimals(2),
         metadata: TokenMetadata(
           name: const TokenName('Reed'),
           symbol: const TokenSymbol('REED'),
@@ -104,12 +105,23 @@ void main() {
           ),
           MintExtension.known(
             MintExtensionType.transferFeeConfig,
-            value: MintExtensionValue.transferFee(
-              Epoch(BigInt.one),
-              TransferFeeBasisPoints(25),
+            value: MintExtensionValue.transferFeeConfig(
+              transferFeeConfigAuthority: mint.address.value,
+              withdrawWithheldAuthority: null,
+              withheldAmount: TokenAmount(BigInt.from(101)),
+              olderTransferFee: TransferFee(
+                epoch: Epoch(BigInt.zero),
+                maximumFee: TokenAmount(BigInt.from(200)),
+                transferFeeBasisPoints: TransferFeeBasisPoints(10),
+              ),
+              newerTransferFee: TransferFee(
+                epoch: Epoch(BigInt.one),
+                maximumFee: TokenAmount(BigInt.from(345)),
+                transferFeeBasisPoints: TransferFeeBasisPoints(25),
+              ),
             ),
           ),
-          const MintExtension.unknown(300),
+          MintExtension.unknown(MintExtensionTypeId(300)),
         ],
       ),
     );
@@ -121,6 +133,12 @@ void main() {
     expect(find.text('Reed · REED'), findsOneWidget);
     expect(find.text('Transfer fee config'), findsOneWidget);
     expect(find.text('25 bps (0.25%) from epoch 1'), findsOneWidget);
+    expect(find.text('10 bps (0.1%) from epoch 0'), findsOneWidget);
+    expect(find.text('Maximum fee: 2 REED'), findsOneWidget);
+    expect(find.text('Maximum fee: 3.45 REED'), findsOneWidget);
+    expect(find.text('1.01 REED'), findsOneWidget);
+    expect(find.text('Transfer fee config authority'), findsOneWidget);
+    expect(find.text('Withdraw withheld authority'), findsOneWidget);
     expect(find.text('website'), findsOneWidget);
     expect(find.text('Raw on-chain value'), findsOneWidget);
     expect(find.text('Project metadata'), findsNothing);
@@ -133,7 +151,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.ensureVisible(tile);
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.byType(MetadataAccountDetailView), findsOneWidget);

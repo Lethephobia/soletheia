@@ -1,0 +1,4 @@
+enum DefaultTokenAccountState {
+  initialized,
+  frozen,
+}

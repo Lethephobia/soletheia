@@ -1,3 +1,5 @@
+import 'mint_extension_type_id.dart';
+
 /// Token-2022 ExtensionType discriminants that apply to mints.
 enum MintExtensionType {
   transferFeeConfig(1, 'TransferFeeConfig'),
@@ -20,12 +22,14 @@ enum MintExtensionType {
   pausable(26, 'Pausable'),
   permissionedBurn(28, 'PermissionedBurn');
 
-  const MintExtensionType(this.id, this.protocolName);
+  const MintExtensionType(this._wireId, this.protocolName);
 
-  final int id;
+  final int _wireId;
   final String protocolName;
+
+  MintExtensionTypeId get id => MintExtensionTypeId(_wireId);
 
   static final _byId = {for (final type in values) type.id: type};
 
-  static MintExtensionType? fromId(int id) => _byId[id];
+  static MintExtensionType? fromId(MintExtensionTypeId id) => _byId[id];
 }

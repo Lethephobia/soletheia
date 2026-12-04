@@ -1,12 +1,18 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
-import '../network/epoch.dart';
+import '../network/unix_timestamp.dart';
+import 'default_token_account_state.dart';
+import 'interest_rate_basis_points.dart';
+import 'scaled_ui_amount_multiplier.dart';
 import 'token_additional_metadata.dart';
+import 'token_amount.dart';
+import 'token_group.dart';
+import 'token_group_member_number.dart';
 import 'token_metadata_uri.dart';
 import 'token_name.dart';
 import 'token_symbol.dart';
-import 'transfer_fee_basis_points.dart';
+import 'transfer_fee.dart';
 
 part 'mint_extension_value.freezed.dart';
 
@@ -51,16 +57,21 @@ sealed class MintExtensionValue with _$MintExtensionValue {
     TokenAdditionalMetadata additionalMetadata,
   }) = MintExtensionMetadata;
 
-  const factory MintExtensionValue.transferFee(
-    Epoch epoch,
-    TransferFeeBasisPoints transferFeeBasisPoints,
-  ) = MintExtensionTransferFee;
+  const factory MintExtensionValue.transferFeeConfig({
+    required AccountAddress? transferFeeConfigAuthority,
+    required AccountAddress? withdrawWithheldAuthority,
+    required TokenAmount withheldAmount,
+    required TransferFee olderTransferFee,
+    required TransferFee newerTransferFee,
+  }) = MintExtensionTransferFeeConfig;
 
-  const factory MintExtensionValue.interestRate(int currentRate) =
-      MintExtensionInterestRate;
+  const factory MintExtensionValue.interestRate(
+    InterestRateBasisPoints currentRate,
+  ) = MintExtensionInterestRate;
 
-  const factory MintExtensionValue.defaultState({required bool frozen}) =
-      MintExtensionDefaultState;
+  const factory MintExtensionValue.defaultState(
+    DefaultTokenAccountState state,
+  ) = MintExtensionDefaultState;
 
   const factory MintExtensionValue.autoApproval({
     required bool autoApproveNewAccounts,
@@ -73,17 +84,16 @@ sealed class MintExtensionValue with _$MintExtensionValue {
   const factory MintExtensionValue.pausable({required bool paused}) =
       MintExtensionPausable;
 
-  const factory MintExtensionValue.group(BigInt size, BigInt maxSize) =
-      MintExtensionGroup;
+  const factory MintExtensionValue.group(TokenGroup value) = MintExtensionGroup;
 
   const factory MintExtensionValue.groupMember(
     AccountAddress group,
-    BigInt memberNumber,
+    TokenGroupMemberNumber memberNumber,
   ) = MintExtensionGroupMember;
 
   const factory MintExtensionValue.scale(
-    double multiplier,
-    double newMultiplier,
-    int newMultiplierEffectiveTimestamp,
+    ScaledUiAmountMultiplier multiplier,
+    ScaledUiAmountMultiplier newMultiplier,
+    UnixTimestamp newMultiplierEffectiveTimestamp,
   ) = MintExtensionScale;
 }

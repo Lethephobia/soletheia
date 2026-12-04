@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'mint_extension_type.dart';
+import 'mint_extension_type_id.dart';
 import 'mint_extension_value.dart';
 
 part 'mint_extension.freezed.dart';
@@ -12,5 +13,6 @@ sealed class MintExtension with _$MintExtension {
     MintExtensionValue? value,
   }) = KnownMintExtension;
 
-  const factory MintExtension.unknown(int typeId) = UnknownMintExtension;
+  const factory MintExtension.unknown(MintExtensionTypeId typeId) =
+      UnknownMintExtension;
 }
