@@ -1,3 +1,5 @@
+export 'network/cluster_progress.dart';
+export 'network/cluster_progress_reader.dart';
 export 'network/cluster_selection_store.dart';
 export 'network/current_cluster.dart';
 export 'network/current_rpc_endpoint.dart';
