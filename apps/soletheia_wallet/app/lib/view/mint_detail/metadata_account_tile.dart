@@ -20,8 +20,8 @@ class MetadataAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (address == mint.value) return Text(l10n.mintExtensionSelfPointer);
     if (AccountDetailRoute.contains(context)) {
-      if (address == mint.value) return Text(l10n.mintExtensionSelfPointer);
       return AccountListTile(address: address);
     }
     final metadataAddress = address.toBase58();

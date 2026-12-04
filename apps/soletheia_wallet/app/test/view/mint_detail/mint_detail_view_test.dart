@@ -278,6 +278,8 @@ void main() {
     expect(find.text('Extensions'), findsNothing);
     expect(find.text('Metadata'), findsNothing);
     expect(find.text('Metadata pointer'), findsOneWidget);
+    expect(find.text('Points to this mint'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Metadata account'), findsNothing);
     expect(find.text('Token metadata'), findsNothing);
     expect(
       find.descendant(of: metadata, matching: find.byType(MintDetailGroup)),
@@ -331,22 +333,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Project metadata'), findsNothing);
-    final tile = find.widgetWithText(ListTile, 'Metadata account');
-    await scrollTo(tester, tile, delta: -160);
-    expect(tile, findsOneWidget);
-    expect(
-      find.descendant(
-        of: tile,
-        matching: find.text(mint.address.value.toBase58()),
-      ),
-      findsOneWidget,
-    );
-    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
-    await tester.pumpAndSettle();
-    await tester.tap(tile);
-    await tester.pumpAndSettle();
-    expect(find.byType(MetadataAccountDetailView), findsOneWidget);
-    expect(find.byTooltip('Copy metadata account address'), findsOneWidget);
   });
 
   testWidgets(
@@ -416,6 +402,8 @@ void main() {
         ),
       );
       await scrollTo(tester, find.text('Metadata pointer'));
+      expect(find.text('Points to this mint'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Metadata account'), findsNothing);
       expect(find.text('Token metadata'), findsNothing);
       expect(tester.getSize(find.byType(MintExtensionSection)).height, 0);
     },

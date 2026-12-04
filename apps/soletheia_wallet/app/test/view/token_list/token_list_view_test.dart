@@ -821,11 +821,13 @@ void main() {
   });
 
   testWidgets(
-    'opens a self-hosted metadata pointer and handles a stale target',
+    'opens an external metadata pointer and handles a stale target',
     (tester) async {
       final owner = AccountAddress(Uint8List(32));
       final mint = base58.encode(owner.bytes);
       final program = TokenProgram.token2022;
+      final target = AccountAddress(Uint8List(32)..last = 1);
+      final metadataProgram = AccountAddress(Uint8List(32)..last = 2);
       final repository = TestWalletAccountRepository();
       await repository.save(
         const TestUnitOfWork(),
@@ -840,8 +842,8 @@ void main() {
             name: const TokenName('Sample mint'),
             symbol: const TokenSymbol('SAM'),
             source: TokenMetadataSource.metadataPointer(
-              address: owner,
-              owner: AccountAddress(base58.decode(program.programId)),
+              address: target,
+              owner: metadataProgram,
             ),
           ),
         ),
@@ -866,23 +868,24 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Metadata pointer'), findsOneWidget);
+      expect(find.text('Points to this mint'), findsNothing);
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(
         router.state.uri.path,
-        MetadataAccountDetailRoute(mint: mint, metadataAddress: mint).location,
+        MetadataAccountDetailRoute(
+          mint: mint,
+          metadataAddress: target.toBase58(),
+        ).location,
       );
       expect(find.byTooltip('Copy metadata account address'), findsOneWidget);
-      expect(find.text(program.programId), findsOneWidget);
+      expect(find.text(metadataProgram.toBase58()), findsOneWidget);
       expect(find.text('Metadata URI'), findsNothing);
       expect(find.text('Update authority'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);
       expect(find.text('Mutability'), findsNothing);
       router.go(
-        MetadataAccountDetailRoute(
-          mint: mint,
-          metadataAddress: base58.encode(Uint8List(32)..last = 1),
-        ).location,
+        MetadataAccountDetailRoute(mint: mint, metadataAddress: mint).location,
       );
       await tester.pumpAndSettle();
       expect(find.text('Metadata unavailable'), findsOneWidget);
