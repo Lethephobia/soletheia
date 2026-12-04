@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../account.dart';
 import '../../l10n.dart';
 import '../../token.dart';
+import 'format_mint_amount.dart';
+import 'mint_detail_group.dart';
 
 class MintTransferFeeConfigSection extends StatelessWidget {
   const MintTransferFeeConfigSection({
@@ -18,24 +20,43 @@ class MintTransferFeeConfigSection extends StatelessWidget {
   final TokenDecimals decimals;
   final TokenSymbol? symbol;
 
+  static const _groupSpacing = 16.0;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     return TokenDetailSection(
+      spacing: _groupSpacing,
       children: [
-        _schedule(
-          l10n,
-          l10n.mintExtensionNewerTransferFee,
-          config.newerTransferFee,
+        MintDetailGroup(
+          heading: l10n.mintExtensionTransferFeeConfigHeading,
+          child: TokenDetailSection(
+            children: [
+              _schedule(
+                context,
+                config.newerTransferFee,
+                l10n.mintExtensionNewerTransferFee,
+              ),
+              _schedule(
+                context,
+                config.olderTransferFee,
+                l10n.mintExtensionOlderTransferFee,
+              ),
+            ],
+          ),
         ),
-        _schedule(
-          l10n,
-          l10n.mintExtensionOlderTransferFee,
-          config.olderTransferFee,
-        ),
-        TokenDetailField(
-          label: l10n.mintExtensionWithheldAmount,
-          value: Text(_amount(l10n, config.withheldAmount)),
+        MintDetailGroup(
+          heading: l10n.mintExtensionWithheldAmount,
+          child: TokenAmountLabel(
+            amount: formatMintAmount(
+              config.withheldAmount,
+              decimals,
+              l10n.localeName,
+            ),
+            symbol: symbol,
+            symbolStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
         ),
         _authority(
           l10n,
@@ -51,32 +72,36 @@ class MintTransferFeeConfigSection extends StatelessWidget {
     );
   }
 
-  Widget _schedule(AppLocalizations l10n, String label, TransferFee fee) {
+  Widget _schedule(
+    BuildContext context,
+    TransferFee fee,
+    String Function(String epoch, String maximumFee) supportingText,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final rate = fee.transferFeeBasisPoints;
-    return TokenDetailField(
-      label: label,
-      value: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.mintExtensionTransferFee(
-              rate.value,
-              rate.toPercentageString(),
-              fee.epoch.value.toString(),
-            ),
+    final amount = formatMintAmount(fee.maximumFee, decimals, l10n.localeName);
+    final unit = symbol?.value.trim() ?? '';
+    final maximumFee = unit.isEmpty
+        ? amount
+        : l10n.tokenAmountWithSymbol(amount, unit);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.mintExtensionTransferFeeRate(
+            rate.toPercentageString(),
+            rate.value,
           ),
-          Text(l10n.mintExtensionMaximumFee(_amount(l10n, fee.maximumFee))),
-        ],
-      ),
+        ),
+        Text(
+          supportingText(fee.epoch.value.toString(), maximumFee),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
-  }
-
-  String _amount(AppLocalizations l10n, TokenAmount amount) {
-    final value = amount.toDecimalString(decimals);
-    final unit = symbol?.value;
-    return unit == null || unit.isEmpty
-        ? value
-        : l10n.tokenAmountWithSymbol(value, unit);
   }
 
   Widget _authority(
@@ -84,9 +109,9 @@ class MintTransferFeeConfigSection extends StatelessWidget {
     String label,
     AccountAddress? authority,
   ) {
-    return TokenDetailField(
-      label: label,
-      value: authority == null
+    return MintDetailGroup(
+      heading: label,
+      child: authority == null
           ? Text(l10n.mintExtensionUnsetAddress)
           : AccountListTile(address: authority),
     );

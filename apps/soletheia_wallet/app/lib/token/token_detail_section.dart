@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 class TokenDetailSection extends StatelessWidget {
-  const TokenDetailSection({super.key, required this.children});
-
-  static const _fieldSpacing = 12.0;
+  const TokenDetailSection({
+    super.key,
+    required this.children,
+    this.spacing = 12,
+  });
 
   final List<Widget> children;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +19,7 @@ class TokenDetailSection extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: _fieldSpacing,
+        spacing: spacing,
         children: children,
       ),
     );

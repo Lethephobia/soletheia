@@ -4,8 +4,10 @@ import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/view/mint_detail/mint_detail_group.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
@@ -108,7 +110,7 @@ void main() {
             value: MintExtensionValue.transferFeeConfig(
               transferFeeConfigAuthority: mint.address.value,
               withdrawWithheldAuthority: null,
-              withheldAmount: TokenAmount(BigInt.from(101)),
+              withheldAmount: TokenAmount(BigInt.from(123401)),
               olderTransferFee: TransferFee(
                 epoch: Epoch(BigInt.zero),
                 maximumFee: TokenAmount(BigInt.from(200)),
@@ -131,14 +133,50 @@ void main() {
     expect(find.text('Metadata pointer'), findsOneWidget);
     expect(find.text('Token metadata'), findsOneWidget);
     expect(find.text('Reed · REED'), findsOneWidget);
-    expect(find.text('Transfer fee config'), findsOneWidget);
-    expect(find.text('25 bps (0.25%) from epoch 1'), findsOneWidget);
-    expect(find.text('10 bps (0.1%) from epoch 0'), findsOneWidget);
-    expect(find.text('Maximum fee: 2 REED'), findsOneWidget);
-    expect(find.text('Maximum fee: 3.45 REED'), findsOneWidget);
-    expect(find.text('1.01 REED'), findsOneWidget);
-    expect(find.text('Transfer fee config authority'), findsOneWidget);
-    expect(find.text('Withdraw withheld authority'), findsOneWidget);
+    Finder group(String heading) {
+      final group = find.widgetWithText(MintDetailGroup, heading);
+      expect(group, findsOneWidget);
+      return group;
+    }
+
+    final schedules = group('Transfer fee config');
+    for (final text in [
+      '0.25% (25 bps)',
+      'Newer · From epoch 1 · Max 3.45 REED',
+      '0.1% (10 bps)',
+      'Older · From epoch 0 · Max 2 REED',
+    ]) {
+      expect(
+        find.descendant(of: schedules, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(of: schedules, matching: find.byType(MintDetailGroup)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: group('Withheld transfer fees'),
+        matching: find.text('1,234.01 REED'),
+      ),
+      findsOneWidget,
+    );
+    final authority = find.descendant(
+      of: group('Transfer fee config authority'),
+      matching: find.byType(AccountListTile),
+    );
+    expect(
+      tester.widget<AccountListTile>(authority).address,
+      mint.address.value,
+    );
+    expect(
+      find.descendant(
+        of: group('Transfer fee withdrawal authority'),
+        matching: find.text('Not set'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('website'), findsOneWidget);
     expect(find.text('Raw on-chain value'), findsOneWidget);
     expect(find.text('Project metadata'), findsNothing);

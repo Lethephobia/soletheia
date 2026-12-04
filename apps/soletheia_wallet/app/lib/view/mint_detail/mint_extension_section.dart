@@ -59,13 +59,10 @@ class MintExtensionSection extends StatelessWidget {
       );
     }
     if (value is MintExtensionTransferFeeConfig) {
-      return MintDetailGroup(
-        heading: heading,
-        child: MintTransferFeeConfigSection(
-          config: value,
-          decimals: mint.decimals,
-          symbol: symbol,
-        ),
+      return MintTransferFeeConfigSection(
+        config: value,
+        decimals: mint.decimals,
+        symbol: symbol,
       );
     }
     final summary = _summary(l10n, value);
