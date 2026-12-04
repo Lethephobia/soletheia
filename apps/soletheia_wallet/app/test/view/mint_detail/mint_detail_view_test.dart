@@ -164,8 +164,8 @@ void main() {
         ),
       );
       final transfer = find.widgetWithText(
-        MintDetailGroup,
-        'Confidential transfer mint',
+        TokenAuthorityField,
+        'Confidential transfer mint authority',
       );
       await scrollTo(tester, transfer);
       expect(
@@ -198,6 +198,55 @@ void main() {
       expect(tester.widget<MintDetailGroup>(marker).child, isNull);
     },
   );
+
+  testWidgets('labels each hook and group pointer authority with its role', (
+    tester,
+  ) async {
+    final hookAuthority = AccountAddress(Uint8List(32)..last = 2);
+    final groupAuthority = AccountAddress(Uint8List(32)..last = 3);
+    final memberAuthority = AccountAddress(Uint8List(32)..last = 4);
+    await showMint(
+      tester,
+      mint.copyWith(
+        extensions: [
+          MintExtension.known(
+            MintExtensionType.transferHook,
+            value: MintExtensionValue.transferHook(
+              programId: mint.program.address,
+              authority: hookAuthority,
+            ),
+          ),
+          MintExtension.known(
+            MintExtensionType.groupPointer,
+            value: MintExtensionValue.groupPointer(
+              groupAddress: mint.address.value,
+              authority: groupAuthority,
+            ),
+          ),
+          MintExtension.known(
+            MintExtensionType.groupMemberPointer,
+            value: MintExtensionValue.groupMemberPointer(
+              memberAddress: mint.address.value,
+              authority: memberAuthority,
+            ),
+          ),
+        ],
+      ),
+    );
+    for (final (label, address) in [
+      ('Transfer hook authority', hookAuthority),
+      ('Group pointer authority', groupAuthority),
+      ('Group member pointer authority', memberAuthority),
+    ]) {
+      final field = find.widgetWithText(TokenAuthorityField, label);
+      await scrollTo(tester, field);
+      final tile = find.descendant(
+        of: field,
+        matching: find.byType(AccountListTile),
+      );
+      expect(tester.widget<AccountListTile>(tile).address, address);
+    }
+  });
 
   testWidgets('shows mint extensions with their on-chain settings', (
     tester,
@@ -575,7 +624,7 @@ void main() {
     },
   );
 
-  testWidgets('shows unavailable metadata as plain text below its heading', (
+  testWidgets('omits the metadata section when the mint has no metadata', (
     tester,
   ) async {
     var progressSubscriptions = 0;
@@ -590,19 +639,13 @@ void main() {
     );
     expect(find.text('0'), findsOneWidget);
     expect(find.text('0 decimals'), findsOneWidget);
-    final unavailable = find.text('Unavailable');
-    await scrollTo(tester, unavailable);
+    await scrollTo(tester, find.text('Token program'));
     expect(find.text('Extensions'), findsNothing);
     expect(find.text('No extensions'), findsNothing);
     expect(find.text('Token metadata'), findsNothing);
-    final heading = tester.getRect(find.text('Metadata'));
-    final value = tester.getRect(unavailable);
-    expect(value.left, heading.left);
-    expect(value.top - heading.bottom, 4);
-    expect(
-      find.ancestor(of: unavailable, matching: find.byType(Card)),
-      findsNothing,
-    );
+    expect(find.text('Metadata'), findsNothing);
+    expect(find.text('Unavailable'), findsNothing);
+    expect(find.text('Project metadata'), findsNothing);
     expect(progressSubscriptions, 0);
   });
 }

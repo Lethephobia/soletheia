@@ -1,4 +1,3 @@
-import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,7 +78,7 @@ class MintExtensionSection extends StatelessWidget {
         :final auditorElgamalPubkey,
       )) ...[
         TokenAuthorityField(
-          label: l10n.mintExtensionAuthority,
+          label: l10n.mintExtensionConfidentialTransferMintAuthority,
           authority: authority,
         ),
         TokenDetailField(
@@ -125,11 +124,23 @@ class MintExtensionSection extends StatelessWidget {
           Text(l10n.mintExtensionUnsetAddress)
         else
           AccountListTile(address: address),
-      if (value
-          case MintExtensionGroupPointer(authority: final authority?) ||
-              MintExtensionGroupMemberPointer(authority: final authority?) ||
-              MintExtensionTransferHook(authority: final authority?))
-        _authority(l10n, authority),
+      if (value case MintExtensionGroupPointer(authority: final authority?))
+        TokenAuthorityField(
+          label: l10n.mintExtensionGroupPointerAuthority,
+          authority: authority,
+        ),
+      if (value case MintExtensionGroupMemberPointer(
+        authority: final authority?,
+      ))
+        TokenAuthorityField(
+          label: l10n.mintExtensionGroupMemberPointerAuthority,
+          authority: authority,
+        ),
+      if (value case MintExtensionTransferHook(authority: final authority?))
+        TokenAuthorityField(
+          label: l10n.mintExtensionTransferHookAuthority,
+          authority: authority,
+        ),
       if (value case MintExtensionTokenGroupMember(:final group))
         AccountListTile(address: group),
       if (value case MintExtensionTokenMetadata(
@@ -159,13 +170,6 @@ class MintExtensionSection extends StatelessWidget {
     };
     if (heading == null) return content;
     return MintDetailGroup(heading: heading, child: content);
-  }
-
-  Widget _authority(AppLocalizations l10n, AccountAddress address) {
-    return TokenDetailField(
-      label: l10n.mintExtensionAuthority,
-      value: AccountListTile(address: address),
-    );
   }
 
   String? _heading(AppLocalizations l10n, MintExtensionType type) {

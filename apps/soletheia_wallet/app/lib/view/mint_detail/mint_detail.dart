@@ -141,19 +141,6 @@ class MintDetail extends ConsumerWidget {
               heading: l10n.mintDetailProjectMetadataHeading,
               child: TokenDetailSection(children: fields),
             ),
-          ] else if (source == null &&
-              pointer == null &&
-              !mint.hasTokenMetadataExtension) ...[
-            const SizedBox(height: _groupSpacing),
-            MintDetailGroup(
-              heading: l10n.mintDetailMetadataHeading,
-              child: Text(
-                l10n.mintDetailMetadataUnavailable,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
           ],
         ],
       ),
