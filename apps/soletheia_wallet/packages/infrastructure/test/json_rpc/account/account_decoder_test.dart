@@ -142,7 +142,7 @@ void main() {
     ) as MintAccountVariant;
     final extension =
         account.value.extensionOf(MintExtensionType.tokenMetadata)!.value
-            as MintExtensionMetadata;
+            as MintExtensionTokenMetadata;
     expect(extension.name.value, 'A');
     expect(extension.symbol.value, 'B');
   });

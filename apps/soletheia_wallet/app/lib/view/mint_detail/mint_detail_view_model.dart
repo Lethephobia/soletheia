@@ -10,7 +10,7 @@ part 'mint_detail_view_model.g.dart';
 MintDetailViewState mintDetailViewModel(Ref ref, MintAccount mint) {
   final metadata = mint.metadata;
   final inline = mint.extensionOf(MintExtensionType.tokenMetadata)?.value;
-  final inlineMetadata = inline is MintExtensionMetadata ? inline : null;
+  final inlineMetadata = inline is MintExtensionTokenMetadata ? inline : null;
   final uri = metadata?.uri ?? inlineMetadata?.uri;
   return MintDetailViewState(
     additionalMetadata:

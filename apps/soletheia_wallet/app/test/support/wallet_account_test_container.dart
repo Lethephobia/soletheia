@@ -164,6 +164,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   RpcEndpointVerifier? verifier,
   WalletAccountSelectionStore? walletAccountStore,
   ClusterSelectionStore? clusterStore,
+  Stream<ClusterProgress> clusterProgress = const Stream.empty(),
 }) async {
   final network = TestNetworkRepository();
   addTearDown(network.close);
@@ -171,6 +172,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      clusterProgressProvider.overrideWith((ref) => clusterProgress),
       vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
       if (offchainReader != null)
         tokenOffchainMetadataReaderProvider.overrideWith(

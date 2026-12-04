@@ -84,7 +84,7 @@ class MintExtensionDecoder {
         final fields = TokenMetadataFields.readTokenMetadata(bytes, mint);
         return fields == null
             ? null
-            : MintExtensionValue.metadata(
+            : MintExtensionValue.tokenMetadata(
                 fields.name,
                 fields.symbol,
                 fields.uri,
@@ -106,30 +106,34 @@ class MintExtensionDecoder {
         }
       case MintExtensionType.interestBearingConfig:
         return bytes.length == 52
-            ? MintExtensionValue.interestRate(
+            ? MintExtensionValue.interestBearingConfig(
                 InterestRateBasisPoints(data.getInt16(50, Endian.little)),
               )
             : null;
       case MintExtensionType.defaultAccountState:
         if (bytes.length != 1) return null;
         return switch (bytes.first) {
-          1 => const MintExtensionValue.defaultState(
+          1 => const MintExtensionValue.defaultAccountState(
             DefaultTokenAccountState.initialized,
           ),
-          2 => const MintExtensionValue.defaultState(
+          2 => const MintExtensionValue.defaultAccountState(
             DefaultTokenAccountState.frozen,
           ),
           _ => null,
         };
       case MintExtensionType.confidentialTransferMint:
-        return bytes.length == 65
-            ? MintExtensionValue.autoApproval(
-                autoApproveNewAccounts: bytes[32] != 0,
-              )
-            : null;
+        if (bytes.length != 65) return null;
+        final auditor = Uint8List.sublistView(bytes, 33);
+        return MintExtensionValue.confidentialTransferMint(
+          authority: _optionalAddress(bytes, 0),
+          autoApproveNewAccounts: bytes[32] != 0,
+          auditorElgamalPubkey: auditor.every((byte) => byte == 0)
+              ? null
+              : ElGamalPubkey(auditor),
+        );
       case MintExtensionType.confidentialTransferFeeConfig:
         return bytes.length == 129
-            ? MintExtensionValue.harvestToMint(
+            ? MintExtensionValue.confidentialTransferFeeConfig(
                 harvestToMintEnabled: bytes[64] != 0,
               )
             : null;
@@ -140,7 +144,7 @@ class MintExtensionDecoder {
       case MintExtensionType.tokenGroup:
         if (bytes.length != 80) return null;
         try {
-          return MintExtensionValue.group(
+          return MintExtensionValue.tokenGroup(
             TokenGroup(
               size: TokenGroupSize(_u64(data, 64)),
               maxSize: TokenGroupSize(_u64(data, 72)),
@@ -151,7 +155,7 @@ class MintExtensionDecoder {
         }
       case MintExtensionType.tokenGroupMember:
         return bytes.length == 72
-            ? MintExtensionValue.groupMember(
+            ? MintExtensionValue.tokenGroupMember(
                 AccountAddress(Uint8List.sublistView(bytes, 32, 64)),
                 TokenGroupMemberNumber(_u64(data, 64)),
               )
@@ -159,7 +163,7 @@ class MintExtensionDecoder {
       case MintExtensionType.scaledUiAmount:
         if (bytes.length != 56) return null;
         try {
-          return MintExtensionValue.scale(
+          return MintExtensionValue.scaledUiAmount(
             ScaledUiAmountMultiplier(data.getFloat64(32, Endian.little)),
             ScaledUiAmountMultiplier(data.getFloat64(48, Endian.little)),
             UnixTimestamp(data.getInt64(40, Endian.little)),
@@ -168,8 +172,23 @@ class MintExtensionDecoder {
           return null;
         }
       case MintExtensionType.nonTransferable:
+        return bytes.isEmpty
+            ? const MintExtensionValue.nonTransferable()
+            : null;
       case MintExtensionType.confidentialMintBurn:
-        return null;
+        if (bytes.length != 196) return null;
+        return MintExtensionValue.confidentialMintBurn(
+          confidentialSupply: ElGamalCiphertext(
+            Uint8List.sublistView(bytes, 0, 64),
+          ),
+          decryptableSupply: AeCiphertext(
+            Uint8List.sublistView(bytes, 64, 100),
+          ),
+          supplyElgamalPubkey: ElGamalPubkey(
+            Uint8List.sublistView(bytes, 100, 132),
+          ),
+          pendingBurn: ElGamalCiphertext(Uint8List.sublistView(bytes, 132)),
+        );
     }
   }
 

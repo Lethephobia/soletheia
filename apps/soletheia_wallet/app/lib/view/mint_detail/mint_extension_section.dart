@@ -68,6 +68,39 @@ class MintExtensionSection extends StatelessWidget {
     final summary = _summary(l10n, value);
     final fields = [
       if (summary != null) Text(summary),
+      if (value case MintExtensionConfidentialTransferMint(
+        :final authority,
+        :final auditorElgamalPubkey,
+      )) ...[
+        TokenAuthorityField(
+          label: l10n.mintExtensionAuthority,
+          authority: authority,
+        ),
+        TokenDetailField(
+          label: l10n.mintExtensionAuditorElgamalPubkey,
+          value: Text(
+            auditorElgamalPubkey?.toBase64() ?? l10n.mintExtensionNoAuditor,
+          ),
+        ),
+      ],
+      if (value case MintExtensionConfidentialMintBurn()) ...[
+        TokenDetailField(
+          label: l10n.mintExtensionConfidentialSupply,
+          value: Text(value.confidentialSupply.toBase64()),
+        ),
+        TokenDetailField(
+          label: l10n.mintExtensionDecryptableSupply,
+          value: Text(value.decryptableSupply.toBase64()),
+        ),
+        TokenDetailField(
+          label: l10n.mintExtensionSupplyElgamalPubkey,
+          value: Text(value.supplyElgamalPubkey.toBase64()),
+        ),
+        TokenDetailField(
+          label: l10n.mintExtensionPendingBurn,
+          value: Text(value.pendingBurn.toBase64()),
+        ),
+      ],
       if (value
           case MintExtensionGroupPointer(groupAddress: final address) ||
               MintExtensionGroupMemberPointer(memberAddress: final address))
@@ -91,19 +124,21 @@ class MintExtensionSection extends StatelessWidget {
               MintExtensionGroupMemberPointer(authority: final authority?) ||
               MintExtensionTransferHook(authority: final authority?))
         _authority(l10n, authority),
-      if (value case MintExtensionGroupMember(:final group))
+      if (value case MintExtensionTokenGroupMember(:final group))
         AccountListTile(address: group),
-      if (value case MintExtensionMetadata(updateAuthority: final authority?))
+      if (value case MintExtensionTokenMetadata(
+        updateAuthority: final authority?,
+      ))
         TokenDetailField(
           label: l10n.metadataAccountDetailUpdateAuthority,
           value: AccountListTile(address: authority),
         ),
-      if (value case MintExtensionMetadata(uri: final uri?))
+      if (value case MintExtensionTokenMetadata(uri: final uri?))
         TokenDetailField(
           label: l10n.tokenMetadataUri,
           value: MetadataUriLink(uri.value),
         ),
-      if (value case MintExtensionMetadata(:final additionalMetadata))
+      if (value case MintExtensionTokenMetadata(:final additionalMetadata))
         for (final entry in additionalMetadata.value.entries)
           TokenDetailField(label: entry.key, value: Text(entry.value)),
     ];
@@ -166,8 +201,10 @@ class MintExtensionSection extends StatelessWidget {
       MintExtensionTransferHook() ||
       MintExtensionPermanentDelegate() ||
       MintExtensionMintCloseAuthority() ||
+      MintExtensionNonTransferable() ||
+      MintExtensionConfidentialMintBurn() ||
       MintExtensionPermissionedBurn() => null,
-      MintExtensionMetadata(:final name, :final symbol) => switch ((
+      MintExtensionTokenMetadata(:final name, :final symbol) => switch ((
         name.value,
         symbol.value,
       )) {
@@ -180,32 +217,32 @@ class MintExtensionSection extends StatelessWidget {
         ),
       },
       MintExtensionTransferFeeConfig() => null,
-      MintExtensionInterestRate(:final currentRate) =>
+      MintExtensionInterestBearingConfig(:final currentRate) =>
         l10n.mintExtensionInterestRate(
           currentRate.value,
           currentRate.toPercentageString(),
         ),
-      MintExtensionDefaultState(:final state) => switch (state) {
+      MintExtensionDefaultAccountState(:final state) => switch (state) {
         DefaultTokenAccountState.initialized => l10n.mintExtensionInitialized,
         DefaultTokenAccountState.frozen => l10n.mintExtensionFrozen,
       },
-      MintExtensionAutoApproval(:final autoApproveNewAccounts) =>
+      MintExtensionConfidentialTransferMint(:final autoApproveNewAccounts) =>
         autoApproveNewAccounts
             ? l10n.mintExtensionAutomaticApproval
             : l10n.mintExtensionManualApproval,
-      MintExtensionHarvestToMint(:final harvestToMintEnabled) =>
+      MintExtensionConfidentialTransferFeeConfig(:final harvestToMintEnabled) =>
         harvestToMintEnabled
             ? l10n.mintExtensionHarvestEnabled
             : l10n.mintExtensionHarvestDisabled,
       MintExtensionPausable(:final paused) =>
         paused ? l10n.mintExtensionPaused : l10n.mintExtensionNotPaused,
-      MintExtensionGroup(:final value) => l10n.mintExtensionGroup(
-        value.size.value.toString(),
-        value.maxSize.value.toString(),
+      MintExtensionTokenGroup(:final tokenGroup) => l10n.mintExtensionGroup(
+        tokenGroup.size.value.toString(),
+        tokenGroup.maxSize.value.toString(),
       ),
-      MintExtensionGroupMember(:final memberNumber) =>
+      MintExtensionTokenGroupMember(:final memberNumber) =>
         l10n.mintExtensionMemberNumber(memberNumber.value.toString()),
-      MintExtensionScale(
+      MintExtensionScaledUiAmount(
         :final multiplier,
         :final newMultiplier,
         :final newMultiplierEffectiveTimestamp,

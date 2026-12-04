@@ -8,6 +8,7 @@ part 'mint_extension.freezed.dart';
 
 @freezed
 sealed class MintExtension with _$MintExtension {
+  /// A recognized extension. A null [value] means its payload could not be decoded.
   const factory MintExtension.known(
     MintExtensionType type, {
     MintExtensionValue? value,

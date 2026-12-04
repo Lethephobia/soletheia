@@ -241,7 +241,7 @@ void main() {
       ),
       MintExtension.known(
         MintExtensionType.tokenMetadata,
-        value: MintExtensionValue.metadata(
+        value: MintExtensionValue.tokenMetadata(
           const TokenName('Inline'),
           const TokenSymbol('T'),
           TokenMetadataUri.tryParse('https://example.com/token.json'),
@@ -444,7 +444,10 @@ void main() {
       addTearDown(stream.cancel);
       expect(await stream.moveNext(), isTrue);
       expect(stream.current[mint]!.extensions, [
-        const MintExtension.known(MintExtensionType.nonTransferable),
+        const MintExtension.known(
+          MintExtensionType.nonTransferable,
+          value: MintExtensionValue.nonTransferable(),
+        ),
         MintExtension.unknown(MintExtensionTypeId(300)),
         const MintExtension.known(
           MintExtensionType.pausable,

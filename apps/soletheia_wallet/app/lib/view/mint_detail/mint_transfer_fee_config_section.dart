@@ -1,14 +1,16 @@
 import 'package:application/account.dart';
 import 'package:application/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../network/cluster_progress.dart';
 import '../../token.dart';
 import 'format_mint_amount.dart';
 import 'mint_detail_group.dart';
 
-class MintTransferFeeConfigSection extends StatelessWidget {
+class MintTransferFeeConfigSection extends ConsumerWidget {
   const MintTransferFeeConfigSection({
     super.key,
     required this.config,
@@ -23,28 +25,67 @@ class MintTransferFeeConfigSection extends StatelessWidget {
   static const _groupSpacing = 16.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final currentEpoch = ref.watch(
+      clusterProgressProvider.select((progress) {
+        return switch (progress) {
+          AsyncData(isLoading: false, :final value) => value.currentEpoch,
+          AsyncLoading() || AsyncError() || AsyncData() => null,
+        };
+      }),
+    );
+    final (heading, schedules) = switch (currentEpoch) {
+      null => (
+        l10n.mintExtensionTransferFeeConfigHeading,
+        [
+          _schedule(
+            context,
+            config.newerTransferFee,
+            l10n.mintExtensionNewerTransferFee,
+          ),
+          _schedule(
+            context,
+            config.olderTransferFee,
+            l10n.mintExtensionOlderTransferFee,
+          ),
+        ],
+      ),
+      final epoch when epoch.value < config.newerTransferFee.epoch.value => (
+        l10n.mintExtensionTransferFeeConfigHeadingWithEpoch(
+          epoch.value.toString(),
+        ),
+        [
+          _schedule(
+            context,
+            config.olderTransferFee,
+            l10n.mintExtensionCurrentTransferFee,
+          ),
+          _schedule(
+            context,
+            config.newerTransferFee,
+            l10n.mintExtensionScheduledTransferFee,
+          ),
+        ],
+      ),
+      _ => (
+        l10n.mintExtensionTransferFeeConfigHeading,
+        [
+          _schedule(
+            context,
+            config.newerTransferFee,
+            l10n.mintExtensionTransferFeeDetails,
+          ),
+        ],
+      ),
+    };
     return TokenDetailSection(
       spacing: _groupSpacing,
       children: [
         MintDetailGroup(
-          heading: l10n.mintExtensionTransferFeeConfigHeading,
-          child: TokenDetailSection(
-            children: [
-              _schedule(
-                context,
-                config.newerTransferFee,
-                l10n.mintExtensionNewerTransferFee,
-              ),
-              _schedule(
-                context,
-                config.olderTransferFee,
-                l10n.mintExtensionOlderTransferFee,
-              ),
-            ],
-          ),
+          heading: heading,
+          child: TokenDetailSection(children: schedules),
         ),
         MintDetailGroup(
           heading: l10n.mintExtensionWithheldAmount,

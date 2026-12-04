@@ -194,7 +194,7 @@ class MintAccountWatch {
           } else if (target.owner == TokenProgram.token2022.programId &&
               pointer == mintAddress) {
             if (entry.value.extensionOf(MintExtensionType.tokenMetadata)?.value
-                case MintExtensionMetadata(
+                case MintExtensionTokenMetadata(
                   :final name,
                   :final symbol,
                   :final uri,

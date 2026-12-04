@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/token.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/mint_detail/mint_detail_group.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
@@ -37,7 +39,30 @@ void main() {
     supply: TokenAmount(BigInt.one),
   );
 
-  Future<void> showMint(WidgetTester tester, MintAccount account) async {
+  final transferFeeConfig = MintExtension.known(
+    MintExtensionType.transferFeeConfig,
+    value: MintExtensionValue.transferFeeConfig(
+      transferFeeConfigAuthority: mint.address.value,
+      withdrawWithheldAuthority: null,
+      withheldAmount: TokenAmount(BigInt.from(123401)),
+      olderTransferFee: TransferFee(
+        epoch: Epoch(BigInt.zero),
+        maximumFee: TokenAmount(BigInt.from(200)),
+        transferFeeBasisPoints: TransferFeeBasisPoints(10),
+      ),
+      newerTransferFee: TransferFee(
+        epoch: Epoch(BigInt.one),
+        maximumFee: TokenAmount(BigInt.from(345)),
+        transferFeeBasisPoints: TransferFeeBasisPoints(25),
+      ),
+    ),
+  );
+
+  Future<void> showMint(
+    WidgetTester tester,
+    MintAccount account, {
+    Stream<ClusterProgress> progress = const Stream.empty(),
+  }) async {
     final repository = TestWalletAccountRepository();
     await repository.save(
       const TestUnitOfWork(),
@@ -46,6 +71,7 @@ void main() {
     final container = await walletAccountTestContainer(
       repository: repository,
       holdingReader: (_) => _Holdings(account),
+      clusterProgress: progress,
     );
     await pumpWalletWidget(
       tester,
@@ -68,6 +94,79 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'shows confidential mint settings and the non-transferable marker',
+    (tester) async {
+      final authority = AccountAddress(Uint8List(32)..first = 1);
+      final auditor = ElGamalPubkey(Uint8List(32)..first = 2);
+      final supply = ElGamalCiphertext(Uint8List(64)..first = 3);
+      final decryptable = AeCiphertext(Uint8List(36)..first = 4);
+      final key = ElGamalPubkey(Uint8List(32)..first = 5);
+      final burn = ElGamalCiphertext(Uint8List(64)..first = 6);
+      await showMint(
+        tester,
+        mint.copyWith(
+          extensions: [
+            MintExtension.known(
+              MintExtensionType.confidentialTransferMint,
+              value: MintExtensionValue.confidentialTransferMint(
+                authority: authority,
+                autoApproveNewAccounts: false,
+                auditorElgamalPubkey: auditor,
+              ),
+            ),
+            MintExtension.known(
+              MintExtensionType.confidentialMintBurn,
+              value: MintExtensionValue.confidentialMintBurn(
+                confidentialSupply: supply,
+                decryptableSupply: decryptable,
+                supplyElgamalPubkey: key,
+                pendingBurn: burn,
+              ),
+            ),
+            const MintExtension.known(
+              MintExtensionType.nonTransferable,
+              value: MintExtensionValue.nonTransferable(),
+            ),
+          ],
+        ),
+      );
+      final transfer = find.widgetWithText(
+        MintDetailGroup,
+        'Confidential transfer mint',
+      );
+      await scrollTo(tester, transfer);
+      expect(
+        tester
+            .widget<AccountListTile>(
+              find.descendant(
+                of: transfer,
+                matching: find.byType(AccountListTile),
+              ),
+            )
+            .address,
+        authority,
+      );
+      for (final (label, encoded) in [
+        ('Auditor ElGamal public key', auditor.toBase64()),
+        ('Confidential supply', supply.toBase64()),
+        ('Decryptable supply', decryptable.toBase64()),
+        ('Supply ElGamal public key', key.toBase64()),
+        ('Pending burn', burn.toBase64()),
+      ]) {
+        final field = find.widgetWithText(TokenDetailField, label);
+        await scrollTo(tester, field);
+        expect(
+          find.descendant(of: field, matching: find.text(encoded)),
+          findsOneWidget,
+        );
+      }
+      final marker = find.widgetWithText(MintDetailGroup, 'Non transferable');
+      await scrollTo(tester, marker);
+      expect(tester.widget<MintDetailGroup>(marker).child, isNull);
+    },
+  );
 
   testWidgets('shows mint extensions with their on-chain settings', (
     tester,
@@ -96,7 +195,7 @@ void main() {
           ),
           MintExtension.known(
             MintExtensionType.tokenMetadata,
-            value: MintExtensionValue.metadata(
+            value: MintExtensionValue.tokenMetadata(
               const TokenName('Reed'),
               const TokenSymbol('REED'),
               null,
@@ -105,24 +204,7 @@ void main() {
               }),
             ),
           ),
-          MintExtension.known(
-            MintExtensionType.transferFeeConfig,
-            value: MintExtensionValue.transferFeeConfig(
-              transferFeeConfigAuthority: mint.address.value,
-              withdrawWithheldAuthority: null,
-              withheldAmount: TokenAmount(BigInt.from(123401)),
-              olderTransferFee: TransferFee(
-                epoch: Epoch(BigInt.zero),
-                maximumFee: TokenAmount(BigInt.from(200)),
-                transferFeeBasisPoints: TransferFeeBasisPoints(10),
-              ),
-              newerTransferFee: TransferFee(
-                epoch: Epoch(BigInt.one),
-                maximumFee: TokenAmount(BigInt.from(345)),
-                transferFeeBasisPoints: TransferFeeBasisPoints(25),
-              ),
-            ),
-          ),
+          transferFeeConfig,
           MintExtension.unknown(MintExtensionTypeId(300)),
         ],
       ),
@@ -198,6 +280,96 @@ void main() {
   });
 
   testWidgets(
+    'updates the active and scheduled fees across the epoch boundary and recovers after an error',
+    (tester) async {
+      final progress = StreamController<ClusterProgress>();
+      addTearDown(progress.close);
+      await showMint(
+        tester,
+        mint.copyWith(
+          decimals: TokenDecimals(2),
+          extensions: [transferFeeConfig],
+        ),
+        progress: progress.stream,
+      );
+      await scrollTo(tester, find.text('Transfer fee config'));
+
+      Future<void> notifySlot(int slot) async {
+        progress.add(
+          ClusterProgress(
+            epochInfo: EpochInfo(
+              epoch: Epoch(BigInt.zero),
+              absoluteSlot: Slot(30),
+              slotIndex: SlotIndex(30),
+              slotsInEpoch: SlotCount(32),
+              blockHeight: BlockHeight(BigInt.from(29)),
+              transactionCount: null,
+            ),
+            epochSchedule: EpochSchedule(
+              slotsPerEpoch: SlotCount(32),
+              leaderScheduleSlotOffset: SlotCount(32),
+              warmup: false,
+              firstNormalEpoch: Epoch(BigInt.zero),
+              firstNormalSlot: Slot(0),
+            ),
+            slotInfo: SlotInfo(
+              slot: Slot(slot),
+              parent: Slot(slot - 1),
+              root: Slot(0),
+            ),
+            slotLeaders: const {},
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final newer = find.text('Newer · From epoch 1 · Max 3.45');
+      final older = find.text('Older · From epoch 0 · Max 2');
+      final currentOld = find.text('Current · From epoch 0 · Max 2');
+      final activeFee = find.text('From epoch 1 · Max 3.45');
+      final heading = find.text('Transfer fee config');
+      final headingWithEpoch = find.text('Transfer fee config · Epoch 0');
+      final scheduled = find.text('Scheduled · From epoch 1 · Max 3.45');
+      expect(heading, findsOneWidget);
+      expect(newer, findsOneWidget);
+      expect(older, findsOneWidget);
+
+      await notifySlot(31);
+      expect(headingWithEpoch, findsOneWidget);
+      expect(currentOld, findsOneWidget);
+      expect(scheduled, findsOneWidget);
+      expect(
+        tester.getTopLeft(currentOld).dy,
+        lessThan(tester.getTopLeft(scheduled).dy),
+      );
+      expect(newer, findsNothing);
+      expect(older, findsNothing);
+
+      await notifySlot(32);
+      expect(heading, findsOneWidget);
+      expect(headingWithEpoch, findsNothing);
+      expect(activeFee, findsOneWidget);
+      expect(find.textContaining('Current ·'), findsNothing);
+      expect(scheduled, findsNothing);
+      expect(find.text('0.1% (10 bps)'), findsNothing);
+
+      progress.addError(const ClusterProgressReadFailed());
+      await tester.pumpAndSettle();
+      expect(heading, findsOneWidget);
+      expect(activeFee, findsNothing);
+      expect(newer, findsOneWidget);
+      expect(older, findsOneWidget);
+
+      await notifySlot(64);
+      expect(heading, findsOneWidget);
+      expect(activeFee, findsOneWidget);
+      expect(scheduled, findsNothing);
+      expect(older, findsNothing);
+      expect(newer, findsNothing);
+    },
+  );
+
+  testWidgets(
     'keeps an unset pointer separate from a Metaplex metadata account',
     (tester) async {
       final pda = AccountAddress(Uint8List(32)..last = 4);
@@ -238,7 +410,16 @@ void main() {
   testWidgets('shows unavailable metadata as plain text below its heading', (
     tester,
   ) async {
-    await showMint(tester, mint.copyWith(supply: TokenAmount(BigInt.zero)));
+    var progressSubscriptions = 0;
+    final progress = StreamController<ClusterProgress>.broadcast(
+      onListen: () => progressSubscriptions++,
+    );
+    addTearDown(progress.close);
+    await showMint(
+      tester,
+      mint.copyWith(supply: TokenAmount(BigInt.zero)),
+      progress: progress.stream,
+    );
     expect(find.text('0'), findsOneWidget);
     expect(find.text('0 decimals'), findsOneWidget);
     final unavailable = find.text('Unavailable');
@@ -254,5 +435,6 @@ void main() {
       find.ancestor(of: unavailable, matching: find.byType(Card)),
       findsNothing,
     );
+    expect(progressSubscriptions, 0);
   });
 }

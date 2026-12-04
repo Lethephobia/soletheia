@@ -1,6 +1,12 @@
+export 'token/ae_ciphertext.dart';
+export 'token/ae_ciphertext_exception.dart';
 export 'token/default_fungible_token_holding_reader.dart';
 export 'token/default_token_account_state.dart';
 export 'token/default_token_display_info_resolver.dart';
+export 'token/el_gamal_ciphertext.dart';
+export 'token/el_gamal_ciphertext_exception.dart';
+export 'token/el_gamal_pubkey.dart';
+export 'token/el_gamal_pubkey_exception.dart';
 export 'token/fungible_token_holding.dart';
 export 'token/fungible_token_holding_reader.dart';
 export 'token/interest_rate_basis_points.dart';

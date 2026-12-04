@@ -17,6 +17,6 @@ abstract class AccountDetailViewState with _$AccountDetailViewState {
   TokenSymbol? get symbol {
     final inline = mint?.extensionOf(MintExtensionType.tokenMetadata)?.value;
     return mint?.metadata?.symbol ??
-        (inline is MintExtensionMetadata ? inline.symbol : null);
+        (inline is MintExtensionTokenMetadata ? inline.symbol : null);
   }
 }

@@ -2,7 +2,10 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
 import '../network/unix_timestamp.dart';
+import 'ae_ciphertext.dart';
 import 'default_token_account_state.dart';
+import 'el_gamal_ciphertext.dart';
+import 'el_gamal_pubkey.dart';
 import 'interest_rate_basis_points.dart';
 import 'scaled_ui_amount_multiplier.dart';
 import 'token_additional_metadata.dart';
@@ -48,14 +51,14 @@ sealed class MintExtensionValue with _$MintExtensionValue {
   const factory MintExtensionValue.permissionedBurn(AccountAddress? authority) =
       MintExtensionPermissionedBurn;
 
-  const factory MintExtensionValue.metadata(
+  const factory MintExtensionValue.tokenMetadata(
     TokenName name,
     TokenSymbol symbol,
     TokenMetadataUri? uri, {
     AccountAddress? updateAuthority,
     @Default(TokenAdditionalMetadata.empty())
     TokenAdditionalMetadata additionalMetadata,
-  }) = MintExtensionMetadata;
+  }) = MintExtensionTokenMetadata;
 
   const factory MintExtensionValue.transferFeeConfig({
     required AccountAddress? transferFeeConfigAuthority,
@@ -65,35 +68,48 @@ sealed class MintExtensionValue with _$MintExtensionValue {
     required TransferFee newerTransferFee,
   }) = MintExtensionTransferFeeConfig;
 
-  const factory MintExtensionValue.interestRate(
+  const factory MintExtensionValue.interestBearingConfig(
     InterestRateBasisPoints currentRate,
-  ) = MintExtensionInterestRate;
+  ) = MintExtensionInterestBearingConfig;
 
-  const factory MintExtensionValue.defaultState(
+  const factory MintExtensionValue.defaultAccountState(
     DefaultTokenAccountState state,
-  ) = MintExtensionDefaultState;
+  ) = MintExtensionDefaultAccountState;
 
-  const factory MintExtensionValue.autoApproval({
+  const factory MintExtensionValue.confidentialTransferMint({
+    required AccountAddress? authority,
     required bool autoApproveNewAccounts,
-  }) = MintExtensionAutoApproval;
+    required ElGamalPubkey? auditorElgamalPubkey,
+  }) = MintExtensionConfidentialTransferMint;
 
-  const factory MintExtensionValue.harvestToMint({
+  const factory MintExtensionValue.nonTransferable() =
+      MintExtensionNonTransferable;
+
+  const factory MintExtensionValue.confidentialMintBurn({
+    required ElGamalCiphertext confidentialSupply,
+    required AeCiphertext decryptableSupply,
+    required ElGamalPubkey supplyElgamalPubkey,
+    required ElGamalCiphertext pendingBurn,
+  }) = MintExtensionConfidentialMintBurn;
+
+  const factory MintExtensionValue.confidentialTransferFeeConfig({
     required bool harvestToMintEnabled,
-  }) = MintExtensionHarvestToMint;
+  }) = MintExtensionConfidentialTransferFeeConfig;
 
   const factory MintExtensionValue.pausable({required bool paused}) =
       MintExtensionPausable;
 
-  const factory MintExtensionValue.group(TokenGroup value) = MintExtensionGroup;
+  const factory MintExtensionValue.tokenGroup(TokenGroup tokenGroup) =
+      MintExtensionTokenGroup;
 
-  const factory MintExtensionValue.groupMember(
+  const factory MintExtensionValue.tokenGroupMember(
     AccountAddress group,
     TokenGroupMemberNumber memberNumber,
-  ) = MintExtensionGroupMember;
+  ) = MintExtensionTokenGroupMember;
 
-  const factory MintExtensionValue.scale(
+  const factory MintExtensionValue.scaledUiAmount(
     ScaledUiAmountMultiplier multiplier,
     ScaledUiAmountMultiplier newMultiplier,
     UnixTimestamp newMultiplierEffectiveTimestamp,
-  ) = MintExtensionScale;
+  ) = MintExtensionScaledUiAmount;
 }

@@ -41,7 +41,7 @@ void main() {
       expect(decode(tlv(19, payload)), const [
         MintExtension.known(
           MintExtensionType.tokenMetadata,
-          value: MintExtensionValue.metadata(
+          value: MintExtensionValue.tokenMetadata(
             TokenName('A'),
             TokenSymbol('B'),
             null,
@@ -184,25 +184,33 @@ void main() {
             ),
           ),
           MintExtensionValue.mintCloseAuthority(address),
-          const MintExtensionValue.autoApproval(autoApproveNewAccounts: true),
-          const MintExtensionValue.defaultState(
+          const MintExtensionValue.confidentialTransferMint(
+            authority: null,
+            autoApproveNewAccounts: true,
+            auditorElgamalPubkey: null,
+          ),
+          const MintExtensionValue.defaultAccountState(
             DefaultTokenAccountState.frozen,
           ),
-          MintExtensionValue.interestRate(InterestRateBasisPoints(-25)),
+          MintExtensionValue.interestBearingConfig(
+            InterestRateBasisPoints(-25),
+          ),
           MintExtensionValue.transferHook(programId: address),
-          const MintExtensionValue.harvestToMint(harvestToMintEnabled: true),
+          const MintExtensionValue.confidentialTransferFeeConfig(
+            harvestToMintEnabled: true,
+          ),
           const MintExtensionValue.groupPointer(groupAddress: null),
-          MintExtensionValue.group(
+          MintExtensionValue.tokenGroup(
             TokenGroup(
               size: TokenGroupSize(BigInt.from(9)),
               maxSize: TokenGroupSize((BigInt.one << 64) - BigInt.one),
             ),
           ),
-          MintExtensionValue.groupMember(
+          MintExtensionValue.tokenGroupMember(
             address,
             TokenGroupMemberNumber(BigInt.from(123)),
           ),
-          MintExtensionValue.scale(
+          MintExtensionValue.scaledUiAmount(
             ScaledUiAmountMultiplier(1.25),
             ScaledUiAmountMultiplier(2.5),
             const UnixTimestamp(100),
@@ -220,10 +228,100 @@ void main() {
         decode([...tlv(1, fee.buffer.asUint8List()), ...tlv(9, [])]),
         const [
           MintExtension.known(MintExtensionType.transferFeeConfig),
-          MintExtension.known(MintExtensionType.nonTransferable),
+          MintExtension.known(
+            MintExtensionType.nonTransferable,
+            value: MintExtensionValue.nonTransferable(),
+          ),
         ],
       );
     }
+  });
+
+  test(
+    'decodes confidential mint burn ciphertexts and public key in wire order',
+    () {
+      final confidentialSupply = Uint8List.fromList(
+        List.generate(64, (i) => i),
+      );
+      final decryptableSupply = Uint8List.fromList(
+        List.generate(36, (i) => 64 + i),
+      );
+      final supplyKey = Uint8List.fromList(List.generate(32, (i) => 100 + i));
+      final pendingBurn = Uint8List.fromList(List.generate(64, (i) => 132 + i));
+      for (final key in [supplyKey, Uint8List(32)]) {
+        expect(
+          decode(
+            tlv(24, [
+              ...confidentialSupply,
+              ...decryptableSupply,
+              ...key,
+              ...pendingBurn,
+            ]),
+          ),
+          [
+            MintExtension.known(
+              MintExtensionType.confidentialMintBurn,
+              value: MintExtensionValue.confidentialMintBurn(
+                confidentialSupply: ElGamalCiphertext(confidentialSupply),
+                decryptableSupply: AeCiphertext(decryptableSupply),
+                supplyElgamalPubkey: ElGamalPubkey(key),
+                pendingBurn: ElGamalCiphertext(pendingBurn),
+              ),
+            ),
+          ],
+        );
+      }
+    },
+  );
+
+  test(
+    'decodes the confidential transfer authority and auditor independently',
+    () {
+      final auditor = ElGamalPubkey(Uint8List(32)..first = 34);
+      for (final authority in [null, address]) {
+        for (final key in [null, auditor]) {
+          final payload = [
+            ...(authority?.bytes ?? Uint8List(32)),
+            0,
+            ...(key?.bytes ?? Uint8List(32)),
+          ];
+          expect(decode(tlv(4, payload)), [
+            MintExtension.known(
+              MintExtensionType.confidentialTransferMint,
+              value: MintExtensionValue.confidentialTransferMint(
+                authority: authority,
+                autoApproveNewAccounts: false,
+                auditorElgamalPubkey: key,
+              ),
+            ),
+          ]);
+        }
+      }
+    },
+  );
+
+  test('distinguishes a valid marker from malformed known extensions', () {
+    expect(
+      decode([
+        ...tlv(9, [0]),
+        ...tlv(4, Uint8List(64)),
+        ...tlv(4, Uint8List(66)),
+        ...tlv(24, Uint8List(195)),
+        ...tlv(24, Uint8List(197)),
+        ...tlv(9, []),
+      ]),
+      const [
+        MintExtension.known(MintExtensionType.nonTransferable),
+        MintExtension.known(MintExtensionType.confidentialTransferMint),
+        MintExtension.known(MintExtensionType.confidentialTransferMint),
+        MintExtension.known(MintExtensionType.confidentialMintBurn),
+        MintExtension.known(MintExtensionType.confidentialMintBurn),
+        MintExtension.known(
+          MintExtensionType.nonTransferable,
+          value: MintExtensionValue.nonTransferable(),
+        ),
+      ],
+    );
   });
 
   test('decodes absent fee authorities and zero fees', () {
@@ -268,7 +366,7 @@ void main() {
           MintExtension.known(MintExtensionType.defaultAccountState),
           MintExtension.known(
             MintExtensionType.defaultAccountState,
-            value: MintExtensionValue.defaultState(
+            value: MintExtensionValue.defaultAccountState(
               DefaultTokenAccountState.initialized,
             ),
           ),
