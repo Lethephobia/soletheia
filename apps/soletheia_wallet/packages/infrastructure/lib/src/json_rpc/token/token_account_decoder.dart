@@ -5,6 +5,7 @@ import 'package:application/token.dart';
 import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
 import '../json_rpc_account_data.dart';
+import 'token_multisig_account_decoder.dart';
 
 class TokenAccountDecoder {
   TokenAccountDecoder(this.program);
@@ -23,7 +24,7 @@ class TokenAccountDecoder {
     if (bytes.length != 165 &&
         (program != TokenProgram.token2022 ||
             bytes.length <= 165 ||
-            bytes.length == 355 ||
+            bytes.length == TokenMultisigAccountDecoder.byteLength ||
             bytes[165] != 2)) {
       return null;
     }

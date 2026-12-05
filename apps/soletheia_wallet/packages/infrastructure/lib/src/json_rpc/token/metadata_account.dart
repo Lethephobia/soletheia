@@ -9,6 +9,7 @@ import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 import '../json_rpc_account_data.dart';
 import 'mint_extension_decoder.dart';
 import 'token_metadata_fields.dart';
+import 'token_multisig_account_decoder.dart';
 
 class MetadataAccount {
   const MetadataAccount(this.account);
@@ -45,7 +46,7 @@ class MetadataAccount {
     if (program == null || bytes.length < 82 || bytes[45] != 1) return null;
     if (bytes.length != 82 &&
         (program != TokenProgram.token2022 ||
-            bytes.length == 355 ||
+            bytes.length == TokenMultisigAccountDecoder.byteLength ||
             bytes.length <= 165 ||
             bytes[165] != 1)) {
       return null;

@@ -49,7 +49,9 @@ class AccountDetailView extends ConsumerWidget {
               metadata: value.metadata,
               mint: value.mint,
             );
-          case SystemAccountVariant() || OtherDataAccountVariant():
+          case SystemAccountVariant() ||
+              TokenMultisigAccountVariant() ||
+              OtherDataAccountVariant():
             body = AccountDataDetail(account: account);
         }
       case AsyncLoading():

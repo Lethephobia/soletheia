@@ -5,6 +5,7 @@ import '../token/lamports.dart';
 import '../token/mint_account.dart';
 import '../token/token_account.dart';
 import '../token/token_metadata_account.dart';
+import '../token/token_multisig_account.dart';
 import 'account_address.dart';
 import 'account_data.dart';
 import 'account_payload.dart';
@@ -24,6 +25,9 @@ sealed class Account with _$Account {
   const factory Account.mint(MintAccount value) = MintAccountVariant;
 
   const factory Account.token(TokenAccount value) = TokenAccountVariant;
+
+  const factory Account.tokenMultisig(TokenMultisigAccount value) =
+      TokenMultisigAccountVariant;
 
   const factory Account.metadata(TokenMetadataAccount value) =
       TokenMetadataAccountVariant;

@@ -59,6 +59,7 @@ export 'token/token_metadata_properties.dart';
 export 'token/token_metadata_source.dart';
 export 'token/token_metadata_json.dart';
 export 'token/token_metadata_uri.dart';
+export 'token/token_multisig_account.dart';
 export 'token/token_name.dart';
 export 'token/token_offchain_metadata.dart';
 export 'token/token_offchain_metadata_extensions.dart';

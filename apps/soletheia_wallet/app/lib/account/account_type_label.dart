@@ -16,6 +16,10 @@ import '../l10n.dart';
       l10n.accountKindToken,
       Icons.account_balance_wallet_outlined,
     ),
+    TokenMultisigAccountVariant() => (
+      l10n.accountKindTokenMultisig,
+      Icons.group_outlined,
+    ),
     TokenMetadataAccountVariant() => (
       l10n.accountKindMetadata,
       Icons.description_outlined,

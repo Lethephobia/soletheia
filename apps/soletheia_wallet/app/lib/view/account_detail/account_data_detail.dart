@@ -11,6 +11,7 @@ class AccountDataDetail extends StatelessWidget {
 
   final Account account;
   static const _padding = EdgeInsets.all(16);
+  static const _signerSpacing = 4.0;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +27,31 @@ class AccountDataDetail extends StatelessWidget {
               copyTooltip: l10n.accountCopyAddress,
               copiedMessage: l10n.accountAddressCopied,
             ),
+            if (account case TokenMultisigAccountVariant(:final value)) ...[
+              TokenDetailField(
+                label: l10n.accountMultisigRequiredSignatures,
+                value: Text(
+                  l10n.accountMultisigThreshold(
+                    value.numRequiredSigners,
+                    value.signers.length,
+                  ),
+                ),
+              ),
+              TokenDetailField(
+                label: l10n.accountMultisigSigners,
+                value: Column(
+                  spacing: _signerSpacing,
+                  children: [
+                    for (final (index, signer) in value.signers.indexed)
+                      AccountListTile(
+                        address: signer,
+                        isFirst: index == 0,
+                        isLast: index == value.signers.length - 1,
+                      ),
+                  ],
+                ),
+              ),
+            ],
             TokenDetailField(
               label: l10n.accountDetailBalance,
               value: Text(

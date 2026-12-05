@@ -59,6 +59,31 @@ void main() {
   );
 
   for (final program in TokenProgram.values) {
+    test('decodes registered multisig signers for ${program.name}', () async {
+      for (final (required, count) in [(1, 6), (11, 11)]) {
+        final signers = [
+          for (var i = 0; i < count; i++)
+            AccountAddress(Uint8List(32)..first = i + 1),
+        ];
+        final bytes = Uint8List(355)
+          ..fillRange(3, 355, 0xff)
+          ..setAll(0, [required, count, 1]);
+        for (var i = 0; i < count; i++) {
+          bytes.setAll(3 + i * 32, signers[i].bytes);
+        }
+        final account = await AccountDecoder.read(
+          info(program.programId, bytes),
+        ) as TokenMultisigAccountVariant;
+        expect(account.address, address);
+        expect(account.owner, program.address);
+        expect(account.lamports.value, BigInt.one);
+        expect(account.data.bytes, bytes);
+        expect(account.value.program, program);
+        expect(account.value.numRequiredSigners, required);
+        expect(account.value.signers, signers);
+      }
+    });
+
     test('decodes a mint owned by ${program.name}', () async {
       final bytes = Uint8List(82)
         ..[44] = 9
@@ -203,6 +228,28 @@ void main() {
         (address.toBase58(), Uint8List(82)..[45] = 1),
       ]) {
         final account = await AccountDecoder.read(info(owner, bytes));
+        expect(account, isA<OtherDataAccountVariant>());
+        expect(account.data.bytes, bytes);
+      }
+    },
+  );
+
+  test(
+    'requires token ownership and a valid initialized multisig layout',
+    () async {
+      for (final (program, length, header) in [
+        (address.toBase58(), 355, [1, 6, 1]),
+        (TokenProgram.original.programId, 354, [1, 6, 1]),
+        (TokenProgram.token2022.programId, 356, [1, 6, 1]),
+        (TokenProgram.token2022.programId, 355, [1, 6, 0]),
+        (TokenProgram.original.programId, 355, [1, 6, 2]),
+        (TokenProgram.original.programId, 355, [0, 6, 1]),
+        (TokenProgram.token2022.programId, 355, [1, 0, 1]),
+        (TokenProgram.token2022.programId, 355, [3, 2, 1]),
+        (TokenProgram.original.programId, 355, [1, 12, 1]),
+      ]) {
+        final bytes = Uint8List(length)..setAll(0, header);
+        final account = await AccountDecoder.read(info(program, bytes));
         expect(account, isA<OtherDataAccountVariant>());
         expect(account.data.bytes, bytes);
       }

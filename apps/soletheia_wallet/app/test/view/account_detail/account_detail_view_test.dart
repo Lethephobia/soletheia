@@ -120,7 +120,102 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('rounds only the outside corners of the multisig signer list', (
+    tester,
+  ) async {
+    final container = await start(tester);
+    final router = container.read(routerProvider);
+    const corner = Radius.circular(16);
+    for (final signers in [
+      [system],
+      [system, owner, missing],
+    ]) {
+      final multisig = key(10 + signers.length);
+      reader.accounts[multisig] = Account.tokenMultisig(
+        TokenMultisigAccount(
+          address: multisig,
+          lamports: lamports,
+          data: data,
+          program: TokenProgram.token2022,
+          numRequiredSigners: 1,
+          signers: signers,
+        ),
+      );
+      router.go('/tokens/account/${multisig.toBase58()}');
+      await tester.pumpAndSettle();
+      for (final (index, signer) in signers.indexed) {
+        final tile = find.widgetWithText(AccountListTile, signer.toBase58());
+        final card = tester.widget<Card>(
+          find.descendant(of: tile, matching: find.byType(Card)),
+        );
+        expect(
+          card.shape,
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              top: index == 0 ? corner : Radius.zero,
+              bottom: index == signers.length - 1 ? corner : Radius.zero,
+            ),
+          ),
+        );
+      }
+    }
+  });
+
   for (final width in [400.0, 1360.0]) {
+    testWidgets(
+      'opens a mint authority multisig and follows its signers at width $width',
+      (tester) async {
+        final multisig = key(9);
+        reader.accounts[parent.value] = Account.mint(
+          MintAccount(
+            address: parent,
+            lamports: lamports,
+            data: data,
+            program: TokenProgram.token2022,
+            mintAuthority: multisig,
+            supply: TokenAmount(BigInt.one),
+            decimals: TokenDecimals(0),
+          ),
+        );
+        reader.accounts[multisig] = Account.tokenMultisig(
+          TokenMultisigAccount(
+            address: multisig,
+            lamports: lamports,
+            data: data,
+            program: TokenProgram.token2022,
+            numRequiredSigners: 1,
+            signers: [owner, system],
+          ),
+        );
+        final container = await start(tester, width: width);
+        final router = container.read(routerProvider);
+        router.go('$path/account/${parent.value.toBase58()}');
+        await tester.pumpAndSettle();
+        final tile = find.widgetWithText(AccountListTile, 'Token multisig');
+        expect(
+          find.descendant(of: tile, matching: find.text('1 of 2')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: tile, matching: find.text(multisig.toBase58())),
+          findsOneWidget,
+        );
+        await follow(tester, multisig, 'Token multisig');
+        expect(find.text('Required signatures'), findsOneWidget);
+        expect(find.text('1 of 2'), findsOneWidget);
+        expect(find.text('Signers'), findsOneWidget);
+        expect(
+          find.widgetWithText(AccountListTile, owner.toBase58()),
+          findsOneWidget,
+        );
+        await follow(tester, system, 'System account');
+        expect(find.text('1 SOL'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Signers'), findsOneWidget);
+      },
+    );
+
     testWidgets(
       'follows system, program and data references and restores the previous page at width $width',
       (tester) async {

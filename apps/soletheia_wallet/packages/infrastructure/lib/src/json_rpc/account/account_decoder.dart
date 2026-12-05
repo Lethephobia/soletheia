@@ -7,6 +7,7 @@ import 'package:application/token.dart';
 import '../json_rpc_account_data.dart';
 import '../token/metadata_account.dart';
 import '../token/token_account_decoder.dart';
+import '../token/token_multisig_account_decoder.dart';
 
 class AccountDecoder {
   static Future<Account> read(
@@ -37,6 +38,8 @@ class AccountDecoder {
     final raw = MetadataAccount(info);
     for (final program in TokenProgram.values) {
       if (info.owner != program.address) continue;
+      final multisig = TokenMultisigAccountDecoder(program).read(info);
+      if (multisig != null) return Account.tokenMultisig(multisig);
       final mint = raw.readMint();
       if (mint != null) return Account.mint(mint);
       final token = await TokenAccountDecoder(program).read(info);

@@ -11,10 +11,17 @@ import 'account_address_avatar.dart';
 import 'account_type_label.dart';
 
 class AccountListTile extends ConsumerWidget {
-  const AccountListTile({super.key, required this.address});
+  const AccountListTile({
+    super.key,
+    required this.address,
+    this.isFirst = true,
+    this.isLast = true,
+  });
 
   static const _avatarRadius = 18.0;
   final AccountAddress address;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,6 +40,8 @@ class AccountListTile extends ConsumerWidget {
         ? ref.watch(programMetadataProvider(key)).value
         : null;
     return TokenDetailTile(
+      isFirst: isFirst,
+      isLast: isLast,
       leading: switch (account) {
         SystemAccountVariant() => AccountAddressAvatar(
           address: account.address,

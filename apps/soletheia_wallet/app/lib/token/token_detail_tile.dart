@@ -8,22 +8,29 @@ class TokenDetailTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.isFirst = true,
+    this.isLast = true,
   });
 
-  static const _shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
-  );
+  static const _outerCorner = Radius.circular(16);
 
   final Widget? leading;
   final Widget title;
   final Widget subtitle;
   final VoidCallback onTap;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
-      shape: _shape,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: isFirst ? _outerCorner : Radius.zero,
+          bottom: isLast ? _outerCorner : Radius.zero,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: leading,
