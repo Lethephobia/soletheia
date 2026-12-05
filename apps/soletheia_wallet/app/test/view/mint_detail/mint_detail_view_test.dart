@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,6 +143,48 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> checkEncodedField(
+    WidgetTester tester,
+    String label,
+    String encoded,
+  ) async {
+    final field = find.widgetWithText(TokenDetailField, label);
+    await scrollTo(tester, field);
+    final value = find.descendant(of: field, matching: find.text(encoded));
+    final surface = find
+        .ancestor(of: value, matching: find.byType(Material))
+        .first;
+    expect(
+      tester.widget<Material>(surface).color,
+      Theme.of(tester.element(value)).colorScheme.surfaceContainerLow,
+    );
+
+    final copy = find.descendant(
+      of: field,
+      matching: find.byTooltip('Copy Base64 ($label)'),
+    );
+    await Scrollable.ensureVisible(tester.element(copy), alignment: 0.5);
+    await tester.pumpAndSettle();
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    try {
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(copied, encoded);
+      expect(find.text('Base64 value copied.'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(copy)).clearSnackBars();
+      await tester.pumpAndSettle();
+    } finally {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    }
+  }
+
   testWidgets(
     'shows confidential mint settings and the non-transferable marker',
     (tester) async {
@@ -180,6 +222,9 @@ void main() {
           ],
         ),
       );
+      final marker = find.widgetWithText(MintDetailGroup, 'Non transferable');
+      await scrollTo(tester, marker);
+      expect(tester.widget<MintDetailGroup>(marker).child, isNull);
       final transfer = find.widgetWithText(
         TokenAuthorityField,
         'Confidential transfer mint authority',
@@ -203,18 +248,69 @@ void main() {
         ('Supply ElGamal public key', key.toBase64()),
         ('Pending burn', burn.toBase64()),
       ]) {
-        final field = find.widgetWithText(TokenDetailField, label);
-        await scrollTo(tester, field);
-        expect(
-          find.descendant(of: field, matching: find.text(encoded)),
-          findsOneWidget,
-        );
+        await checkEncodedField(tester, label, encoded);
       }
-      final marker = find.widgetWithText(MintDetailGroup, 'Non transferable');
-      await scrollTo(tester, marker);
-      expect(tester.widget<MintDetailGroup>(marker).child, isNull);
     },
   );
+
+  for (final authority in [AccountAddress(Uint8List(32)..last = 42), null]) {
+    testWidgets(
+      'displays confidential transfer fees with authority ${authority == null ? 'unset' : 'set'}',
+      (tester) async {
+        final key = ElGamalPubkey(Uint8List(32)..last = 3);
+        final amount = ElGamalCiphertext(Uint8List(64)..last = 4);
+        await showMint(
+          tester,
+          mint.copyWith(
+            extensions: [
+              MintExtension.known(
+                MintExtensionType.confidentialTransferFeeConfig,
+                value: MintExtensionValue.confidentialTransferFeeConfig(
+                  authority: authority,
+                  withdrawWithheldAuthorityElgamalPubkey: key,
+                  harvestToMintEnabled: true,
+                  withheldAmount: amount,
+                ),
+              ),
+            ],
+          ),
+        );
+        await scrollTo(tester, find.text('Harvest to mint enabled'));
+        for (final (label, encoded) in [
+          ('Fee withdrawal ElGamal public key', key.toBase64()),
+          ('Withheld confidential transfer fees', amount.toBase64()),
+        ]) {
+          await checkEncodedField(tester, label, encoded);
+        }
+        final field = find.widgetWithText(
+          TokenAuthorityField,
+          'Confidential transfer fee config authority',
+        );
+        final tile = find.descendant(
+          of: field,
+          matching: find.byType(AccountListTile),
+        );
+        if (authority == null) {
+          expect(tile, findsNothing);
+          expect(
+            find.descendant(of: field, matching: find.text('None')),
+            findsOneWidget,
+          );
+        } else {
+          await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+          await tester.pumpAndSettle();
+          await tester.tap(tile);
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<AccountDetailView>(find.byType(AccountDetailView))
+                .address,
+            authority.toBase58(),
+          );
+        }
+      },
+    );
+  }
 
   testWidgets('labels each hook and group pointer authority with its role', (
     tester,
@@ -263,6 +359,124 @@ void main() {
       );
       expect(tester.widget<AccountListTile>(tile).address, address);
     }
+  });
+
+  testWidgets(
+    'shows signed interest rates, timestamps, and extension authority accounts',
+    (tester) async {
+      final rateAuthority = AccountAddress(Uint8List(32)..last = 11);
+      final groupAuthority = AccountAddress(Uint8List(32)..last = 12);
+      final scaleAuthority = AccountAddress(Uint8List(32)..last = 13);
+      final pauseAuthority = AccountAddress(Uint8List(32)..last = 14);
+      await showMint(
+        tester,
+        mint.copyWith(
+          extensions: [
+            MintExtension.known(
+              MintExtensionType.interestBearingConfig,
+              value: MintExtensionValue.interestBearingConfig(
+                rateAuthority: rateAuthority,
+                initializationTimestamp: const UnixTimestamp(-1),
+                preUpdateAverageRate: InterestRateBasisPoints(175),
+                lastUpdateTimestamp: const UnixTimestamp(4102444800),
+                currentRate: InterestRateBasisPoints(-25),
+              ),
+            ),
+            MintExtension.known(
+              MintExtensionType.tokenGroup,
+              value: MintExtensionValue.tokenGroup(
+                TokenGroup(
+                  updateAuthority: groupAuthority,
+                  size: TokenGroupSize(BigInt.one),
+                  maxSize: TokenGroupSize(BigInt.two),
+                ),
+              ),
+            ),
+            MintExtension.known(
+              MintExtensionType.scaledUiAmount,
+              value: MintExtensionValue.scaledUiAmount(
+                ScaledUiAmountMultiplier(1),
+                ScaledUiAmountMultiplier(1),
+                const UnixTimestamp(0),
+                authority: scaleAuthority,
+              ),
+            ),
+            MintExtension.known(
+              MintExtensionType.pausable,
+              value: MintExtensionValue.pausable(
+                authority: pauseAuthority,
+                paused: false,
+              ),
+            ),
+          ],
+        ),
+      );
+      for (final (label, value) in [
+        ('Current interest rate', '-25 bps (-0.25%) per year'),
+        ('Average rate before last update', '175 bps (1.75%) per year'),
+        ('Interest initialized at', '1969-12-31T23:59:59.000Z (Unix -1)'),
+        (
+          'Interest rate last updated at',
+          '2100-01-01T00:00:00.000Z (Unix 4102444800)',
+        ),
+      ]) {
+        final field = find.widgetWithText(TokenDetailField, label);
+        await scrollTo(tester, field);
+        expect(
+          find.descendant(of: field, matching: find.text(value)),
+          findsOneWidget,
+        );
+      }
+      for (final (label, address) in [
+        ('Interest rate authority', rateAuthority),
+        ('Token group update authority', groupAuthority),
+        ('UI amount multiplier authority', scaleAuthority),
+        ('Pause authority', pauseAuthority),
+      ]) {
+        final field = find.widgetWithText(TokenAuthorityField, label);
+        await scrollTo(tester, field);
+        final tile = find.descendant(
+          of: field,
+          matching: find.byType(AccountListTile),
+        );
+        expect(tester.widget<AccountListTile>(tile).address, address);
+      }
+    },
+  );
+
+  testWidgets('shows raw Unix seconds for times beyond the calendar range', (
+    tester,
+  ) async {
+    await showMint(
+      tester,
+      mint.copyWith(
+        extensions: [
+          MintExtension.known(
+            MintExtensionType.interestBearingConfig,
+            value: MintExtensionValue.interestBearingConfig(
+              rateAuthority: null,
+              initializationTimestamp: const UnixTimestamp(
+                -9223372036854775807 - 1,
+              ),
+              preUpdateAverageRate: InterestRateBasisPoints(0),
+              lastUpdateTimestamp: const UnixTimestamp(9223372036854775807),
+              currentRate: InterestRateBasisPoints(0),
+            ),
+          ),
+        ],
+      ),
+    );
+    await scrollTo(tester, find.text('Unix time -9223372036854775808'));
+    await scrollTo(tester, find.text('Unix time 9223372036854775807'));
+    final authority = find.widgetWithText(
+      TokenAuthorityField,
+      'Interest rate authority',
+    );
+    await scrollTo(tester, authority);
+    expect(
+      find.descendant(of: authority, matching: find.text('None')),
+      findsOneWidget,
+    );
   });
 
   for (final available in [true, false]) {
@@ -389,6 +603,7 @@ void main() {
     );
     expect(find.text('Reed'), findsWidgets);
     expect(find.text('REED'), findsWidgets);
+    await scrollTo(tester, find.text('Unknown extension #300'));
     final metadata = find.widgetWithText(MintExtensionSection, 'Metadata URI');
     await scrollTo(tester, metadata);
     for (final value in ['Reed', 'REED', 'Reed · REED']) {
@@ -419,12 +634,16 @@ void main() {
     expect(find.widgetWithText(ListTile, 'Metadata account'), findsNothing);
     expect(find.text('Token metadata'), findsNothing);
     expect(
-      find.descendant(of: metadata, matching: find.byType(MintDetailGroup)),
+      find.descendant(of: metadata, matching: find.text('Metadata pointer')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: metadata, matching: find.byType(Divider)),
       findsNothing,
     );
     expect(find.text('website'), findsOneWidget);
     expect(find.text('Raw on-chain value'), findsOneWidget);
-    await scrollTo(tester, find.text('Unknown extension #300'));
+    await scrollTo(tester, find.text('Transfer fee config'));
     Finder group(String heading) {
       final group = find.widgetWithText(MintDetailGroup, heading);
       expect(group, findsOneWidget);
@@ -542,9 +761,190 @@ void main() {
       expect(find.text('Points to this mint'), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Metadata account'), findsNothing);
       expect(find.text('Token metadata'), findsNothing);
-      expect(tester.getSize(find.byType(MintExtensionSection)).height, 0);
+      expect(find.byType(MintExtensionSection), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MintDetailView),
+          matching: find.byType(Divider),
+        ),
+        findsNothing,
+      );
     },
   );
+
+  testWidgets(
+    'groups separated metadata extensions by their combined visible fields',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1000, 1600);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      const name = TokenName('Reed');
+      const symbol = TokenSymbol('REED');
+      final address = mint.address.value;
+      await showMint(
+        tester,
+        mint.copyWith(
+          metadata: TokenMetadata(
+            name: name,
+            symbol: symbol,
+            source: TokenMetadataSource.metadataPointer(
+              address: address,
+              owner: mint.program.address,
+            ),
+          ),
+          extensions: [
+            MintExtension.known(
+              MintExtensionType.tokenMetadata,
+              value: MintExtensionValue.tokenMetadata(
+                name,
+                symbol,
+                null,
+                updateAuthority: address,
+              ),
+            ),
+            const MintExtension.known(
+              MintExtensionType.pausable,
+              value: MintExtensionValue.pausable(paused: false),
+            ),
+            const MintExtension.known(MintExtensionType.nonTransferable),
+            MintExtension.known(
+              MintExtensionType.metadataPointer,
+              value: MintExtensionValue.metadataPointer(
+                metadataAddress: address,
+              ),
+            ),
+          ],
+        ),
+      );
+      final group = find.widgetWithText(
+        MintExtensionSection,
+        'Points to this mint',
+      );
+      expect(
+        find.descendant(
+          of: group,
+          matching: find.text('Metadata update authority'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Metadata pointer'), findsOneWidget);
+      final dividers = find.descendant(
+        of: find.byType(MintDetailView),
+        matching: find.byType(Divider),
+      );
+      expect(dividers, findsNWidgets(2));
+      final sections = [
+        find.text('Non transferable'),
+        dividers.first,
+        find.text('Pausable'),
+        dividers.last,
+        group,
+      ];
+      for (var i = 1; i < sections.length; i++) {
+        expect(
+          tester.getBottomLeft(sections[i - 1]).dy,
+          lessThanOrEqualTo(tester.getTopLeft(sections[i]).dy),
+        );
+      }
+    },
+  );
+
+  for (final hasMultipleFields in [false, true]) {
+    for (final hasProjectMetadata in [false, true]) {
+      testWidgets(
+        'groups mint sections by visible fields (multiple fields: $hasMultipleFields, project metadata: $hasProjectMetadata)',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(1000, 1800);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          const name = TokenName('Reed');
+          const symbol = TokenSymbol('REED');
+          await showMint(
+            tester,
+            mint.copyWith(
+              metadata: TokenMetadata(
+                name: name,
+                symbol: symbol,
+                source: TokenMetadataSource.metaplex(
+                  address: AccountAddress(Uint8List(32)..last = 4),
+                  owner: AccountAddress(Uint8List(32)..last = 5),
+                ),
+                additionalMetadata: hasProjectMetadata
+                    ? TokenAdditionalMetadata({'Network': 'Test'})
+                    : const TokenAdditionalMetadata.empty(),
+              ),
+              extensions: [
+                MintExtension.known(
+                  MintExtensionType.groupPointer,
+                  value: MintExtensionValue.groupPointer(
+                    groupAddress: mint.address.value,
+                    authority: hasMultipleFields ? mint.address.value : null,
+                  ),
+                ),
+                const MintExtension.known(
+                  MintExtensionType.tokenMetadata,
+                  value: MintExtensionValue.tokenMetadata(name, symbol, null),
+                ),
+                if (hasMultipleFields)
+                  const MintExtension.known(
+                    MintExtensionType.pausable,
+                    value: MintExtensionValue.pausable(paused: false),
+                  ),
+                MintExtension.known(
+                  MintExtensionType.mintCloseAuthority,
+                  value: MintExtensionValue.mintCloseAuthority(
+                    mint.address.value,
+                  ),
+                ),
+                const MintExtension.known(MintExtensionType.nonTransferable),
+              ],
+            ),
+          );
+          final dividers = find.descendant(
+            of: find.byType(MintDetailView),
+            matching: find.byType(Divider),
+          );
+          expect(
+            dividers,
+            findsNWidgets(
+              (hasMultipleFields ? 2 : 0) + (hasProjectMetadata ? 1 : 0),
+            ),
+          );
+          final program = find.byType(TokenProgramTile);
+          final sections = [
+            program,
+            if (!hasMultipleFields) find.text('Group pointer'),
+            find.text('Mint close authority'),
+            find.text('Non transferable'),
+            find.text('Metaplex PDA'),
+            if (hasMultipleFields) ...[
+              dividers.at(0),
+              find.text('Group pointer'),
+              dividers.at(1),
+              find.text('Pausable'),
+            ],
+            if (hasProjectMetadata) ...[
+              dividers.last,
+              find.text('Project metadata'),
+            ],
+          ];
+          for (var i = 1; i < sections.length; i++) {
+            expect(
+              tester.getBottomLeft(sections[i - 1]).dy,
+              lessThanOrEqualTo(tester.getTopLeft(sections[i]).dy),
+            );
+          }
+          for (var i = 0; i < dividers.evaluate().length; i++) {
+            final rect = tester.getRect(dividers.at(i));
+            expect(rect.left, tester.getRect(program).left);
+            expect(rect.right, tester.getRect(program).right);
+          }
+        },
+      );
+    }
+  }
 
   for (final width in [400.0, 1360.0]) {
     testWidgets(
@@ -564,8 +964,17 @@ void main() {
           mint.copyWith(
             extensions: [
               transferFeeConfig,
-              for (var id = 300; id <= 330; id++)
-                MintExtension.unknown(MintExtensionTypeId(id)),
+              MintExtension.known(
+                MintExtensionType.tokenMetadata,
+                value: MintExtensionValue.tokenMetadata(
+                  const TokenName('Test mint'),
+                  const TokenSymbol('TEST'),
+                  null,
+                  additionalMetadata: TokenAdditionalMetadata({
+                    for (var i = 0; i <= 30; i++) 'Attribute $i': 'Value $i',
+                  }),
+                ),
+              ),
             ],
           ),
           progress: progress.stream,
@@ -576,7 +985,7 @@ void main() {
         final activeFee = find.text('From epoch 1 · Max 345');
         expect(activeFee, findsOneWidget);
 
-        await scrollTo(tester, find.text('Unknown extension #330'));
+        await scrollTo(tester, find.text('Attribute 30'));
         expect(activeFee, findsNothing);
         expect(progress.hasListener, isTrue);
 

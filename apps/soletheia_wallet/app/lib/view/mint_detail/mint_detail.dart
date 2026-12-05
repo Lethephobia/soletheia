@@ -21,6 +21,7 @@ class MintDetail extends ConsumerWidget {
   });
 
   static const _groupSpacing = 16.0;
+  static const _sectionDivider = Divider(height: _groupSpacing * 2);
 
   final MintAccount mint;
   final TokenName? titleName;
@@ -37,7 +38,8 @@ class MintDetail extends ConsumerWidget {
       _ => null,
     };
     final sourceHeading = switch (source) {
-      MetadataPointerSource() when pointer == null =>
+      MetadataPointerSource()
+          when pointer == null && !mint.hasTokenMetadataExtension =>
         l10n.mintExtensionMetadataPointerHeading,
       MetaplexSource(:final address) when address != pointerTarget =>
         l10n.tokenMetaplexPda,
@@ -45,6 +47,24 @@ class MintDetail extends ConsumerWidget {
     };
     final state = ref.watch(mintDetailViewModelProvider(mint));
     final extra = state.offchain;
+    final singleFieldSections = <Widget>[];
+    final multiFieldSections = <Widget>[];
+    for (final extension in mint.extensions) {
+      final section = MintExtensionSection.fromExtension(
+        extension,
+        l10n: l10n,
+        mint: mint,
+        titleName: titleName,
+        symbol: symbol,
+        inlineMetadataJson: state.inlineMetadataJson,
+      );
+      if (section == null) continue;
+      if (section.hasMultipleFields) {
+        multiFieldSections.add(section);
+      } else {
+        singleFieldSections.add(section);
+      }
+    }
     final fields = [
       if (extra?.externalUrl != null || extra?.extensions != null)
         MintProjectLinks(mint: mint),
@@ -117,14 +137,10 @@ class MintDetail extends ConsumerWidget {
               programId: mint.program.programId,
             ),
           ),
-          for (final extension in mint.extensions)
-            MintExtensionSection(
-              extension: extension,
-              mint: mint,
-              titleName: titleName,
-              symbol: symbol,
-              padding: const EdgeInsets.only(top: _groupSpacing),
-            ),
+          for (final section in singleFieldSections) ...[
+            const SizedBox(height: _groupSpacing),
+            section,
+          ],
           if (source != null && sourceHeading != null) ...[
             const SizedBox(height: _groupSpacing),
             MintDetailGroup(
@@ -135,8 +151,12 @@ class MintDetail extends ConsumerWidget {
               ),
             ),
           ],
+          for (final section in multiFieldSections) ...[
+            _sectionDivider,
+            section,
+          ],
           if (fields.isNotEmpty) ...[
-            const SizedBox(height: _groupSpacing),
+            _sectionDivider,
             MintDetailGroup(
               heading: l10n.mintDetailProjectMetadataHeading,
               child: TokenDetailSection(children: fields),

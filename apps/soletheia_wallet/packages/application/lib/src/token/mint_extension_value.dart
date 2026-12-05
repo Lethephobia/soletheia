@@ -68,9 +68,13 @@ sealed class MintExtensionValue with _$MintExtensionValue {
     required TransferFee newerTransferFee,
   }) = MintExtensionTransferFeeConfig;
 
-  const factory MintExtensionValue.interestBearingConfig(
-    InterestRateBasisPoints currentRate,
-  ) = MintExtensionInterestBearingConfig;
+  const factory MintExtensionValue.interestBearingConfig({
+    required AccountAddress? rateAuthority,
+    required UnixTimestamp initializationTimestamp,
+    required InterestRateBasisPoints preUpdateAverageRate,
+    required UnixTimestamp lastUpdateTimestamp,
+    required InterestRateBasisPoints currentRate,
+  }) = MintExtensionInterestBearingConfig;
 
   const factory MintExtensionValue.defaultAccountState(
     DefaultTokenAccountState state,
@@ -93,11 +97,16 @@ sealed class MintExtensionValue with _$MintExtensionValue {
   }) = MintExtensionConfidentialMintBurn;
 
   const factory MintExtensionValue.confidentialTransferFeeConfig({
+    required AccountAddress? authority,
+    required ElGamalPubkey withdrawWithheldAuthorityElgamalPubkey,
     required bool harvestToMintEnabled,
+    required ElGamalCiphertext withheldAmount,
   }) = MintExtensionConfidentialTransferFeeConfig;
 
-  const factory MintExtensionValue.pausable({required bool paused}) =
-      MintExtensionPausable;
+  const factory MintExtensionValue.pausable({
+    AccountAddress? authority,
+    required bool paused,
+  }) = MintExtensionPausable;
 
   const factory MintExtensionValue.tokenGroup(TokenGroup tokenGroup) =
       MintExtensionTokenGroup;
@@ -110,6 +119,7 @@ sealed class MintExtensionValue with _$MintExtensionValue {
   const factory MintExtensionValue.scaledUiAmount(
     ScaledUiAmountMultiplier multiplier,
     ScaledUiAmountMultiplier newMultiplier,
-    UnixTimestamp newMultiplierEffectiveTimestamp,
-  ) = MintExtensionScaledUiAmount;
+    UnixTimestamp newMultiplierEffectiveTimestamp, {
+    AccountAddress? authority,
+  }) = MintExtensionScaledUiAmount;
 }

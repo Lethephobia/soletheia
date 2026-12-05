@@ -1,5 +1,4 @@
 import 'package:application/token.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
@@ -7,72 +6,62 @@ import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_group.dart';
-import 'mint_detail_view_model.dart';
+import 'mint_encoded_field.dart';
+import 'mint_interest_bearing_section.dart';
 import 'mint_transfer_fee_config_section.dart';
 
-class MintExtensionSection extends ConsumerWidget {
-  const MintExtensionSection({
-    super.key,
-    required this.extension,
-    required this.mint,
-    required this.titleName,
-    required this.symbol,
-    required this.padding,
-  });
+class MintExtensionSection extends StatelessWidget {
+  const MintExtensionSection._(this._child, {required this.hasMultipleFields});
 
-  final MintExtension extension;
-  final MintAccount mint;
-  final TokenName? titleName;
-  final TokenSymbol? symbol;
-  final EdgeInsetsGeometry padding;
+  final Widget _child;
+  final bool hasMultipleFields;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final content = _content(AppLocalizations.of(context), ref);
-    if (content == null) return const SizedBox.shrink();
-    return Padding(padding: padding, child: content);
-  }
+  Widget build(BuildContext context) => _child;
 
-  Widget? _content(AppLocalizations l10n, WidgetRef ref) {
+  static MintExtensionSection? fromExtension(
+    MintExtension extension, {
+    required AppLocalizations l10n,
+    required MintAccount mint,
+    required TokenName? titleName,
+    required TokenSymbol? symbol,
+    required TokenMetadataJson? inlineMetadataJson,
+  }) {
     final value = switch (extension) {
       KnownMintExtension(:final value) => value,
       UnknownMintExtension() => null,
     };
     if (extension case KnownMintExtension(
-      type: MintExtensionType.metadataPointer,
+      type: MintExtensionType.metadataPointer ||
+          MintExtensionType.tokenMetadata,
     )) {
-      final source = mint.metadata?.source;
-      final address = switch (value) {
-        MintExtensionMetadataPointer(:final metadataAddress) => metadataAddress,
-        _ => source is MetadataPointerSource ? source.address : null,
-      };
-      return MintDetailGroup(
-        heading: l10n.mintExtensionMetadataPointerHeading,
-        child: TokenDetailSection(
-          children: [
-            if (address == null)
-              Text(l10n.mintExtensionUnsetAddress)
-            else
-              MetadataAccountTile(mint: mint.address, address: address),
-            if (value case MintExtensionMetadataPointer(
-              authority: final authority?,
-            ))
-              TokenAuthorityField(
-                label: l10n.mintExtensionMetadataPointerAuthority,
-                authority: authority,
-              ),
-          ],
-        ),
+      final pointer = mint.extensionOf(MintExtensionType.metadataPointer);
+      if (pointer != null &&
+          extension.type == MintExtensionType.tokenMetadata) {
+        return null;
+      }
+      return _metadataSection(
+        l10n,
+        mint,
+        pointer,
+        titleName,
+        symbol,
+        inlineMetadataJson,
       );
     }
     if (value is MintExtensionTransferFeeConfig) {
-      return MintTransferFeeConfigSection(
-        mint: mint,
-        config: value,
-        symbol: symbol,
+      return MintExtensionSection._(
+        MintTransferFeeConfigSection(mint: mint, config: value, symbol: symbol),
+        hasMultipleFields: true,
       );
     }
-    final summary = _summary(l10n, value);
+    if (value is MintExtensionInterestBearingConfig) {
+      return MintExtensionSection._(
+        MintInterestBearingSection(config: value),
+        hasMultipleFields: true,
+      );
+    }
+    final summary = _summary(l10n, value, titleName, symbol);
     final fields = [
       if (summary != null) Text(summary),
       if (value case MintExtensionConfidentialTransferMint(
@@ -83,29 +72,47 @@ class MintExtensionSection extends ConsumerWidget {
           label: l10n.mintExtensionConfidentialTransferMintAuthority,
           authority: authority,
         ),
-        TokenDetailField(
-          label: l10n.mintExtensionAuditorElgamalPubkey,
-          value: Text(
-            auditorElgamalPubkey?.toBase64() ?? l10n.mintExtensionNoAuditor,
+        if (auditorElgamalPubkey != null)
+          MintEncodedField(
+            label: l10n.mintExtensionAuditorElgamalPubkey,
+            value: auditorElgamalPubkey.toBase64(),
+          )
+        else
+          TokenDetailField(
+            label: l10n.mintExtensionAuditorElgamalPubkey,
+            value: Text(l10n.mintExtensionNoAuditor),
           ),
+      ],
+      if (value case MintExtensionConfidentialTransferFeeConfig()) ...[
+        TokenAuthorityField(
+          label: l10n.mintExtensionConfidentialTransferFeeConfigAuthority,
+          authority: value.authority,
+        ),
+        MintEncodedField(
+          label: l10n.mintExtensionWithdrawWithheldAuthorityElgamalPubkey,
+          value: value.withdrawWithheldAuthorityElgamalPubkey.toBase64(),
+        ),
+        MintEncodedField(
+          label: l10n.mintExtensionConfidentialWithheldAmount,
+          value: value.withheldAmount.toBase64(),
         ),
       ],
       if (value case MintExtensionConfidentialMintBurn()) ...[
-        TokenDetailField(
+        MintEncodedField(
           label: l10n.mintExtensionConfidentialSupply,
-          value: Text(value.confidentialSupply.toBase64()),
+          value: value.confidentialSupply.toBase64(),
         ),
-        TokenDetailField(
+        MintEncodedField(
           label: l10n.mintExtensionDecryptableSupply,
-          value: Text(value.decryptableSupply.toBase64()),
+          value: value.decryptableSupply.toBase64(),
         ),
-        TokenDetailField(
+        MintEncodedField(
           label: l10n.mintExtensionSupplyElgamalPubkey,
-          value: Text(value.supplyElgamalPubkey.toBase64()),
+          value: value.supplyElgamalPubkey.toBase64(),
         ),
-        TokenDetailField(
+        MintEncodedField(
           label: l10n.mintExtensionPendingBurn,
-          value: Text(value.pendingBurn.toBase64()),
+          value: value.pendingBurn.toBase64(),
         ),
       ],
       if (value
@@ -143,41 +150,96 @@ class MintExtensionSection extends ConsumerWidget {
           label: l10n.mintExtensionTransferHookAuthority,
           authority: authority,
         ),
-      if (value case MintExtensionTokenGroupMember(:final group))
-        AccountListTile(address: group),
-      if (value case MintExtensionTokenMetadata(
-        updateAuthority: final authority?,
-      ))
+      if (value case MintExtensionPausable(:final authority))
         TokenAuthorityField(
-          label: l10n.mintExtensionMetadataUpdateAuthority,
+          label: l10n.mintExtensionPauseAuthority,
           authority: authority,
         ),
-      if (value case MintExtensionTokenMetadata(uri: final uri?))
-        TokenMetadataUriField(
-          uri,
-          document: ref.watch(
-            mintDetailViewModelProvider(mint)
-                .select((state) => state.inlineMetadataJson),
-          ),
+      if (value case MintExtensionScaledUiAmount(:final authority))
+        TokenAuthorityField(
+          label: l10n.mintExtensionScaledUiAmountAuthority,
+          authority: authority,
         ),
-      if (value case MintExtensionTokenMetadata(:final additionalMetadata))
-        for (final entry in additionalMetadata.value.entries)
-          TokenDetailField(label: entry.key, value: Text(entry.value)),
+      if (value case MintExtensionTokenGroup(:final tokenGroup))
+        TokenAuthorityField(
+          label: l10n.mintExtensionGroupUpdateAuthority,
+          authority: tokenGroup.updateAuthority,
+        ),
+      if (value case MintExtensionTokenGroupMember(:final group))
+        AccountListTile(address: group),
     ];
-    final content = fields.isEmpty
-        ? null
-        : TokenDetailSection(children: fields);
     final heading = switch (extension) {
       KnownMintExtension(:final type) => _heading(l10n, type),
       UnknownMintExtension(:final typeId) => l10n.mintExtensionUnknown(
         typeId.value,
       ),
     };
-    if (heading == null) return content;
-    return MintDetailGroup(heading: heading, child: content);
+    return _fromFields(heading, fields);
   }
 
-  String? _heading(AppLocalizations l10n, MintExtensionType type) {
+  static MintExtensionSection? _metadataSection(
+    AppLocalizations l10n,
+    MintAccount mint,
+    KnownMintExtension? pointer,
+    TokenName? titleName,
+    TokenSymbol? symbol,
+    TokenMetadataJson? inlineMetadataJson,
+  ) {
+    final source = mint.metadata?.source;
+    final hasPointer = pointer != null || source is MetadataPointerSource;
+    final target = switch (pointer?.value) {
+      MintExtensionMetadataPointer(:final metadataAddress) => metadataAddress,
+      _ => source is MetadataPointerSource ? source.address : null,
+    };
+    final metadata = mint.extensionOf(MintExtensionType.tokenMetadata)?.value;
+    return _fromFields(
+      hasPointer ? l10n.mintExtensionMetadataPointerHeading : null,
+      [
+        if (hasPointer)
+          if (target == null)
+            Text(l10n.mintExtensionUnsetAddress)
+          else
+            MetadataAccountTile(mint: mint.address, address: target),
+        if (pointer?.value case MintExtensionMetadataPointer(
+          authority: final authority?,
+        ))
+          TokenAuthorityField(
+            label: l10n.mintExtensionMetadataPointerAuthority,
+            authority: authority,
+          ),
+        if (metadata case MintExtensionTokenMetadata()) ...[
+          if (_summary(l10n, metadata, titleName, symbol) case final summary?)
+            Text(summary),
+          if (metadata.updateAuthority case final authority?)
+            TokenAuthorityField(
+              label: l10n.mintExtensionMetadataUpdateAuthority,
+              authority: authority,
+            ),
+          if (metadata.uri case final uri?)
+            TokenMetadataUriField(uri, document: inlineMetadataJson),
+          for (final entry in metadata.additionalMetadata.value.entries)
+            TokenDetailField(label: entry.key, value: Text(entry.value)),
+        ],
+      ],
+    );
+  }
+
+  static MintExtensionSection? _fromFields(
+    String? heading,
+    List<Widget> fields,
+  ) {
+    final content = fields.isEmpty
+        ? null
+        : TokenDetailSection(children: fields);
+    final child = heading == null
+        ? content
+        : MintDetailGroup(heading: heading, child: content);
+    return child == null
+        ? null
+        : MintExtensionSection._(child, hasMultipleFields: fields.length > 1);
+  }
+
+  static String? _heading(AppLocalizations l10n, MintExtensionType type) {
     return switch (type) {
       MintExtensionType.transferFeeConfig =>
         l10n.mintExtensionTransferFeeConfigHeading,
@@ -215,7 +277,12 @@ class MintExtensionSection extends ConsumerWidget {
     };
   }
 
-  String? _summary(AppLocalizations l10n, MintExtensionValue? value) {
+  static String? _summary(
+    AppLocalizations l10n,
+    MintExtensionValue? value,
+    TokenName? titleName,
+    TokenSymbol? titleSymbol,
+  ) {
     return switch (value) {
       MintExtensionMetadataPointer() ||
       MintExtensionGroupPointer() ||
@@ -228,7 +295,7 @@ class MintExtensionSection extends ConsumerWidget {
       MintExtensionPermissionedBurn() => null,
       MintExtensionTokenMetadata(:final name, :final symbol) => switch ((
         name == titleName ? '' : name.value,
-        symbol == this.symbol ? '' : symbol.value,
+        symbol == titleSymbol ? '' : symbol.value,
       )) {
         ('', '') => null,
         ('', final symbol) => symbol,
@@ -238,12 +305,8 @@ class MintExtensionSection extends ConsumerWidget {
           symbol,
         ),
       },
-      MintExtensionTransferFeeConfig() => null,
-      MintExtensionInterestBearingConfig(:final currentRate) =>
-        l10n.mintExtensionInterestRate(
-          currentRate.value,
-          currentRate.toPercentageString(),
-        ),
+      MintExtensionTransferFeeConfig() ||
+      MintExtensionInterestBearingConfig() => null,
       MintExtensionDefaultAccountState(:final state) => switch (state) {
         DefaultTokenAccountState.initialized => l10n.mintExtensionInitialized,
         DefaultTokenAccountState.frozen => l10n.mintExtensionFrozen,

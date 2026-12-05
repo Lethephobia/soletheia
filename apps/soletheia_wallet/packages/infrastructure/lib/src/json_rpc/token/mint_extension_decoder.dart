@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:application/account.dart';
 import 'package:application/network.dart';
 import 'package:application/token.dart';
+import 'package:collection/collection.dart';
 
 import 'token_metadata_fields.dart';
 
@@ -105,11 +106,20 @@ class MintExtensionDecoder {
           return null;
         }
       case MintExtensionType.interestBearingConfig:
-        return bytes.length == 52
-            ? MintExtensionValue.interestBearingConfig(
-                InterestRateBasisPoints(data.getInt16(50, Endian.little)),
-              )
-            : null;
+        if (bytes.length != 52) return null;
+        return MintExtensionValue.interestBearingConfig(
+          rateAuthority: _optionalAddress(bytes, 0),
+          initializationTimestamp: UnixTimestamp(
+            data.getInt64(32, Endian.little),
+          ),
+          preUpdateAverageRate: InterestRateBasisPoints(
+            data.getInt16(40, Endian.little),
+          ),
+          lastUpdateTimestamp: UnixTimestamp(data.getInt64(42, Endian.little)),
+          currentRate: InterestRateBasisPoints(
+            data.getInt16(50, Endian.little),
+          ),
+        );
       case MintExtensionType.defaultAccountState:
         if (bytes.length != 1) return null;
         return switch (bytes.first) {
@@ -132,20 +142,28 @@ class MintExtensionDecoder {
               : ElGamalPubkey(auditor),
         );
       case MintExtensionType.confidentialTransferFeeConfig:
-        return bytes.length == 129
-            ? MintExtensionValue.confidentialTransferFeeConfig(
-                harvestToMintEnabled: bytes[64] != 0,
-              )
-            : null;
+        if (bytes.length != 129) return null;
+        return MintExtensionValue.confidentialTransferFeeConfig(
+          authority: _optionalAddress(bytes, 0),
+          withdrawWithheldAuthorityElgamalPubkey: ElGamalPubkey(
+            Uint8List.sublistView(bytes, 32, 64),
+          ),
+          harvestToMintEnabled: bytes[64] != 0,
+          withheldAmount: ElGamalCiphertext(Uint8List.sublistView(bytes, 65)),
+        );
       case MintExtensionType.pausable:
         return bytes.length == 33
-            ? MintExtensionValue.pausable(paused: bytes[32] != 0)
+            ? MintExtensionValue.pausable(
+                authority: _optionalAddress(bytes, 0),
+                paused: bytes[32] != 0,
+              )
             : null;
       case MintExtensionType.tokenGroup:
-        if (bytes.length != 80) return null;
+        if (bytes.length != 80 || !_matchesMint(bytes, 32, mint)) return null;
         try {
           return MintExtensionValue.tokenGroup(
             TokenGroup(
+              updateAuthority: _optionalAddress(bytes, 0),
               size: TokenGroupSize(_u64(data, 64)),
               maxSize: TokenGroupSize(_u64(data, 72)),
             ),
@@ -154,7 +172,7 @@ class MintExtensionDecoder {
           return null;
         }
       case MintExtensionType.tokenGroupMember:
-        return bytes.length == 72
+        return bytes.length == 72 && _matchesMint(bytes, 0, mint)
             ? MintExtensionValue.tokenGroupMember(
                 AccountAddress(Uint8List.sublistView(bytes, 32, 64)),
                 TokenGroupMemberNumber(_u64(data, 64)),
@@ -167,6 +185,7 @@ class MintExtensionDecoder {
             ScaledUiAmountMultiplier(data.getFloat64(32, Endian.little)),
             ScaledUiAmountMultiplier(data.getFloat64(48, Endian.little)),
             UnixTimestamp(data.getInt64(40, Endian.little)),
+            authority: _optionalAddress(bytes, 0),
           );
         } on ScaledUiAmountMultiplierOutOfRange {
           return null;
@@ -200,6 +219,19 @@ class MintExtensionDecoder {
         data.getUint16(offset + 16, Endian.little),
       ),
     );
+  }
+
+  static bool _matchesMint(
+    Uint8List bytes,
+    int offset,
+    MintAccountAddress mint,
+  ) {
+    final storedMint = Uint8List.sublistView(
+      bytes,
+      offset,
+      offset + AccountAddress.byteLength,
+    );
+    return const ListEquality<int>().equals(storedMint, mint.value.bytes);
   }
 
   static AccountAddress? _optionalAddress(Uint8List bytes, int offset) {

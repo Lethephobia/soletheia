@@ -141,12 +141,21 @@ void main() {
       final feeBytes = fee.buffer.asUint8List()
         ..setRange(0, 32, address.bytes)
         ..setRange(32, 64, withdrawAuthority.bytes);
-      final rate = ByteData(52)..setInt16(50, -25, Endian.little);
+      final authority = AccountAddress(Uint8List(32)..last = 83);
+      final rate = ByteData(52)
+        ..setInt64(32, -2000000001, Endian.little)
+        ..setInt16(40, 175, Endian.little)
+        ..setInt64(42, 4102444800, Endian.little)
+        ..setInt16(50, -25, Endian.little);
       final group = ByteData(80)..setUint64(64, 9, Endian.little);
-      final groupBytes = group.buffer.asUint8List()..fillRange(72, 80, 255);
+      final groupBytes = group.buffer.asUint8List()
+        ..setRange(0, 32, authority.bytes)
+        ..setRange(32, 64, address.bytes)
+        ..fillRange(72, 80, 255);
       final member = ByteData(72)..setUint64(64, 123, Endian.little);
       final memberBytes = member.buffer.asUint8List()
-        ..setRange(32, 64, address.bytes);
+        ..setRange(0, 32, address.bytes)
+        ..setRange(32, 64, withdrawAuthority.bytes);
       final scale = ByteData(56)
         ..setFloat64(32, 1.25, Endian.little)
         ..setInt64(40, 100, Endian.little)
@@ -156,14 +165,17 @@ void main() {
         ...tlv(3, address.bytes),
         ...tlv(4, Uint8List(65)..[32] = 1),
         ...tlv(6, [2]),
-        ...tlv(10, rate.buffer.asUint8List()),
+        ...tlv(10, rate.buffer.asUint8List()..setRange(0, 32, authority.bytes)),
         ...tlv(14, Uint8List(64)..setRange(32, 64, address.bytes)),
         ...tlv(16, Uint8List(129)..[64] = 1),
         ...tlv(20, Uint8List(64)),
         ...tlv(21, groupBytes),
         ...tlv(23, memberBytes),
-        ...tlv(25, scale.buffer.asUint8List()),
-        ...tlv(26, Uint8List(33)),
+        ...tlv(
+          25,
+          scale.buffer.asUint8List()..setRange(0, 32, authority.bytes),
+        ),
+        ...tlv(26, [...authority.bytes, 0]),
       ]);
       expect(
         entries.whereType<KnownMintExtension>().map((entry) => entry.value),
@@ -193,29 +205,40 @@ void main() {
             DefaultTokenAccountState.frozen,
           ),
           MintExtensionValue.interestBearingConfig(
-            InterestRateBasisPoints(-25),
+            rateAuthority: authority,
+            initializationTimestamp: const UnixTimestamp(-2000000001),
+            preUpdateAverageRate: InterestRateBasisPoints(175),
+            lastUpdateTimestamp: const UnixTimestamp(4102444800),
+            currentRate: InterestRateBasisPoints(-25),
           ),
           MintExtensionValue.transferHook(programId: address),
-          const MintExtensionValue.confidentialTransferFeeConfig(
+          MintExtensionValue.confidentialTransferFeeConfig(
+            authority: null,
+            withdrawWithheldAuthorityElgamalPubkey: ElGamalPubkey(
+              Uint8List(32),
+            ),
             harvestToMintEnabled: true,
+            withheldAmount: ElGamalCiphertext(Uint8List(64)),
           ),
           const MintExtensionValue.groupPointer(groupAddress: null),
           MintExtensionValue.tokenGroup(
             TokenGroup(
+              updateAuthority: authority,
               size: TokenGroupSize(BigInt.from(9)),
               maxSize: TokenGroupSize((BigInt.one << 64) - BigInt.one),
             ),
           ),
           MintExtensionValue.tokenGroupMember(
-            address,
+            withdrawAuthority,
             TokenGroupMemberNumber(BigInt.from(123)),
           ),
           MintExtensionValue.scaledUiAmount(
             ScaledUiAmountMultiplier(1.25),
             ScaledUiAmountMultiplier(2.5),
             const UnixTimestamp(100),
+            authority: authority,
           ),
-          const MintExtensionValue.pausable(paused: false),
+          MintExtensionValue.pausable(authority: authority, paused: false),
         ],
       );
     },
@@ -235,6 +258,56 @@ void main() {
         ],
       );
     }
+  });
+
+  test('retains neighboring extensions when embedded group mints differ', () {
+    final otherMint = AccountAddress(Uint8List(32)..last = 43);
+    final entries = decode([
+      ...tlv(21, [...address.bytes, ...otherMint.bytes, ...Uint8List(16)]),
+      ...tlv(23, [...otherMint.bytes, ...address.bytes, ...Uint8List(8)]),
+      ...tlv(9, []),
+    ]);
+    expect(entries, const [
+      MintExtension.known(MintExtensionType.tokenGroup),
+      MintExtension.known(MintExtensionType.tokenGroupMember),
+      MintExtension.known(
+        MintExtensionType.nonTransferable,
+        value: MintExtensionValue.nonTransferable(),
+      ),
+    ]);
+  });
+
+  test('reads zeroed optional authorities as unset', () {
+    final scale = ByteData(56)
+      ..setFloat64(32, 1, Endian.little)
+      ..setFloat64(48, 1, Endian.little);
+    final entries = decode([
+      ...tlv(10, Uint8List(52)),
+      ...tlv(21, Uint8List(80)..setRange(32, 64, address.bytes)),
+      ...tlv(25, scale.buffer.asUint8List()),
+      ...tlv(26, Uint8List(33)),
+    ]).whereType<KnownMintExtension>().map((entry) => entry.value);
+    expect(entries, [
+      MintExtensionValue.interestBearingConfig(
+        rateAuthority: null,
+        initializationTimestamp: const UnixTimestamp(0),
+        preUpdateAverageRate: InterestRateBasisPoints(0),
+        lastUpdateTimestamp: const UnixTimestamp(0),
+        currentRate: InterestRateBasisPoints(0),
+      ),
+      MintExtensionValue.tokenGroup(
+        TokenGroup(
+          size: TokenGroupSize(BigInt.zero),
+          maxSize: TokenGroupSize(BigInt.zero),
+        ),
+      ),
+      MintExtensionValue.scaledUiAmount(
+        ScaledUiAmountMultiplier(1),
+        ScaledUiAmountMultiplier(1),
+        const UnixTimestamp(0),
+      ),
+      const MintExtensionValue.pausable(paused: false),
+    ]);
   });
 
   test(
@@ -300,12 +373,30 @@ void main() {
     },
   );
 
+  test('decodes confidential transfer fee fields in wire order', () {
+    final key = Uint8List.fromList(List.generate(32, (i) => i + 32));
+    final amount = Uint8List.fromList(List.generate(64, (i) => i + 65));
+    expect(decode(tlv(16, [...address.bytes, ...key, 0, ...amount])), [
+      MintExtension.known(
+        MintExtensionType.confidentialTransferFeeConfig,
+        value: MintExtensionValue.confidentialTransferFeeConfig(
+          authority: address,
+          withdrawWithheldAuthorityElgamalPubkey: ElGamalPubkey(key),
+          harvestToMintEnabled: false,
+          withheldAmount: ElGamalCiphertext(amount),
+        ),
+      ),
+    ]);
+  });
+
   test('distinguishes a valid marker from malformed known extensions', () {
     expect(
       decode([
         ...tlv(9, [0]),
         ...tlv(4, Uint8List(64)),
         ...tlv(4, Uint8List(66)),
+        ...tlv(16, Uint8List(128)),
+        ...tlv(16, Uint8List(130)),
         ...tlv(24, Uint8List(195)),
         ...tlv(24, Uint8List(197)),
         ...tlv(9, []),
@@ -314,6 +405,8 @@ void main() {
         MintExtension.known(MintExtensionType.nonTransferable),
         MintExtension.known(MintExtensionType.confidentialTransferMint),
         MintExtension.known(MintExtensionType.confidentialTransferMint),
+        MintExtension.known(MintExtensionType.confidentialTransferFeeConfig),
+        MintExtension.known(MintExtensionType.confidentialTransferFeeConfig),
         MintExtension.known(MintExtensionType.confidentialMintBurn),
         MintExtension.known(MintExtensionType.confidentialMintBurn),
         MintExtension.known(
@@ -346,6 +439,8 @@ void main() {
 
   test('retains extension types when their state or values are invalid', () {
     final group = ByteData(80)..setUint64(64, 1, Endian.little);
+    final groupBytes = group.buffer.asUint8List()
+      ..setRange(32, 64, address.bytes);
     for (final offset in [32, 48]) {
       final scale = ByteData(56)
         ..setFloat64(32, 1, Endian.little)
@@ -353,7 +448,7 @@ void main() {
         ..setFloat64(offset, double.nan, Endian.little);
       expect(
         decode([
-          ...tlv(21, group.buffer.asUint8List()),
+          ...tlv(21, groupBytes),
           ...tlv(25, scale.buffer.asUint8List()),
           ...tlv(6, [0]),
           ...tlv(6, [3]),

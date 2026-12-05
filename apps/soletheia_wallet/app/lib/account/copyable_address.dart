@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'address_copy_button.dart';
+import '../clipboard.dart';
+import '../l10n.dart';
 
 class CopyableAddress extends StatelessWidget {
   const CopyableAddress({
@@ -10,35 +11,18 @@ class CopyableAddress extends StatelessWidget {
     required this.copiedMessage,
   });
 
-  static const _radius = BorderRadius.all(Radius.circular(16));
-  static const _padding = EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4);
-  static const _spacing = 4.0;
-
   final String address;
   final String copyTooltip;
   final String copiedMessage;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return CopyableValue(
+      value: address,
       color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      borderRadius: _radius,
-      textStyle: DefaultTextStyle.of(context).style,
-      child: Padding(
-        padding: _padding,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: _spacing,
-          children: [
-            Flexible(child: Text(address)),
-            AddressCopyButton(
-              address: address,
-              tooltip: copyTooltip,
-              copiedMessage: copiedMessage,
-            ),
-          ],
-        ),
-      ),
+      copyTooltip: copyTooltip,
+      copiedMessage: copiedMessage,
+      copyFailureMessage: AppLocalizations.of(context).addressCopyError,
     );
   }
 }
