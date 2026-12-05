@@ -1,37 +1,30 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
 import 'metadata_account_detail.dart';
-import 'metadata_account_detail_view_model.dart';
 
-class MetadataAccountDetailView extends ConsumerWidget {
+class MetadataAccountDetailView extends StatelessWidget {
   const MetadataAccountDetailView({
     super.key,
-    required this.mint,
-    required this.metadataAddress,
+    required this.account,
+    this.leading,
   });
 
-  final String mint;
-  final String metadataAddress;
+  final TokenMetadataAccount account;
+  final Widget? leading;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final metadata = ref.watch(
-      metadataAccountDetailViewModelProvider(mint, metadataAddress),
-    );
+  Widget build(BuildContext context) {
     return TokenDetailScaffold(
-      mint: mint,
-      title: l10n.metadataAccountDetailTitle,
-      sliverBuilder: (_, _) {
-        if (metadata != null) return MetadataAccountDetail(metadata: metadata);
-        return SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: Text(l10n.tokenMetadataUnavailable)),
-        );
-      },
+      address: account.metadata.source.address.toBase58(),
+      leading: leading,
+      title: AppLocalizations.of(context).metadataAccountDetailTitle,
+      body: MetadataAccountDetail(
+        metadata: account.metadata,
+        mint: account.mint,
+      ),
     );
   }
 }

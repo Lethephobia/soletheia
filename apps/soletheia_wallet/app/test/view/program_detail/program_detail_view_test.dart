@@ -4,15 +4,20 @@ import 'dart:typed_data';
 import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    show AppBar, MaterialApp, Scaffold, SingleChildScrollView;
 import 'package:soletheia/app.dart';
+import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/view/program_detail/program_metadata_section.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
 import '../../support/pump_wallet_widget.dart';
+import '../../support/test_chain_accounts.dart';
 import '../../support/wallet_account_test_container.dart';
 
 class _Holdings implements FungibleTokenHoldingReader {
@@ -28,15 +33,21 @@ class _Holdings implements FungibleTokenHoldingReader {
 }
 
 class _Accounts implements AccountReader {
-  _Accounts(this.program);
+  _Accounts(this.program, this.chain);
+  final TestChainAccounts chain;
   final AccountAddress program;
   final updates = StreamController<Account?>.broadcast();
   final addresses = <AccountAddress>[];
 
   @override
+  Future<TokenMetadataAccount?> readExternalMetadata(
+    OtherDataAccount account,
+  ) async => null;
+
+  @override
   Stream<Account?> watchByAddress(AccountAddress address) {
     addresses.add(address);
-    return address == program ? updates.stream : Stream.value(null);
+    return address == program ? updates.stream : chain.watchByAddress(address);
   }
 }
 
@@ -92,7 +103,11 @@ void main() {
   testWidgets(
     'the program tile and route share live metadata and load the executable only on the detail route',
     (tester) async {
-      final accounts = _Accounts(address);
+      final holdings = _Holdings(mint);
+      final chain = TestChainAccounts(
+        await holdings.watchByOwner(address).first,
+      );
+      final accounts = _Accounts(address, chain);
       final records = _Metadata();
       addTearDown(accounts.updates.close);
       addTearDown(records.updates.close);
@@ -103,7 +118,8 @@ void main() {
       );
       final container = await walletAccountTestContainer(
         repository: repository,
-        holdingReader: (_) => _Holdings(mint),
+        holdingReader: (_) => holdings,
+        mintReader: chain,
         accountReader: (_) => accounts,
         programMetadataReader: (_) => records,
       );
@@ -118,10 +134,10 @@ void main() {
       final tile = find.byType(TokenProgramTile);
       await tester.ensureVisible(tile);
       expect(
-        find.descendant(of: tile, matching: find.text('Token-2022')),
+        find.descendant(of: tile, matching: find.text('Program account')),
         findsOneWidget,
       );
-      expect(accounts.addresses, isEmpty);
+      expect(accounts.addresses, isNot(contains(address)));
       expect(records.queries, [
         {address},
       ]);
@@ -178,18 +194,27 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.descendant(of: page, matching: find.text('Token-2022')),
+        find.descendant(
+          of: page,
+          matching: find.widgetWithText(AppBar, 'Program account'),
+        ),
         findsOneWidget,
       );
-      expect(find.text('None (immutable)'), findsOneWidget);
-      expect(find.text('No program metadata available.'), findsOneWidget);
+      expect(find.text('Executable'), findsNothing);
+      final noUpgradeAuthority = find.descendant(
+        of: find.widgetWithText(TokenDetailField, 'Upgrade authority'),
+        matching: find.text('None'),
+      );
+      expect(noUpgradeAuthority, findsOneWidget);
+      expect(find.text('Program metadata'), findsNothing);
+      expect(tester.getSize(find.byType(ProgramMetadataSection)).height, 0);
 
       accounts.updates.addError(AccountReadFailed(Exception()));
       records.updates.add({address: metadata});
       await tester.pumpAndSettle();
-      expect(find.text('Could not load the program account.'), findsOneWidget);
-      expect(find.text('None (immutable)'), findsNothing);
-      expect(find.text('Published description'), findsOneWidget);
+      expect(find.text('Could not load account.'), findsOneWidget);
+      expect(noUpgradeAuthority, findsNothing);
+      expect(page, findsNothing);
       await tester.tap(find.text('Retry'));
       await tester.pump();
       expect(accounts.addresses.where((key) => key == address), [
@@ -207,19 +232,62 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No'), findsOneWidget);
-      expect(
-        find.text('Program account not found on this cluster.'),
-        findsNothing,
-      );
+      expect(find.text('Data account'), findsOneWidget);
+      expect(page, findsNothing);
+      expect(find.text('Owner program'), findsOneWidget);
       accounts.updates.add(null);
       await tester.pumpAndSettle();
       expect(
-        find.text('Program account not found on this cluster.'),
+        find.text('Account not found on this cluster.'),
         findsOneWidget,
       );
     },
   );
+
+  testWidgets('metadata stays hidden on first load and appears after retry', (
+    tester,
+  ) async {
+    final records = _Metadata();
+    addTearDown(records.updates.close);
+    final container = await walletAccountTestContainer(
+      programMetadataReader: (_) => records,
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ProgramMetadataSection(programId: id),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(records.queries, [
+      {address},
+    ]);
+    expect(tester.getSize(find.byType(ProgramMetadataSection)).height, 0);
+
+    records.updates.addError(ProgramMetadataReadFailed(Exception()));
+    await tester.pumpAndSettle();
+    expect(find.text('Program metadata'), findsNothing);
+    expect(find.text('Could not load program metadata.'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(records.queries, [
+      {address},
+      {address},
+    ]);
+    records.updates.add({address: metadata});
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Program metadata'), findsOneWidget);
+    expect(find.text('Published description'), findsOneWidget);
+  });
 
   test('replaces subscriptions when switching clusters or editing the active endpoint', () async {
     final main = _Metadata();

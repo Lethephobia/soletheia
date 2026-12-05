@@ -26,12 +26,7 @@ class TokenAccountTile extends StatelessWidget {
         ? amount
         : l10n.tokenAmountWithSymbol(amount, symbol);
     return TokenDetailTile(
-      onTap: () {
-        TokenAccountDetailRoute(
-          mint: account.mint.value.toBase58(),
-          tokenAccountAddress: address,
-        ).go(context);
-      },
+      onTap: () => AccountDetailRoute.open(context, account.address.value),
       title: Tooltip(
         triggerMode: TooltipTriggerMode.manual,
         message: address,

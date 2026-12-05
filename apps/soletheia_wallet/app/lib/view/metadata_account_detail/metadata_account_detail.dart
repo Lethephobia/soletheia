@@ -8,10 +8,14 @@ import '../../responsive.dart';
 import '../../token.dart';
 
 class MetadataAccountDetail extends ConsumerWidget {
-  const MetadataAccountDetail({super.key, required this.metadata, this.mint});
+  const MetadataAccountDetail({
+    super.key,
+    required this.metadata,
+    required this.mint,
+  });
 
   final TokenMetadata metadata;
-  final MintAccountAddress? mint;
+  final MintAccountAddress mint;
   static const _groupSpacing = 16.0;
 
   @override
@@ -40,21 +44,20 @@ class MetadataAccountDetail extends ConsumerWidget {
                 copyTooltip: l10n.metadataAccountDetailCopyAddress,
                 copiedMessage: l10n.metadataAccountDetailAddressCopied,
               ),
-              if (mint != null && metadata.name.value.isNotEmpty)
+              if (metadata.name.value.isNotEmpty)
                 TokenDetailField(
                   label: l10n.accountMetadataName,
                   value: Text(metadata.name.value),
                 ),
-              if (mint != null && metadata.symbol.value.isNotEmpty)
+              if (metadata.symbol.value.isNotEmpty)
                 TokenDetailField(
                   label: l10n.accountMetadataSymbol,
                   value: Text(metadata.symbol.value),
                 ),
-              if (mint case final mint?)
-                TokenDetailField(
-                  label: l10n.tokenAccountDetailMint,
-                  value: AccountListTile(address: mint.value),
-                ),
+              TokenDetailField(
+                label: l10n.tokenAccountDetailMint,
+                value: AccountListTile(address: mint.value),
+              ),
               if (uri != null)
                 TokenMetadataUriField(uri, document: extra?.json),
               TokenAuthorityField(
@@ -88,10 +91,7 @@ class MetadataAccountDetail extends ConsumerWidget {
             header: true,
             child: TokenFieldLabel(l10n.metadataAccountDetailOwnerHeading),
           ),
-          TokenProgramTile(
-            fallbackTitle: l10n.metadataAccountDetailOwnerProgram,
-            programId: metadata.source.owner.toBase58(),
-          ),
+          TokenProgramTile(programId: metadata.source.owner.toBase58()),
         ],
       ),
     );

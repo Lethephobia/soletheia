@@ -6,16 +6,20 @@ import '../../account.dart';
 import '../../account/account_type_label.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../wallet_account/wallet_account_menu_button.dart';
-import '../metadata_account_detail/metadata_account_detail.dart';
-import '../mint_detail/mint_detail.dart';
+import '../../token/token_detail_scaffold.dart';
+import '../metadata_account_detail.dart';
+import '../mint_detail.dart';
 import '../program_detail.dart';
-import '../token_account_detail/token_account_detail.dart';
+import '../token_account_detail.dart';
 import 'account_data_detail.dart';
 import 'account_detail_view_model.dart';
 
 class AccountDetailView extends ConsumerWidget {
-  const AccountDetailView({super.key, required this.address, this.leading});
+  const AccountDetailView({
+    super.key,
+    required this.address,
+    this.leading,
+  });
 
   final String address;
   final Widget? leading;
@@ -26,32 +30,32 @@ class AccountDetailView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = accountDetailViewModelProvider(address);
     final state = ref.watch(provider);
-    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final surface = Theme.of(context).colorScheme.surface;
     final String title;
     final Widget body;
     switch (state.account) {
       case AsyncData(value: final account?):
-        title = accountTypeLabel(l10n, account).$1;
         switch (account) {
-          case ProgramAccountVariant():
-            return ProgramDetailView(programId: address, leading: leading);
+          case ProgramAccountVariant(:final value):
+            return ProgramDetailView(account: value, leading: leading);
           case MintAccountVariant(:final value):
-            body = MintDetail(state.mint ?? value, symbol: state.symbol);
+            return MintDetailView(
+              mint: state.mint ?? value,
+              info: state.displayInfo,
+              leading: leading,
+            );
           case TokenAccountVariant(:final value):
-            body = TokenAccountDetail(
+            return TokenAccountDetailView(
               account: value,
               decimals: state.mint?.decimals,
-              symbol: state.symbol,
+              symbol: state.displayInfo.symbol,
+              leading: leading,
             );
           case TokenMetadataAccountVariant(:final value):
-            body = MetadataAccountDetail(
-              metadata: value.metadata,
-              mint: value.mint,
-            );
+            return MetadataAccountDetailView(account: value, leading: leading);
           case SystemAccountVariant() ||
               TokenMultisigAccountVariant() ||
               OtherDataAccountVariant():
+            title = accountTypeLabel(l10n, account).$1;
             body = AccountDataDetail(account: account);
         }
       case AsyncLoading():
@@ -85,31 +89,11 @@ class AccountDetailView extends ConsumerWidget {
           ),
         );
     }
-    final scaffold = Scaffold(
-      backgroundColor: surface,
-      appBar: AppBar(
-        leading: leading,
-        title: Text(title),
-        backgroundColor: surface,
-        scrolledUnderElevation: 0,
-        actions: wide ? null : const [WalletAccountMenuButton()],
-      ),
-      body: SafeArea(
-        child: DetailSelectionArea(
-          child: CustomScrollView(
-            primary: false,
-            key: PageStorageKey(address),
-            slivers: [body],
-          ),
-        ),
-      ),
-    );
-    if (!wide) return scaffold;
-    return Card.filled(
-      color: surface,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: scaffold,
+    return TokenDetailScaffold(
+      address: address,
+      title: title,
+      leading: leading,
+      body: body,
     );
   }
 }

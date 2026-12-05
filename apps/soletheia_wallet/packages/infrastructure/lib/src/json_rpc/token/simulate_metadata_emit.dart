@@ -13,7 +13,7 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
     required this.address,
     required this.owner,
     required this.feePayer,
-    required this.minContextSlot,
+    this.minContextSlot,
     this.start,
     this.end,
   }) : super('simulateTransaction');
@@ -21,7 +21,7 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
   final String address;
   final String owner;
   final String feePayer;
-  final int minContextSlot;
+  final int? minContextSlot;
   final int? start;
   final int? end;
 
@@ -54,7 +54,7 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
         'commitment': TokenAccountRpc.commitment,
         'replaceRecentBlockhash': true,
         'sigVerify': false,
-        'minContextSlot': minContextSlot,
+        if (minContextSlot != null) 'minContextSlot': minContextSlot,
       },
     ];
   }

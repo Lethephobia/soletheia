@@ -15,6 +15,7 @@ import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
 import '../../support/pump_wallet_widget.dart';
+import '../../support/test_chain_accounts.dart';
 import '../../support/wallet_account_test_container.dart';
 
 class _Holdings implements FungibleTokenHoldingReader {
@@ -111,9 +112,15 @@ void main() {
       const TestUnitOfWork(),
       WalletAccount(address: AccountAddress(Uint8List(32))),
     );
+    final holdings = _Holdings(account);
+    final chain = TestChainAccounts(
+      await holdings.watchByOwner(account.address.value).first,
+    );
     final container = await walletAccountTestContainer(
+      accountReader: (_) => chain,
+      mintReader: chain,
       repository: repository,
-      holdingReader: (_) => _Holdings(account),
+      holdingReader: (_) => holdings,
       offchainReader: offchainReader,
       clusterProgress: progress,
     );
@@ -631,7 +638,10 @@ void main() {
     expect(find.text('Metadata'), findsNothing);
     expect(find.text('Metadata pointer'), findsOneWidget);
     expect(find.text('Points to this mint'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Metadata account'), findsNothing);
+    expect(
+      find.widgetWithText(ListTile, 'Token metadata account'),
+      findsNothing,
+    );
     expect(find.text('Token metadata'), findsNothing);
     expect(
       find.descendant(of: metadata, matching: find.text('Metadata pointer')),
@@ -759,7 +769,10 @@ void main() {
       );
       await scrollTo(tester, find.text('Metadata pointer'));
       expect(find.text('Points to this mint'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Metadata account'), findsNothing);
+      expect(
+        find.widgetWithText(ListTile, 'Token metadata account'),
+        findsNothing,
+      );
       expect(find.text('Token metadata'), findsNothing);
       expect(find.byType(MintExtensionSection), findsOneWidget);
       expect(
@@ -982,7 +995,7 @@ void main() {
         await scrollTo(tester, find.text('Transfer fee config'));
         progress.add(progressAtSlot(32));
         await tester.pumpAndSettle();
-        final activeFee = find.text('From epoch 1 · Max 345');
+        final activeFee = find.text('From epoch 1 · Max 345 TEST');
         expect(activeFee, findsOneWidget);
 
         await scrollTo(tester, find.text('Attribute 30'));
@@ -1009,7 +1022,7 @@ void main() {
 
         await scrollTo(tester, activeFee, delta: -160);
         expect(subscriptions, 1);
-        Navigator.of(tester.element(detail)).pop();
+        await tester.pageBack();
         await tester.pumpAndSettle();
         expect(progress.hasListener, isFalse);
       },
@@ -1108,7 +1121,7 @@ void main() {
           ],
         ),
       );
-      final tile = find.widgetWithText(ListTile, 'Metadata account');
+      final tile = find.widgetWithText(ListTile, 'Token metadata account');
       await scrollTo(tester, tile);
       expect(find.text('Metadata pointer'), findsOneWidget);
       expect(find.text('Not set'), findsOneWidget);

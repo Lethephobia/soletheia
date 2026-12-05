@@ -21,7 +21,7 @@ class MintDetailTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
-      onTap: () => MintDetailRoute(mint: address).go(context),
+      onTap: () => AccountDetailRoute.open(context, mint.value),
     );
   }
 }

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:application/program.dart';
+import 'package:application/token.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:test/test.dart';
 
@@ -138,6 +140,88 @@ void main() {
     expect(iterator.current!.data.bytes, [4, 5]);
     expect(rpc.subscriptions, {key});
     expect(rpc.requests, hasLength(2));
+  });
+
+  group('external metadata', () {
+    final target = OtherDataAccount(
+      address: data,
+      owner: program,
+      lamports: Lamports(BigInt.one),
+      data: AccountData(Uint8List.fromList([23, 45])),
+    );
+    final mint = MintAccountAddress(AccountAddress(Uint8List(32)..first = 13));
+    final fields = [
+      ...authority.bytes,
+      ...mint.value.bytes,
+      3,
+      0,
+      0,
+      0,
+      ...utf8.encode('USD'),
+      1,
+      0,
+      0,
+      0,
+      ...utf8.encode('U'),
+      ...Uint8List(8),
+    ];
+
+    Map<String, Object?> emitted(AccountAddress owner, List<int> bytes) {
+      return {
+        'err': null,
+        'returnData': {
+          'programId': owner.toBase58(),
+          'data': [base64Encode(bytes), 'base64'],
+        },
+      };
+    }
+
+    setUp(() {
+      rpc.slotLeader = authority.toBase58();
+    });
+
+    test('reads the emitted mint directly without fetching or validating a pointer', () async {
+      rpc.simulation = emitted(program, fields);
+      final metadata = await reader.readExternalMetadata(target);
+      expect(metadata?.mint, mint);
+      expect(metadata?.metadata.name.value, 'USD');
+      expect(metadata?.metadata.updateAuthority, authority);
+      expect(
+        metadata?.metadata.source,
+        TokenMetadataSource.emit(address: data, owner: program),
+      );
+      expect(metadata?.data, target.data);
+      expect(metadata?.lamports, target.lamports);
+      expect(rpc.requests.map((request) => request.method), [
+        'getSlotLeader',
+        'simulateTransaction',
+      ]);
+      final message = base64Decode(rpc.requests.last.params.first as String);
+      expect(message.sublist(101, 133), data.bytes);
+      expect(message.sublist(133, 165), program.bytes);
+    });
+
+    test(
+      'returns null for unsupported, malformed or foreign return data',
+      () async {
+        for (final response in [
+          {'err': 'InvalidInstructionData'},
+          emitted(program, [1, 2]),
+          emitted(authority, fields),
+        ]) {
+          rpc.simulation = response;
+          expect(await reader.readExternalMetadata(target), isNull);
+        }
+      },
+    );
+
+    test('distinguishes RPC failure from an unsupported account', () async {
+      rpc.status = 503;
+      await expectLater(
+        reader.readExternalMetadata(target),
+        throwsA(isA<AccountReadFailed>()),
+      );
+    });
   });
 
   test('invalid or missing ProgramData is an error, and an identical recovery is emitted', () async {

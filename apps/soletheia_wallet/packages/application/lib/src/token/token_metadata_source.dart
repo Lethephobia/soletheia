@@ -14,6 +14,12 @@ sealed class TokenMetadataSource with _$TokenMetadataSource {
     required AccountAddress owner,
   }) = MetadataPointerSource;
 
+  /// Metadata returned directly by an SPL Token Metadata Interface program.
+  const factory TokenMetadataSource.emit({
+    required AccountAddress address,
+    required AccountAddress owner,
+  }) = EmitSource;
+
   const factory TokenMetadataSource.metaplex({
     required AccountAddress address,
     required AccountAddress owner,

@@ -7,16 +7,9 @@ part 'account_detail_view_state.freezed.dart';
 
 @freezed
 abstract class AccountDetailViewState with _$AccountDetailViewState {
-  const AccountDetailViewState._();
-
   const factory AccountDetailViewState({
     required AsyncValue<Account?> account,
     MintAccount? mint,
+    @Default(TokenDisplayInfo()) TokenDisplayInfo displayInfo,
   }) = _AccountDetailViewState;
-
-  TokenSymbol? get symbol {
-    final inline = mint?.extensionOf(MintExtensionType.tokenMetadata)?.value;
-    return mint?.metadata?.symbol ??
-        (inline is MintExtensionTokenMetadata ? inline.symbol : null);
-  }
 }

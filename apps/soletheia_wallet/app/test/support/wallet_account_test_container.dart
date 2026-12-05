@@ -21,6 +21,11 @@ import 'test_wallet_account_selection_store.dart';
 
 class _EmptyAccountReader implements AccountReader {
   @override
+  Future<TokenMetadataAccount?> readExternalMetadata(
+    OtherDataAccount account,
+  ) async => null;
+
+  @override
   Stream<Account?> watchByAddress(AccountAddress address) {
     return Stream.value(null);
   }

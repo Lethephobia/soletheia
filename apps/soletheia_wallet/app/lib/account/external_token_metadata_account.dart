@@ -1,0 +1,20 @@
+import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../network/current_rpc_endpoint.dart';
+import '../token/no_retry.dart';
+import 'account_reader.dart';
+
+part 'external_token_metadata_account.g.dart';
+
+@Riverpod(retry: noRetry)
+Future<TokenMetadataAccount?> externalTokenMetadataAccount(
+  Ref ref,
+  OtherDataAccount account,
+) {
+  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
+  return ref
+      .watch(accountReaderProvider(endpoint))
+      .readExternalMetadata(account);
+}

@@ -8,14 +8,9 @@ import '../routing/token_list.dart';
 import 'token_detail_tile.dart';
 
 class TokenProgramTile extends ConsumerWidget {
-  const TokenProgramTile({
-    super.key,
-    required this.programId,
-    required this.fallbackTitle,
-  });
+  const TokenProgramTile({super.key, required this.programId});
 
   final String programId;
-  final String fallbackTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,8 +22,7 @@ class TokenProgramTile extends ConsumerWidget {
       leading: ProgramAvatar(logo: metadata?.logo),
       title: Text(
         metadata?.name?.value ??
-            programName(AppLocalizations.of(context), programId) ??
-            fallbackTitle,
+            AppLocalizations.of(context).accountKindProgram,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -41,14 +35,7 @@ class TokenProgramTile extends ConsumerWidget {
         ),
       ),
       onTap: () {
-        if (AccountDetailRoute.contains(context)) {
-          AccountDetailRoute.open(
-            context,
-            AccountAddress.fromBase58(programId),
-          );
-        } else {
-          ProgramDetailRoute(programId: programId).goRelative(context);
-        }
+        AccountDetailRoute.open(context, AccountAddress.fromBase58(programId));
       },
     );
   }

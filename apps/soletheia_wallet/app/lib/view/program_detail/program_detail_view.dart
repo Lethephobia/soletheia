@@ -1,3 +1,4 @@
+import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,16 +13,16 @@ import 'program_detail_view_model.dart';
 import 'program_metadata_section.dart';
 
 class ProgramDetailView extends ConsumerWidget {
-  const ProgramDetailView({super.key, required this.programId, this.leading});
+  const ProgramDetailView({super.key, required this.account, this.leading});
 
   static const _padding = EdgeInsets.all(16);
   static const _fieldSpacing = 12.0;
-  static const _sectionSpacing = 24.0;
-  final String programId;
+  final ProgramAccount account;
   final Widget? leading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final programId = account.address.toBase58();
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final surface = Theme.of(context).colorScheme.surface;
@@ -40,9 +41,7 @@ class ProgramDetailView extends ConsumerWidget {
             ProgramAvatar(logo: metadata?.logo),
             Flexible(
               child: Text(
-                metadata?.name?.value ??
-                    programName(l10n, programId) ??
-                    l10n.programDetailTitle,
+                metadata?.name?.value ?? l10n.accountKindProgram,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -67,8 +66,7 @@ class ProgramDetailView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: _fieldSpacing),
-              ProgramAccountSection(programId: programId),
-              const SizedBox(height: _sectionSpacing),
+              ProgramAccountSection(account: account),
               ProgramMetadataSection(programId: programId),
             ],
           ),

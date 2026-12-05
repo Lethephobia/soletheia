@@ -1,32 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'token_holding_detail.dart';
+import 'token_holding_detail_view_model.dart';
 
-class TokenHoldingDetailView extends StatelessWidget {
+class TokenHoldingDetailView extends ConsumerWidget {
   const TokenHoldingDetailView({super.key, required this.mint});
 
   final String mint;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final detail = ref.watch(tokenHoldingDetailViewModelProvider(mint));
     return TokenDetailScaffold(
-      mint: mint,
+      address: mint,
       title: l10n.tokenHoldingDetailTitle,
-      flexibleTitleBuilder: (token, info) {
-        return TokenAmountLabel(
-          amount: token.totalAmount.toDecimalString(token.mintAccount.decimals),
-          symbol: info.symbol,
-          maxLines: 1,
-          symbolStyle: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        );
-      },
-      sliverBuilder: (token, info) => TokenHoldingDetail(token, info: info),
+      flexibleTitle: detail == null
+          ? Text(l10n.tokenHoldingDetailTitle)
+          : TokenAmountLabel(
+              amount: detail.holding.totalAmount.toDecimalString(
+                detail.holding.mintAccount.decimals,
+              ),
+              symbol: detail.info.symbol,
+              maxLines: 1,
+              symbolStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+      body: TokenBalancesBuilder.sliver(
+        showStatus: !PaneBreakpoint.of(context).isAtLeast(Bp.expanded),
+        builder: (balances) {
+          if (detail != null) {
+            return TokenHoldingDetail(detail.holding, info: detail.info);
+          }
+          return SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Text(
+                balances.tokens.isEmpty
+                    ? l10n.tokenSplEmpty
+                    : l10n.tokenMissingHolding,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

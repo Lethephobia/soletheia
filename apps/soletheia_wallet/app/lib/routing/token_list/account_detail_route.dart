@@ -7,7 +7,7 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
   // linked accounts can be revisited without a recursive route declaration.
   final String addressPath;
 
-  static bool contains(BuildContext context) {
+  static bool _contains(BuildContext context) {
     final state = GoRouterState.of(context);
     final path = state.pathParameters['addressPath'];
     return path != null &&
@@ -18,7 +18,7 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
     final state = GoRouterState.of(context);
     final key = address.toBase58();
     final current = state.pathParameters['addressPath'];
-    if (current == null || !contains(context)) {
+    if (current == null || !_contains(context)) {
       AccountDetailRoute(addressPath: key).goRelative(context);
       return;
     }

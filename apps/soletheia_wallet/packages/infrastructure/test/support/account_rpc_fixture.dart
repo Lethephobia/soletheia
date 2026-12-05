@@ -15,6 +15,8 @@ class AccountRpcFixture extends JsonRpcWebSocketClient {
   late void Function(String, int) notify;
   late void Function() reconnect;
   int status = 200;
+  String? slotLeader;
+  Map<String, Object?>? simulation;
 
   late final client = JsonRpcClient(
     Uri.parse('http://localhost'),
@@ -24,22 +26,29 @@ class AccountRpcFixture extends JsonRpcWebSocketClient {
       final method = body['method'] as String;
       requests.add((method: method, params: params));
       if (status != 200) return http.Response('', status);
-      final value = switch (method) {
-        'getAccountInfo' => accounts[params.first],
-        'getMultipleAccounts' => [
-          for (final address in params.first as List<dynamic>)
-            accounts[address],
-        ],
-        _ => throw StateError(method),
-      };
+      final Object? result;
+      if (method == 'getSlotLeader') {
+        result = slotLeader;
+      } else {
+        final value = switch (method) {
+          'simulateTransaction' => simulation,
+          'getAccountInfo' => accounts[params.first],
+          'getMultipleAccounts' => [
+            for (final address in params.first as List<dynamic>)
+              accounts[address],
+          ],
+          _ => throw StateError(method),
+        };
+        result = {
+          'context': {'slot': 100},
+          'value': value,
+        };
+      }
       return http.Response(
         stringifyJsonWithBigInts({
           'jsonrpc': '2.0',
           'id': body['id'],
-          'result': {
-            'context': {'slot': 100},
-            'value': value,
-          },
+          'result': result,
         }),
         200,
       );

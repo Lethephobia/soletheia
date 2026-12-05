@@ -1,43 +1,35 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../token.dart';
 import 'token_account_detail.dart';
-import 'token_account_detail_view_model.dart';
 
-class TokenAccountDetailView extends ConsumerWidget {
+class TokenAccountDetailView extends StatelessWidget {
   const TokenAccountDetailView({
     super.key,
-    required this.mint,
-    required this.tokenAccountAddress,
+    required this.account,
+    required this.decimals,
+    required this.symbol,
+    this.leading,
   });
 
-  final String mint;
-  final String tokenAccountAddress;
+  final TokenAccount account;
+  final TokenDecimals? decimals;
+  final TokenSymbol? symbol;
+  final Widget? leading;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final account = ref.watch(
-      tokenAccountDetailViewModelProvider(mint, tokenAccountAddress),
-    );
+  Widget build(BuildContext context) {
     return TokenDetailScaffold(
-      mint: mint,
-      title: l10n.tokenAccountDetailTitle,
-      sliverBuilder: (holding, info) {
-        if (account != null) {
-          return TokenAccountDetail(
-            account: account,
-            decimals: holding.mintAccount.decimals,
-            symbol: info.symbol,
-          );
-        }
-        return SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: Text(l10n.tokenAccountDetailUnavailable)),
-        );
-      },
+      address: account.address.value.toBase58(),
+      leading: leading,
+      title: AppLocalizations.of(context).tokenAccountDetailTitle,
+      body: TokenAccountDetail(
+        account: account,
+        decimals: decimals,
+        symbol: symbol,
+      ),
     );
   }
 }

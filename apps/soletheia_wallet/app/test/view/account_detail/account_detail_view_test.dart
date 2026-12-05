@@ -19,6 +19,11 @@ class _Reader implements AccountReader, MintAccountReader {
   AccountAddress? failing;
 
   @override
+  Future<TokenMetadataAccount?> readExternalMetadata(
+    OtherDataAccount account,
+  ) async => null;
+
+  @override
   Stream<Account?> watchByAddress(AccountAddress address) {
     if (address == failing) return Stream.error(AccountReadFailed(Exception()));
     return Stream.value(accounts[address]);
@@ -45,7 +50,7 @@ void main() {
   final system = key(3);
   final owner = key(4);
   final missing = key(5);
-  final path = '/tokens/mint/${parent.value.toBase58()}/details';
+  final path = '/tokens/mint/${parent.value.toBase58()}';
   late _Reader reader;
 
   Future<ProviderContainer> start(
@@ -191,7 +196,8 @@ void main() {
         final router = container.read(routerProvider);
         router.go('$path/account/${parent.value.toBase58()}');
         await tester.pumpAndSettle();
-        final tile = find.widgetWithText(AccountListTile, 'Token multisig');
+        const title = 'Token multisig account';
+        final tile = find.widgetWithText(AccountListTile, title);
         expect(
           find.descendant(of: tile, matching: find.text('1 of 2')),
           findsNothing,
@@ -200,7 +206,8 @@ void main() {
           find.descendant(of: tile, matching: find.text(multisig.toBase58())),
           findsOneWidget,
         );
-        await follow(tester, multisig, 'Token multisig');
+        await follow(tester, multisig, title);
+        expect(find.widgetWithText(AppBar, title), findsOneWidget);
         expect(find.text('Required signatures'), findsOneWidget);
         expect(find.text('1 of 2'), findsOneWidget);
         expect(find.text('Signers'), findsOneWidget);
@@ -229,7 +236,7 @@ void main() {
           find.byType(TokenListView),
           width > 1000 ? findsOneWidget : findsNothing,
         );
-        await follow(tester, SystemAccount.programId, 'Program');
+        await follow(tester, SystemAccount.programId, 'Program account');
         expect(find.byType(ProgramDetailView), findsOneWidget);
         expectTypeAvatar(tester, 'Data account', Icons.storage_outlined);
         await follow(tester, owner, 'Data account');
@@ -247,7 +254,7 @@ void main() {
         expect(router.state.uri.path, firstPath);
         await tester.pageBack();
         await tester.pumpAndSettle();
-        expect(find.byType(MintDetailView), findsOneWidget);
+        expect(find.byType(TokenHoldingDetailView), findsOneWidget);
       },
       variant: TargetPlatformVariant.only(
         width == 400 ? TargetPlatform.iOS : TargetPlatform.macOS,
@@ -339,6 +346,11 @@ void main() {
       expect(tester.widget<AccountAddressAvatar>(avatar).address, system);
       await follow(tester, system, 'System account');
       expect(find.text('1 SOL'), findsOneWidget);
+
+      router.go('/tokens/account/${pda.toBase58()}');
+      await tester.pumpAndSettle();
+      expect(find.byType(MetadataAccountDetailView), findsOneWidget);
+      expect(find.text('Other mint'), findsOneWidget);
     },
   );
 }

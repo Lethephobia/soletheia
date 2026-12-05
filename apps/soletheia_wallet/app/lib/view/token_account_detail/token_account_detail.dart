@@ -76,10 +76,7 @@ class TokenAccountDetail extends StatelessWidget {
             header: true,
             child: TokenFieldLabel(l10n.tokenProgramHeading),
           ),
-          TokenProgramTile(
-            programId: account.program.programId,
-            fallbackTitle: l10n.programDetailTitle,
-          ),
+          TokenProgramTile(programId: account.program.programId),
         ],
       ),
     );

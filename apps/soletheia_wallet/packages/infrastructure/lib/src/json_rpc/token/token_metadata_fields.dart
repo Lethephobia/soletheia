@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:collection/collection.dart';
 
 class TokenMetadataFields {
   const TokenMetadataFields({
+    required this.mint,
     required this.name,
     required this.symbol,
     required this.uri,
@@ -15,6 +15,7 @@ class TokenMetadataFields {
     required this.additionalMetadata,
   });
 
+  final MintAccountAddress mint;
   final TokenName name;
   final TokenSymbol symbol;
   final TokenMetadataUri? uri;
@@ -42,26 +43,24 @@ class TokenMetadataFields {
   }
 
   static TokenMetadataFields? readTokenMetadata(
-    Uint8List bytes,
-    MintAccountAddress mint,
-  ) {
-    return _read(bytes, mint, isMetaplex: false);
+    Uint8List bytes, [
+    MintAccountAddress? expectedMint,
+  ]) {
+    return _read(bytes, expectedMint, isMetaplex: false);
   }
 
   static TokenMetadataFields? _read(
     Uint8List bytes,
-    MintAccountAddress mint, {
+    MintAccountAddress? expectedMint, {
     required bool isMetaplex,
   }) {
     final mintOffset = isMetaplex ? 33 : 32;
     var offset = mintOffset + 32;
-    if (bytes.length < offset ||
-        !const ListEquality<int>().equals(
-          Uint8List.sublistView(bytes, mintOffset, offset),
-          mint.value.bytes,
-        )) {
-      return null;
-    }
+    if (bytes.length < offset) return null;
+    final mint = MintAccountAddress(
+      AccountAddress(Uint8List.sublistView(bytes, mintOffset, offset)),
+    );
+    if (expectedMint != null && mint != expectedMint) return null;
     final data = ByteData.sublistView(bytes);
     String readString({bool trimPadding = true}) {
       if (offset + 4 > bytes.length) throw const FormatException();
@@ -103,6 +102,7 @@ class TokenMetadataFields {
         mintOffset,
       );
       return TokenMetadataFields(
+        mint: mint,
         updateAuthority: isMetaplex || authority.any((byte) => byte != 0)
             ? AccountAddress(authority)
             : null,

@@ -11,6 +11,8 @@ import 'program_read_failure.dart';
 class ProgramMetadataSection extends ConsumerWidget {
   const ProgramMetadataSection({super.key, required this.programId});
 
+  static const _padding = EdgeInsets.only(top: 24);
+
   final String programId;
 
   @override
@@ -18,6 +20,20 @@ class ProgramMetadataSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = programDetailViewModelProvider(programId);
     final state = ref.watch(provider.select((state) => state.metadata));
+    final content = switch (state) {
+      AsyncLoading() || AsyncData(value: null) => null,
+      AsyncError() => ProgramReadFailure(
+        message: l10n.programDetailMetadataFailure,
+        onRetry: ref.read(provider.notifier).retryMetadata,
+      ),
+      AsyncData(:final value?) => _fields(context, value),
+    };
+    if (content == null) return const SizedBox.shrink();
+    return Padding(padding: _padding, child: content);
+  }
+
+  Widget _fields(BuildContext context, ProgramMetadata metadata) {
+    final l10n = AppLocalizations.of(context);
     return TokenDetailSection(
       children: [
         Semantics(
@@ -27,22 +43,6 @@ class ProgramMetadataSection extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        switch (state) {
-          AsyncLoading() => const LinearProgressIndicator(),
-          AsyncError() => ProgramReadFailure(
-            message: l10n.programDetailMetadataFailure,
-            onRetry: ref.read(provider.notifier).retryMetadata,
-          ),
-          AsyncData(value: null) => Text(l10n.programDetailMetadataUnavailable),
-          AsyncData(:final value?) => _fields(l10n, value),
-        },
-      ],
-    );
-  }
-
-  Widget _fields(AppLocalizations l10n, ProgramMetadata metadata) {
-    return TokenDetailSection(
-      children: [
         if (metadata.description case final description?)
           Text(description.value),
         TokenDetailField(

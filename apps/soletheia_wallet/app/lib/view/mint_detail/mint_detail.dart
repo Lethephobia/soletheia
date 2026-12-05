@@ -132,10 +132,7 @@ class MintDetail extends ConsumerWidget {
           const SizedBox(height: _groupSpacing),
           MintDetailGroup(
             heading: l10n.tokenProgramHeading,
-            child: TokenProgramTile(
-              fallbackTitle: l10n.programDetailTitle,
-              programId: mint.program.programId,
-            ),
+            child: TokenProgramTile(programId: mint.program.programId),
           ),
           for (final section in singleFieldSections) ...[
             const SizedBox(height: _groupSpacing),
