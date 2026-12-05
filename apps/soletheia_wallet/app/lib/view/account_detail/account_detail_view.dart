@@ -11,7 +11,7 @@ import '../metadata_account_detail.dart';
 import '../mint_detail.dart';
 import '../program_detail.dart';
 import '../token_account_detail.dart';
-import 'account_data_detail.dart';
+import 'account_detail_body.dart';
 import 'account_detail_view_model.dart';
 
 class AccountDetailView extends ConsumerWidget {
@@ -37,26 +37,30 @@ class AccountDetailView extends ConsumerWidget {
         switch (account) {
           case ProgramAccountVariant(:final value):
             return ProgramDetailView(account: value, leading: leading);
-          case MintAccountVariant(:final value):
+          case DataAccountVariant(value: MintAccountVariant(:final value)):
             return MintDetailView(
               mint: state.mint ?? value,
               info: state.displayInfo,
               leading: leading,
             );
-          case TokenAccountVariant(:final value):
+          case DataAccountVariant(value: TokenAccountVariant(:final value)):
             return TokenAccountDetailView(
               account: value,
               decimals: state.mint?.decimals,
               symbol: state.displayInfo.symbol,
               leading: leading,
             );
-          case TokenMetadataAccountVariant(:final value):
+          case DataAccountVariant(
+            value: TokenMetadataAccountVariant(:final value),
+          ):
             return MetadataAccountDetailView(account: value, leading: leading);
           case SystemAccountVariant() ||
-              TokenMultisigAccountVariant() ||
-              OtherDataAccountVariant():
+              DataAccountVariant(
+                value: TokenMultisigAccountVariant() ||
+                    OtherDataAccountVariant(),
+              ):
             title = accountTypeLabel(l10n, account).$1;
-            body = AccountDataDetail(account: account);
+            body = AccountDetailBody(account: account);
         }
       case AsyncLoading():
         title = l10n.accountKindUnknown;

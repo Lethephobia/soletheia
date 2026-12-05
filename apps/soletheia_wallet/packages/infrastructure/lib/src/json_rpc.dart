@@ -11,6 +11,7 @@ export 'json_rpc/json_rpc_watch.dart';
 export 'json_rpc/json_rpc_web_socket_client.dart';
 export 'json_rpc/json_rpc_web_socket_client_config.dart';
 export 'json_rpc/network.dart';
+export 'json_rpc/program/json_rpc_program_security_txt_reader.dart';
 export 'json_rpc/token/json_rpc_mint_account_reader.dart';
 export 'json_rpc/token/json_rpc_mint_account_reader_config.dart';
 export 'json_rpc/token/json_rpc_sol_balance_reader.dart';

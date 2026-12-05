@@ -11,19 +11,25 @@ import '../l10n.dart';
       l10n.accountKindSystem,
       Icons.account_balance_outlined,
     ),
-    MintAccountVariant() => (l10n.accountKindMint, Icons.token_outlined),
-    TokenAccountVariant() => (
+    DataAccountVariant(value: MintAccountVariant()) => (
+      l10n.accountKindMint,
+      Icons.token_outlined,
+    ),
+    DataAccountVariant(value: TokenAccountVariant()) => (
       l10n.accountKindToken,
       Icons.account_balance_wallet_outlined,
     ),
-    TokenMultisigAccountVariant() => (
+    DataAccountVariant(value: TokenMultisigAccountVariant()) => (
       l10n.accountKindTokenMultisig,
       Icons.group_outlined,
     ),
-    TokenMetadataAccountVariant() => (
+    DataAccountVariant(value: TokenMetadataAccountVariant()) => (
       l10n.accountKindMetadata,
       Icons.description_outlined,
     ),
-    OtherDataAccountVariant() => (l10n.accountKindData, Icons.storage_outlined),
+    DataAccountVariant(value: OtherDataAccountVariant()) => (
+      l10n.accountKindData,
+      Icons.storage_outlined,
+    ),
   };
 }

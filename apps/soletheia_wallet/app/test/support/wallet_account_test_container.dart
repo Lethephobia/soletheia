@@ -31,6 +31,12 @@ class _EmptyAccountReader implements AccountReader {
   }
 }
 
+class _EmptyProgramSecurityTxtReader implements ProgramSecurityTxtReader {
+  @override
+  Future<ProgramSecurityTxt?> read(DeployedProgramAccount program) async =>
+      null;
+}
+
 class _EmptyProgramMetadataReader implements ProgramMetadataReader {
   @override
   Stream<Map<AccountAddress, ProgramMetadata>> watchMany(
@@ -164,6 +170,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
   ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
+  ProgramSecurityTxtReader? programSecurityTxtReader,
   TokenRegistry? tokenRegistry,
   TokenOffchainMetadataReader? offchainReader,
   RpcEndpointVerifier? verifier,
@@ -198,6 +205,9 @@ Future<ProviderContainer> walletAccountTestContainer({
       accountReaderProvider.overrideWith((ref, endpoint) {
         return accountReader?.call(endpoint) ?? _EmptyAccountReader();
       }),
+      programSecurityTxtReaderProvider.overrideWithValue(
+        programSecurityTxtReader ?? _EmptyProgramSecurityTxtReader(),
+      ),
       programMetadataReaderProvider.overrideWith((ref, endpoint) {
         return programMetadataReader?.call(endpoint) ??
             _EmptyProgramMetadataReader();

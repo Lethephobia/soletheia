@@ -1,12 +1,14 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show AppBar, MaterialApp, Scaffold, SingleChildScrollView;
+    show AppBar, MaterialApp, Scaffold, SingleChildScrollView, Theme;
+import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/clipboard.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart';
@@ -51,6 +53,19 @@ class _Accounts implements AccountReader {
   }
 }
 
+class _SecurityTxt implements ProgramSecurityTxtReader {
+  int reads = 0;
+
+  @override
+  Future<ProgramSecurityTxt?> read(DeployedProgramAccount program) async {
+    reads++;
+    return const ProgramSecurityTxt(
+      name: ProgramName('Embedded program'),
+      description: ProgramDescription('Embedded description'),
+    );
+  }
+}
+
 class _Metadata implements ProgramMetadataReader {
   final updates =
       StreamController<Map<AccountAddress, ProgramMetadata>>.broadcast();
@@ -80,7 +95,7 @@ void main() {
   final data = AccountAddress(Uint8List(32)..last = 3);
   final upgradeAuthority = AccountAddress(Uint8List(32)..last = 4);
   final metadataAuthority = AccountAddress(Uint8List(32)..last = 5);
-  final account = ProgramAccount(
+  final account = DeployedProgramAccount(
     address: address,
     owner: loader,
     lamports: Lamports(BigInt.one),
@@ -101,8 +116,9 @@ void main() {
   );
 
   testWidgets(
-    'the program tile and route share live metadata and load the executable only on the detail route',
+    'the program tile and route share the program and its live metadata',
     (tester) async {
+      final securityTxt = _SecurityTxt();
       final holdings = _Holdings(mint);
       final chain = TestChainAccounts(
         await holdings.watchByOwner(address).first,
@@ -122,6 +138,7 @@ void main() {
         mintReader: chain,
         accountReader: (_) => accounts,
         programMetadataReader: (_) => records,
+        programSecurityTxtReader: securityTxt,
       );
       await pumpWalletWidget(
         tester,
@@ -137,7 +154,7 @@ void main() {
         find.descendant(of: tile, matching: find.text('Program account')),
         findsOneWidget,
       );
-      expect(accounts.addresses, isNot(contains(address)));
+      expect(accounts.addresses.where((key) => key == address), [address]);
       expect(records.queries, [
         {address},
       ]);
@@ -182,6 +199,11 @@ void main() {
           findsOneWidget,
         );
       }
+      expect(securityTxt.reads, 0);
+      records.updates.add({address: metadata.copyWith(description: null)});
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Published program'), findsOneWidget);
+      expect(find.text('Embedded description'), findsOneWidget);
       records.updates.add({});
       accounts.updates.add(
         Account.program(
@@ -196,7 +218,7 @@ void main() {
       expect(
         find.descendant(
           of: page,
-          matching: find.widgetWithText(AppBar, 'Program account'),
+          matching: find.widgetWithText(AppBar, 'Embedded program'),
         ),
         findsOneWidget,
       );
@@ -207,7 +229,7 @@ void main() {
       );
       expect(noUpgradeAuthority, findsOneWidget);
       expect(find.text('Program metadata'), findsNothing);
-      expect(tester.getSize(find.byType(ProgramMetadataSection)).height, 0);
+      expect(find.text('Embedded description'), findsOneWidget);
 
       accounts.updates.addError(AccountReadFailed(Exception()));
       records.updates.add({address: metadata});
@@ -222,12 +244,14 @@ void main() {
         address,
       ]);
       accounts.updates.add(
-        Account.otherData(
-          OtherDataAccount(
-            address: address,
-            owner: loader,
-            lamports: account.lamports,
-            data: account.data,
+        Account.data(
+          DataAccount.other(
+            OtherDataAccount(
+              address: address,
+              owner: loader,
+              lamports: account.lamports,
+              data: account.data,
+            ),
           ),
         ),
       );
@@ -241,6 +265,91 @@ void main() {
         find.text('Account not found on this cluster.'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'a builtin opens under its registration name and its loader is copy-only',
+    (tester) async {
+      final holdings = _Holdings(mint.copyWith(mintAuthority: address));
+      final chain = TestChainAccounts(
+        await holdings.watchByOwner(address).first,
+      );
+      const name = ProgramName('solana_system_program');
+      chain.accounts[address] = Account.program(
+        ProgramAccount.builtin(
+          address: address,
+          lamports: account.lamports,
+          data: AccountData(Uint8List.fromList(name.value.codeUnits)),
+          name: name,
+        ),
+      );
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: address),
+      );
+      final container = await walletAccountTestContainer(
+        repository: repository,
+        holdingReader: (_) => holdings,
+        mintReader: chain,
+        accountReader: (_) => chain,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      await tester.tap(find.byType(TokenBalanceTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(MintDetailTile));
+      await tester.pumpAndSettle();
+      final tile = find.byType(TokenProgramTile);
+      await tester.ensureVisible(tile);
+      expect(find.widgetWithText(TokenProgramTile, name.value), findsOneWidget);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, name.value), findsOneWidget);
+      final owner = find.widgetWithText(TokenDetailField, 'Owner');
+      expect(
+        find.descendant(of: owner, matching: find.text('Native Loader')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: owner, matching: find.byType(AccountListTile)),
+        findsNothing,
+      );
+      final copy = find.descendant(
+        of: owner,
+        matching: find.byType(CopyableValue),
+      );
+      expect(
+        tester.widget<CopyableValue>(copy).color,
+        Theme.of(tester.element(owner)).colorScheme.surfaceContainerLowest,
+      );
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final button = find.descendant(
+        of: owner,
+        matching: find.byTooltip('Copy account address'),
+      );
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(copied, ProgramAccount.nativeLoaderId.toBase58());
     },
   );
 
@@ -287,6 +396,10 @@ void main() {
     expect(find.text('Retry'), findsNothing);
     expect(find.text('Program metadata'), findsOneWidget);
     expect(find.text('Published description'), findsOneWidget);
+    records.updates.add({});
+    await tester.pumpAndSettle();
+    expect(find.text('Program metadata'), findsNothing);
+    expect(tester.getSize(find.byType(ProgramMetadataSection)).height, 0);
   });
 
   test('replaces subscriptions when switching clusters or editing the active endpoint', () async {

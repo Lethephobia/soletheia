@@ -14,15 +14,11 @@ class TokenProgramTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final metadata = ref
-        .watch(programMetadataProvider(programId))
-        .asData
-        ?.value;
+    final info = ref.watch(programDisplayInfoProvider(programId));
     return TokenDetailTile(
-      leading: ProgramAvatar(logo: metadata?.logo),
+      leading: ProgramAvatar(logo: info.logo),
       title: Text(
-        metadata?.name?.value ??
-            AppLocalizations.of(context).accountKindProgram,
+        info.name?.value ?? AppLocalizations.of(context).accountKindProgram,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

@@ -35,7 +35,9 @@ class _Reader implements AccountReader, MintAccountReader {
   ) {
     return Stream.value({
       for (final mint in mints)
-        if (accounts[mint.value] case MintAccountVariant(:final value))
+        if (accounts[mint.value] case DataAccountVariant(
+          value: MintAccountVariant(:final value),
+        ))
           mint: value,
     });
   }
@@ -81,19 +83,21 @@ void main() {
       SystemAccount(address: system, lamports: lamports, data: data),
     );
     reader.accounts[SystemAccount.programId] = Account.program(
-      ProgramAccount(
+      ProgramAccount.deployed(
         address: SystemAccount.programId,
         owner: owner,
         lamports: lamports,
         data: data,
       ),
     );
-    reader.accounts[owner] = Account.otherData(
-      OtherDataAccount(
-        address: owner,
-        owner: missing,
-        lamports: lamports,
-        data: data,
+    reader.accounts[owner] = Account.data(
+      DataAccount.other(
+        OtherDataAccount(
+          address: owner,
+          owner: missing,
+          lamports: lamports,
+          data: data,
+        ),
       ),
     );
   });
@@ -136,14 +140,16 @@ void main() {
       [system, owner, missing],
     ]) {
       final multisig = key(10 + signers.length);
-      reader.accounts[multisig] = Account.tokenMultisig(
-        TokenMultisigAccount(
-          address: multisig,
-          lamports: lamports,
-          data: data,
-          program: TokenProgram.token2022,
-          numRequiredSigners: 1,
-          signers: signers,
+      reader.accounts[multisig] = Account.data(
+        DataAccount.tokenMultisig(
+          TokenMultisigAccount(
+            address: multisig,
+            lamports: lamports,
+            data: data,
+            program: TokenProgram.token2022,
+            numRequiredSigners: 1,
+            signers: signers,
+          ),
         ),
       );
       router.go('/tokens/account/${multisig.toBase58()}');
@@ -171,25 +177,29 @@ void main() {
       'opens a mint authority multisig and follows its signers at width $width',
       (tester) async {
         final multisig = key(9);
-        reader.accounts[parent.value] = Account.mint(
-          MintAccount(
-            address: parent,
-            lamports: lamports,
-            data: data,
-            program: TokenProgram.token2022,
-            mintAuthority: multisig,
-            supply: TokenAmount(BigInt.one),
-            decimals: TokenDecimals(0),
+        reader.accounts[parent.value] = Account.data(
+          DataAccount.mint(
+            MintAccount(
+              address: parent,
+              lamports: lamports,
+              data: data,
+              program: TokenProgram.token2022,
+              mintAuthority: multisig,
+              supply: TokenAmount(BigInt.one),
+              decimals: TokenDecimals(0),
+            ),
           ),
         );
-        reader.accounts[multisig] = Account.tokenMultisig(
-          TokenMultisigAccount(
-            address: multisig,
-            lamports: lamports,
-            data: data,
-            program: TokenProgram.token2022,
-            numRequiredSigners: 1,
-            signers: [owner, system],
+        reader.accounts[multisig] = Account.data(
+          DataAccount.tokenMultisig(
+            TokenMultisigAccount(
+              address: multisig,
+              lamports: lamports,
+              data: data,
+              program: TokenProgram.token2022,
+              numRequiredSigners: 1,
+              signers: [owner, system],
+            ),
           ),
         );
         final container = await start(tester, width: width);
@@ -289,25 +299,29 @@ void main() {
         amount: TokenAmount(BigInt.from(1250)),
         isAssociated: true,
       );
-      reader.accounts[tokenAddress] = Account.token(token);
-      reader.accounts[mintAddress.value] = Account.mint(
-        MintAccount(
-          address: mintAddress,
-          lamports: lamports,
-          data: data,
-          program: TokenProgram.original,
-          mintAuthority: tokenAddress,
-          supply: token.amount,
-          decimals: TokenDecimals(2),
-          metadata: metadata,
+      reader.accounts[tokenAddress] = Account.data(DataAccount.token(token));
+      reader.accounts[mintAddress.value] = Account.data(
+        DataAccount.mint(
+          MintAccount(
+            address: mintAddress,
+            lamports: lamports,
+            data: data,
+            program: TokenProgram.original,
+            mintAuthority: tokenAddress,
+            supply: token.amount,
+            decimals: TokenDecimals(2),
+            metadata: metadata,
+          ),
         ),
       );
-      reader.accounts[pda] = Account.metadata(
-        TokenMetadataAccount(
-          mint: mintAddress,
-          metadata: metadata,
-          lamports: lamports,
-          data: data,
+      reader.accounts[pda] = Account.data(
+        DataAccount.metadata(
+          TokenMetadataAccount(
+            mint: mintAddress,
+            metadata: metadata,
+            lamports: lamports,
+            data: data,
+          ),
         ),
       );
       reader.failing = tokenAddress;

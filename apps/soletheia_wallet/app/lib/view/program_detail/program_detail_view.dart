@@ -26,9 +26,9 @@ class ProgramDetailView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final surface = Theme.of(context).colorScheme.surface;
-    final metadata = ref.watch(
+    final displayInfo = ref.watch(
       programDetailViewModelProvider(programId)
-          .select((state) => state.metadata.asData?.value),
+          .select((state) => state.displayInfo),
     );
     final scaffold = Scaffold(
       backgroundColor: surface,
@@ -38,10 +38,10 @@ class ProgramDetailView extends ConsumerWidget {
         title: Row(
           spacing: _fieldSpacing,
           children: [
-            ProgramAvatar(logo: metadata?.logo),
+            ProgramAvatar(logo: displayInfo.logo),
             Flexible(
               child: Text(
-                metadata?.name?.value ?? l10n.accountKindProgram,
+                displayInfo.name?.value ?? l10n.accountKindProgram,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

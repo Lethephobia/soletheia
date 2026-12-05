@@ -35,8 +35,8 @@ class AccountListTile extends ConsumerWidget {
       AsyncError() => (l10n.accountReadFailure, Icons.error_outline),
     };
     final account = state.asData?.value;
-    final metadata = account is ProgramAccountVariant
-        ? ref.watch(programMetadataProvider(key)).value
+    final info = account is ProgramAccountVariant
+        ? ref.watch(programDisplayInfoProvider(key))
         : null;
     return TokenDetailTile(
       isFirst: isFirst,
@@ -45,12 +45,12 @@ class AccountListTile extends ConsumerWidget {
         SystemAccountVariant() => AccountAddressAvatar(
           address: account.address,
         ),
-        ProgramAccountVariant() => ProgramAvatar(logo: metadata?.logo),
+        ProgramAccountVariant() => ProgramAvatar(logo: info?.logo),
         null => Icon(icon),
         _ => CircleAvatar(radius: _avatarRadius, child: Icon(icon)),
       },
       title: Text(
-        metadata?.name?.value ?? title,
+        info?.name?.value ?? title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

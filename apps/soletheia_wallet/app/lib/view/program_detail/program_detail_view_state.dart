@@ -8,5 +8,6 @@ part 'program_detail_view_state.freezed.dart';
 abstract class ProgramDetailViewState with _$ProgramDetailViewState {
   const factory ProgramDetailViewState({
     required AsyncValue<ProgramMetadata?> metadata,
+    required ProgramDisplayInfo displayInfo,
   }) = _ProgramDetailViewState;
 }

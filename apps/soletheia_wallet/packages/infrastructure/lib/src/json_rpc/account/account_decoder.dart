@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
@@ -15,8 +16,18 @@ class AccountDecoder {
     ProgramData? programData,
   }) async {
     if (info.executable) {
+      if (info.owner == ProgramAccount.nativeLoaderId) {
+        return Account.program(
+          ProgramAccount.builtin(
+            address: info.address,
+            lamports: info.lamports,
+            data: info.data,
+            name: _builtinName(info.bytes),
+          ),
+        );
+      }
       return Account.program(
-        ProgramAccount(
+        ProgramAccount.deployed(
           address: info.address,
           owner: info.owner,
           lamports: info.lamports,
@@ -34,16 +45,20 @@ class AccountDecoder {
         ),
       );
     }
+    return Account.data(await _readData(info));
+  }
+
+  static Future<DataAccount> _readData(JsonRpcAccountData info) async {
     final bytes = info.data.bytes;
     final raw = MetadataAccount(info);
     for (final program in TokenProgram.values) {
       if (info.owner != program.address) continue;
       final multisig = TokenMultisigAccountDecoder(program).read(info);
-      if (multisig != null) return Account.tokenMultisig(multisig);
+      if (multisig != null) return DataAccount.tokenMultisig(multisig);
       final mint = raw.readMint();
-      if (mint != null) return Account.mint(mint);
+      if (mint != null) return DataAccount.mint(mint);
       final token = await TokenAccountDecoder(program).read(info);
-      if (token != null) return Account.token(token);
+      if (token != null) return DataAccount.token(token);
       break;
     }
     if (raw.owner == MetadataAccount.metaplex &&
@@ -57,7 +72,7 @@ class AccountDecoder {
         TokenMetadataSource.metaplex(address: info.address, owner: info.owner),
       );
       if (fields != null) {
-        return Account.metadata(
+        return DataAccount.metadata(
           TokenMetadataAccount(
             mint: mint,
             metadata: fields.metadata,
@@ -67,7 +82,7 @@ class AccountDecoder {
         );
       }
     }
-    return Account.otherData(
+    return DataAccount.other(
       OtherDataAccount(
         address: info.address,
         owner: info.owner,
@@ -75,5 +90,17 @@ class AccountDecoder {
         data: info.data,
       ),
     );
+  }
+
+  static ProgramName? _builtinName(Uint8List bytes) {
+    try {
+      final name = utf8.decode(bytes);
+      if (name.trim().isEmpty || name.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+        return null;
+      }
+      return ProgramName(name);
+    } on FormatException {
+      return null;
+    }
   }
 }

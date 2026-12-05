@@ -73,14 +73,15 @@ void main() {
         }
         final account = await AccountDecoder.read(
           info(program.programId, bytes),
-        ) as TokenMultisigAccountVariant;
+        ) as DataAccountVariant;
+        final payload = (account.value as TokenMultisigAccountVariant).value;
         expect(account.address, address);
         expect(account.owner, program.address);
         expect(account.lamports.value, BigInt.one);
         expect(account.data.bytes, bytes);
-        expect(account.value.program, program);
-        expect(account.value.numRequiredSigners, required);
-        expect(account.value.signers, signers);
+        expect(payload.program, program);
+        expect(payload.numRequiredSigners, required);
+        expect(payload.signers, signers);
       }
     });
 
@@ -91,15 +92,16 @@ void main() {
       bytes.fillRange(36, 44, 255);
       final account = await AccountDecoder.read(
         info(program.programId, bytes),
-      ) as MintAccountVariant;
-      expect(account.value.address.value, address);
+      ) as DataAccountVariant;
+      final payload = (account.value as MintAccountVariant).value;
+      expect(payload.address.value, address);
       expect(account.address, address);
       expect(account.owner, program.address);
       expect(account.data.bytes, bytes);
       expect(account.lamports.value, BigInt.one);
-      expect(account.value.program, program);
-      expect(account.value.decimals.value, 9);
-      expect(account.value.supply.value, maxU64);
+      expect(payload.program, program);
+      expect(payload.decimals.value, 9);
+      expect(payload.supply.value, maxU64);
     });
 
     test(
@@ -122,15 +124,16 @@ void main() {
         }
         final account = await AccountDecoder.read(
           info(program.programId, bytes, key: ata),
-        ) as TokenAccountVariant;
+        ) as DataAccountVariant;
+        final payload = (account.value as TokenAccountVariant).value;
         expect(account.owner.toBase58(), program.programId);
         expect(account.address, ata);
         expect(account.data.bytes, bytes);
-        expect(account.value.owner, owner);
-        expect(account.value.mint, mint);
-        expect(account.value.address.value, ata);
-        expect(account.value.amount.value, maxU64);
-        expect(account.value.isAssociated, isTrue);
+        expect(payload.owner, owner);
+        expect(payload.mint, mint);
+        expect(payload.address.value, ata);
+        expect(payload.amount.value, maxU64);
+        expect(payload.isAssociated, isTrue);
       },
     );
   }
@@ -164,9 +167,10 @@ void main() {
           ..[165] = 1;
     final account = await AccountDecoder.read(
       info(TokenProgram.token2022.programId, bytes),
-    ) as MintAccountVariant;
+    ) as DataAccountVariant;
+    final payload = (account.value as MintAccountVariant).value;
     final extension =
-        account.value.extensionOf(MintExtensionType.tokenMetadata)!.value
+        payload.extensionOf(MintExtensionType.tokenMetadata)!.value
             as MintExtensionTokenMetadata;
     expect(extension.name.value, 'A');
     expect(extension.symbol.value, 'B');
@@ -195,14 +199,15 @@ void main() {
       ]);
       final account = await AccountDecoder.read(
         info(TokenMetadataSource.metaplexProgramId, bytes),
-      ) as TokenMetadataAccountVariant;
+      ) as DataAccountVariant;
+      final payload = (account.value as TokenMetadataAccountVariant).value;
       expect(account.address, address);
       expect(account.owner.toBase58(), TokenMetadataSource.metaplexProgramId);
       expect(account.data.bytes, bytes);
-      expect(account.value.mint, mint);
-      expect(account.value.metadata.name.value, 'Dollar');
-      expect(account.value.metadata.source.address, address);
-      expect(account.value.metadata.updateAuthority, owner);
+      expect(payload.mint, mint);
+      expect(payload.metadata.name.value, 'Dollar');
+      expect(payload.metadata.source.address, address);
+      expect(payload.metadata.updateAuthority, owner);
     },
   );
 
@@ -228,7 +233,10 @@ void main() {
         (address.toBase58(), Uint8List(82)..[45] = 1),
       ]) {
         final account = await AccountDecoder.read(info(owner, bytes));
-        expect(account, isA<OtherDataAccountVariant>());
+        expect(
+          (account as DataAccountVariant).value,
+          isA<OtherDataAccountVariant>(),
+        );
         expect(account.data.bytes, bytes);
       }
     },
@@ -250,7 +258,10 @@ void main() {
       ]) {
         final bytes = Uint8List(length)..setAll(0, header);
         final account = await AccountDecoder.read(info(program, bytes));
-        expect(account, isA<OtherDataAccountVariant>());
+        expect(
+          (account as DataAccountVariant).value,
+          isA<OtherDataAccountVariant>(),
+        );
         expect(account.data.bytes, bytes);
       }
     },

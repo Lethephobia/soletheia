@@ -20,19 +20,33 @@ class ProgramMetadataSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = programDetailViewModelProvider(programId);
     final state = ref.watch(provider.select((state) => state.metadata));
+    final description = ref.watch(
+      provider.select((state) => state.displayInfo.description),
+    );
     final content = switch (state) {
-      AsyncLoading() || AsyncData(value: null) => null,
-      AsyncError() => ProgramReadFailure(
-        message: l10n.programDetailMetadataFailure,
-        onRetry: ref.read(provider.notifier).retryMetadata,
+      AsyncLoading() => null,
+      AsyncData(value: null) =>
+        description == null ? null : Text(description.value),
+      AsyncError() => TokenDetailSection(
+        children: [
+          if (description != null) Text(description.value),
+          ProgramReadFailure(
+            message: l10n.programDetailMetadataFailure,
+            onRetry: ref.read(provider.notifier).retryMetadata,
+          ),
+        ],
       ),
-      AsyncData(:final value?) => _fields(context, value),
+      AsyncData(:final value?) => _fields(context, value, description),
     };
     if (content == null) return const SizedBox.shrink();
     return Padding(padding: _padding, child: content);
   }
 
-  Widget _fields(BuildContext context, ProgramMetadata metadata) {
+  Widget _fields(
+    BuildContext context,
+    ProgramMetadata metadata,
+    ProgramDescription? description,
+  ) {
     final l10n = AppLocalizations.of(context);
     return TokenDetailSection(
       children: [
@@ -43,8 +57,7 @@ class ProgramMetadataSection extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        if (metadata.description case final description?)
-          Text(description.value),
+        if (description != null) Text(description.value),
         TokenDetailField(
           label: l10n.programDetailMetadataAddress,
           value: AccountListTile(address: metadata.address),

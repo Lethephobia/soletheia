@@ -6,8 +6,8 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
 
-class AccountDataDetail extends StatelessWidget {
-  const AccountDataDetail({super.key, required this.account});
+class AccountDetailBody extends StatelessWidget {
+  const AccountDetailBody({super.key, required this.account});
 
   final Account account;
   static const _padding = EdgeInsets.all(16);
@@ -27,7 +27,9 @@ class AccountDataDetail extends StatelessWidget {
               copyTooltip: l10n.accountCopyAddress,
               copiedMessage: l10n.accountAddressCopied,
             ),
-            if (account case TokenMultisigAccountVariant(:final value)) ...[
+            if (account case DataAccountVariant(
+              value: TokenMultisigAccountVariant(:final value),
+            )) ...[
               TokenDetailField(
                 label: l10n.accountMultisigRequiredSignatures,
                 value: Text(

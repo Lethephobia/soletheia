@@ -7,6 +7,7 @@ import '../json_rpc_account_data.dart';
 import '../json_rpc_exception.dart';
 
 class ProgramAccountDecoder {
+  static const programDataHeaderLength = 45;
   static const _upgradeableLoader =
       'BPFLoaderUpgradeab1e11111111111111111111111';
 

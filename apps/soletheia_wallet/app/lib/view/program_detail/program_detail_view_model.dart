@@ -10,6 +10,7 @@ class ProgramDetailViewModel extends _$ProgramDetailViewModel {
   @override
   ProgramDetailViewState build(String programId) {
     return ProgramDetailViewState(
+      displayInfo: ref.watch(programDisplayInfoProvider(programId)),
       metadata: ref.watch(programMetadataProvider(programId)),
     );
   }

@@ -5,6 +5,7 @@ import 'package:application/account.dart';
 import '../json_rpc_account_watch.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
+import 'program_account_decoder.dart';
 import 'program_data_header.dart';
 
 class GetProgramDataHeader extends JsonRpcMethod<ProgramDataHeader?> {
@@ -13,8 +14,6 @@ class GetProgramDataHeader extends JsonRpcMethod<ProgramDataHeader?> {
 
   final String address;
   final int minContextSlot;
-  // Loader v3 ProgramData has the largest header. The executable follows it.
-  static const _headerLength = 45;
 
   @override
   List<Object?> get params {
@@ -23,7 +22,10 @@ class GetProgramDataHeader extends JsonRpcMethod<ProgramDataHeader?> {
       {
         'encoding': 'base64',
         'commitment': JsonRpcAccountWatch.commitment,
-        'dataSlice': {'offset': 0, 'length': _headerLength},
+        'dataSlice': {
+          'offset': 0,
+          'length': ProgramAccountDecoder.programDataHeaderLength,
+        },
         'minContextSlot': minContextSlot,
       },
     ];

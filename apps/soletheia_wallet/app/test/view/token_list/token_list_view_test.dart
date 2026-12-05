@@ -912,12 +912,14 @@ void main() {
       expect(chain.metadataReads, [target, target]);
 
       final other = AccountAddress(Uint8List(32)..last = 60);
-      chain.accounts[other] = Account.otherData(
-        OtherDataAccount(
-          address: other,
-          owner: metadataProgram,
-          lamports: Lamports(BigInt.one),
-          data: AccountData(Uint8List(0)),
+      chain.accounts[other] = Account.data(
+        DataAccount.other(
+          OtherDataAccount(
+            address: other,
+            owner: metadataProgram,
+            lamports: Lamports(BigInt.one),
+            data: AccountData(Uint8List(0)),
+          ),
         ),
       );
       router.go('/tokens/account/$mint,${other.toBase58()}');

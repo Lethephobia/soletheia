@@ -64,7 +64,7 @@ void main() {
       expect(account.owner.toBase58(), loader);
       expect(account.executable, isTrue);
       expect(
-        account.value.programData,
+        (account.value as DeployedProgramAccount).programData,
         ProgramData(
           programdataAddress: data,
           slot: 123456789,
@@ -91,8 +91,8 @@ void main() {
       rpc.setAccount(data.toBase58(), loader, programData());
       rpc.notify(data.toBase58(), 23);
       expect(
-        ((await next())! as ProgramAccountVariant)
-            .value
+        (((await next())! as ProgramAccountVariant).value
+                as DeployedProgramAccount)
             .programData!
             .upgradeAuthorityAddress,
         isNull,
@@ -102,13 +102,17 @@ void main() {
       rpc.setAccount(
         key,
         'NativeLoader1111111111111111111111111111111',
-        [],
+        utf8.encode('solana_system_program'),
         executable: true,
       );
       rpc.reconnect();
       expect(
-        ((await next())! as ProgramAccountVariant).value.programData,
-        isNull,
+        ((await next())! as ProgramAccountVariant).value,
+        isA<BuiltinProgramAccount>().having(
+          (program) => program.name?.value,
+          'registration name',
+          'solana_system_program',
+        ),
       );
       expect(rpc.subscriptions, {key});
       rpc.accounts.remove(key);
@@ -127,7 +131,8 @@ void main() {
     final iterator = StreamIterator(reader.watchByAddress(program));
     addTearDown(iterator.cancel);
     expect(await iterator.moveNext(), isTrue);
-    final account = iterator.current! as SystemAccountVariant;
+    final account = iterator.current!;
+    expect(account, isA<SystemAccountVariant>());
     expect(account.address, program);
     expect(account.lamports.value, max - BigInt.one);
     expect(account.data.bytes, [8, 7]);
@@ -135,7 +140,10 @@ void main() {
     rpc.setAccount(key, authority.toBase58(), [4, 5]);
     rpc.notify(key, 101);
     expect(await iterator.moveNext(), isTrue);
-    expect(iterator.current, isA<OtherDataAccountVariant>());
+    expect(
+      (iterator.current! as DataAccountVariant).value,
+      isA<OtherDataAccountVariant>(),
+    );
     expect(iterator.current!.owner, authority);
     expect(iterator.current!.data.bytes, [4, 5]);
     expect(rpc.subscriptions, {key});

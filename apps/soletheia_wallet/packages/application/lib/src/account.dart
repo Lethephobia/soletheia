@@ -5,5 +5,6 @@ export 'account/account_data.dart';
 export 'account/account_payload.dart';
 export 'account/account_reader.dart';
 export 'account/account_reader_exception.dart';
+export 'account/data_account.dart';
 export 'account/other_data_account.dart';
 export 'account/system_account.dart';

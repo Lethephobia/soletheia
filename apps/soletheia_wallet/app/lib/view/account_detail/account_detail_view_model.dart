@@ -20,11 +20,11 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
     final decoded = account.asData?.value;
     final MintAccount? mint;
     switch (decoded) {
-      case MintAccountVariant(:final value):
+      case DataAccountVariant(value: MintAccountVariant(:final value)):
         mint =
             ref.watch(mintAccountProvider(value.address)).asData?.value ??
             value;
-      case TokenAccountVariant(:final value):
+      case DataAccountVariant(value: TokenAccountVariant(:final value)):
         final resolved = ref
             .watch(mintAccountProvider(value.mint))
             .asData
@@ -36,13 +36,19 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
               .watch(accountProvider(value.mint.value.toBase58()))
               .asData
               ?.value;
-          mint = related is MintAccountVariant ? related.value : null;
+          mint = switch (related) {
+            DataAccountVariant(value: MintAccountVariant(:final value)) =>
+              value,
+            _ => null,
+          };
         }
-      case OtherDataAccountVariant(:final value):
+      case DataAccountVariant(value: OtherDataAccountVariant(:final value)):
         final metadata = ref.watch(externalTokenMetadataAccountProvider(value));
         return AccountDetailViewState(
           account: metadata.whenData(
-            (result) => result == null ? decoded : Account.metadata(result),
+            (result) => result == null
+                ? decoded
+                : Account.data(DataAccount.metadata(result)),
           ),
         );
       default:
@@ -75,7 +81,9 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
 
   void retry() {
     final current = ref.read(accountProvider(address)).asData?.value;
-    if (current case OtherDataAccountVariant(:final value)) {
+    if (current case DataAccountVariant(
+      value: OtherDataAccountVariant(:final value),
+    )) {
       ref.invalidate(externalTokenMetadataAccountProvider(value));
     } else {
       ref.invalidate(accountProvider(address));

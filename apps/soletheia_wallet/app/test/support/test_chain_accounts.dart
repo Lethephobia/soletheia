@@ -6,9 +6,9 @@ class TestChainAccounts implements AccountReader, MintAccountReader {
   TestChainAccounts(Iterable<FungibleTokenHolding> holdings) {
     for (final holding in holdings) {
       final mint = holding.mintAccount;
-      accounts[mint.address.value] = Account.mint(mint);
+      accounts[mint.address.value] = Account.data(DataAccount.mint(mint));
       for (final token in holding.accounts) {
-        accounts[token.address.value] = Account.token(token);
+        accounts[token.address.value] = Account.data(DataAccount.token(token));
       }
       _addProgram(mint.program.address);
       final metadata = mint.metadata;
@@ -18,12 +18,14 @@ class TestChainAccounts implements AccountReader, MintAccountReader {
       final source = metadata.source;
       _addProgram(source.owner);
       if (source.owner.toBase58() == TokenMetadataSource.metaplexProgramId) {
-        accounts[source.address] = Account.metadata(
-          TokenMetadataAccount(
-            mint: mint.address,
-            metadata: metadata,
-            lamports: mint.lamports,
-            data: mint.data,
+        accounts[source.address] = Account.data(
+          DataAccount.metadata(
+            TokenMetadataAccount(
+              mint: mint.address,
+              metadata: metadata,
+              lamports: mint.lamports,
+              data: mint.data,
+            ),
           ),
         );
       } else {
@@ -38,12 +40,14 @@ class TestChainAccounts implements AccountReader, MintAccountReader {
           lamports: mint.lamports,
           data: mint.data,
         );
-        accounts[source.address] = Account.otherData(
-          OtherDataAccount(
-            address: source.address,
-            owner: source.owner,
-            lamports: mint.lamports,
-            data: mint.data,
+        accounts[source.address] = Account.data(
+          DataAccount.other(
+            OtherDataAccount(
+              address: source.address,
+              owner: source.owner,
+              lamports: mint.lamports,
+              data: mint.data,
+            ),
           ),
         );
       }
@@ -65,7 +69,7 @@ class TestChainAccounts implements AccountReader, MintAccountReader {
 
   void _addProgram(AccountAddress address) {
     accounts[address] = Account.program(
-      ProgramAccount(
+      ProgramAccount.deployed(
         address: address,
         owner: AccountAddress(Uint8List(32)..last = 250),
         lamports: Lamports(BigInt.one),
@@ -85,7 +89,9 @@ class TestChainAccounts implements AccountReader, MintAccountReader {
   ) {
     return Stream.value({
       for (final mint in mints)
-        if (accounts[mint.value] case MintAccountVariant(:final value))
+        if (accounts[mint.value] case DataAccountVariant(
+          value: MintAccountVariant(:final value),
+        ))
           mint: value,
     });
   }
