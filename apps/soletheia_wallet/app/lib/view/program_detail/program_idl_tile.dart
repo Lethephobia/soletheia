@@ -11,6 +11,8 @@ class ProgramIdlTile extends ConsumerWidget {
   const ProgramIdlTile({super.key, required this.programId});
 
   static const _padding = EdgeInsets.only(top: 12);
+  static const _avatarRadius = 18.0;
+
   final String programId;
 
   @override
@@ -24,6 +26,7 @@ class ProgramIdlTile extends ConsumerWidget {
       AsyncError(:final value) || AsyncData(:final value) => value,
     };
     if (idl == null && !result.hasError) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: _padding,
       child: TokenDetailSection(
@@ -34,7 +37,12 @@ class ProgramIdlTile extends ConsumerWidget {
             TokenDetailField(
               label: l10n.programDetailIdl,
               value: TokenDetailTile(
-                leading: const Icon(Icons.data_object),
+                leading: CircleAvatar(
+                  radius: _avatarRadius,
+                  backgroundColor: colors.surfaceContainerLowest,
+                  foregroundColor: colors.onSurfaceVariant,
+                  child: const Icon(Icons.data_object),
+                ),
                 title: Text(programIdlSourceLabel(l10n, idl.source)),
                 subtitle: _address(idl.address.toBase58()),
                 onTap: () => const ProgramIdlDetailRoute().goRelative(context),

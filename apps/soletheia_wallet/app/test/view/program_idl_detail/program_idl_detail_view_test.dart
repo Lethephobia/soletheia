@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show LinearProgressIndicator, Size, Tooltip;
+    show CircleAvatar, Icons, LinearProgressIndicator, Size, Theme, Tooltip;
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart';
@@ -100,6 +100,15 @@ void main() {
     final heading = find.widgetWithText(TokenFieldLabel, 'IDL');
     expect(heading, findsOneWidget);
     expect(tile, findsOneWidget);
+    final avatar = find.descendant(
+      of: tile,
+      matching: find.widgetWithIcon(CircleAvatar, Icons.data_object),
+    );
+    expect(tester.getSize(avatar), const Size.square(36));
+    final colors = Theme.of(tester.element(tile)).colorScheme;
+    final circle = tester.widget<CircleAvatar>(avatar);
+    expect(circle.backgroundColor, colors.surfaceContainerLowest);
+    expect(circle.foregroundColor, colors.onSurfaceVariant);
     expect(
       tester.getBottomLeft(find.text('IDL')).dy,
       lessThan(tester.getTopLeft(tile).dy),
