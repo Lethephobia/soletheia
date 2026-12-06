@@ -16,7 +16,7 @@ class PmpDocumentCache {
     _entries.removeWhere((uri, _) => !urls.contains(uri));
   }
 
-  Future<String> read(Uri uri) {
+  Future<String?> read(Uri uri) {
     final abort = Completer<void>();
     return _read(uri, abort.future).timeout(
       timeout,
@@ -27,7 +27,7 @@ class PmpDocumentCache {
     );
   }
 
-  Future<String> _read(Uri uri, Future<void> abort) async {
+  Future<String?> _read(Uri uri, Future<void> abort) async {
     final previous = _entries[uri];
     final request = http.AbortableRequest('GET', uri, abortTrigger: abort);
     if (previous?.etag case final etag?) {
@@ -43,6 +43,10 @@ class PmpDocumentCache {
     }
     if (response.statusCode != 200) {
       await response.stream.listen(null).cancel();
+      if (response.statusCode == 404 || response.statusCode == 410) {
+        _entries.remove(uri);
+        return null;
+      }
       throw http.ClientException(
         'PMP document HTTP ${response.statusCode}',
         uri,

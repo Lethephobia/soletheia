@@ -12,7 +12,9 @@ import '../../json_rpc/json_rpc_client.dart';
 import '../../json_rpc/json_rpc_web_socket_client.dart';
 import 'pmp_document_cache.dart';
 import 'pmp_program_metadata_reader_config.dart';
-import 'pmp_security_record.dart';
+import 'pmp_record.dart';
+import 'pmp_security_document.dart';
+import 'pmp_seed.dart';
 
 class PmpProgramMetadataWatch {
   PmpProgramMetadataWatch(
@@ -29,9 +31,9 @@ class PmpProgramMetadataWatch {
   final JsonRpcAccountWatch<Map<AccountAddress, ProgramMetadata>> watch;
   final PmpDocumentCache documents;
   late final _pdas = Future.wait(
-    programs.map(PmpSecurityRecord.canonicalAddress),
+    programs.map((program) => PmpRecord.address(program, PmpSeed.security)),
   );
-  final _records = <String, PmpSecurityRecord>{};
+  final _records = <String, PmpRecord>{};
   final _accounts = <String, JsonRpcAccountData?>{};
   final _results = <AccountAddress, ProgramMetadata>{};
   final _urls = <AccountAddress, Uri>{};
@@ -73,7 +75,11 @@ class PmpProgramMetadataWatch {
       );
       for (final entry in pdas.entries) {
         if (!raw.containsKey(entry.value)) continue;
-        final record = PmpSecurityRecord.read(entry.key, raw[entry.value]);
+        final record = PmpRecord.read(
+          entry.key,
+          PmpSeed.security,
+          raw[entry.value],
+        );
         if (record == null) {
           _records.remove(entry.value);
         } else {
@@ -96,7 +102,7 @@ class PmpProgramMetadataWatch {
           ),
         ),
       );
-      final requests = <Uri, Future<String>>{};
+      final requests = <Uri, Future<String?>>{};
       for (final entry in pdas.entries) {
         if (watch.isStopped) break;
         final record = _records[entry.value];
@@ -109,17 +115,13 @@ class PmpProgramMetadataWatch {
         _results.remove(entry.key);
         if (record == null) continue;
         try {
-          var text = record.text(
-            externalBytes: _accounts[record.externalAddress]?.bytes,
-          );
-          if (record.source == PmpSecurityRecord.url) {
-            final uri = Uri.tryParse(text);
-            if (uri == null ||
-                !uri.hasAuthority ||
-                uri.host.isEmpty ||
-                (uri.scheme != 'https' && uri.scheme != 'http')) {
-              continue;
-            }
+          final uri = record.documentUri;
+          final String? text;
+          if (uri == null) {
+            text = record.text(
+              externalBytes: _accounts[record.externalAddress]?.bytes,
+            );
+          } else {
             _urls[entry.key] = uri;
             try {
               text = await requests.putIfAbsent(uri, () => documents.read(uri));
@@ -129,7 +131,12 @@ class PmpProgramMetadataWatch {
               continue;
             }
           }
-          final metadata = record.metadata(entry.value, text);
+          if (text == null) continue;
+          final metadata = PmpSecurityDocument.decode(
+            record,
+            entry.value,
+            text,
+          );
           if (metadata != null) _results[entry.key] = metadata;
         } on FormatException {
           // An invalid publisher document does not hide other programs.

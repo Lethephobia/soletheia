@@ -9,6 +9,7 @@ import '../../token.dart';
 import 'program_account_section.dart';
 import 'program_detail_title.dart';
 import 'program_detail_view_model.dart';
+import 'program_idl_tile.dart';
 import 'program_metadata_section.dart';
 
 class ProgramDetailView extends ConsumerWidget {
@@ -56,6 +57,7 @@ class ProgramDetailView extends ConsumerWidget {
             ),
             const SizedBox(height: _fieldSpacing),
             ProgramAccountSection(account: account),
+            ProgramIdlTile(programId: programId),
             ProgramMetadataSection(programId: programId),
           ],
         ),

@@ -37,6 +37,11 @@ class _EmptyProgramSecurityTxtReader implements ProgramSecurityTxtReader {
       null;
 }
 
+class _EmptyProgramIdlReader implements ProgramIdlReader {
+  @override
+  Stream<ProgramIdl?> watch(AccountAddress program) => Stream.value(null);
+}
+
 class _EmptyProgramMetadataReader implements ProgramMetadataReader {
   @override
   Stream<Map<AccountAddress, ProgramMetadata>> watchMany(
@@ -169,6 +174,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   TransactionHistoryReader Function(RpcEndpoint)? historyReader,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
+  ProgramIdlReader Function(RpcEndpoint)? programIdlReader,
   ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
   ProgramSecurityTxtReader? programSecurityTxtReader,
   TokenRegistry? tokenRegistry,
@@ -208,6 +214,9 @@ Future<ProviderContainer> walletAccountTestContainer({
       programSecurityTxtReaderProvider.overrideWithValue(
         programSecurityTxtReader ?? _EmptyProgramSecurityTxtReader(),
       ),
+      programIdlReaderProvider.overrideWith((ref, endpoint) {
+        return programIdlReader?.call(endpoint) ?? _EmptyProgramIdlReader();
+      }),
       programMetadataReaderProvider.overrideWith((ref, endpoint) {
         return programMetadataReader?.call(endpoint) ??
             _EmptyProgramMetadataReader();

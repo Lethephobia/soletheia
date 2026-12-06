@@ -11,6 +11,7 @@ class ProgramDetailViewModel extends _$ProgramDetailViewModel {
   ProgramDetailViewState build(String programId) {
     return ProgramDetailViewState(
       displayInfo: ref.watch(programDisplayInfoProvider(programId)),
+      idl: ref.watch(programIdlViewModelProvider(programId)),
       metadata: ref.watch(programMetadataProvider(programId)),
     );
   }

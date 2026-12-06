@@ -11,6 +11,7 @@ export 'view/onboarding.dart';
 export 'view/private_key_wallet_account_import.dart';
 export 'view/private_key_wallet_account_list.dart';
 export 'view/program_detail.dart';
+export 'view/program_idl_detail.dart';
 export 'view/receive.dart';
 export 'view/rpc_endpoint_edit.dart';
 export 'view/rpc_endpoints.dart';
