@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart'
     show AccountAddressAvatar, AccountListTile;
 import 'package:soletheia/app.dart';
+import 'package:soletheia/program.dart' show ProgramAvatar;
 import 'package:soletheia/routing/router.dart';
 import 'package:soletheia/view.dart';
 
@@ -221,10 +222,14 @@ void main() {
         expect(find.text('Required signatures'), findsOneWidget);
         expect(find.text('1 of 2'), findsOneWidget);
         expect(find.text('Signers'), findsOneWidget);
-        expect(
-          find.widgetWithText(AccountListTile, owner.toBase58()),
-          findsOneWidget,
-        );
+        for (final signer in [owner, system]) {
+          final tile = find.widgetWithText(AccountListTile, signer.toBase58());
+          final avatar = find.descendant(
+            of: tile,
+            matching: find.byType(CircleAvatar),
+          );
+          expect(tester.getSize(avatar), const Size.square(36));
+        }
         await follow(tester, system, 'System account');
         expect(find.text('1 SOL'), findsOneWidget);
         await tester.pageBack();
@@ -248,11 +253,31 @@ void main() {
         );
         await follow(tester, SystemAccount.programId, 'Program account');
         expect(find.byType(ProgramDetailView), findsOneWidget);
+        final appBar = find.widgetWithText(AppBar, 'Program account');
+        expect(appBar, findsOneWidget);
+        expect(
+          find.descendant(of: appBar, matching: find.byType(ProgramAvatar)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(ProgramDetailView),
+            matching: find.byType(SliverAppBar),
+          ),
+          findsNothing,
+        );
         expectTypeAvatar(tester, 'Data account', Icons.storage_outlined);
         await follow(tester, owner, 'Data account');
         expect(find.text('Owner program'), findsOneWidget);
-        await follow(tester, missing, 'Account not found on this cluster.');
-        expect(find.text('Account not found on this cluster.'), findsOneWidget);
+        const notFound = 'Account not found on this cluster.';
+        expectTypeAvatar(tester, notFound, Icons.search_off);
+        final avatar = find.widgetWithIcon(CircleAvatar, Icons.search_off);
+        expect(
+          tester.widget<CircleAvatar>(avatar).backgroundColor,
+          Theme.of(tester.element(avatar)).colorScheme.surfaceContainerLowest,
+        );
+        await follow(tester, missing, notFound);
+        expect(find.text(notFound), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
         expect(find.text('Data size'), findsOneWidget);

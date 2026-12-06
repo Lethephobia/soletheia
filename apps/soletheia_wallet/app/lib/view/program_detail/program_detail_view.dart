@@ -4,11 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
-import '../../program/program_avatar.dart';
 import '../../responsive.dart';
-import '../../token/token_detail_field.dart';
-import '../../wallet_account/wallet_account_menu_button.dart';
+import '../../token.dart';
 import 'program_account_section.dart';
+import 'program_detail_title.dart';
 import 'program_detail_view_model.dart';
 import 'program_metadata_section.dart';
 
@@ -24,61 +23,36 @@ class ProgramDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final programId = account.address.toBase58();
     final l10n = AppLocalizations.of(context);
-    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final surface = Theme.of(context).colorScheme.surface;
     final displayInfo = ref.watch(
       programDetailViewModelProvider(programId)
           .select((state) => state.displayInfo),
     );
-    final scaffold = Scaffold(
-      backgroundColor: surface,
-      appBar: AppBar(
-        leading: leading,
-        backgroundColor: surface,
-        title: Row(
-          spacing: _fieldSpacing,
+    final name = displayInfo.name?.value.trim();
+    return TokenDetailScaffold(
+      address: programId,
+      leading: leading,
+      title: l10n.accountKindProgram,
+      flexibleTitle: name == null || name.isEmpty
+          ? null
+          : ProgramDetailTitle(name: name, logo: displayInfo.logo),
+      body: SliverPadding(
+        padding: DetailPane.contentPaddingOf(context, _padding),
+        sliver: SliverList.list(
           children: [
-            ProgramAvatar(logo: displayInfo.logo),
-            Flexible(
-              child: Text(
-                displayInfo.name?.value ?? l10n.accountKindProgram,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            TokenDetailField(
+              label: l10n.programDetailProgramId,
+              value: CopyableAddress(
+                address: programId,
+                copyTooltip: l10n.programCopyId,
+                copiedMessage: l10n.programIdCopied,
               ),
             ),
+            const SizedBox(height: _fieldSpacing),
+            ProgramAccountSection(account: account),
+            ProgramMetadataSection(programId: programId),
           ],
         ),
-        actions: wide ? null : const [WalletAccountMenuButton()],
       ),
-      body: SafeArea(
-        child: DetailSelectionArea(
-          child: ListView(
-            key: PageStorageKey(programId),
-            primary: false,
-            padding: DetailPane.contentPaddingOf(context, _padding),
-            children: [
-              TokenDetailField(
-                label: l10n.programDetailProgramId,
-                value: CopyableAddress(
-                  address: programId,
-                  copyTooltip: l10n.programCopyId,
-                  copiedMessage: l10n.programIdCopied,
-                ),
-              ),
-              const SizedBox(height: _fieldSpacing),
-              ProgramAccountSection(account: account),
-              ProgramMetadataSection(programId: programId),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!wide) return scaffold;
-    return Card.filled(
-      color: surface,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: scaffold,
     );
   }
 }

@@ -26,6 +26,7 @@ class AccountListTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
     final key = address.toBase58();
     final state = ref.watch(accountProvider(key));
     final (title, icon) = switch (state) {
@@ -44,9 +45,15 @@ class AccountListTile extends ConsumerWidget {
       leading: switch (account) {
         SystemAccountVariant() => AccountAddressAvatar(
           address: account.address,
+          radius: _avatarRadius,
         ),
         ProgramAccountVariant() => ProgramAvatar(logo: info?.logo),
-        null => Icon(icon),
+        null => CircleAvatar(
+          radius: _avatarRadius,
+          backgroundColor: colors.surfaceContainerLowest,
+          foregroundColor: colors.onSurfaceVariant,
+          child: Icon(icon),
+        ),
         _ => CircleAvatar(radius: _avatarRadius, child: Icon(icon)),
       },
       title: Text(

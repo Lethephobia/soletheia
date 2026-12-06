@@ -2,10 +2,15 @@ import 'package:application/account.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AccountAddressAvatar extends StatelessWidget {
-  const AccountAddressAvatar({super.key, required this.address});
+  const AccountAddressAvatar({
+    super.key,
+    required this.address,
+    this.radius = _defaultRadius,
+  });
 
   final AccountAddress address;
-  static const _radius = 16.0;
+  final double radius;
+  static const _defaultRadius = 16.0;
   static const _patternSize = 20.0;
 
   @override
@@ -13,7 +18,7 @@ class AccountAddressAvatar extends StatelessWidget {
     final bytes = address.bytes;
     final hue = bytes.fold<int>(0, (sum, byte) => sum + byte) % 360;
     return CircleAvatar(
-      radius: _radius,
+      radius: radius,
       backgroundColor: HSLColor.fromAHSL(
         1,
         hue.toDouble(),

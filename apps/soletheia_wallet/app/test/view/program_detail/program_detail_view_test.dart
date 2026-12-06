@@ -5,7 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show AppBar, MaterialApp, Scaffold, SingleChildScrollView, Theme;
+    show
+        CustomScrollView,
+        MaterialApp,
+        Scaffold,
+        SingleChildScrollView,
+        SliverAppBar,
+        Theme;
 import 'package:soletheia/account.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/clipboard.dart';
@@ -179,6 +185,21 @@ void main() {
       await tester.pumpAndSettle();
       final page = find.byType(ProgramDetailView);
       expect(page, findsOneWidget);
+      final appBar = find.descendant(
+        of: page,
+        matching: find.byType(SliverAppBar),
+      );
+      final avatar = find.descendant(
+        of: appBar,
+        matching: find.byType(ProgramAvatar),
+      );
+      expect(appBar, findsOneWidget);
+      final publishedTitle = find.descendant(
+        of: appBar,
+        matching: find.text('Published program'),
+      );
+      expect(publishedTitle, findsWidgets);
+      expect(avatar, findsWidgets);
       expect(records.queries, [
         {address},
       ]);
@@ -188,7 +209,6 @@ void main() {
         containsAll([loader, data, upgradeAuthority, metadataAuthority]),
       );
       for (final text in [
-        'Published program',
         '12345',
         upgradeAuthority.toBase58(),
         metadataAuthority.toBase58(),
@@ -200,9 +220,20 @@ void main() {
         );
       }
       expect(securityTxt.reads, 0);
+      final scrollView = find.descendant(
+        of: page,
+        matching: find.byType(CustomScrollView),
+      );
+      await tester.drag(scrollView, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(avatar, findsNothing);
+      expect(publishedTitle, findsWidgets);
+      await tester.drag(scrollView, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(avatar, findsWidgets);
       records.updates.add({address: metadata.copyWith(description: null)});
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Published program'), findsOneWidget);
+      expect(publishedTitle, findsWidgets);
       expect(find.text('Embedded description'), findsOneWidget);
       records.updates.add({});
       accounts.updates.add(
@@ -216,11 +247,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: page,
-          matching: find.widgetWithText(AppBar, 'Embedded program'),
-        ),
-        findsOneWidget,
+        find.descendant(of: appBar, matching: find.text('Embedded program')),
+        findsWidgets,
       );
       expect(find.text('Executable'), findsNothing);
       final noUpgradeAuthority = find.descendant(
@@ -308,7 +336,7 @@ void main() {
       expect(find.widgetWithText(TokenProgramTile, name.value), findsOneWidget);
       await tester.tap(tile);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, name.value), findsOneWidget);
+      expect(find.widgetWithText(SliverAppBar, name.value), findsWidgets);
       final owner = find.widgetWithText(TokenDetailField, 'Owner');
       expect(
         find.descendant(of: owner, matching: find.text('Native Loader')),
