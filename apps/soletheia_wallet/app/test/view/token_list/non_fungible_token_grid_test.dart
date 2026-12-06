@@ -73,7 +73,7 @@ void main() {
   });
 
   for (final width in [390.0, 1320.0]) {
-    testWidgets('shows artwork, collection and asset details at ${width}dp', (
+    testWidgets('shows ownership and asset details together at ${width}dp', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;
@@ -94,6 +94,22 @@ void main() {
       await tester.tap(find.text('Non-fungible'));
       await tester.pump();
       final asset = nft.copyWith(
+        id: NftAssetId(AccountAddress(Uint8List(32)..first = 5)),
+        ownership: NftOwnership(
+          owner: first,
+          frozen: false,
+          delegated: true,
+          delegate: AccountAddress(Uint8List(32)..first = 6),
+          nonTransferable: false,
+        ),
+        creators: [
+          NftCreator(
+            address: ownership.owner,
+            share: const NftCreatorShare(100),
+            verified: true,
+          ),
+        ],
+        royalty: const NftRoyalty(basisPoints: NftRoyaltyBasisPoints(525)),
         name: const TokenName('Dawn #10000'),
         symbol: const TokenSymbol('DAWN'),
         grouping: [
@@ -113,7 +129,7 @@ void main() {
         uri: TokenMetadataUri.tryParse('https://example.test/metadata.json'),
       );
       final other = Nft(
-        ownership: ownership,
+        ownership: NftOwnership(owner: first, nonTransferable: true),
         id: NftAssetId(second),
         name: const TokenName('Untitled'),
         grouping: [
@@ -126,7 +142,7 @@ void main() {
         ],
         standard: testToken2022NftStandard(
           mint: second,
-          owner: ownership.owner,
+          owner: first,
         ),
       );
       reader.watches.single.add([asset, other]);
@@ -178,23 +194,25 @@ void main() {
       expect(subtitle.left, title.left);
       expect(subtitle.top, greaterThanOrEqualTo(title.bottom));
       expect(subtitle.bottom, lessThanOrEqualTo(tester.getRect(appBar).bottom));
-      expect(field('An early study.'), findsOneWidget);
+      final router = container.read(routerProvider);
+      final path = NftDetailRoute(assetId: asset.id.value.toBase58()).location;
+      expect(router.state.uri.path, path);
+      expect(field('Receive'), findsNothing);
+      expect(field('Send'), findsOneWidget);
+      expect(field('Swap'), findsNothing);
       expect(field('Bubblegum'), findsOneWidget);
       expect(field('Asset ID'), findsOneWidget);
-      expect(field(first.toBase58()), findsOneWidget);
+      expect(field('An early study.'), findsOneWidget);
       expect(field('Owner'), findsOneWidget);
-      expect(field(ownership.owner.toBase58()), findsOneWidget);
-      expect(field('Owner program'), findsNothing);
-      expect(field('Merkle tree'), findsOneWidget);
-      expect(field(second.toBase58()), findsOneWidget);
-      expect(field('Leaf ID'), findsOneWidget);
-      expect(field('42'), findsOneWidget);
-      expect(field('Palette'), findsOneWidget);
-      expect(field('Violet'), findsOneWidget);
-      expect(field('https://example.test/metadata.json'), findsOneWidget);
-      expect(find.byTooltip('Copy asset ID'), findsOneWidget);
-      expect(metadata.requests, [asset.uri]);
-      expect(reader.owners, hasLength(1));
+      expect(field(first.toBase58()), findsOneWidget);
+      expect(field('Token account'), findsNothing);
+      expect(field('Frozen'), findsOneWidget);
+      expect(field('Delegated'), findsOneWidget);
+      expect(field('Non-transferable'), findsOneWidget);
+      expect(field('Delegate'), findsOneWidget);
+      expect(field(asset.ownership.delegate!.toBase58()), findsOneWidget);
+      expect(field('No'), findsNWidgets(2));
+      expect(field('Yes'), findsOneWidget);
       final preview = find.descendant(
         of: detail,
         matching: find.byType(NftArtwork),
@@ -202,10 +220,44 @@ void main() {
       expect(tester.widget<NftArtwork>(preview).fit, BoxFit.contain);
       if (width == 390) {
         expect(find.byType(NftTile), findsNothing);
+        expect(find.byTooltip('Receive'), findsNothing);
         expect(
-          tester.getTopLeft(field('An early study.')).dy,
+          tester.getTopLeft(field('Send')).dy,
           greaterThan(tester.getBottomLeft(preview).dy),
         );
+      } else {
+        expect(tester.widget<NftTile>(card).selected, isTrue);
+        expect(find.byTooltip('Receive'), findsOneWidget);
+        expect(tester.widget<Material>(surface).elevation, greaterThan(0));
+        expect(
+          tester.getTopLeft(field('Send')).dx,
+          greaterThan(tester.getTopRight(preview).dx),
+        );
+      }
+      await tester.tap(field('Send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preview: send Dawn #10000'), findsOneWidget);
+      expect(router.state.uri.path, path);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(field(asset.id.value.toBase58()), findsOneWidget);
+      expect(field('Owner program'), findsNothing);
+      expect(field('Merkle tree'), findsOneWidget);
+      expect(field(second.toBase58()), findsOneWidget);
+      expect(field('Leaf ID'), findsOneWidget);
+      expect(field('42'), findsOneWidget);
+      expect(field('Creator'), findsOneWidget);
+      expect(field('Share: 100%'), findsOneWidget);
+      expect(field('Verified'), findsOneWidget);
+      expect(field('Royalty'), findsOneWidget);
+      expect(field('5.25%'), findsOneWidget);
+      expect(field('Palette'), findsOneWidget);
+      expect(field('Violet'), findsOneWidget);
+      expect(field('https://example.test/metadata.json'), findsOneWidget);
+      expect(find.byTooltip('Copy asset ID'), findsOneWidget);
+      expect(metadata.requests, [asset.uri]);
+      expect(reader.owners, hasLength(1));
+      if (width == 390) {
         reader.watches.single.add([asset.copyWith(name: null), other]);
         await tester.pumpAndSettle();
         expect(field('DAWN'), findsOneWidget);
@@ -218,20 +270,32 @@ void main() {
         expect(field('DAWN'), findsOneWidget);
       } else {
         expect(tester.widget<NftTile>(card).selected, isTrue);
-        expect(tester.widget<Material>(surface).elevation, greaterThan(0));
-        expect(
-          tester.getTopLeft(field('An early study.')).dx,
-          greaterThan(tester.getTopRight(preview).dx),
-        );
         await tester.tap(find.text('Untitled'));
         await tester.pumpAndSettle();
         expect(field('Token-2022'), findsOneWidget);
         expect(field('DAWN'), findsNothing);
         expect(field('Untitled'), findsOneWidget);
+        expect(field('First Light'), findsNothing);
+        expect(field('Send'), findsNothing);
+        expect(field('Receive'), findsNothing);
+        expect(field('Non-transferable'), findsOneWidget);
+        expect(field('Yes'), findsOneWidget);
+        final standard = other.standard as Token2022NftStandard;
+        final tokenAddress = standard.tokenAccount.address.value.toBase58();
+        expect(field('Token account'), findsOneWidget);
+        final tokenTile = field(tokenAddress);
+        await tester.ensureVisible(tokenTile);
+        await tester.pumpAndSettle();
+        await tester.tap(tokenTile);
+        await tester.pumpAndSettle();
+        final otherPath = NftDetailRoute(assetId: second.toBase58()).location;
+        expect(router.state.uri.path, '$otherPath/account/$tokenAddress');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, otherPath);
         expect(field('Owner program'), findsOneWidget);
         expect(field(TokenProgram.token2022.programId), findsOneWidget);
         expect(field('Merkle tree'), findsNothing);
-        expect(field('First Light'), findsNothing);
         expect(field('42'), findsNothing);
       }
       reader.watches.single.addError(const InvalidNftReaderResponse());
@@ -246,6 +310,125 @@ void main() {
       expect(metadata.requests, hasLength(1));
     });
   }
+
+  testWidgets(
+    'only shows Send for an unrestricted NFT of the selected wallet',
+    (tester) async {
+      final reader = _Nfts();
+      final container = await walletAccountTestContainer(
+        repository: accounts,
+        nftReader: (_) => reader,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final path = NftDetailRoute(assetId: nft.id.value.toBase58()).location;
+      router.go(path);
+      await tester.pump();
+      await tester.pump();
+      final detail = find.byType(NftDetailView);
+      final send = find.descendant(of: detail, matching: find.text('Send'));
+      final asset = nft.copyWith(
+        name: const TokenName('Genesis'),
+        ownership: NftOwnership(owner: first),
+      );
+      for (final (snapshot, visible) in [
+        (asset, true),
+        (asset.copyWith(ownership: NftOwnership(owner: second)), false),
+        (
+          asset.copyWith(ownership: NftOwnership(owner: first, frozen: true)),
+          false,
+        ),
+        (
+          asset.copyWith(
+            ownership: NftOwnership(owner: first, nonTransferable: true),
+          ),
+          false,
+        ),
+        (asset.copyWith(burnt: true), false),
+        (asset, true),
+      ]) {
+        reader.watches.single.add([snapshot]);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, path);
+        expect(find.widgetWithText(AppBar, 'Genesis'), findsOneWidget);
+        expect(send, visible ? findsOneWidget : findsNothing);
+        expect(
+          find.descendant(of: detail, matching: find.text('Receive')),
+          findsNothing,
+        );
+        expect(find.text('Asset ID'), findsOneWidget);
+        expect(find.text('Owner'), findsOneWidget);
+      }
+      expect(reader.owners, [first]);
+    },
+  );
+
+  testWidgets(
+    'keeps a deep-linked NFT open across pane changes and returns to the grid',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final reader = _Nfts();
+      final container = await walletAccountTestContainer(
+        repository: accounts,
+        nftReader: (_) => reader,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final assetPath = NftDetailRoute(assetId: first.toBase58()).location;
+      router.go(assetPath);
+      await tester.pump();
+      await tester.pump();
+      final associated = AccountAddress(Uint8List(32)..last = 7);
+      reader.watches.single.add([
+        nft.copyWith(
+          name: const TokenName('Print #4'),
+          standard: NftStandard.tokenMetadata(
+            tokenStandard: TokenMetadataNftKind.nonFungibleEdition,
+            supply: const NftSupply(editionNumber: NftEditionNumber(4)),
+            tokenInfo: NftTokenInfo(
+              associatedTokenAddress: TokenAccountAddress(associated),
+            ),
+          ),
+          royalty: const NftRoyalty(percent: NftRoyaltyPercent(0.05)),
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      for (final width in [390.0, 1320.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, assetPath);
+        expect(find.byType(NftDetailView), findsOneWidget);
+        expect(find.text('Non-fungible edition'), findsOneWidget);
+        expect(find.text('Edition number'), findsOneWidget);
+        expect(find.text('4'), findsOneWidget);
+        expect(find.text('5%'), findsOneWidget);
+        if (width == 1320) {
+          expect(tester.widget<NftTile>(find.byType(NftTile)).selected, isTrue);
+        } else {
+          expect(find.byType(NftTile), findsNothing);
+        }
+      }
+      expect(find.text('Associated token account'), findsOneWidget);
+      expect(find.text(associated.toBase58()), findsOneWidget);
+      expect(find.text('Frozen'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, const TokenListRoute().location);
+      expect(find.byType(NftDetailView), findsNothing);
+      expect(find.byType(NftTile), findsOneWidget);
+      expect(find.byTooltip('Receive'), findsOneWidget);
+      expect(reader.watches, hasLength(1));
+    },
+  );
 
   testWidgets(
     'keeps long NFT names and symbols within the gallery and detail app bar at large text sizes',
@@ -436,8 +619,8 @@ void main() {
         container.read(routerProvider).state.uri.path,
         NftDetailRoute(assetId: first.toBase58()).location,
       );
-      final path = container.read(routerProvider).state.uri.path;
       for (final address in [ownership.owner, NftStandard.coreProgram]) {
+        final path = container.read(routerProvider).state.uri.path;
         final tile = find.text(address.toBase58());
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();

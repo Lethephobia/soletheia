@@ -1,15 +1,17 @@
 import 'package:application/nft.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../nft.dart';
 import '../../responsive.dart';
 import '../../token.dart';
 
 class NftOverview extends StatelessWidget {
-  const NftOverview(this.nft, {super.key});
+  const NftOverview(this.nft, {super.key, required this.canSend});
 
   final Nft nft;
+  final bool canSend;
 
   static const _corner = BorderRadius.all(Radius.circular(16));
   static const _spacing = 16.0;
@@ -32,12 +34,32 @@ class NftOverview extends StatelessWidget {
     final details = TokenDetailSection(
       spacing: _spacing,
       children: [
+        if (canSend)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonalIcon(
+              icon: const Icon(Icons.north_east),
+              label: Text(l10n.tokenSend),
+              onPressed: () {
+                ScaffoldMessenger.of(context)
+                  ..removeCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(l10n.tokenSendPreview(nftDisplayName(nft))),
+                    ),
+                  );
+              },
+            ),
+          ),
         if (nft.description?.value case final text? when text.trim().isNotEmpty)
           Text(text),
-        if (nft.collection?.name case final collectionName?)
+        if (nft.collection case final collection?)
           TokenDetailField(
             label: l10n.nftCollection,
-            value: Text(collectionName.value),
+            value: switch (collection.name?.value.trim()) {
+              final name? when name.isNotEmpty => Text(name),
+              _ => AccountListTile(address: collection.address),
+            },
           ),
         TokenDetailField(
           label: l10n.nftStandard,

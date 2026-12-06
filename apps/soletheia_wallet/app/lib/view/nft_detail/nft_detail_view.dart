@@ -12,6 +12,8 @@ class NftDetailView extends ConsumerWidget {
   const NftDetailView({super.key, required this.assetId});
 
   final String assetId;
+
+  static const _spacing = 16.0;
   static const _progressHeight = 4.0;
 
   @override
@@ -41,7 +43,15 @@ class NftDetailView extends ConsumerWidget {
                   : null,
             ),
       body: nft != null
-          ? NftDetail(nft)
+          ? SliverPadding(
+              padding: DetailPane.contentPaddingOf(
+                context,
+                const EdgeInsets.all(_spacing),
+              ),
+              sliver: SliverToBoxAdapter(
+                child: NftDetail(nft, canSend: detail.canSend),
+              ),
+            )
           : SliverFillRemaining(
               hasScrollBody: false,
               child: Center(

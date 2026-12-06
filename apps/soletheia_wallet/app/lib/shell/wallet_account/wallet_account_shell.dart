@@ -34,7 +34,7 @@ class _WalletAccountShellState extends State<WalletAccountShell> {
         !showsNavigationRail &&
         !parameters.containsKey('mint') &&
         !parameters.containsKey('signature') &&
-        !parameters.containsKey('sample');
+        !parameters.containsKey('assetId');
     return Scaffold(
       floatingActionButton: showsBottomNavigation && isTokenBranch
           ? const ReceiveFab(extended: false)

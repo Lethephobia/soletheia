@@ -2,15 +2,21 @@ import 'package:application/nft.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../token/token_metadata_view_model.dart';
+import '../../wallet_account.dart';
 import '../token_list/nft_list_view_model.dart';
 
 part 'nft_detail_view_model.g.dart';
 
 @riverpod
-({Nft? nft, bool isLoading, bool isRefreshing}) nftDetailViewModel(
+({Nft? nft, bool canSend, bool isLoading, bool isRefreshing})
+nftDetailViewModel(
   Ref ref,
   String assetId,
 ) {
+  final currentAddress = ref
+      .watch(currentWalletAccountAddressProvider)
+      .asData
+      ?.value;
   final state = ref.watch(nftListViewModelProvider);
   final assets = state.value;
   final nft = assets
@@ -28,7 +34,20 @@ part 'nft_detail_view_model.g.dart';
             symbol: nft.symbol ?? metadata.symbol,
             description: nft.description ?? metadata.description,
             image: nft.image ?? metadata.image,
+            externalUrl:
+                nft.externalUrl ??
+                metadata.externalUrl ??
+                metadata.extensions?.website,
+            attributes: metadata.attributes.isNotEmpty
+                ? metadata.attributes
+                : nft.attributes,
           ),
+    canSend:
+        nft != null &&
+        nft.owner == currentAddress &&
+        nft.ownership.nonTransferable != true &&
+        nft.ownership.frozen != true &&
+        nft.burnt != true,
     isLoading: assets == null,
     isRefreshing: state.hasError && assets != null,
   );
