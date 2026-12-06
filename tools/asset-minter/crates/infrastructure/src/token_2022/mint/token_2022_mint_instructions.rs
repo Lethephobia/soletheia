@@ -12,20 +12,19 @@ use spl_associated_token_account_interface::{
 };
 use spl_token_2022_interface::{
     ID as TOKEN_PROGRAM,
-    extension::{ExtensionType, Length, metadata_pointer},
     instruction::{AuthorityType, initialize_mint2, mint_to_checked, set_authority},
-    state::Mint,
 };
 
 use spl_token_metadata_interface::{
     instruction::initialize as initialize_metadata, state::TokenMetadata,
 };
 
+use super::Token2022MintExtensions;
 use crate::mpl_inscription::mint::AssetFixture;
 
 pub(crate) struct Token2022MintInstructions {
     pub(crate) token_account: TokenAccountAddress,
-    pub(crate) instructions: [Instruction; 6],
+    pub(crate) instructions: Vec<Instruction>,
 }
 
 impl Token2022MintInstructions {
@@ -33,25 +32,11 @@ impl Token2022MintInstructions {
         TokenMetadata {
             update_authority: payer.into(),
             mint,
-            name: fixture.name.into(),
+            name: fixture.name.clone(),
             symbol: fixture.symbol.into(),
             uri: fixture.uri.clone(),
             additional_metadata: Vec::new(),
         }
-    }
-
-    fn pointer_space() -> Result<usize, MinterError> {
-        ExtensionType::try_calculate_account_len::<Mint>(&[ExtensionType::MetadataPointer])
-            .map_err(MinterError::preparation)
-    }
-
-    pub(crate) fn rent_space(metadata: &TokenMetadata) -> Result<usize, MinterError> {
-        // Initialize the fixed-size pointer first. Token-2022 reallocates the mint
-        // for its metadata later in the same transaction and needs the rent upfront.
-        Ok(Self::pointer_space()?
-            + size_of::<ExtensionType>()
-            + size_of::<Length>()
-            + borsh::object_length(metadata).map_err(MinterError::preparation)?)
     }
 
     pub(crate) fn nft(
@@ -59,6 +44,7 @@ impl Token2022MintInstructions {
         metadata: &TokenMetadata,
         recipient: &Address,
         rent: u64,
+        extensions: Token2022MintExtensions,
     ) -> Result<Vec<Instruction>, MinterError> {
         let mut instructions = Self::new(
             payer,
@@ -66,9 +52,9 @@ impl Token2022MintInstructions {
             recipient,
             TokenAmount::ONE_INDIVISIBLE,
             rent,
+            extensions,
         )?
-        .instructions
-        .to_vec();
+        .instructions;
         instructions.push(
             set_authority(
                 &TOKEN_PROGRAM,
@@ -89,25 +75,20 @@ impl Token2022MintInstructions {
         recipient: &Address,
         amount: TokenAmount,
         rent: u64,
+        extensions: Token2022MintExtensions,
     ) -> Result<Self, MinterError> {
         let mint = &metadata.mint;
         let ata = get_associated_token_address_with_program_id(recipient, mint, &TOKEN_PROGRAM);
         let decimals = amount.decimals().value();
-        let instructions = [
-            create_account(
-                payer,
-                mint,
-                rent,
-                Self::pointer_space()? as u64,
-                &TOKEN_PROGRAM,
-            ),
-            metadata_pointer::instruction::initialize(
-                &TOKEN_PROGRAM,
-                mint,
-                Some(*payer),
-                Some(*mint),
-            )
-            .map_err(MinterError::preparation)?,
+        let mut instructions = vec![create_account(
+            payer,
+            mint,
+            rent,
+            extensions.space as u64,
+            &TOKEN_PROGRAM,
+        )];
+        instructions.extend(extensions.instructions);
+        instructions.extend([
             initialize_mint2(&TOKEN_PROGRAM, mint, payer, None, decimals)
                 .map_err(MinterError::preparation)?,
             initialize_metadata(
@@ -131,7 +112,7 @@ impl Token2022MintInstructions {
                 decimals,
             )
             .map_err(MinterError::preparation)?,
-        ];
+        ]);
         Ok(Self {
             token_account: TokenAccountAddress::new(AccountAddress::new(ata.to_bytes())),
             instructions,
@@ -143,7 +124,7 @@ impl Token2022MintInstructions {
 mod tests {
     use super::*;
     use asset_minter_application::token::TokenDecimals;
-    use spl_token_2022_interface::instruction::TokenInstruction;
+    use spl_token_2022_interface::{extension::metadata_pointer, instruction::TokenInstruction};
 
     #[test]
     fn creates_a_mint_and_issues_the_checked_amount_to_the_recipients_token_2022_ata() {
@@ -158,19 +139,18 @@ mod tests {
             uri: "https://example.test/metadata".into(),
             ..TokenMetadata::default()
         };
-        let plan =
-            Token2022MintInstructions::new(&payer, &metadata, &recipient, amount, 12345).unwrap();
-        let [create, pointer, initialize, init_metadata, associate, issue] = plan.instructions;
+        let extensions = Token2022MintExtensions::new(&payer, &mint, &[]).unwrap();
+        let space = extensions.space;
+        let plan = Token2022MintInstructions::new(
+            &payer, &metadata, &recipient, amount, 12345, extensions,
+        )
+        .unwrap();
+        let [create, pointer, initialize, init_metadata, associate, issue]: [Instruction; 6] =
+            plan.instructions.try_into().unwrap();
         let ata = Address::from(*plan.token_account.value().value());
         assert_eq!(
             create,
-            create_account(
-                &payer,
-                &mint,
-                12345,
-                Token2022MintInstructions::pointer_space().unwrap() as u64,
-                &TOKEN_PROGRAM
-            )
+            create_account(&payer, &mint, 12345, space as u64, &TOKEN_PROGRAM)
         );
         assert_eq!(
             pointer,

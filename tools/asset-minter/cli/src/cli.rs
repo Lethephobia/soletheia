@@ -7,8 +7,8 @@ use std::{
 use asset_minter_application::{
     fungible::{FungibleTokenMintRequest, MintedFungibleToken},
     mint::Minter,
-    nft::NftMintRequest,
-    token::TokenAmount,
+    nft::{NftCollection, NftMintRequest},
+    token::{TokenAmount, TokenExtension},
 };
 use asset_minter_infrastructure::solana::mint::{SolanaFungibleTokenMinter, SolanaNftMinter};
 use clap::Parser;
@@ -34,16 +34,24 @@ impl Cli {
                 payer,
                 recipient,
                 standard,
+                collection,
+                collection_name,
             } => {
                 let signer = Self::read_payer(&payer)?;
                 let minter = SolanaNftMinter::new(self.rpc_url, signer);
                 let nft = minter.mint(NftMintRequest {
                     standard: standard.into(),
+                    collection: collection_name
+                        .map(NftCollection::Create)
+                        .or_else(|| collection.map(NftCollection::Existing)),
                     recipient,
                 })?;
                 let mut output = io::stdout().lock();
                 writeln!(output, "Asset ID: {}", nft.asset_id)?;
                 writeln!(output, "Recipient: {recipient}")?;
+                if let Some(collection) = nft.collection {
+                    writeln!(output, "Collection: {collection}")?;
+                }
                 writeln!(output, "Metadata inscription: {}", nft.metadata_inscription)?;
                 writeln!(output, "Transaction signature: {}", nft.signature)?;
                 Ok(())
@@ -54,11 +62,14 @@ impl Cli {
                 recipient,
                 decimals,
                 amount,
+                extensions,
             } => {
+                TokenExtension::validate(&extensions)?;
                 let request = FungibleTokenMintRequest {
                     program,
                     recipient,
                     amount: TokenAmount::from_ui_amount(&amount, decimals)?,
+                    extensions,
                 };
                 let signer = Self::read_payer(&payer)?;
                 let minter = SolanaFungibleTokenMinter::new(self.rpc_url, signer);
@@ -178,6 +189,77 @@ mod tests {
     }
 
     #[test]
+    fn accepts_comma_separated_mint_extensions_and_rejects_unknown_names() {
+        let args = [
+            "asset-minter",
+            "fungible",
+            "--payer",
+            "payer.json",
+            "--recipient",
+            "11111111111111111111111111111111",
+            "--decimals",
+            "6",
+            "--amount",
+            "1",
+            "--extensions",
+        ];
+        let cli = Cli::try_parse_from(args.into_iter().chain(["transfer-fee,pausable"])).unwrap();
+        let Command::Fungible { extensions, .. } = cli.command else {
+            panic!("expected fungible command")
+        };
+        assert_eq!(
+            extensions,
+            [TokenExtension::TransferFeeConfig, TokenExtension::Pausable]
+        );
+        assert!(Cli::try_parse_from(args.into_iter().chain(["unknown"])).is_err());
+    }
+
+    #[test]
+    fn creates_or_reuses_a_collection_but_never_both() {
+        let address = "11111111111111111111111111111111";
+        let args = [
+            "asset-minter",
+            "nft",
+            "--payer",
+            "payer.json",
+            "--recipient",
+            address,
+        ];
+        let cli = Cli::try_parse_from(args.into_iter().chain([
+            "--collection-name",
+            "First Light",
+            "core",
+        ]))
+        .unwrap();
+        let Command::Nft {
+            collection_name: Some(name),
+            collection: None,
+            ..
+        } = cli.command
+        else {
+            panic!("missing collection name")
+        };
+        assert_eq!(name.value(), "First Light");
+        assert!(
+            Cli::try_parse_from(
+                args.into_iter()
+                    .chain(["--collection", address, "programmable"])
+            )
+            .is_ok()
+        );
+        assert!(
+            Cli::try_parse_from(args.into_iter().chain([
+                "--collection-name",
+                "First Light",
+                "--collection",
+                address,
+                "core"
+            ]))
+            .is_err()
+        );
+    }
+
+    #[test]
     fn accepts_an_injected_minter_and_prints_its_receipt() {
         struct RecordingMinter {
             received: std::cell::Cell<Option<FungibleTokenMintRequest>>,
@@ -210,11 +292,12 @@ mod tests {
         let request = FungibleTokenMintRequest {
             program: TokenProgram::Token2022,
             recipient: AccountAddress::new([4; 32]),
+            extensions: vec![TokenExtension::Pausable],
             amount: TokenAmount::from_ui_amount("12.345", TokenDecimals::new(6)).unwrap(),
         };
         let mut output = Vec::new();
-        Cli::mint_fungible(&minter, request, &mut output).unwrap();
-        assert_eq!(minter.received.get(), Some(request));
+        Cli::mint_fungible(&minter, request.clone(), &mut output).unwrap();
+        assert_eq!(minter.received.take(), Some(request));
         assert_eq!(
             String::from_utf8(output).unwrap(),
             format!(

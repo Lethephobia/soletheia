@@ -1,3 +1,4 @@
+mod inscribed_mint;
 mod solana_fungible_token_minter;
 mod solana_nft_minter;
 

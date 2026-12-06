@@ -10,7 +10,7 @@ pub(crate) enum NftCommand {
     TokenMetadata,
     /// Programmable Token Metadata NFT without a transfer ruleset.
     Programmable,
-    /// Standalone Metaplex Core asset.
+    /// Metaplex Core asset.
     Core,
     /// Compressed NFT in an existing Bubblegum V2 tree.
     BubblegumV2 {

@@ -1,15 +1,20 @@
-use std::{error::Error, thread, time::Duration};
+mod support;
+
+use std::error::Error;
 
 use asset_minter_application::{
     account::AccountAddress,
     mint::{Minter, MinterError},
-    nft::{NftMintRequest, NftStandard},
+    nft::{NftCollection, NftMintRequest, NftStandard},
 };
 use asset_minter_infrastructure::solana::mint::SolanaNftMinter;
 use mpl_bubblegum::{
     accounts::TreeConfig, instructions::CreateTreeConfigV2Builder, utils::get_asset_id,
 };
-use mpl_core::accounts::BaseAssetV1;
+use mpl_core::{
+    accounts::{BaseAssetV1, BaseCollectionV1},
+    types::UpdateAuthority,
+};
 use mpl_token_metadata::{
     accounts::{Metadata, TokenRecord},
     types::TokenStandard,
@@ -65,19 +70,7 @@ fn create_tree(rpc: &RpcClient, payer: &Keypair) -> TestResult<Address> {
 #[test]
 #[ignore = "requires a local validator with funded faucet, Metaplex programs and inscription shards"]
 fn issues_all_standards_to_a_separate_recipient() -> TestResult<()> {
-    let port: u16 = std::env::var("ASSET_MINTER_TEST_RPC_PORT")
-        .unwrap_or_else(|_| "8899".into())
-        .parse()?;
-    let url = format!("http://127.0.0.1:{port}");
-    let rpc = RpcClient::new_with_commitment(url.clone(), CommitmentConfig::confirmed());
-    let payer = Keypair::new();
-    let airdrop = rpc.request_airdrop(&payer.pubkey(), 1_000_000_000)?;
-    for _ in 0..40 {
-        if rpc.confirm_transaction(&airdrop)? {
-            break;
-        }
-        thread::sleep(Duration::from_millis(250));
-    }
+    let (url, rpc, payer) = support::funded_validator()?;
     let tree = create_tree(&rpc, &payer)?;
     let minter = SolanaNftMinter::new(url, payer);
     let recipient = Keypair::new().pubkey();
@@ -96,11 +89,15 @@ fn issues_all_standards_to_a_separate_recipient() -> TestResult<()> {
         let nft = minter.mint(NftMintRequest {
             standard,
             recipient: AccountAddress::new(recipient.to_bytes()),
+            collection: None,
         })?;
         let id = Address::from(*nft.asset_id.value().value());
         let inscription = Address::from(*nft.metadata_inscription.value());
         let uri = format!("https://igw.metaplex.com/localnet/{inscription}");
         let json: serde_json::Value = serde_json::from_slice(&rpc.get_account_data(&inscription)?)?;
+        assert!(json["name"].as_str().unwrap().contains(" #"));
+        assert_eq!(json["attributes"].as_array().unwrap().len(), 4);
+        assert_eq!(json["properties"]["files"][0]["uri"], json["image"]);
         let image = json["image"]
             .as_str()
             .ok_or("missing image")?
@@ -169,9 +166,12 @@ fn issues_all_standards_to_a_separate_recipient() -> TestResult<()> {
                 merkle_tree: unknown_tree,
             },
             recipient: AccountAddress::new(recipient.to_bytes()),
+            collection: None,
         })
         .unwrap_err();
-    let MinterError::NftConfirmation { inscription, .. } = error else {
+    let (MinterError::NftConfirmation { inscription, .. }
+    | MinterError::Simulation { inscription, .. }) = error
+    else {
         panic!("expected failed issuance: {error}")
     };
     assert!(
@@ -182,5 +182,67 @@ fn issues_all_standards_to_a_separate_recipient() -> TestResult<()> {
         .value
         .is_none()
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a local validator with funded faucet, Metaplex programs and inscription shards"]
+fn creates_and_reuses_verified_collections() -> TestResult<()> {
+    let (url, rpc, payer) = support::funded_validator()?;
+    let tree = create_tree(&rpc, &payer)?;
+    let minter = SolanaNftMinter::new(url, payer);
+    let recipient = AccountAddress::new(Keypair::new().pubkey().to_bytes());
+    let compressed = NftStandard::BubblegumV2 {
+        merkle_tree: AccountAddress::new(tree.to_bytes()),
+    };
+    for (first, second) in [
+        (
+            NftStandard::TokenMetadata,
+            NftStandard::ProgrammableTokenMetadata,
+        ),
+        (NftStandard::Core, compressed),
+    ] {
+        let mut collection = NftCollection::Create("First Light".parse()?);
+        for standard in [first, second] {
+            let nft = minter.mint(NftMintRequest {
+                standard,
+                recipient,
+                collection: Some(collection.clone()),
+            })?;
+            let address = nft.collection.ok_or("missing collection receipt")?;
+            if let NftCollection::Existing(previous) = collection {
+                assert_eq!(address, previous);
+            }
+            collection = NftCollection::Existing(address);
+            let key = Address::from(*address.value());
+            let id = Address::from(*nft.asset_id.value().value());
+            match standard {
+                NftStandard::TokenMetadata | NftStandard::ProgrammableTokenMetadata => {
+                    let parent =
+                        Metadata::from_bytes(&rpc.get_account_data(&Metadata::find_pda(&key).0)?)?;
+                    assert_eq!(parent.name.trim_end_matches('\0'), "First Light");
+                    let child =
+                        Metadata::from_bytes(&rpc.get_account_data(&Metadata::find_pda(&id).0)?)?;
+                    let link = child.collection.ok_or("missing collection link")?;
+                    assert!(link.verified);
+                    assert_eq!(link.key, key);
+                    assert_eq!(child.seller_fee_basis_points, 250);
+                    assert!(child.creators.unwrap()[0].verified);
+                }
+                NftStandard::Core | NftStandard::BubblegumV2 { .. } => {
+                    let parent = BaseCollectionV1::from_bytes(&rpc.get_account_data(&key)?)?;
+                    assert_eq!(parent.name, "First Light");
+                    if standard == NftStandard::Core {
+                        let asset = BaseAssetV1::from_bytes(&rpc.get_account_data(&id)?)?;
+                        assert_eq!(asset.update_authority, UpdateAuthority::Collection(key));
+                    } else {
+                        assert_eq!(id, get_asset_id(&tree, 0));
+                        assert_eq!(parent.num_minted, 2);
+                    }
+                }
+                NftStandard::Token2022 => unreachable!(),
+            }
+        }
+    }
     Ok(())
 }

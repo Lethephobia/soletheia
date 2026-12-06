@@ -3,7 +3,7 @@ use mpl_bubblegum::{
     LeafSchemaEvent,
     accounts::TreeConfig,
     instructions::MintV2Builder,
-    types::{BubblegumEventType, LeafSchema, MetadataArgsV2, TokenStandard, Version},
+    types::{BubblegumEventType, Creator, LeafSchema, MetadataArgsV2, TokenStandard, Version},
     utils::get_asset_id,
 };
 use solana_address::Address;
@@ -13,6 +13,9 @@ use solana_transaction_status_client_types::{UiInnerInstructions, UiInstruction}
 pub(crate) struct BubblegumNftInstructions;
 
 impl BubblegumNftInstructions {
+    // The PDA used by MintV2 to sign the CPI into MPL Core.
+    const CORE_CPI_SIGNER: Address =
+        Address::from_str_const("CbNY3JiXdXNE9tPNEk1aRZVEkWdj2v7kfJLNQwZZgpXk");
     const NOOP: Address = Address::from_str_const("mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3");
 
     pub(crate) fn mint(
@@ -20,6 +23,7 @@ impl BubblegumNftInstructions {
         recipient: Address,
         tree: Address,
         fixture: &AssetFixture,
+        collection: Option<Address>,
     ) -> Instruction {
         MintV2Builder::new()
             .tree_config(TreeConfig::find_pda(&tree).0)
@@ -27,16 +31,23 @@ impl BubblegumNftInstructions {
             .payer(payer)
             .tree_creator_or_delegate(Some(payer))
             .leaf_owner(recipient)
+            .core_collection(collection)
+            .collection_authority(collection.map(|_| payer))
+            .mpl_core_cpi_signer(collection.map(|_| Self::CORE_CPI_SIGNER))
             .metadata(MetadataArgsV2 {
-                name: fixture.name.into(),
+                name: fixture.name.clone(),
                 symbol: fixture.symbol.into(),
                 uri: fixture.uri.clone(),
-                seller_fee_basis_points: 0,
+                seller_fee_basis_points: AssetFixture::ROYALTY_BPS,
                 primary_sale_happened: false,
                 is_mutable: true,
                 token_standard: Some(TokenStandard::NonFungible),
-                creators: vec![],
-                collection: None,
+                creators: vec![Creator {
+                    address: payer,
+                    verified: true,
+                    share: 100,
+                }],
+                collection,
             })
             .instruction()
     }

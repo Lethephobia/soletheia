@@ -1,3 +1,4 @@
+use super::inscribed_mint::InscribedMint;
 use asset_minter_application::{
     account::AccountAddress,
     fungible::{FungibleTokenMintRequest, MintedFungibleToken},
@@ -10,10 +11,9 @@ use solana_commitment_config::CommitmentConfig;
 use solana_keypair::Keypair;
 use solana_rpc_client::rpc_client::RpcClient;
 use solana_signer::Signer;
-use solana_transaction::Transaction;
 
 use crate::mpl_inscription::mint::{AssetFixture, InscriptionAccounts};
-use crate::token_2022::mint::Token2022MintInstructions;
+use crate::token_2022::mint::{Token2022MintExtensions, Token2022MintInstructions};
 
 pub struct SolanaFungibleTokenMinter {
     rpc: RpcClient,
@@ -39,56 +39,54 @@ impl Minter for SolanaFungibleTokenMinter {
         let mint_address = mint.pubkey();
         let inscription = Keypair::new();
         let accounts = InscriptionAccounts::new(inscription.pubkey());
+        let extensions = Token2022MintExtensions::new(&payer, &mint_address, &request.extensions)?;
         let genesis = self
             .rpc
             .get_genesis_hash()
             .map_err(MinterError::preparation)?;
         let cluster = AssetFixture::cluster_name(&genesis.to_string());
-        let fixture = AssetFixture::new(mint_address, &accounts, cluster)?;
-        let mut instructions = accounts
-            .instructions(payer, &fixture.json, &fixture.png)?
-            .to_vec();
-        let token_account = match request.program {
+        let fixture = AssetFixture::fungible(mint_address, &accounts, cluster)?;
+        let plan = match request.program {
             TokenProgram::Token2022 => {
                 let metadata = Token2022MintInstructions::metadata(mint_address, payer, &fixture);
-                let space = Token2022MintInstructions::rent_space(&metadata)?;
+                let space = extensions.rent_space(&metadata)?;
                 let rent = self
                     .rpc
                     .get_minimum_balance_for_rent_exemption(space)
                     .map_err(MinterError::preparation)?;
-                let plan = Token2022MintInstructions::new(
+                Token2022MintInstructions::new(
                     &payer,
                     &metadata,
                     &Address::from(*request.recipient.value()),
                     request.amount,
                     rent,
-                )?;
-                instructions.extend(plan.instructions);
-                plan.token_account
+                    extensions,
+                )?
             }
         };
-        let blockhash = self
-            .rpc
-            .get_latest_blockhash()
-            .map_err(MinterError::preparation)?;
-        let mut transaction = Transaction::new_with_payer(&instructions, Some(&payer));
-        transaction
-            .try_sign(&[&self.payer, &mint, &inscription], blockhash)
-            .map_err(MinterError::preparation)?;
-
+        let transaction = InscribedMint::prepare_and_upload_if_needed(
+            &self.rpc,
+            &self.payer,
+            Some(&mint),
+            &inscription,
+            &fixture,
+            plan.instructions,
+        )?;
+        let inscription = AccountAddress::new(accounts.data.to_bytes());
         let mint = MintAccountAddress::new(AccountAddress::new(mint_address.to_bytes()));
         let signature = self
             .rpc
             .send_and_confirm_transaction(&transaction)
             .map_err(|source| MinterError::Confirmation {
                 mint,
-                signature: TransactionSignature::new(transaction.signatures[0].into()),
+                inscription,
+                signature: Box::new(TransactionSignature::new(transaction.signatures[0].into())),
                 source: Box::new(source),
             })?;
         Ok(MintedFungibleToken {
             mint,
-            token_account,
-            metadata_inscription: AccountAddress::new(accounts.data.to_bytes()),
+            token_account: plan.token_account,
+            metadata_inscription: inscription,
             signature: TransactionSignature::new(signature.into()),
         })
     }
@@ -99,6 +97,7 @@ mod tests {
     use super::*;
     use asset_minter_application::token::{TokenAmount, TokenDecimals};
     use solana_packet::PACKET_DATA_SIZE;
+    use solana_transaction::Transaction;
 
     #[test]
     fn metadata_logo_and_mint_fit_one_transaction_with_a_separate_recipient() {
@@ -106,7 +105,7 @@ mod tests {
         let accounts = InscriptionAccounts::new(Address::from([233; 32]));
         for seed in 8..16 {
             let mint = Address::from([seed; 32]);
-            let fixture = AssetFixture::new(mint, &accounts, "localnet").unwrap();
+            let fixture = AssetFixture::fungible(mint, &accounts, "localnet").unwrap();
             let metadata = Token2022MintInstructions::metadata(mint, payer, &fixture);
             let mut instructions = accounts
                 .instructions(payer, &fixture.json, &fixture.png)
@@ -119,6 +118,7 @@ mod tests {
                 &Address::from([22; 32]),
                 amount,
                 100,
+                Token2022MintExtensions::new(&payer, &mint, &[]).unwrap(),
             )
             .unwrap();
             instructions.extend(plan.instructions);

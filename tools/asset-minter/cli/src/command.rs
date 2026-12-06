@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use asset_minter_application::{
     account::AccountAddress,
-    token::{TokenDecimals, TokenProgram},
+    nft::NftCollectionName,
+    token::{TokenDecimals, TokenExtension, TokenProgram},
 };
 use clap::{
     Subcommand,
@@ -18,9 +19,19 @@ pub(crate) enum Command {
         /// JSON keypair for the fee payer and issuing authority.
         #[arg(long, value_name = "KEYPAIR_FILE")]
         payer: PathBuf,
+
         /// Wallet that will own the NFT.
         #[arg(long)]
         recipient: AccountAddress,
+
+        /// Create a new Metaplex collection for this NFT and print its address.
+        #[arg(long, conflicts_with = "collection")]
+        collection_name: Option<NftCollectionName>,
+
+        /// Reuse a Metaplex collection controlled by the payer.
+        #[arg(long)]
+        collection: Option<AccountAddress>,
+
         #[command(subcommand)]
         standard: NftCommand,
     },
@@ -41,13 +52,22 @@ pub(crate) enum Command {
         #[arg(long)]
         decimals: TokenDecimals,
 
-        /// Positive amount in display units (e.g. 12.345 for a mint with 6 decimals).
+        /// Positive amount before interest or UI scaling (e.g. 12.345 with 6 decimals).
         #[arg(long)]
         amount: String,
+
+        /// Extra mint extensions, comma-separated. Omit for metadata only.
+        #[arg(long, value_delimiter = ',', value_parser = Self::token_extension_parser())]
+        extensions: Vec<TokenExtension>,
     },
 }
 
 impl Command {
+    fn token_extension_parser() -> impl TypedValueParser<Value = TokenExtension> {
+        PossibleValuesParser::new(TokenExtension::ALL.map(TokenExtension::as_str))
+            .try_map(|value| value.parse::<TokenExtension>())
+    }
+
     fn token_program_parser() -> impl TypedValueParser<Value = TokenProgram> {
         PossibleValuesParser::new(TokenProgram::ALL.map(TokenProgram::as_str))
             .try_map(|value| value.parse::<TokenProgram>())
