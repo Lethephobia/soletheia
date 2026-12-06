@@ -106,10 +106,12 @@ void main() {
     expect(tester.widget<TextField>(keyField).obscureText, isTrue);
     await tester.enterText(keyField, 'test-keypair');
     await tester.tap(find.widgetWithText(TextButton, 'Import'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
     expect(importer.calls, ['test-keypair']);
     expect(keyField, findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(importer.calls, hasLength(1));
     expect(importer.retries, [importer.walletAccount]);
@@ -152,8 +154,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'test-keypair');
       await tester.tap(find.widgetWithText(TextButton, 'Import'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/trade/accounts/private-keys');
       expect(

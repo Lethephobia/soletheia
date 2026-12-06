@@ -39,7 +39,6 @@ class MnemonicWalletAccountCreationView extends ConsumerWidget {
             l10n.mnemonicWalletAccountCreationSuccess,
           MnemonicWalletAccountCreationFailed() =>
             l10n.mnemonicWalletAccountCreationFailure,
-          MnemonicWalletAccountSaveFailed() => l10n.walletAccountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -82,8 +81,6 @@ class MnemonicWalletAccountCreationView extends ConsumerWidget {
       child: Text(
         progress != null
             ? l10n.mnemonicWalletAccountCreationCancelSearch
-            : form.status is MnemonicWalletAccountSaveFailed
-            ? l10n.walletAccountSaveRetryLabel
             : l10n.mnemonicWalletAccountCreationSubmitLabel,
       ),
     );
@@ -108,7 +105,9 @@ class MnemonicWalletAccountCreationView extends ConsumerWidget {
           child: switch (form.status) {
             MnemonicWalletAccountSearching() ||
             MnemonicWalletAccountCreating() ||
-            MnemonicWalletAccountSaving() => const LinearProgressIndicator(),
+            MnemonicWalletAccountSaving() => LinearProgressIndicator(
+              semanticsLabel: l10n.mnemonicWalletAccountCreating,
+            ),
             _ => null,
           },
         ),

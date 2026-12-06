@@ -56,7 +56,6 @@ class MintDetail extends ConsumerWidget {
         mint: mint,
         titleName: titleName,
         symbol: symbol,
-        inlineMetadataJson: state.inlineMetadataJson,
       );
       if (section == null) continue;
       if (section.hasMultipleFields) {

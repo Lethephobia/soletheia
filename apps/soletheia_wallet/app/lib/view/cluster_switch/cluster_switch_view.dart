@@ -40,11 +40,11 @@ class ClusterSwitchView extends ConsumerWidget {
             ],
           ),
         ),
-        (AsyncError(), _) || (_, AsyncError()) => TextButton(
-          onPressed: model.retry,
-          child: Text(l10n.clusterSwitchRetry),
+        _ => Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: l10n.clusterSwitchLoading,
+          ),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
       },
       actions: [
         TextButton(

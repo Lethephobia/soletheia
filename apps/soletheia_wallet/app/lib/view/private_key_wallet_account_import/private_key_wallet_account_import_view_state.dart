@@ -26,12 +26,9 @@ abstract class PrivateKeyWalletAccountImportViewState
   }
 
   bool get keysImported {
-    return status is PrivateKeyWalletAccountImportSaveFailed ||
-        status is PrivateKeyWalletAccountImportSaving ||
+    return status is PrivateKeyWalletAccountImportSaving ||
         status is PrivateKeyWalletAccountImportSucceeded;
   }
 
-  bool get canSubmit {
-    return !isFormLocked || status is PrivateKeyWalletAccountImportSaveFailed;
-  }
+  bool get canSubmit => !isFormLocked;
 }

@@ -50,9 +50,7 @@ abstract class MnemonicWalletAccountCreationViewState
         status is! MnemonicWalletAccountCreationFailed;
   }
 
-  bool get canSubmit {
-    return !isFormLocked || status is MnemonicWalletAccountSaveFailed;
-  }
+  bool get canSubmit => !isFormLocked;
 
   EntropyValidationError? validateEntropy() {
     if (method != MnemonicCreationMethod.customEntropy) return null;

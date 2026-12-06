@@ -1,23 +1,25 @@
 import 'package:application/token.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import 'metadata_uri_link.dart';
 import 'token_detail_field.dart';
+import 'token_metadata_view_model.dart';
 
-class TokenMetadataUriField extends StatelessWidget {
-  const TokenMetadataUriField(this.uri, {super.key, required this.document});
+class TokenMetadataUriField extends ConsumerWidget {
+  const TokenMetadataUriField(this.uri, {super.key});
 
   final TokenMetadataUri uri;
-  final TokenMetadataJson? document;
 
   static const _spacing = 8.0;
   static const _radius = BorderRadius.all(Radius.circular(12));
   static const _padding = EdgeInsetsDirectional.fromSTEB(12, 4, 4, 8);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(tokenMetadataViewModelProvider(uri));
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return TokenDetailField(
@@ -27,7 +29,9 @@ class TokenMetadataUriField extends StatelessWidget {
         spacing: _spacing,
         children: [
           MetadataUriLink(uri.value),
-          if (document case final document?)
+          if (state.isRetrying)
+            LinearProgressIndicator(semanticsLabel: l10n.tokenMetadataRetrying),
+          if (state.metadata?.json case final document?)
             Material(
               color: theme.colorScheme.surfaceContainerLow,
               borderRadius: _radius,

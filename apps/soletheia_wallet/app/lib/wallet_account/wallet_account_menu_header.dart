@@ -1,20 +1,17 @@
-import 'package:application/account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../account.dart';
 import '../l10n.dart';
-import '../network.dart';
+import 'wallet_account_menu_view_model.dart';
 
 class WalletAccountMenuHeader extends ConsumerWidget {
   const WalletAccountMenuHeader({
     super.key,
-    required this.address,
     this.shape,
     this.color,
   });
 
-  final AccountAddress address;
   final ShapeBorder? shape;
   final Color? color;
   static const _padding = EdgeInsets.all(16);
@@ -22,7 +19,10 @@ class WalletAccountMenuHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cluster = ref.watch(currentClusterProvider).value;
+    final state = ref.watch(walletAccountMenuViewModelProvider);
+    final address = state.address;
+    if (address == null) return const SizedBox.shrink();
+    final cluster = state.cluster;
     final encoded = address.toBase58();
     final theme = Theme.of(context);
     return Card.filled(

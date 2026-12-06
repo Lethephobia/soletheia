@@ -32,12 +32,9 @@ abstract class MnemonicWalletAccountImportViewState
   }
 
   bool get keysImported {
-    return status is MnemonicWalletAccountImportSaveFailed ||
-        status is MnemonicWalletAccountImportSaving ||
+    return status is MnemonicWalletAccountImportSaving ||
         status is MnemonicWalletAccountImportSucceeded;
   }
 
-  bool get canSubmit {
-    return !isFormLocked || status is MnemonicWalletAccountImportSaveFailed;
-  }
+  bool get canSubmit => !isFormLocked;
 }

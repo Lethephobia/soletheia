@@ -31,8 +31,6 @@ class PrivateKeyWalletAccountImportView extends ConsumerWidget {
             l10n.privateKeyWalletAccountImportSuccess,
           PrivateKeyWalletAccountImportFailed() =>
             l10n.privateKeyWalletAccountImportFailure,
-          PrivateKeyWalletAccountImportSaveFailed() =>
-            l10n.walletAccountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -60,11 +58,7 @@ class PrivateKeyWalletAccountImportView extends ConsumerWidget {
         : null;
     final importButton = TextButton(
       onPressed: onImport,
-      child: Text(
-        form.status is PrivateKeyWalletAccountImportSaveFailed
-            ? l10n.walletAccountSaveRetryLabel
-            : l10n.privateKeyWalletAccountImportSubmitLabel,
-      ),
+      child: Text(l10n.privateKeyWalletAccountImportSubmitLabel),
     );
     final appBar = AppBar(
       backgroundColor: isWide ? Colors.transparent : null,
@@ -86,8 +80,9 @@ class PrivateKeyWalletAccountImportView extends ConsumerWidget {
           height: _progressHeight,
           child: switch (form.status) {
             PrivateKeyWalletAccountImporting() ||
-            PrivateKeyWalletAccountImportSaving() =>
-              const LinearProgressIndicator(),
+            PrivateKeyWalletAccountImportSaving() => LinearProgressIndicator(
+              semanticsLabel: l10n.privateKeyWalletAccountImporting,
+            ),
             _ => null,
           },
         ),

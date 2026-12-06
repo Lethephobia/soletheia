@@ -13,19 +13,23 @@ abstract class MnemonicWalletAccountDerivationViewState
   const factory MnemonicWalletAccountDerivationViewState({
     required String path,
     required List<String> suggestedPaths,
-    WalletAccount? pendingWalletAccount,
     @Default('') String passphrase,
     DerivationPathException? pathError,
     @Default(MnemonicWalletAccountDerivationStatus.idle)
     MnemonicWalletAccountDerivationStatus status,
   }) = _MnemonicWalletAccountDerivationViewState;
 
-  bool get isBusy => status == MnemonicWalletAccountDerivationStatus.busy;
+  bool get isBusy {
+    return status == MnemonicWalletAccountDerivationStatus.busy ||
+        status == MnemonicWalletAccountDerivationStatus.saving;
+  }
+
   bool get hasChanges {
     return passphrase.isNotEmpty || path != suggestedPaths.first;
   }
 
-  bool get isFormLocked => isBusy || pendingWalletAccount != null;
+  bool get isFormLocked => isBusy;
+
   bool get canSubmit {
     return !isBusy && status != MnemonicWalletAccountDerivationStatus.succeeded;
   }

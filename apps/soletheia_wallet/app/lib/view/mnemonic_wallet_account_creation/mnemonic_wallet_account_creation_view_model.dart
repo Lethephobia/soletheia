@@ -138,20 +138,6 @@ class MnemonicWalletAccountCreationViewModel
   Future<void> createWalletAccount() async {
     if (!state.canSubmit) return;
     final pending = state;
-    if (pending.status case MnemonicWalletAccountSaveFailed(
-      :final walletAccount,
-    )) {
-      state = pending.copyWith(
-        status: MnemonicWalletAccountCreationStatus.saving(walletAccount),
-      );
-      await _completeCreation(() async {
-        await ref
-            .read(mnemonicWalletAccountCreatorProvider)
-            .retrySave(walletAccount);
-        return walletAccount;
-      });
-      return;
-    }
     final entropyError = pending.validateEntropy();
     DerivationPath? path;
     DerivationPathException? pathError;
@@ -206,23 +192,55 @@ class MnemonicWalletAccountCreationViewModel
               VanitySearchProgress(attempts: 0, elapsed: Duration.zero),
             ),
     );
-    final creationMode = mode;
-    final derivationPath = path;
-    await _completeCreation(() {
-      return ref
-          .read(mnemonicWalletAccountCreatorProvider)
-          .create(
-            wordlist: pending.wordlist,
-            mode: creationMode,
-            passphrase: MnemonicPassphrase(pending.passphrase),
-            derivationPath: derivationPath,
-            vanitySearchCancellation: cancellation?.future,
-            onVanitySearchProgress: cancellation == null
-                ? null
-                : _updateSearchProgress,
-          );
-    });
-    _vanitySearchCancellation = null;
+    final service = ref.read(mnemonicWalletAccountCreatorProvider);
+    try {
+      WalletAccount walletAccount;
+      var needsSave = false;
+      try {
+        walletAccount = await service.create(
+          wordlist: pending.wordlist,
+          mode: mode,
+          passphrase: MnemonicPassphrase(pending.passphrase),
+          derivationPath: path,
+          vanitySearchCancellation: cancellation?.future,
+          onVanitySearchProgress: cancellation == null
+              ? null
+              : _updateSearchProgress,
+        );
+      } on MnemonicWalletAccountCreatorException catch (error) {
+        walletAccount = error.walletAccount;
+        needsSave = true;
+      }
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        status: const MnemonicWalletAccountCreationStatus.saving(),
+        passphrase: '',
+        entropy: '',
+      );
+      await completeWalletAccountAddition(
+        ref,
+        walletAccount,
+        retrySave: needsSave ? service.retrySave : null,
+      );
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        status: MnemonicWalletAccountCreationStatus.succeeded(
+          walletAccount.mnemonicDerivation!.mnemonicId,
+        ),
+      );
+    } on VanitySearchCancelledException {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        status: const MnemonicWalletAccountCreationStatus.idle(),
+      );
+    } on Exception {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        status: const MnemonicWalletAccountCreationStatus.creationFailed(),
+      );
+    } finally {
+      _vanitySearchCancellation = null;
+    }
   }
 
   void _updateSearchProgress(VanitySearchProgress? progress) {
@@ -232,47 +250,6 @@ class MnemonicWalletAccountCreationViewModel
           ? const MnemonicWalletAccountCreationStatus.creating()
           : MnemonicWalletAccountCreationStatus.searching(progress),
     );
-  }
-
-  Future<void> _completeCreation(
-    Future<WalletAccount> Function() operation,
-  ) async {
-    try {
-      final selection = ref.read(currentWalletAccountAddressProvider.notifier);
-      final walletAccount = await operation();
-      try {
-        await selection.select(walletAccount.address);
-      } on Exception catch (error) {
-        throw MnemonicWalletAccountCreatorException(walletAccount, error);
-      }
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        status: MnemonicWalletAccountCreationStatus.succeeded(
-          walletAccount.mnemonicDerivation!.mnemonicId,
-        ),
-        passphrase: '',
-        entropy: '',
-      );
-    } on VanitySearchCancelledException {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        status: const MnemonicWalletAccountCreationStatus.idle(),
-      );
-    } on MnemonicWalletAccountCreatorException catch (error) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        status: MnemonicWalletAccountCreationStatus.saveFailed(
-          error.walletAccount,
-        ),
-        passphrase: '',
-        entropy: '',
-      );
-    } on Exception {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        status: const MnemonicWalletAccountCreationStatus.creationFailed(),
-      );
-    }
   }
 
   static MnemonicEntropy _parseEntropy(

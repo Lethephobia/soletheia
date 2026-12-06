@@ -1,11 +1,12 @@
 import 'package:application/network.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../retry/retry_read.dart';
 import 'cluster_selection_store.dart';
 
 part 'current_cluster.g.dart';
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: retryRead)
 class CurrentCluster extends _$CurrentCluster {
   @override
   Future<Cluster> build() async {

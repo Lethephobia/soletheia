@@ -5,7 +5,8 @@ import 'dart:ui';
 import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show AppBar, ListTile;
+import 'package:material_ui/material_ui.dart'
+    show AppBar, LinearProgressIndicator, ListTile, PinnedHeaderSliver, TabBar;
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
@@ -175,6 +176,27 @@ void main() {
       expect(registry.requests, [Cluster.mainnet]);
       expect(offchain.requests, [uri]);
       expect(holdings.subscriptions, 1);
+
+      final tile = find.widgetWithText(ListTile, '125 REG');
+      final before = tester.getRect(tile);
+      holdings.changes.addError(const MintAccountReadFailed(FormatException()));
+      await tester.pump();
+      await tester.pump();
+      final indicator = find.descendant(
+        of: find.byType(PinnedHeaderSliver),
+        matching: find.byType(LinearProgressIndicator),
+      );
+      final bar = tester.getRect(indicator);
+      final tabs = tester.getRect(find.byType(TabBar));
+      expect(bar.top, tabs.bottom);
+      expect(bar.left, tabs.left);
+      expect(bar.right, tabs.right);
+      expect(bar.bottom, lessThan(before.top));
+      expect(tester.getRect(tile), before);
+      holdings.changes.add(125);
+      await tester.pumpAndSettle();
+      expect(indicator, findsNothing);
+      expect(tester.getRect(tile), before);
     });
   }
 
@@ -234,14 +256,15 @@ void main() {
     );
 
     holdings.changes.addError(const MintAccountReadFailed(FormatException()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
     expect(find.text('Registry token'), findsNWidgets(2));
     expect(find.widgetWithText(ListTile, '125 REG'), findsOneWidget);
     expect(
       find.descendant(of: find.byType(AppBar), matching: find.text('125 REG')),
       findsWidgets,
     );
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     holdings.changes.add(150);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, '150 REG'), findsOneWidget);
@@ -249,7 +272,7 @@ void main() {
       find.descendant(of: find.byType(AppBar), matching: find.text('150 REG')),
       findsWidgets,
     );
-    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(registry.requests, [Cluster.mainnet]);
     await container
         .read(currentClusterProvider.notifier)

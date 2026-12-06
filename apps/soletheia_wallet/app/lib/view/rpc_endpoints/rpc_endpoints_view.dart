@@ -45,8 +45,11 @@ class RpcEndpointsView extends ConsumerWidget {
                   );
                 },
               ),
-              AsyncError() => Text(l10n.rpcEndpointsLoadFailure),
-              AsyncLoading() => const LinearProgressIndicator(),
+              AsyncError() || AsyncLoading() => Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: l10n.rpcEndpointsLoading,
+                ),
+              ),
             },
           ),
         ),

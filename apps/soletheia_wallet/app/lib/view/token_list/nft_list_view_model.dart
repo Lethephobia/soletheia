@@ -1,7 +1,6 @@
 import 'package:application/nft.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../network.dart';
 import '../../nft.dart';
 import '../../wallet_account.dart';
 
@@ -20,22 +19,5 @@ class NftListViewModel extends _$NftListViewModel {
         stackTrace,
       ),
     };
-  }
-
-  void retry() {
-    final query = ref.read(currentWalletAccountNetworkQueryProvider);
-    if (query case AsyncData(value: final selection?)) {
-      ref.invalidate(ownedNftsProvider(selection));
-    } else {
-      if (ref.read(currentWalletAccountAddressProvider).hasError) {
-        ref.invalidate(currentWalletAccountAddressProvider);
-      }
-      if (ref.read(currentClusterProvider).hasError) {
-        ref.invalidate(currentClusterProvider);
-      }
-      if (ref.read(rpcEndpointsProvider).hasError) {
-        ref.invalidate(rpcEndpointsProvider);
-      }
-    }
   }
 }

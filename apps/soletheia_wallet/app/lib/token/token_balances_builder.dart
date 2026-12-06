@@ -30,49 +30,36 @@ class TokenBalancesBuilder extends ConsumerWidget {
     if (state case AsyncData(value: final balances?)) {
       final content = builder(balances);
       if (!showStatus) return content;
-      final warning = Row(
-        children: [
-          Expanded(child: Text(l10n.tokenRefreshError)),
-          TextButton(
-            onPressed: ref.read(tokenListViewModelProvider.notifier).retry,
-            child: Text(l10n.tokenRetry),
-          ),
-        ],
+      final progress = LinearProgressIndicator(
+        semanticsLabel: l10n.tokenBalancesRefreshing,
       );
       if (_isSliver) {
         return SliverMainAxisGroup(
           slivers: [
-            if (balances.hasRefreshError) SliverToBoxAdapter(child: warning),
+            if (balances.isRetrying) SliverToBoxAdapter(child: progress),
             content,
           ],
         );
       }
       return Column(
         children: [
-          if (balances.hasRefreshError) warning,
+          if (balances.isRetrying) progress,
           Expanded(child: content),
         ],
       );
     }
+    if (!showStatus) {
+      return _isSliver ? const SliverToBoxAdapter() : const SizedBox.shrink();
+    }
     final status = switch (state) {
-      _ when !showStatus => const SizedBox.shrink(),
-      AsyncError() => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.tokenLoadError),
-            TextButton(
-              onPressed: ref.read(tokenListViewModelProvider.notifier).retry,
-              child: Text(l10n.tokenRetry),
-            ),
-          ],
+      AsyncData() => Center(child: Text(l10n.tokenNoAccount)),
+      AsyncError() || AsyncLoading() => Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: l10n.tokenBalancesLoading,
         ),
       ),
-      AsyncData() => Center(child: Text(l10n.tokenNoAccount)),
-      AsyncLoading() => const Center(child: CircularProgressIndicator()),
     };
-    return _isSliver
-        ? SliverFillRemaining(hasScrollBody: false, child: status)
-        : status;
+    if (!_isSliver) return status;
+    return SliverFillRemaining(hasScrollBody: false, child: status);
   }
 }

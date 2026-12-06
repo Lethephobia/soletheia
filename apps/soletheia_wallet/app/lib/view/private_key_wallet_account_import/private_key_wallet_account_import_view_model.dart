@@ -29,20 +29,6 @@ class PrivateKeyWalletAccountImportViewModel
   Future<void> importPrivateKey() async {
     if (!state.canSubmit) return;
     final pending = state;
-    if (pending.status case PrivateKeyWalletAccountImportSaveFailed(
-      :final walletAccount,
-    )) {
-      state = pending.copyWith(
-        status: PrivateKeyWalletAccountImportStatus.saving(walletAccount),
-      );
-      await _completeImport(() async {
-        await ref
-            .read(privateKeyWalletAccountImporterProvider)
-            .retrySave(walletAccount);
-        return walletAccount;
-      });
-      return;
-    }
     if (pending.privateKey.trim().isEmpty) {
       state = pending.copyWith(hasPrivateKeyError: true);
       return;
@@ -50,36 +36,29 @@ class PrivateKeyWalletAccountImportViewModel
     state = pending.copyWith(
       status: const PrivateKeyWalletAccountImportStatus.importing(),
     );
-    await _completeImport(() async {
-      return ref
-          .read(privateKeyWalletAccountImporterProvider)
-          .import(privateKey: pending.privateKey);
-    });
-  }
-
-  Future<void> _completeImport(
-    Future<WalletAccount> Function() operation,
-  ) async {
+    final service = ref.read(privateKeyWalletAccountImporterProvider);
     try {
-      final selection = ref.read(currentWalletAccountAddressProvider.notifier);
-      final walletAccount = await operation();
+      WalletAccount walletAccount;
+      var needsSave = false;
       try {
-        await selection.select(walletAccount.address);
-      } on Exception catch (error) {
-        throw PrivateKeyWalletAccountImporterException(walletAccount, error);
+        walletAccount = await service.import(privateKey: pending.privateKey);
+      } on PrivateKeyWalletAccountImporterException catch (error) {
+        walletAccount = error.walletAccount;
+        needsSave = true;
       }
       if (!ref.mounted) return;
       state = state.copyWith(
-        status: const PrivateKeyWalletAccountImportStatus.succeeded(),
+        status: const PrivateKeyWalletAccountImportStatus.saving(),
         privateKey: '',
       );
-    } on PrivateKeyWalletAccountImporterException catch (error) {
+      await completeWalletAccountAddition(
+        ref,
+        walletAccount,
+        retrySave: needsSave ? service.retrySave : null,
+      );
       if (!ref.mounted) return;
       state = state.copyWith(
-        status: PrivateKeyWalletAccountImportStatus.saveFailed(
-          error.walletAccount,
-        ),
-        privateKey: '',
+        status: const PrivateKeyWalletAccountImportStatus.succeeded(),
       );
     } on PrivateKeyWalletAccountKeyImporterError catch (error) {
       if (!ref.mounted) return;

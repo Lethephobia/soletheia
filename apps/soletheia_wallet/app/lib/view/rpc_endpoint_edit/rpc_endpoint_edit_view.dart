@@ -57,13 +57,23 @@ class RpcEndpointEditView extends ConsumerWidget {
           },
         ),
       ),
-      AsyncError() => Text(l10n.rpcEndpointsLoadFailure),
-      AsyncLoading() => const LinearProgressIndicator(),
+      AsyncError() || AsyncLoading() =>
+        busy
+            ? const SizedBox.shrink()
+            : Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: l10n.rpcEndpointEditLoading,
+                ),
+              ),
     };
     final title = Text(l10n.rpcEndpointEditTitle);
     final content = Column(
       mainAxisSize: MainAxisSize.min,
-      children: [if (busy) const LinearProgressIndicator(), field],
+      children: [
+        if (busy)
+          LinearProgressIndicator(semanticsLabel: l10n.rpcEndpointSaving),
+        field,
+      ],
     );
     return DiscardChangesScope(
       hasChanges: state.hasChanges,

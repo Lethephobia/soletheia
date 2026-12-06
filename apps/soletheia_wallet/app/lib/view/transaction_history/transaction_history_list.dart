@@ -31,9 +31,8 @@ class TransactionHistoryList extends ConsumerWidget {
             slivers: [
               if (state.latest.hasError)
                 SliverToBoxAdapter(
-                  child: Text(
-                    l10n.transactionHistoryRefreshError,
-                    textAlign: TextAlign.center,
+                  child: LinearProgressIndicator(
+                    semanticsLabel: l10n.transactionHistoryRefreshing,
                   ),
                 ),
               if (entries.isEmpty)
@@ -70,30 +69,24 @@ class TransactionHistoryList extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: _footerPadding,
-                    child: Column(
-                      children: [
-                        if (state.loadingOlder.hasError)
-                          Text(
-                            l10n.transactionHistoryOlderError,
-                            textAlign: TextAlign.center,
-                          ),
-                        if (state.loadingOlder.isLoading)
-                          const CircularProgressIndicator()
-                        else
-                          TextButton(
-                            onPressed: ref
-                                .read(
-                                  transactionHistoryViewModelProvider.notifier,
-                                )
-                                .loadOlder,
-                            child: Text(
-                              state.loadingOlder.hasError
-                                  ? l10n.transactionHistoryRetry
-                                  : l10n.transactionHistoryLoadOlder,
+                    child: state.isLoadingOlder
+                        ? Center(
+                            child: CircularProgressIndicator(
+                              semanticsLabel:
+                                  l10n.transactionHistoryLoadingOlder,
+                            ),
+                          )
+                        : Center(
+                            child: TextButton(
+                              onPressed: ref
+                                  .read(
+                                    transactionHistoryViewModelProvider
+                                        .notifier,
+                                  )
+                                  .loadOlder,
+                              child: Text(l10n.transactionHistoryLoadOlder),
                             ),
                           ),
-                      ],
-                    ),
                   ),
                 ),
             ],

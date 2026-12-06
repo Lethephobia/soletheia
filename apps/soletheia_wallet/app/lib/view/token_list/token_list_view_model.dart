@@ -44,13 +44,7 @@ class TokenListViewModel extends _$TokenListViewModel {
                 symbol: mint.metadata?.symbol,
               ),
           },
-      hasRefreshError: sol.hasError || holdings.hasError,
+      isRetrying: sol.hasError || holdings.hasError,
     );
-  }
-
-  void retry() {
-    ref.invalidate(solBalanceProvider);
-    ref.invalidate(fungibleTokenHoldingsProvider);
-    ref.invalidateSelf();
   }
 }

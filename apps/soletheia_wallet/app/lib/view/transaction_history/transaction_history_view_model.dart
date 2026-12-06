@@ -1,7 +1,7 @@
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../network.dart';
+import '../../retry/retry_backoff.dart';
 import '../../transaction/latest_transaction_history.dart';
 import '../../transaction/transaction_history_reader.dart';
 import '../../wallet_account.dart';
@@ -56,50 +56,32 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
     if (query == null ||
         cursor == null ||
         !state.hasOlder ||
-        state.loadingOlder.isLoading) {
+        state.isLoadingOlder) {
       return;
     }
     final reader = requestRef.read(
       transactionHistoryReaderProvider(query.endpoint),
     );
-    state = state.copyWith(loadingOlder: const AsyncLoading());
-    try {
-      final page = await reader.fetchByAddress(
-        query.address,
-        window: TransactionHistoryWindowRequest.olderThan(cursor),
-      );
-      if (!requestRef.mounted || state.endCursor != cursor) return;
-      final older = state.older;
-      state = state.copyWith(
-        older: older == null
-            ? page
-            : page.copyWith(entries: [...older.entries, ...page.entries]),
-        loadingOlder: const AsyncData(null),
-      );
-    } on TransactionHistoryReaderException catch (error, stack) {
-      if (requestRef.mounted && state.endCursor == cursor) {
-        state = state.copyWith(loadingOlder: AsyncError(error, stack));
+    state = state.copyWith(isLoadingOlder: true);
+    var attempt = 0;
+    while (requestRef.mounted && state.endCursor == cursor) {
+      try {
+        final page = await reader.fetchByAddress(
+          query.address,
+          window: TransactionHistoryWindowRequest.olderThan(cursor),
+        );
+        if (!requestRef.mounted || state.endCursor != cursor) return;
+        final older = state.older;
+        state = state.copyWith(
+          older: older == null
+              ? page
+              : page.copyWith(entries: [...older.entries, ...page.entries]),
+          isLoadingOlder: false,
+        );
+        return;
+      } on TransactionHistoryReaderException {
+        if (!await RetryBackoff.wait(requestRef, attempt++)) return;
       }
-    }
-  }
-
-  void retry() {
-    final query = ref
-        .read(currentWalletAccountNetworkQueryProvider)
-        .asData
-        ?.value;
-    if (query != null) {
-      ref.invalidate(latestTransactionHistoryProvider(query));
-      return;
-    }
-    if (ref.read(currentWalletAccountAddressProvider).hasError) {
-      ref.invalidate(currentWalletAccountAddressProvider);
-    }
-    if (ref.read(currentClusterProvider).hasError) {
-      ref.invalidate(currentClusterProvider);
-    }
-    if (ref.read(rpcEndpointsProvider).hasError) {
-      ref.invalidate(rpcEndpointsProvider);
     }
   }
 }

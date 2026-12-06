@@ -2,8 +2,7 @@ import 'package:application/nft.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../token.dart';
-import 'nft_image_uri.dart';
+import 'nft_artwork_view_model.dart';
 
 class NftArtwork extends ConsumerWidget {
   const NftArtwork(this.nft, {super.key});
@@ -24,13 +23,7 @@ class NftArtwork extends ConsumerWidget {
         ),
       ),
     );
-    final image = ref.watch(nftImageUriProvider(nft));
-    if (image == null ||
-        image.value.host.isEmpty ||
-        !(image.value.isScheme('https') || image.value.isScheme('http'))) {
-      return placeholder;
-    }
-    final provider = ref.watch(tokenImageProvider(image)).asData?.value;
+    final provider = ref.watch(nftArtworkViewModelProvider(nft));
     if (provider == null) return placeholder;
     return Image(
       image: provider,

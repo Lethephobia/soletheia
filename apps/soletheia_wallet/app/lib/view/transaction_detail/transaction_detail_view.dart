@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
-import '../transaction_history/transaction_history_view_model.dart';
 import 'transaction_detail.dart';
 import 'transaction_detail_view_model.dart';
 
@@ -31,21 +30,14 @@ class TransactionDetailView extends ConsumerWidget {
         child: switch (detail) {
           AsyncData(value: final entry?) => TransactionDetail(entry: entry),
           AsyncData() => Center(child: Text(l10n.transactionDetailUnavailable)),
-          AsyncLoading() => const Center(child: CircularProgressIndicator()),
-          AsyncError() => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(l10n.transactionHistoryLoadError),
-                TextButton(
-                  onPressed: ref
-                      .read(transactionHistoryViewModelProvider.notifier)
-                      .retry,
-                  child: Text(l10n.transactionHistoryRetry),
-                ),
-              ],
-            ),
-          ),
+          AsyncLoading() || AsyncError() =>
+            wide
+                ? const SizedBox.shrink()
+                : Center(
+                    child: CircularProgressIndicator(
+                      semanticsLabel: l10n.transactionHistoryLoading,
+                    ),
+                  ),
         },
       ),
     );

@@ -4,6 +4,6 @@ enum MnemonicWalletAccountDerivationStatus {
   failed,
   mismatch,
   duplicate,
-  saveFailed,
+  saving,
   succeeded,
 }

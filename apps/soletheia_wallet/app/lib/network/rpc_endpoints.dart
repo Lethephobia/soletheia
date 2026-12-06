@@ -1,11 +1,14 @@
 import 'package:application/network.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../retry/no_retry.dart';
+import '../retry/watch_with_retry.dart';
 import 'network_repository.dart';
 
 part 'rpc_endpoints.g.dart';
 
-@riverpod
+@Riverpod(retry: noRetry)
 Stream<Map<Cluster, RpcEndpoint>> rpcEndpoints(Ref ref) {
-  return ref.watch(networkRepositoryProvider).watchEndpoints();
+  final repository = ref.watch(networkRepositoryProvider);
+  return watchWithRetry(repository.watchEndpoints);
 }

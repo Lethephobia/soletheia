@@ -3,12 +3,12 @@ import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../network/current_rpc_endpoint.dart';
-import '../token/no_retry.dart';
+import '../retry/retry_read.dart';
 import 'account_reader.dart';
 
 part 'external_token_metadata_account.g.dart';
 
-@Riverpod(retry: noRetry)
+@Riverpod(retry: retryRead)
 Future<TokenMetadataAccount?> externalTokenMetadataAccount(
   Ref ref,
   OtherDataAccount account,

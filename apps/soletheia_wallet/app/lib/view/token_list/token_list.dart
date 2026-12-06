@@ -44,6 +44,9 @@ class _TokenListState extends ConsumerState<TokenList> {
     final balances = ref.watch(tokenListViewModelProvider).value;
     final nfts = _watchNfts ? ref.watch(nftListViewModelProvider) : null;
     final l10n = AppLocalizations.of(context);
+    final isRefreshing = widget.nonFungible
+        ? nfts!.hasError && nfts.hasValue
+        : balances?.isRetrying ?? false;
     return CustomScrollView(
       key: widget.nonFungible
           ? const PageStorageKey('non-fungible-tokens')
@@ -64,42 +67,57 @@ class _TokenListState extends ConsumerState<TokenList> {
               PinnedHeaderSliver(
                 child: Material(
                   color: Theme.of(context).scaffoldBackgroundColor,
-                  child: TabBar.secondary(
-                    tabs: [
-                      Tab(text: l10n.tokenFungibleTab),
-                      Tab(text: l10n.tokenNonFungibleTab),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TabBar.secondary(
+                        tabs: [
+                          Tab(text: l10n.tokenFungibleTab),
+                          Tab(text: l10n.tokenNonFungibleTab),
+                        ],
+                      ),
+                      SizedBox(
+                        height: _sectionSpacing,
+                        child: isRefreshing
+                            ? Align(
+                                alignment: Alignment.topCenter,
+                                child: LinearProgressIndicator(
+                                  semanticsLabel: widget.nonFungible
+                                      ? l10n.nftCollectionRefreshing
+                                      : l10n.tokenBalancesRefreshing,
+                                ),
+                              )
+                            : null,
+                      ),
                     ],
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.only(top: _sectionSpacing),
-                sliver: widget.nonFungible
-                    ? NftCollectionSliver(
-                        state: nfts!,
-                        onRetry: ref
-                            .read(nftListViewModelProvider.notifier)
-                            .retry,
-                        builder: (assets) {
-                          return NonFungibleTokenGrid(
-                            nfts: assets,
-                            selectedAssetId: widget.selectedAssetId,
-                          );
-                        },
-                      )
-                    : TokenBalancesBuilder.sliver(
-                        builder: (state) {
-                          return FungibleTokenList(
-                            tokens: state.tokens,
-                            displayInfos: state.displayInfos,
-                            selected: state
-                                .holdingFor(widget.selectedMint)
-                                ?.mintAccount
-                                .address,
-                          );
-                        },
-                      ),
-              ),
+              if (widget.nonFungible)
+                NftCollectionSliver(
+                  state: nfts!,
+                  showStatus: !nfts.hasValue,
+                  builder: (assets) {
+                    return NonFungibleTokenGrid(
+                      nfts: assets,
+                      selectedAssetId: widget.selectedAssetId,
+                    );
+                  },
+                )
+              else
+                TokenBalancesBuilder.sliver(
+                  showStatus: balances == null,
+                  builder: (state) {
+                    return FungibleTokenList(
+                      tokens: state.tokens,
+                      displayInfos: state.displayInfos,
+                      selected: state
+                          .holdingFor(widget.selectedMint)
+                          ?.mintAccount
+                          .address,
+                    );
+                  },
+                ),
             ],
           ),
         ),

@@ -5,11 +5,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../inscription.dart';
 import '../network/current_cluster.dart';
-import 'no_retry.dart';
+import '../retry/retry_read.dart';
 
 part 'token_image.g.dart';
 
-@Riverpod(retry: noRetry)
+@Riverpod(retry: retryRead)
 FutureOr<ImageProvider> tokenImage(Ref ref, TokenImageUri uri) {
   if (!InscriptionReference.recognizes(uri.value)) {
     return NetworkImage(uri.value.toString());

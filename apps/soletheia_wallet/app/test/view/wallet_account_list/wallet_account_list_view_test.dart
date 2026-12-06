@@ -16,7 +16,57 @@ import 'package:soletheia/wallet_account.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/wallet_account_test_container.dart';
 
+class _CountingRepository extends TestWalletAccountRepository {
+  int subscriptions = 0;
+
+  @override
+  Stream<List<WalletAccount>> watchAll() {
+    subscriptions++;
+    return super.watchAll();
+  }
+}
+
 void main() {
+  testWidgets(
+    'checks private key routes using the existing account subscription',
+    (tester) async {
+      final repository = _CountingRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(
+          address: AccountAddress(Uint8List(32)),
+          mnemonicDerivation: MnemonicDerivation(
+            mnemonicId: MnemonicId(Uint8List(16)),
+            derivationPath: DerivationPath.parse('m/44/501/0/0'),
+          ),
+        ),
+      );
+      final container = await walletAccountTestContainer(
+        repository: repository,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final subscriptions = repository.subscriptions;
+      const path = '/trade/accounts/private-keys';
+      router.go(path);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/trade/accounts');
+
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: AccountAddress(Uint8List(32)..last = 1)),
+      );
+      await tester.pumpAndSettle();
+      router.go(path);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, path);
+      expect(repository.subscriptions, subscriptions);
+    },
+  );
+
   testWidgets(
     'rounds the mnemonic list as a group and private keys separately',
     (tester) async {

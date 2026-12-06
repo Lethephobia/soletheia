@@ -210,10 +210,12 @@ void main() {
         await tester.enterText(phraseField, phrase);
         await tester.enterText(passphraseField, 'test');
         await tester.tap(find.widgetWithText(TextButton, 'Import'));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump();
         expect(importer.calls, [(phrase, 'test', "m/44'/501'/0'/0'")]);
         expect(find.text(phrase), findsNothing);
-        await tester.tap(find.widgetWithText(TextButton, 'Retry saving'));
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(importer.calls, hasLength(1));
         expect(importer.retries, [importer.walletAccount]);

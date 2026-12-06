@@ -78,15 +78,4 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
       ),
     );
   }
-
-  void retry() {
-    final current = ref.read(accountProvider(address)).asData?.value;
-    if (current case DataAccountVariant(
-      value: OtherDataAccountVariant(:final value),
-    )) {
-      ref.invalidate(externalTokenMetadataAccountProvider(value));
-    } else {
-      ref.invalidate(accountProvider(address));
-    }
-  }
 }

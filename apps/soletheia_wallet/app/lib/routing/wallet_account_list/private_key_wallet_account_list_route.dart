@@ -5,18 +5,12 @@ class PrivateKeyWalletAccountListRoute extends RelativeGoRouteData
   const PrivateKeyWalletAccountListRoute();
 
   @override
-  Future<String?> redirect(BuildContext context, GoRouterState state) async {
+  String? redirect(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
-    final repository = container.read(walletAccountRepositoryProvider);
-    try {
-      final accounts = await repository.watchAll().first;
-      if (accounts.any((account) => account.mnemonicDerivation == null)) {
-        return null;
-      }
-    } on Exception {
-      // The list view handles repository errors.
-      return null;
-    }
+    final accounts = container
+        .read(privateKeyWalletAccountListViewModelProvider)
+        .asData;
+    if (accounts == null || accounts.value != null) return null;
     final path = state.matchedLocation;
     return path.substring(0, path.lastIndexOf('/'));
   }

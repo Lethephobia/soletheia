@@ -58,48 +58,40 @@ class MnemonicWalletAccountDerivationViewModel
   Future<void> derive() async {
     if (!state.canSubmit) return;
     final service = ref.read(mnemonicWalletAccountDeriverProvider);
-    final pending = state.pendingWalletAccount;
-    final selection = ref.read(currentWalletAccountAddressProvider.notifier);
     try {
-      final WalletAccount walletAccount;
-      if (pending != null) {
-        state = state.copyWith(
-          status: MnemonicWalletAccountDerivationStatus.busy,
-        );
-        await service.retrySave(pending);
-        walletAccount = pending;
-      } else {
-        final path = DerivationPath.parse(state.path);
-        final passphrase = MnemonicPassphrase(state.passphrase);
-        state = state.copyWith(
-          status: MnemonicWalletAccountDerivationStatus.busy,
-        );
+      final path = DerivationPath.parse(state.path);
+      final passphrase = MnemonicPassphrase(state.passphrase);
+      state = state.copyWith(
+        status: MnemonicWalletAccountDerivationStatus.busy,
+      );
+      WalletAccount walletAccount;
+      var needsSave = false;
+      try {
         walletAccount = await service.derive(
           mnemonicId: MnemonicId(base58.decode(mnemonicId)),
           passphrase: passphrase,
           derivationPath: path,
         );
+      } on MnemonicWalletAccountDeriverException catch (error) {
+        walletAccount = error.walletAccount;
+        needsSave = true;
       }
-      try {
-        await selection.select(walletAccount.address);
-      } on Exception catch (error) {
-        throw MnemonicWalletAccountDeriverException(walletAccount, error);
-      }
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        status: MnemonicWalletAccountDerivationStatus.saving,
+        passphrase: '',
+      );
+      await completeWalletAccountAddition(
+        ref,
+        walletAccount,
+        retrySave: needsSave ? service.retrySave : null,
+      );
       if (!ref.mounted) return;
       state = state.copyWith(
         status: MnemonicWalletAccountDerivationStatus.succeeded,
-        passphrase: '',
-        pendingWalletAccount: null,
       );
     } on DerivationPathException catch (error) {
       state = state.copyWith(pathError: error);
-    } on MnemonicWalletAccountDeriverException catch (error) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        status: MnemonicWalletAccountDerivationStatus.saveFailed,
-        pendingWalletAccount: error.walletAccount,
-        passphrase: '',
-      );
     } on MnemonicWalletAccountKeyDeriverError catch (error) {
       if (!ref.mounted) return;
       final status = switch (error) {

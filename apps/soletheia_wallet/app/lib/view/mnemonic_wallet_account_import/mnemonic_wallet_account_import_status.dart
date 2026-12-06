@@ -12,16 +12,11 @@ sealed class MnemonicWalletAccountImportStatus
   const factory MnemonicWalletAccountImportStatus.importing() =
       MnemonicWalletAccountImporting;
 
-  const factory MnemonicWalletAccountImportStatus.saving(
-    WalletAccount walletAccount,
-  ) = MnemonicWalletAccountImportSaving;
+  const factory MnemonicWalletAccountImportStatus.saving() =
+      MnemonicWalletAccountImportSaving;
 
   const factory MnemonicWalletAccountImportStatus.importFailed() =
       MnemonicWalletAccountImportFailed;
-
-  const factory MnemonicWalletAccountImportStatus.saveFailed(
-    WalletAccount walletAccount,
-  ) = MnemonicWalletAccountImportSaveFailed;
 
   const factory MnemonicWalletAccountImportStatus.succeeded(
     MnemonicId mnemonicId,

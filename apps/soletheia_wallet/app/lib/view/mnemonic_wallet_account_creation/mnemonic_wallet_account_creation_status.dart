@@ -16,16 +16,11 @@ sealed class MnemonicWalletAccountCreationStatus
     VanitySearchProgress progress,
   ) = MnemonicWalletAccountSearching;
 
-  const factory MnemonicWalletAccountCreationStatus.saving(
-    WalletAccount walletAccount,
-  ) = MnemonicWalletAccountSaving;
+  const factory MnemonicWalletAccountCreationStatus.saving() =
+      MnemonicWalletAccountSaving;
 
   const factory MnemonicWalletAccountCreationStatus.creationFailed() =
       MnemonicWalletAccountCreationFailed;
-
-  const factory MnemonicWalletAccountCreationStatus.saveFailed(
-    WalletAccount walletAccount,
-  ) = MnemonicWalletAccountSaveFailed;
 
   const factory MnemonicWalletAccountCreationStatus.succeeded(
     MnemonicId mnemonicId,

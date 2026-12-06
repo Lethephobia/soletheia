@@ -44,8 +44,6 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
             l10n.mnemonicWalletAccountDerivationDuplicate,
           MnemonicWalletAccountDerivationStatus.failed =>
             l10n.mnemonicWalletAccountDerivationFailure,
-          MnemonicWalletAccountDerivationStatus.saveFailed =>
-            l10n.walletAccountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -77,11 +75,7 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
         : null;
     final addButton = TextButton(
       onPressed: onAdd,
-      child: Text(
-        form.status == MnemonicWalletAccountDerivationStatus.saveFailed
-            ? l10n.walletAccountSaveRetryLabel
-            : l10n.mnemonicWalletAccountDerivationSubmitLabel,
-      ),
+      child: Text(l10n.mnemonicWalletAccountDerivationSubmitLabel),
     );
     final appBar = AppBar(
       backgroundColor: isWide ? Colors.transparent : null,
@@ -102,8 +96,11 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
           width: double.infinity,
           height: _progressHeight,
           child: switch (form.status) {
-            MnemonicWalletAccountDerivationStatus.busy =>
-              const LinearProgressIndicator(),
+            MnemonicWalletAccountDerivationStatus.busy ||
+            MnemonicWalletAccountDerivationStatus.saving =>
+              LinearProgressIndicator(
+                semanticsLabel: l10n.mnemonicWalletAccountDeriving,
+              ),
             _ => null,
           },
         ),
@@ -118,7 +115,7 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: _sectionSpacing,
             children: [
-              if (form.pendingWalletAccount == null)
+              if (form.status != MnemonicWalletAccountDerivationStatus.saving)
                 MnemonicWalletAccountDerivationPassphraseField(
                   mnemonicId: mnemonicId,
                 ),

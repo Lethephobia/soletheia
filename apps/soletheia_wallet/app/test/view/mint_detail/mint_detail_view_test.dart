@@ -106,6 +106,7 @@ void main() {
     MintAccount account, {
     Stream<ClusterProgress> progress = const Stream.empty(),
     TokenOffchainMetadataReader? offchainReader,
+    bool settle = true,
   }) async {
     final repository = TestWalletAccountRepository();
     await repository.save(
@@ -131,13 +132,20 @@ void main() {
     await tester.tap(find.byType(TokenBalanceTile));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(MintDetailTile));
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+    }
   }
 
   Future<void> scrollTo(
     WidgetTester tester,
     Finder target, {
     double delta = 160,
+    bool settle = true,
   }) async {
     await tester.scrollUntilVisible(
       target,
@@ -147,7 +155,7 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   Future<void> checkEncodedField(
@@ -530,8 +538,13 @@ void main() {
             ],
           ),
           offchainReader: reader,
+          settle: available,
         );
-        await scrollTo(tester, find.text(inline.value.toString()));
+        await scrollTo(
+          tester,
+          find.text(inline.value.toString()),
+          settle: available,
+        );
         final panel = find.text(source.format());
         expect(panel, available ? findsOneWidget : findsNothing);
         expect(find.text(other.format()), findsNothing);
@@ -539,8 +552,18 @@ void main() {
           find.byTooltip('Copy JSON'),
           available ? findsOneWidget : findsNothing,
         );
-        expect(reader.requests.where((uri) => uri == inline), hasLength(1));
-        if (available) {
+        final requests = reader.requests.where((uri) => uri == inline);
+        expect(requests, hasLength(1));
+        if (!available) {
+          expect(find.byType(LinearProgressIndicator), findsOneWidget);
+          reader.documents[inline] = source;
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+          expect(requests, hasLength(2));
+          expect(find.byType(LinearProgressIndicator), findsNothing);
+          expect(panel, findsOneWidget);
+          expect(find.byTooltip('Copy JSON'), findsOneWidget);
+        } else {
           final material = tester.widget<Material>(
             find.ancestor(of: panel, matching: find.byType(Material)).first,
           );
@@ -607,6 +630,7 @@ void main() {
           MintExtension.unknown(MintExtensionTypeId(300)),
         ],
       ),
+      offchainReader: _OffchainMetadata({uri: const TokenMetadataJson('{}')}),
     );
     expect(find.text('Reed'), findsWidgets);
     expect(find.text('REED'), findsWidgets);

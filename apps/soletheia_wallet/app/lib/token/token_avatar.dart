@@ -2,7 +2,7 @@ import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'token_image.dart';
+import 'token_avatar_view_model.dart';
 
 class TokenAvatar extends ConsumerWidget {
   const TokenAvatar(this.info, {super.key});
@@ -13,17 +13,16 @@ class TokenAvatar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uri = info.image;
-    final image = uri == null
+    final logo = uri == null
         ? null
-        : ref.watch(tokenImageProvider(uri)).asData?.value;
+        : ref.watch(
+            tokenAvatarViewModelProvider(
+              uri,
+              cacheWidth: (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+                  .ceil(),
+            ),
+          );
     final symbol = info.symbol?.value ?? '';
-    final logo = image != null
-        ? ResizeImage.resizeIfNeeded(
-            (radius * 2 * MediaQuery.devicePixelRatioOf(context)).ceil(),
-            null,
-            image,
-          )
-        : null;
     return CircleAvatar(
       radius: radius,
       foregroundImage: logo,

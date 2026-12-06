@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/view/token_list/nft_tile.dart';
 import 'package:soletheia/wallet_account.dart';
 
 import '../../support/pump_wallet_widget.dart';
@@ -125,26 +126,32 @@ void main() {
       await tester.tap(find.text('Non-fungible'));
       await tester.pump();
       reader.watches.single.addError(const InvalidNftReaderResponse());
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load NFTs.'), findsOneWidget);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.text('No NFTs.'), findsNothing);
-      await tester.tap(find.text('Retry'));
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       await tester.pump();
       expect(reader.watches, hasLength(2));
       final asset = nft.copyWith(name: const TokenName('Genesis'));
       reader.watches.last.add([asset]);
       await tester.pumpAndSettle();
+      final before = tester.getRect(find.byType(NftTile));
       reader.watches.last.addError(const InvalidNftReaderResponse());
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
       expect(find.text('Genesis'), findsOneWidget);
-      expect(
-        find.text('Could not refresh NFTs. Showing the last available data.'),
-        findsOneWidget,
-      );
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      final bar = tester.getRect(find.byType(LinearProgressIndicator));
+      expect(bar.top, tester.getRect(find.byType(TabBar)).bottom);
+      expect(bar.bottom, lessThan(before.top));
+      expect(tester.getRect(find.byType(NftTile)), before);
       reader.watches.last.add([asset]);
       await tester.pumpAndSettle();
-      expect(find.text('Retry'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       await tester.tap(find.text('Genesis'));
       await tester.pumpAndSettle();
       expect(

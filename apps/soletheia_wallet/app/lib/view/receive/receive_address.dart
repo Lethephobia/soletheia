@@ -78,8 +78,11 @@ class ReceiveAddress extends ConsumerWidget {
         ),
       ),
       AsyncData() => Center(child: Text(l10n.receiveNoAddress)),
-      AsyncError() => Center(child: Text(l10n.receiveAddressError)),
-      AsyncLoading() => const Center(child: CircularProgressIndicator()),
+      AsyncError() || AsyncLoading() => Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: l10n.receiveAddressLoading,
+        ),
+      ),
     };
   }
 }

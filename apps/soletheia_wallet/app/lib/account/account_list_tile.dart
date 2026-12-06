@@ -6,8 +6,8 @@ import '../l10n.dart';
 import '../program.dart';
 import '../routing/token_list.dart';
 import '../token/token_detail_tile.dart';
-import 'account.dart';
 import 'account_address_avatar.dart';
+import 'account_list_tile_view_model.dart';
 import 'account_type_label.dart';
 
 class AccountListTile extends ConsumerWidget {
@@ -19,6 +19,8 @@ class AccountListTile extends ConsumerWidget {
   });
 
   static const _avatarRadius = 18.0;
+  static const _indicatorPadding = EdgeInsets.all(6);
+
   final AccountAddress address;
   final bool isFirst;
   final bool isLast;
@@ -28,21 +30,27 @@ class AccountListTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final key = address.toBase58();
-    final state = ref.watch(accountProvider(key));
-    final (title, icon) = switch (state) {
-      AsyncData(value: final account?) => accountTypeLabel(l10n, account),
-      AsyncData() => (l10n.accountNotFound, Icons.search_off),
-      AsyncLoading() => (l10n.accountKindUnknown, Icons.tag),
-      AsyncError() => (l10n.accountReadFailure, Icons.error_outline),
+    final state = ref.watch(accountListTileViewModelProvider(key));
+    final account = state.account;
+    final (title, icon) = switch (account) {
+      final account? => accountTypeLabel(l10n, account),
+      null when state.isNotFound => (l10n.accountNotFound, Icons.search_off),
+      null => (l10n.accountKindUnknown, Icons.tag),
     };
-    final account = state.asData?.value;
-    final info = account is ProgramAccountVariant
-        ? ref.watch(programDisplayInfoProvider(key))
-        : null;
+    final info = state.program;
     return TokenDetailTile(
       isFirst: isFirst,
       isLast: isLast,
       leading: switch (account) {
+        _ when state.isRetrying => SizedBox.square(
+          dimension: 2 * _avatarRadius,
+          child: Padding(
+            padding: _indicatorPadding,
+            child: CircularProgressIndicator(
+              semanticsLabel: l10n.accountListTileRetrying,
+            ),
+          ),
+        ),
         SystemAccountVariant() => AccountAddressAvatar(
           address: account.address,
           radius: _avatarRadius,

@@ -6,7 +6,6 @@ import '../../account.dart';
 import '../../l10n.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
-import 'program_read_failure.dart';
 
 class ProgramMetadataSection extends ConsumerWidget {
   const ProgramMetadataSection({super.key, required this.programId});
@@ -17,7 +16,6 @@ class ProgramMetadataSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final provider = programDetailViewModelProvider(programId);
     final state = ref.watch(provider.select((state) => state.metadata));
     final description = ref.watch(
@@ -27,13 +25,16 @@ class ProgramMetadataSection extends ConsumerWidget {
       AsyncLoading() => null,
       AsyncData(value: null) =>
         description == null ? null : Text(description.value),
-      AsyncError() => TokenDetailSection(
+      AsyncError(:final value) => TokenDetailSection(
         children: [
-          if (description != null) Text(description.value),
-          ProgramReadFailure(
-            message: l10n.programDetailMetadataFailure,
-            onRetry: ref.read(provider.notifier).retryMetadata,
+          LinearProgressIndicator(
+            semanticsLabel: AppLocalizations.of(context)
+                .programMetadataRetrying,
           ),
+          if (value != null)
+            _fields(context, value, description)
+          else if (description != null)
+            Text(description.value),
         ],
       ),
       AsyncData(:final value?) => _fields(context, value, description),

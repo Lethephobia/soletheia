@@ -69,7 +69,17 @@ void main() {
 
       void expectLoading() {
         expect(find.textContaining('balance '), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        final progress = find.byType(CircularProgressIndicator);
+        expect(progress, findsOneWidget);
+        expect(
+          tester.getCenter(progress),
+          tester.getCenter(find.byType(Scaffold)),
+        );
+        expect(
+          tester.widget<CircularProgressIndicator>(progress).semanticsLabel,
+          'Loading balances',
+        );
+        expect(find.byType(LinearProgressIndicator), findsNothing);
       }
 
       for (var frame = 0; frame < 10 && sol.streams.isEmpty; frame++) {
@@ -83,11 +93,20 @@ void main() {
       await pumpUpdates();
       expect(find.text('balance 10'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
+      final refresh = find.byType(LinearProgressIndicator);
+      expect(refresh, findsOneWidget);
+      expect(
+        tester.getTopLeft(refresh),
+        tester.getTopLeft(find.byType(Scaffold)),
+      );
+      expect(
+        tester.widget<LinearProgressIndicator>(refresh).semanticsLabel,
+        'Refreshing balances',
+      );
       sol.streams.last.add(Lamports(BigInt.from(11)));
       await pumpUpdates();
       expect(find.text('balance 11'), findsOneWidget);
-      expect(find.text('Retry'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
 
       await container
           .read(currentWalletAccountAddressProvider.notifier)
@@ -115,8 +134,10 @@ void main() {
       expectLoading();
       sol.streams.last.addError(const SolBalanceReadFailed());
       await pumpUpdates();
-      expect(find.textContaining('balance '), findsNothing);
-      expect(find.text('Could not load balances.'), findsOneWidget);
+      expectLoading();
+      sol.streams.last.add(Lamports(BigInt.zero));
+      await pumpUpdates();
+      expect(find.text('balance 0'), findsOneWidget);
     },
   );
 }

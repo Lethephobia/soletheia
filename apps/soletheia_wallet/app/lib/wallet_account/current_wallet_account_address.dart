@@ -2,12 +2,13 @@ import 'package:application/account.dart';
 import 'package:application/wallet_account.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../retry/retry_read.dart';
 import 'wallet_account_repository.dart';
 import 'wallet_account_selection_store.dart';
 
 part 'current_wallet_account_address.g.dart';
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: retryRead)
 class CurrentWalletAccountAddress extends _$CurrentWalletAccountAddress {
   Future<void> _pending = Future.value();
 

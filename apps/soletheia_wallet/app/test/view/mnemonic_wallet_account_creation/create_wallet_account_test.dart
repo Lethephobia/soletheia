@@ -392,6 +392,8 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       final path = find.widgetWithText(TextFormField, 'Derivation path*');
       await tester.ensureVisible(path);
       await tester.tap(path);
@@ -487,34 +489,28 @@ void main() {
         mnemonicId: MnemonicId(Uint8List(16)),
       );
       keys.response.complete(created);
-      await tester.pumpAndSettle();
-      expect(
-        find.widgetWithText(
-          SnackBar,
-          'Keys saved. Retry saving the account details.',
-        ),
-        findsOneWidget,
-      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(store.attempts, hasLength(1));
       store.fail = false;
       tester.view.physicalSize = const Size(1280, 800);
-      await tester.pumpAndSettle();
-      final retry = find.widgetWithText(TextButton, 'Retry saving');
+      await tester.pump();
       await tester.tapAt(const Offset(8, 8));
-      await tester.pumpAndSettle();
+      await tester.pump();
       tester.view.physicalSize = const Size(390, 844);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(retry);
-      await tester.tap(retry);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
       expect(await store.watchAll().first, hasLength(1));
-      expect(retry, findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.text('Tokens'), findsNothing);
       selection.fail = false;
-      await tester.tap(retry);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(await selection.read(), created.address);
       expect(keys.calls, hasLength(2));
-      expect(store.attempts, hasLength(3));
+      expect(store.attempts, hasLength(2));
       expect(store.attempts.last, same(store.attempts.first));
       expect(find.text('Tokens'), findsWidgets);
       expect(find.widgetWithText(SnackBar, 'Account created.'), findsOneWidget);

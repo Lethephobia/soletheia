@@ -1,1 +1,2 @@
 export 'private_key_wallet_account_list/private_key_wallet_account_list_view.dart';
+export 'private_key_wallet_account_list/private_key_wallet_account_list_view_model.dart';

@@ -22,21 +22,11 @@ class TransactionHistoryView extends ConsumerWidget {
       AsyncData() || AsyncError(hasValue: true) => TransactionHistoryList(
         selectedSignature: selectedSignature,
       ),
-      AsyncError() => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.transactionHistoryLoadError, textAlign: TextAlign.center),
-            TextButton(
-              onPressed: ref
-                  .read(transactionHistoryViewModelProvider.notifier)
-                  .retry,
-              child: Text(l10n.transactionHistoryRetry),
-            ),
-          ],
+      AsyncLoading() || AsyncError() => Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: l10n.transactionHistoryLoading,
         ),
       ),
-      AsyncLoading() => const Center(child: CircularProgressIndicator()),
     };
     if (PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) return body;
     return Scaffold(

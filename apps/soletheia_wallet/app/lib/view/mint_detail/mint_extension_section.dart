@@ -25,7 +25,6 @@ class MintExtensionSection extends StatelessWidget {
     required MintAccount mint,
     required TokenName? titleName,
     required TokenSymbol? symbol,
-    required TokenMetadataJson? inlineMetadataJson,
   }) {
     final value = switch (extension) {
       KnownMintExtension(:final value) => value,
@@ -46,7 +45,6 @@ class MintExtensionSection extends StatelessWidget {
         pointer,
         titleName,
         symbol,
-        inlineMetadataJson,
       );
     }
     if (value is MintExtensionTransferFeeConfig) {
@@ -183,7 +181,6 @@ class MintExtensionSection extends StatelessWidget {
     KnownMintExtension? pointer,
     TokenName? titleName,
     TokenSymbol? symbol,
-    TokenMetadataJson? inlineMetadataJson,
   ) {
     final source = mint.metadata?.source;
     final hasPointer = pointer != null || source is MetadataPointerSource;
@@ -215,8 +212,7 @@ class MintExtensionSection extends StatelessWidget {
               label: l10n.mintExtensionMetadataUpdateAuthority,
               authority: authority,
             ),
-          if (metadata.uri case final uri?)
-            TokenMetadataUriField(uri, document: inlineMetadataJson),
+          if (metadata.uri case final uri?) TokenMetadataUriField(uri),
           for (final entry in metadata.additionalMetadata.value.entries)
             TokenDetailField(label: entry.key, value: Text(entry.value)),
         ],

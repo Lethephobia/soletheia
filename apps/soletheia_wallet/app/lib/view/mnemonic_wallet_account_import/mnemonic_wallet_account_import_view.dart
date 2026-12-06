@@ -36,8 +36,6 @@ class MnemonicWalletAccountImportView extends ConsumerWidget {
             l10n.mnemonicWalletAccountImportSuccess,
           MnemonicWalletAccountImportFailed() =>
             l10n.mnemonicWalletAccountImportFailure,
-          MnemonicWalletAccountImportSaveFailed() =>
-            l10n.walletAccountSaveFailure,
           _ => null,
         };
         if (message == null) return;
@@ -68,11 +66,7 @@ class MnemonicWalletAccountImportView extends ConsumerWidget {
         : null;
     final importButton = TextButton(
       onPressed: onImport,
-      child: Text(
-        form.status is MnemonicWalletAccountImportSaveFailed
-            ? l10n.walletAccountSaveRetryLabel
-            : l10n.mnemonicWalletAccountImportSubmitLabel,
-      ),
+      child: Text(l10n.mnemonicWalletAccountImportSubmitLabel),
     );
     final appBar = AppBar(
       backgroundColor: isWide ? Colors.transparent : null,
@@ -94,8 +88,9 @@ class MnemonicWalletAccountImportView extends ConsumerWidget {
           height: _progressHeight,
           child: switch (form.status) {
             MnemonicWalletAccountImporting() ||
-            MnemonicWalletAccountImportSaving() =>
-              const LinearProgressIndicator(),
+            MnemonicWalletAccountImportSaving() => LinearProgressIndicator(
+              semanticsLabel: l10n.mnemonicWalletAccountImporting,
+            ),
             _ => null,
           },
         ),

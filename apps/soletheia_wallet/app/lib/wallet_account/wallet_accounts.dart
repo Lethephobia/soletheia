@@ -1,11 +1,14 @@
 import 'package:application/application.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../retry/no_retry.dart';
+import '../retry/watch_with_retry.dart';
 import 'wallet_account_repository.dart';
 
 part 'wallet_accounts.g.dart';
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noRetry)
 Stream<List<WalletAccount>> walletAccounts(Ref ref) {
-  return ref.watch(walletAccountRepositoryProvider).watchAll();
+  final repository = ref.watch(walletAccountRepositoryProvider);
+  return watchWithRetry(repository.watchAll);
 }

@@ -6,6 +6,7 @@ import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
+import '../../token/token_metadata_view_model.dart';
 
 class MetadataAccountDetail extends ConsumerWidget {
   const MetadataAccountDetail({
@@ -24,10 +25,10 @@ class MetadataAccountDetail extends ConsumerWidget {
     final uri = metadata.uri;
     final extra = uri == null
         ? null
-        : switch (ref.watch(tokenOffchainMetadataProvider(uri))) {
-            AsyncData(isLoading: false, :final value) => value,
-            _ => null,
-          };
+        : ref.watch(
+            tokenMetadataViewModelProvider(uri)
+                .select((state) => state.metadata),
+          );
     final website = extra?.externalUrl ?? extra?.extensions?.website;
     return SliverPadding(
       padding: DetailPane.contentPaddingOf(
@@ -58,8 +59,7 @@ class MetadataAccountDetail extends ConsumerWidget {
                 label: l10n.tokenAccountDetailMint,
                 value: AccountListTile(address: mint.value),
               ),
-              if (uri != null)
-                TokenMetadataUriField(uri, document: extra?.json),
+              if (uri != null) TokenMetadataUriField(uri),
               TokenAuthorityField(
                 label: l10n.metadataAccountDetailUpdateAuthority,
                 authority: metadata.updateAuthority,

@@ -270,9 +270,11 @@ void main() {
       await openHistory(tester);
       final failure = TransactionHistoryReadFailed(Exception('offline'));
       mainnet.heads.single.addError(failure);
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load transaction history.'), findsOneWidget);
-      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       await tester.pump();
       mainnet.heads.last.add(window([]));
@@ -283,26 +285,28 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Load older'));
       mainnet.pages.single.completeError(failure);
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load older transactions.'), findsOneWidget);
+      await tester.pump();
+      await tester.pump();
+      final loadingOlder = find.byType(CircularProgressIndicator);
+      expect(loadingOlder, findsOneWidget);
+      expect(
+        tester.getTopLeft(loadingOlder).dy,
+        greaterThan(tester.getBottomLeft(find.text('memo 3')).dy),
+      );
       expect(find.text('memo 3'), findsOneWidget);
-      await tester.tap(find.text('Retry'));
+      await tester.pump(const Duration(seconds: 1));
       mainnet.pages.last.complete(window([2], hasOlder: true));
       await tester.pumpAndSettle();
       expect(mainnet.cursors, [entry(3).signature, entry(3).signature]);
       mainnet.heads.last.addError(failure);
-      await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'Could not refresh transaction history. Showing the last available data.',
-        ),
-        findsOneWidget,
-      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.text('memo 2'), findsOneWidget);
       expect(find.text('memo 3'), findsOneWidget);
       mainnet.heads.last.add(page);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Could not refresh'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       await tester.tap(find.text('Load older'));
       expect(mainnet.cursors.last, entry(2).signature);
       mainnet.pages.last.complete(window([]));
@@ -311,6 +315,32 @@ void main() {
       expect(find.text('memo 2'), findsOneWidget);
     },
   );
+
+  testWidgets('cancels a pending page retry when the owner changes', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    mainnet.heads.single.add(window([3], hasOlder: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Load older'));
+    mainnet.pages.single.completeError(
+      TransactionHistoryReadFailed(Exception()),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(mainnet.cursors, [entry(3).signature]);
+
+    await container
+        .read(currentWalletAccountAddressProvider.notifier)
+        .select(second);
+    await tester.pump();
+    await tester.pump();
+    mainnet.heads.last.add(window([3], hasOlder: true));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(mainnet.cursors, [entry(3).signature]);
+    expect(find.text('Load older'), findsOneWidget);
+  });
 
   testWidgets('ignores an older page when its live boundary is replaced', (
     tester,

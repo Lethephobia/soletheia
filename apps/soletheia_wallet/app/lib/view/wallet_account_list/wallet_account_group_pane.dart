@@ -60,10 +60,11 @@ class WalletAccountGroupPane extends StatelessWidget {
         emptyLabel == null
             ? const SizedBox.shrink()
             : Center(child: Text(emptyLabel!)),
-      AsyncError() => Center(
-        child: Text(AppLocalizations.of(context).walletAccountsLoadFailure),
+      AsyncError() || AsyncLoading() => Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: AppLocalizations.of(context).walletAccountsLoading,
+        ),
       ),
-      AsyncLoading() => const Center(child: CircularProgressIndicator()),
     };
     final appBar = AppBar(
       backgroundColor: colors.surface,

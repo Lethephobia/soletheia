@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../program.dart';
 import '../routing/token_list.dart';
+import '../view/program_detail/program_detail_view_model.dart';
 import 'token_detail_tile.dart';
 
 class TokenProgramTile extends ConsumerWidget {
@@ -14,7 +15,10 @@ class TokenProgramTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final info = ref.watch(programDisplayInfoProvider(programId));
+    final info = ref.watch(
+      programDetailViewModelProvider(programId)
+          .select((state) => state.displayInfo),
+    );
     return TokenDetailTile(
       leading: ProgramAvatar(logo: info.logo),
       title: Text(

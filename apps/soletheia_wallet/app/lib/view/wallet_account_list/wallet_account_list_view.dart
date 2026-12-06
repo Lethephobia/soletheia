@@ -67,8 +67,11 @@ class WalletAccountListView extends ConsumerWidget {
               );
             },
           ),
-          AsyncError() => Center(child: Text(l10n.walletAccountsLoadFailure)),
-          AsyncLoading() => const Center(child: CircularProgressIndicator()),
+          AsyncError() || AsyncLoading() => Center(
+            child: CircularProgressIndicator(
+              semanticsLabel: l10n.walletAccountsLoading,
+            ),
+          ),
         },
       ),
     );

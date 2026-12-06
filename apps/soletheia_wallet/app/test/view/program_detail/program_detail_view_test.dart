@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
     show
+        CircularProgressIndicator,
         CustomScrollView,
+        LinearProgressIndicator,
         MaterialApp,
         Scaffold,
         SingleChildScrollView,
@@ -261,11 +263,12 @@ void main() {
 
       accounts.updates.addError(AccountReadFailed(Exception()));
       records.updates.add({address: metadata});
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load account.'), findsOneWidget);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(noUpgradeAuthority, findsNothing);
       expect(page, findsNothing);
-      await tester.tap(find.text('Retry'));
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(accounts.addresses.where((key) => key == address), [
         address,
@@ -410,10 +413,11 @@ void main() {
     expect(tester.getSize(find.byType(ProgramMetadataSection)).height, 0);
 
     records.updates.addError(ProgramMetadataReadFailed(Exception()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
     expect(find.text('Program metadata'), findsNothing);
-    expect(find.text('Could not load program metadata.'), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(records.queries, [
       {address},
@@ -421,7 +425,7 @@ void main() {
     ]);
     records.updates.add({address: metadata});
     await tester.pumpAndSettle();
-    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('Program metadata'), findsOneWidget);
     expect(find.text('Published description'), findsOneWidget);
     records.updates.add({});

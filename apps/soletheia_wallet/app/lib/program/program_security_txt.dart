@@ -1,12 +1,12 @@
 import 'package:application/program.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../token/no_retry.dart';
+import '../retry/retry_read.dart';
 import 'program_security_txt_reader.dart';
 
 part 'program_security_txt.g.dart';
 
-@Riverpod(retry: noRetry)
+@Riverpod(retry: retryRead)
 Future<ProgramSecurityTxt?> programSecurityTxt(
   Ref ref,
   DeployedProgramAccount program,

@@ -10,7 +10,7 @@ abstract class TokenListViewState with _$TokenListViewState {
     required Lamports lamports,
     required List<FungibleTokenHolding> tokens,
     required Map<MintAccountAddress, TokenDisplayInfo> displayInfos,
-    required bool hasRefreshError,
+    required bool isRetrying,
   }) = _TokenListViewState;
 
   FungibleTokenHolding? holdingFor(String? mint) {

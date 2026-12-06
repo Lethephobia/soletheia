@@ -1,3 +1,4 @@
+export 'wallet_account/complete_wallet_account_addition.dart';
 export 'wallet_account/current_wallet_account_address.dart';
 export 'wallet_account/current_wallet_account_network_query.dart';
 export 'wallet_account/keypair_file_saver.dart';

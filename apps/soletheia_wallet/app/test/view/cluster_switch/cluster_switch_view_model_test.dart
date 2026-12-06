@@ -20,7 +20,37 @@ class _DelayedStore extends TestClusterSelectionStore {
   }
 }
 
+class _UnavailableStore extends TestClusterSelectionStore {
+  int attempts = 0;
+
+  @override
+  Future<Cluster?> read() async {
+    if (++attempts < 3) throw Exception('temporarily unavailable');
+    return Cluster.devnet;
+  }
+}
+
 void main() {
+  testWidgets('recovers the selected cluster after two read failures', (
+    tester,
+  ) async {
+    final store = _UnavailableStore();
+    final container = await walletAccountTestContainer(clusterStore: store);
+    final result = container.listen(clusterSwitchViewModelProvider, (_, _) {});
+    await tester.pump();
+    expect(store.attempts, 1);
+    expect(result.read().canApply, isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(store.attempts, 2);
+    await tester.pump(const Duration(milliseconds: 1999));
+    expect(store.attempts, 2);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(store.attempts, 3);
+    expect(result.read().selected, Cluster.devnet);
+  });
+
   test('keeps the draft local and applies it only once while saving', () async {
     final store = _DelayedStore();
     final container = await walletAccountTestContainer(clusterStore: store);

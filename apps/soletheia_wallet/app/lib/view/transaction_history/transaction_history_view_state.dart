@@ -11,7 +11,7 @@ abstract class TransactionHistoryViewState with _$TransactionHistoryViewState {
   const factory TransactionHistoryViewState({
     required AsyncValue<TransactionHistoryWindow> latest,
     TransactionHistoryWindow? older,
-    @Default(AsyncData<void>(null)) AsyncValue<void> loadingOlder,
+    @Default(false) bool isLoadingOlder,
   }) = _TransactionHistoryViewState;
 
   List<TransactionHistoryEntry> get entries {

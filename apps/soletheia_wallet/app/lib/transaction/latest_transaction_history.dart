@@ -1,7 +1,8 @@
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../token/no_retry.dart';
+import '../retry/no_retry.dart';
+import '../retry/watch_with_retry.dart';
 import '../wallet_account/wallet_account_network_query.dart';
 import 'transaction_history_reader.dart';
 
@@ -13,8 +14,10 @@ Stream<TransactionHistoryWindow> latestTransactionHistory(
   WalletAccountNetworkQuery query,
 ) {
   final reader = ref.watch(transactionHistoryReaderProvider(query.endpoint));
-  return reader.watchByAddress(
-    query.address,
-    window: const TransactionHistoryWindowRequest.latest(),
-  );
+  return watchWithRetry(() {
+    return reader.watchByAddress(
+      query.address,
+      window: const TransactionHistoryWindowRequest.latest(),
+    );
+  });
 }

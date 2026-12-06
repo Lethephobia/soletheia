@@ -12,7 +12,7 @@ part 'program_display_info.g.dart';
 ProgramDisplayInfo programDisplayInfo(Ref ref, String programId) {
   final account = ref.watch(accountProvider(programId)).asData?.value;
   final published = ref.watch(programMetadataProvider(programId));
-  final metadata = published.asData?.value;
+  final metadata = published.isReloading ? null : published.value;
   final program = account is ProgramAccountVariant ? account.value : null;
   if (program case BuiltinProgramAccount(:final name)) {
     return ProgramDisplayInfo(

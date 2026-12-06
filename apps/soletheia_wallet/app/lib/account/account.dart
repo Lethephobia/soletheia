@@ -2,7 +2,8 @@ import 'package:application/account.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../network/current_rpc_endpoint.dart';
-import '../token/no_retry.dart';
+import '../retry/no_retry.dart';
+import '../retry/watch_with_retry.dart';
 import 'account_reader.dart';
 
 part 'account.g.dart';
@@ -11,5 +12,6 @@ part 'account.g.dart';
 Stream<Account?> account(Ref ref, String address) {
   final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
   final reader = ref.watch(accountReaderProvider(endpoint));
-  return reader.watchByAddress(AccountAddress.fromBase58(address));
+  final key = AccountAddress.fromBase58(address);
+  return watchWithRetry(() => reader.watchByAddress(key));
 }

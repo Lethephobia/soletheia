@@ -37,9 +37,4 @@ class ClusterSwitchViewModel extends _$ClusterSwitchViewModel {
       if (ref.mounted) state = state.copyWith(isSaving: false);
     }
   }
-
-  void retry() {
-    if (state.current.hasError) ref.invalidate(currentClusterProvider);
-    if (state.endpoints.hasError) ref.invalidate(rpcEndpointsProvider);
-  }
 }

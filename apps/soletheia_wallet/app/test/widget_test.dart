@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
@@ -17,34 +16,36 @@ import 'package:soletheia/wallet_account.dart';
 import 'support/pump_wallet_widget.dart';
 import 'support/wallet_account_test_container.dart';
 
+class _StartupRepository extends TestWalletAccountRepository {
+  int attempts = 0;
+
+  @override
+  Stream<List<WalletAccount>> watchAll() {
+    if (++attempts == 1) return Stream.error(Exception('database unavailable'));
+    return super.watchAll();
+  }
+}
+
 void main() {
   testWidgets('retries the initial account load and keeps the active router', (
     tester,
   ) async {
-    final attempts = <StreamController<List<WalletAccount>>>[];
-    final container = ProviderContainer.test(
-      overrides: [
-        walletAccountsProvider.overrideWith((ref) {
-          final stream = StreamController<List<WalletAccount>>();
-          attempts.add(stream);
-          ref.onDispose(stream.close);
-          return stream.stream;
-        }),
-      ],
-    );
+    final repository = _StartupRepository();
+    final container = await walletAccountTestContainer(repository: repository);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),
     );
     await tester.runAsync(() => GoogleFonts.pendingFonts());
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    attempts.single.addError(Exception('database unavailable'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Could not load accounts.'), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 999));
+    expect(repository.attempts, 1);
+    await tester.pump(const Duration(milliseconds: 1));
     await tester.pump();
-    expect(attempts, hasLength(2));
-    attempts.last.add([]);
+    expect(repository.attempts, greaterThanOrEqualTo(2));
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingView), findsOneWidget);
 
@@ -52,7 +53,10 @@ void main() {
     await tester.tap(find.text('Licenses'));
     await tester.pumpAndSettle();
     final location = router.state.uri;
-    attempts.last.add([WalletAccount(address: AccountAddress(Uint8List(32)))]);
+    await repository.save(
+      const TestUnitOfWork(),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
+    );
     await tester.pumpAndSettle();
     expect(container.read(routerProvider), same(router));
     expect(router.state.uri, location);

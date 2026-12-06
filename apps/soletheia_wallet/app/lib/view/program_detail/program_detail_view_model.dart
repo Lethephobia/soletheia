@@ -14,6 +14,4 @@ class ProgramDetailViewModel extends _$ProgramDetailViewModel {
       metadata: ref.watch(programMetadataProvider(programId)),
     );
   }
-
-  void retryMetadata() => ref.invalidate(programMetadataProvider(programId));
 }

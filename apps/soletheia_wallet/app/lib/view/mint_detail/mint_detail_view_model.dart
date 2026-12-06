@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../network/cluster_progress.dart';
-import '../../token/token_offchain_metadata.dart';
+import '../../token/token_metadata_view_model.dart';
 import 'mint_detail_view_state.dart';
 
 part 'mint_detail_view_model.g.dart';
@@ -15,15 +15,15 @@ MintDetailViewState mintDetailViewModel(Ref ref, MintAccount mint) {
   final inlineMetadata = inline is MintExtensionTokenMetadata ? inline : null;
   final inlineUri = inlineMetadata?.uri;
   final uri = metadata?.uri ?? inlineUri;
-  TokenOffchainMetadata? readMetadata(TokenMetadataUri? uri) {
-    if (uri == null) return null;
-    return switch (ref.watch(tokenOffchainMetadataProvider(uri))) {
-      AsyncData(isLoading: false, :final value) => value,
-      _ => null,
-    };
+  final offchain = uri == null
+      ? null
+      : ref.watch(
+          tokenMetadataViewModelProvider(uri).select((state) => state.metadata),
+        );
+  // Keep a separate inline document subscribed when its sliver scrolls away.
+  if (inlineUri != null && inlineUri != uri) {
+    ref.watch(tokenMetadataViewModelProvider(inlineUri));
   }
-
-  final offchain = readMetadata(uri);
   final feeConfig = mint
       .extensionOf(MintExtensionType.transferFeeConfig)
       ?.value;
@@ -45,7 +45,5 @@ MintDetailViewState mintDetailViewModel(Ref ref, MintAccount mint) {
         ? metadata.additionalMetadata
         : const TokenAdditionalMetadata.empty(),
     offchain: offchain,
-    inlineMetadataJson:
-        (inlineUri == uri ? offchain : readMetadata(inlineUri))?.json,
   );
 }

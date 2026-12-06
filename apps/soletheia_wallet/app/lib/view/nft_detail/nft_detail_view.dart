@@ -20,6 +20,7 @@ class NftDetailView extends ConsumerWidget {
         ?.where((asset) => asset.id.value.toBase58() == assetId)
         .firstOrNull;
     final l10n = AppLocalizations.of(context);
+    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final surface = Theme.of(context).colorScheme.surface;
     final scaffold = Scaffold(
       backgroundColor: surface,
@@ -39,7 +40,7 @@ class NftDetailView extends ConsumerWidget {
               padding: DetailPane.contentPaddingOf(context, _padding),
               sliver: NftCollectionSliver(
                 state: state,
-                onRetry: ref.read(nftListViewModelProvider.notifier).retry,
+                showStatus: !wide,
                 builder: (_) {
                   return SliverToBoxAdapter(
                     child: nft == null
@@ -64,7 +65,7 @@ class NftDetailView extends ConsumerWidget {
         ),
       ),
     );
-    if (!PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) return scaffold;
+    if (!wide) return scaffold;
     return Card.filled(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,

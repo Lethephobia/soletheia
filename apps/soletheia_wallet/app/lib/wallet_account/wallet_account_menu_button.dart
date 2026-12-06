@@ -8,10 +8,9 @@ import '../responsive.dart';
 import '../routing/root.dart';
 import '../routing/wallet_account_list.dart';
 import '../view/wallet_account_list/wallet_account_list_view_model.dart';
-import 'current_wallet_account_address.dart';
 import 'wallet_account_menu_group.dart';
 import 'wallet_account_menu_header.dart';
-import 'wallet_accounts.dart';
+import 'wallet_account_menu_view_model.dart';
 
 class WalletAccountMenuButton extends ConsumerWidget {
   const WalletAccountMenuButton({super.key});
@@ -30,19 +29,15 @@ class WalletAccountMenuButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final address = ref.watch(currentWalletAccountAddressProvider).value;
+    final address = ref.watch(
+      walletAccountMenuViewModelProvider.select((state) => state.address),
+    );
     if (address == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     void openClusterSwitch() => const ClusterSwitchRoute().goRelative(context);
 
     void openWalletAccountList() {
-      final current = ref.read(currentWalletAccountAddressProvider).value;
-      final walletAccount = ref
-          .read(walletAccountsProvider)
-          .value
-          ?.where((item) => item.address == current)
-          .firstOrNull;
-      final id = walletAccount?.mnemonicDerivation?.mnemonicId;
+      final id = ref.read(walletAccountMenuViewModelProvider).mnemonicId;
       ref.invalidate(walletAccountListViewModelProvider);
       WalletAccountListRoute.open(
         context,
@@ -70,9 +65,9 @@ class WalletAccountMenuButton extends ConsumerWidget {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    Padding(
+                    const Padding(
                       padding: _sheetHeaderPadding,
-                      child: WalletAccountMenuHeader(address: address),
+                      child: WalletAccountMenuHeader(),
                     ),
                     _groupGap,
                     ListTile(
@@ -114,7 +109,6 @@ class WalletAccountMenuButton extends ConsumerWidget {
       ),
       menuChildren: [
         WalletAccountMenuHeader(
-          address: address,
           shape: _headerShape,
           color: Theme.of(context).colorScheme.surfaceContainerLow,
         ),

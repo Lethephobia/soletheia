@@ -353,10 +353,13 @@ void main() {
       final container = await start(tester);
       final router = container.read(routerProvider);
       router.go('/tokens/account/${tokenAddress.toBase58()}');
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load account.'), findsOneWidget);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       reader.failing = null;
-      await tester.tap(find.text('Retry'));
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.text('12.5 OTHER'), findsOneWidget);
       expectTypeAvatar(tester, 'Mint account', Icons.token_outlined);

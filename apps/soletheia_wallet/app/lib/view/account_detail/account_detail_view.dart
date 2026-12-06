@@ -62,10 +62,17 @@ class AccountDetailView extends ConsumerWidget {
             title = accountTypeLabel(l10n, account).$1;
             body = AccountDetailBody(account: account);
         }
-      case AsyncLoading():
+      case AsyncError() || AsyncLoading():
         title = l10n.accountKindUnknown;
-        body = const SliverToBoxAdapter(child: LinearProgressIndicator());
-      case AsyncData() || AsyncError():
+        body = SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: CircularProgressIndicator(
+              semanticsLabel: l10n.accountDetailLoading,
+            ),
+          ),
+        );
+      case AsyncData():
         title = l10n.accountKindUnknown;
         body = SliverPadding(
           padding: DetailPane.contentPaddingOf(context, _padding),
@@ -78,16 +85,7 @@ class AccountDetailView extends ConsumerWidget {
                   copyTooltip: l10n.accountCopyAddress,
                   copiedMessage: l10n.accountAddressCopied,
                 ),
-                Text(
-                  state.account.hasError
-                      ? l10n.accountReadFailure
-                      : l10n.accountNotFound,
-                ),
-                if (state.account.hasError)
-                  TextButton(
-                    onPressed: ref.read(provider.notifier).retry,
-                    child: Text(l10n.accountReadRetry),
-                  ),
+                Text(l10n.accountNotFound),
               ],
             ),
           ),
