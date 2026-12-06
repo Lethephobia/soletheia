@@ -198,12 +198,39 @@ void main() {
       router.go(parent);
       await tester.pumpAndSettle();
       final page = find.byType(TokenAccountDetailView);
-      for (final (address, amount, associated) in [
-        (base58.encode(Uint8List(32)..last = 128), '90071992547409.93', 'Yes'),
-        (base58.encode(Uint8List(32)..last = 129), '0', 'No'),
+      for (final (address, amount, title) in [
+        (
+          base58.encode(Uint8List(32)..last = 128),
+          '90071992547409.93',
+          'Associated token account',
+        ),
+        (base58.encode(Uint8List(32)..last = 129), '0', 'Token account'),
       ]) {
         final row = find.widgetWithText(TokenAccountTile, address);
         await tester.ensureVisible(row);
+        final tile = tester.widget<ListTile>(
+          find.descendant(of: row, matching: find.byType(ListTile)),
+        );
+        final avatar = find.descendant(
+          of: row,
+          matching: find.byType(CircleAvatar),
+        );
+        expect(tester.getSize(avatar), const Size.square(36));
+        expect(
+          find.descendant(
+            of: avatar,
+            matching: find.byIcon(Icons.account_balance_wallet_outlined),
+          ),
+          findsOneWidget,
+        );
+        expect((tile.title! as Text).data, title);
+        expect(
+          find.descendant(
+            of: find.byWidget(tile.trailing!),
+            matching: find.text(amount),
+          ),
+          findsOneWidget,
+        );
         await tester.tap(row);
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '$parent/account/$address');
@@ -212,14 +239,20 @@ void main() {
           find.byType(TokenListView),
           width == 1200 ? findsOneWidget : findsNothing,
         );
-        for (final value in [
-          'Token account',
-          'Owner',
-          'Mint',
-          'Balance',
-          amount,
-          associated,
-        ]) {
+        expect(
+          find.descendant(
+            of: page,
+            matching: find.widgetWithText(AppBar, title),
+          ),
+          findsOneWidget,
+        );
+        for (final value in ['Yes', 'No']) {
+          expect(
+            find.descendant(of: page, matching: find.text(value)),
+            findsNothing,
+          );
+        }
+        for (final value in ['Owner', 'Mint', 'Balance', amount]) {
           expect(
             find.descendant(of: page, matching: find.text(value)),
             findsOneWidget,
@@ -376,7 +409,10 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(TokenHoldingDetailView), findsOneWidget);
-          expect(find.text('90071992547409.93 · ATA'), findsOneWidget);
+          expect(
+            find.widgetWithText(TokenAccountTile, 'Associated token account'),
+            findsOneWidget,
+          );
         }
         final listView = tester.element(find.byType(TokenListView));
         final listPage = ModalRoute.of(listView);
@@ -1063,10 +1099,14 @@ void main() {
     expect(router.state.uri.path, '/tokens/mint/${'1' * 32}');
     expect(find.byType(TokenListView), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
-    const ataSubtitle = '90071992547409.93 USDC · ATA';
-    for (final (address, subtitle) in [
-      (base58.encode(Uint8List(32)..last = 128), ataSubtitle),
-      (base58.encode(Uint8List(32)..last = 129), '0 USDC'),
+    const ataTitle = 'Associated token account';
+    for (final (address, title, balance) in [
+      (
+        base58.encode(Uint8List(32)..last = 128),
+        ataTitle,
+        '90071992547409.93 USDC',
+      ),
+      (base58.encode(Uint8List(32)..last = 129), 'Token account', '0 USDC'),
     ]) {
       final row = tester.widget<ListTile>(
         find.descendant(
@@ -1074,8 +1114,34 @@ void main() {
           matching: find.byType(ListTile),
         ),
       );
-      expect((row.subtitle! as Text).data, subtitle);
-      expect(row.trailing, isNull);
+      expect((row.title! as Text).data, title);
+      final addressText = find.descendant(
+        of: find.byWidget(row.subtitle!),
+        matching: find.text(address),
+      );
+      expect(tester.widget<Text>(addressText).maxLines, 1);
+      expect(tester.widget<Text>(addressText).overflow, TextOverflow.ellipsis);
+      final amount = find.descendant(
+        of: find.byWidget(row.trailing!),
+        matching: find.text(balance),
+      );
+      for (final (text, message) in [
+        (addressText, address),
+        (amount, balance),
+      ]) {
+        final tooltip = find.ancestor(of: text, matching: find.byType(Tooltip));
+        expect(tester.widget<Tooltip>(tooltip).message, message);
+      }
+      expect(
+        tester.getTopLeft(addressText).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byWidget(row.title!)).dy,
+        ),
+      );
+      expect(
+        tester.getTopLeft(amount).dx,
+        greaterThan(tester.getTopRight(addressText).dx),
+      );
     }
     final copied = <String>[];
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -1464,7 +1530,7 @@ void main() {
     final detailScroll = tester.state<ScrollableState>(
       find
           .ancestor(
-            of: find.text(ataSubtitle),
+            of: find.text(ataTitle),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -1498,7 +1564,7 @@ void main() {
     );
     expect(tester.getSize(find.byType(TabBar)).width, 360);
     expect(find.byType(TokenListView), findsOneWidget);
-    expect(find.text(ataSubtitle), findsOneWidget);
+    expect(find.text(ataTitle), findsOneWidget);
     expect(
       tester
           .widget<ListTile>(

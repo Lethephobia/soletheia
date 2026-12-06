@@ -61,14 +61,6 @@ class TokenAccountDetail extends StatelessWidget {
                 label: l10n.tokenAccountDetailMint,
                 value: AccountListTile(address: account.mint.value),
               ),
-              TokenDetailField(
-                label: l10n.tokenAccountDetailAta,
-                value: Text(
-                  account.isAssociated
-                      ? l10n.tokenAccountDetailAtaYes
-                      : l10n.tokenAccountDetailAtaNo,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: _groupSpacing),

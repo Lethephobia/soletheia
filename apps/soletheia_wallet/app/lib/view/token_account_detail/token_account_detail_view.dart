@@ -21,10 +21,13 @@ class TokenAccountDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return TokenDetailScaffold(
       address: account.address.value.toBase58(),
       leading: leading,
-      title: AppLocalizations.of(context).tokenAccountDetailTitle,
+      title: account.isAssociated
+          ? l10n.tokenAccountDetailAssociatedTitle
+          : l10n.tokenAccountDetailTitle,
       body: TokenAccountDetail(
         account: account,
         decimals: decimals,
