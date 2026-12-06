@@ -49,6 +49,10 @@ class TokenAccountDecoder {
       lamports: account.lamports,
       data: account.data,
       owner: owner,
+      frozen: bytes[108] == 2,
+      delegate: data.getUint32(72, Endian.little) == 1
+          ? AccountAddress(Uint8List.sublistView(bytes, 76, 108))
+          : null,
       program: program,
       mint: mint,
       amount: TokenAmount(

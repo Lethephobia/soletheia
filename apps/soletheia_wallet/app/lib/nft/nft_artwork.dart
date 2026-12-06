@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'nft_artwork_view_model.dart';
 
 class NftArtwork extends ConsumerWidget {
-  const NftArtwork(this.nft, {super.key});
+  const NftArtwork(this.nft, {super.key, this.fit = BoxFit.cover});
 
   final Nft nft;
+  final BoxFit fit;
   static const _iconSize = 48.0;
 
   @override
@@ -27,7 +28,7 @@ class NftArtwork extends ConsumerWidget {
     if (provider == null) return placeholder;
     return Image(
       image: provider,
-      fit: BoxFit.cover,
+      fit: fit,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => placeholder,
     );

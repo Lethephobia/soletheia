@@ -185,6 +185,25 @@ void main() {
     balances = StreamIterator(reader.watchByOwner(owner));
   }
 
+  test('reads the frozen state and delegate from SPL accounts', () async {
+    final delegate = AccountAddress(Uint8List(32)..last = 77);
+    final bytes = tokenBytes(ownerText, '1')
+      ..[72] = 1
+      ..setAll(76, delegate.bytes)
+      ..[108] = 2;
+    final entry = token(ownerText, '1');
+    (entry['account']! as Map<String, Object>)['data'] = [
+      base64Encode(bytes),
+      'base64',
+    ];
+    accounts[original] = [entry];
+    watch();
+    expect(await balances.moveNext(), isTrue);
+    await subscribed.future;
+    expect(balances.current.single.frozen, isTrue);
+    expect(balances.current.single.delegate, delegate);
+  });
+
   test('identifies the associated address for each token program', () async {
     // Reference addresses from solana find-program-derived-address.
     const mint = 'So11111111111111111111111111111111111111112';

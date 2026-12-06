@@ -9,34 +9,99 @@ class NftTile extends StatelessWidget {
 
   final Nft nft;
   final bool selected;
-  static const _labelPadding = EdgeInsets.all(8);
+
+  static const _labelPadding = EdgeInsets.symmetric(
+    horizontal: 16,
+    vertical: 12,
+  );
+  static const _textSpacing = 4.0;
+  static const _corner = BorderRadius.all(Radius.circular(12));
+  static const _selectedBorderWidth = 2.0;
+  static const _artworkRatio = 1.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      color: selected ? theme.colorScheme.secondaryContainer : null,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          NftDetailRoute(assetId: nft.id.value.toBase58()).go(context);
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: NftArtwork(nft)),
-            Padding(
-              padding: _labelPadding,
-              child: Text(
-                nftDisplayName(nft),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall,
+    final colors = theme.colorScheme;
+    final name = nftDisplayName(nft);
+    final collectionName = nft.collection?.name?.value.trim();
+    final subtitle = collectionName != null && collectionName.isNotEmpty
+        ? collectionName
+        : nft.symbol?.value.trim();
+    final caption = Padding(
+      padding: _labelPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: _textSpacing,
+        children: [
+          Tooltip(
+            message: name,
+            excludeFromSemantics: true,
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: selected
+                    ? colors.onSecondaryContainer
+                    : colors.onSurface,
               ),
             ),
-          ],
-        ),
+          ),
+          // Reserve one scaled line even when there is no supporting text.
+          Text(
+            subtitle == name ? '' : subtitle ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: selected
+                  ? colors.onSecondaryContainer
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      color: selected ? colors.secondaryContainer : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: _corner,
+        side: selected
+            ? BorderSide(color: colors.primary, width: _selectedBorderWidth)
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          AspectRatio(
+            aspectRatio: _artworkRatio,
+            child: ColoredBox(
+              color: colors.surfaceContainerLow,
+              child: NftArtwork(nft),
+            ),
+          ),
+          // Paint the ink response above the artwork and across the caption.
+          Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              selected: selected,
+              button: true,
+              child: InkWell(
+                onTap: () {
+                  NftDetailRoute(assetId: nft.id.value.toBase58()).go(context);
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AspectRatio(aspectRatio: _artworkRatio),
+                    caption,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

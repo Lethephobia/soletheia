@@ -8,6 +8,7 @@ class TokenDetailScaffold extends StatelessWidget {
     super.key,
     required this.address,
     required this.title,
+    this.subtitle,
     this.flexibleTitle,
     required this.body,
     this.leading,
@@ -18,10 +19,13 @@ class TokenDetailScaffold extends StatelessWidget {
   final double? expandedHeight;
   final String address;
   final String title;
+  final String? subtitle;
   final Widget? flexibleTitle;
   final Widget? leading;
   final Widget? progress;
   final Widget body;
+
+  static const _subtitleToolbarHeight = 64.0;
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +38,28 @@ class TokenDetailScaffold extends StatelessWidget {
       appBar: flexibleTitle == null
           ? AppBar(
               centerTitle: false,
+              toolbarHeight: subtitle == null ? null : _subtitleToolbarHeight,
               leading: leading,
               backgroundColor: surface,
               scrolledUnderElevation: 0,
-              title: Text(title),
+              title: switch (subtitle) {
+                null => Text(title),
+                final subtitle => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              },
               actions: actions,
             )
           : null,

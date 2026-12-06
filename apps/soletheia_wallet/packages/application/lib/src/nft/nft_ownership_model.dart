@@ -1,0 +1,4 @@
+enum NftOwnershipModel {
+  single,
+  token,
+}

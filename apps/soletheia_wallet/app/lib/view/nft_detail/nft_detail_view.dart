@@ -4,72 +4,54 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../nft.dart';
 import '../../responsive.dart';
-import '../token_list/nft_list_view_model.dart';
+import '../../token.dart';
+import 'nft_detail.dart';
+import 'nft_detail_view_model.dart';
 
 class NftDetailView extends ConsumerWidget {
   const NftDetailView({super.key, required this.assetId});
 
   final String assetId;
-  static const _padding = EdgeInsets.all(16);
-  static const _artSize = 384.0;
+  static const _progressHeight = 4.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(nftListViewModelProvider);
-    final nft = state.value
-        ?.where((asset) => asset.id.value.toBase58() == assetId)
-        .firstOrNull;
+    final detail = ref.watch(nftDetailViewModelProvider(assetId));
+    final nft = detail.nft;
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final surface = Theme.of(context).colorScheme.surface;
-    final scaffold = Scaffold(
-      backgroundColor: surface,
-      appBar: AppBar(
-        backgroundColor: surface,
-        title: Text(
-          nft == null ? l10n.nftDetailTitle : nftDisplayName(nft),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      body: SafeArea(
-        child: CustomScrollView(
-          primary: false,
-          slivers: [
-            SliverPadding(
-              padding: DetailPane.contentPaddingOf(context, _padding),
-              sliver: NftCollectionSliver(
-                state: state,
-                showStatus: !wide,
-                builder: (_) {
-                  return SliverToBoxAdapter(
-                    child: nft == null
-                        ? Center(child: Text(l10n.nftDetailMissing))
-                        : Align(
-                            alignment: AlignmentDirectional.topStart,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: _artSize,
-                              ),
-                              child: AspectRatio(
-                                aspectRatio: 1,
-                                child: NftArtwork(nft),
-                              ),
-                            ),
-                          ),
-                  );
-                },
+    final title = nft == null || (nft.name == null && nft.symbol == null)
+        ? l10n.nftDetailTitle
+        : nftDisplayName(nft);
+    final symbol = nft?.symbol?.value.trim();
+    return TokenDetailScaffold(
+      address: assetId,
+      title: title,
+      subtitle: symbol != null && symbol.isNotEmpty && symbol != title
+          ? symbol
+          : null,
+      progress: wide
+          ? null
+          : SizedBox(
+              height: _progressHeight,
+              child: detail.isRefreshing
+                  ? LinearProgressIndicator(
+                      semanticsLabel: l10n.nftCollectionRefreshing,
+                    )
+                  : null,
+            ),
+      body: nft != null
+          ? NftDetail(nft)
+          : SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: detail.isLoading
+                    ? CircularProgressIndicator(
+                        semanticsLabel: l10n.nftCollectionLoading,
+                      )
+                    : Text(l10n.nftDetailMissing),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-    if (!wide) return scaffold;
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: scaffold,
     );
   }
 }

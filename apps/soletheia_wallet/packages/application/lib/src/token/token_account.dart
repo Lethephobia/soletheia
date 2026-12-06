@@ -24,6 +24,8 @@ sealed class TokenAccount extends AccountPayload with _$TokenAccount {
     required MintAccountAddress mint,
     required TokenAmount amount,
     required bool isAssociated,
+    @Default(false) bool frozen,
+    AccountAddress? delegate,
   }) = _TokenAccount;
 
   @override

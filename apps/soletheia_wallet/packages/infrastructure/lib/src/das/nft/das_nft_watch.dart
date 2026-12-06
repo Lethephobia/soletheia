@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../../json_rpc/json_rpc_client.dart';
 import '../../json_rpc/json_rpc_exception.dart';
+import 'das_nft_options.dart';
 import 'das_nft_reader_config.dart';
 import 'get_assets_by_owner.dart';
 
@@ -26,6 +27,7 @@ class DasNftWatch {
   final AccountAddress _owner;
   final DasNftReaderConfig _config;
   static const _methodNotFound = -32601;
+  static const _invalidParams = -32602;
 
   late final _controller = StreamController<List<Nft>>(
     onListen: _start,
@@ -35,10 +37,12 @@ class DasNftWatch {
   StreamSubscription<Map<MintAccountAddress, MintAccount>>? _mintSubscription;
   Set<MintAccountAddress>? _requested;
   Map<NftAssetId, Nft>? _indexed;
-  Map<NftAssetId, Nft>? _native;
+  Map<MintAccountAddress, TokenAccount> _held = {};
+  Map<MintAccountAddress, MintAccount>? _native;
   Map<NftAssetId, Nft>? _previous;
   Timer? _timer;
   bool _dasUnsupported = false;
+  var _options = DasNftOptions.full;
 
   Stream<List<Nft>> get stream => _controller.stream;
 
@@ -63,11 +67,10 @@ class DasNftWatch {
   }
 
   Future<void> _refresh() async {
-    final address = _owner.toBase58();
     final assets = <NftAssetId, Nft>{};
     try {
       for (var page = 1; ; page++) {
-        final result = await _fetchPage(address, page);
+        final result = await _fetchPage(page);
         if (!_controller.hasListener) return;
         for (final asset in result.assets) {
           assets[asset.id] = asset;
@@ -92,13 +95,18 @@ class DasNftWatch {
   }
 
   void _onAccounts(List<TokenAccount> accounts) {
+    _held = {};
+    for (final account in accounts) {
+      if (account.owner == _owner && account.amount.value > BigInt.zero) {
+        _held.putIfAbsent(account.mint, () => account);
+      }
+    }
     final next = {
-      for (final account in accounts)
-        if (account.program == TokenProgram.token2022 &&
-            account.amount.value > BigInt.zero)
-          account.mint,
+      for (final account in _held.values)
+        if (account.program == TokenProgram.token2022) account.mint,
     };
     if (const SetEquality<MintAccountAddress>().equals(next, _requested)) {
+      _emit();
       return;
     }
     _requested = next;
@@ -115,13 +123,7 @@ class DasNftWatch {
         .listen(
           (snapshot) {
             if (!identical(next, _requested)) return;
-            _native = {
-              for (final asset
-                  in snapshot.values
-                      .where((mint) => mint.isToken2022Nft)
-                      .map(_fromMint))
-                asset.id: asset,
-            };
+            _native = snapshot;
             _emit();
           },
           onError: (Object error, StackTrace stack) {
@@ -137,14 +139,57 @@ class DasNftWatch {
         );
   }
 
-  static Nft _fromMint(MintAccount mint) {
+  Nft _fromMint(MintAccount mint, TokenAccount account) {
     final metadata = mint.metadata;
     return Nft(
       id: NftAssetId(mint.address.value),
-      standard: const NftStandard.token2022(),
+      standard: NftStandard.token2022(mintAccount: mint, tokenAccount: account),
+      ownership: _ownership(account, mint),
       name: metadata?.name,
       symbol: metadata?.symbol,
       uri: metadata?.uri,
+      mutable: metadata == null
+          ? null
+          : metadata.isMutable ?? metadata.updateAuthority != null,
+      burnt: false,
+    );
+  }
+
+  NftOwnership _ownership(
+    TokenAccount account,
+    MintAccount? mint, [
+    NftOwnership? indexed,
+  ]) {
+    return NftOwnership(
+      owner: account.owner,
+      ownershipModel: indexed?.ownershipModel ?? NftOwnershipModel.token,
+      frozen: indexed?.frozen ?? account.frozen,
+      nonTransferable:
+          indexed?.nonTransferable ??
+          (mint == null
+              ? null
+              : mint.extensionOf(MintExtensionType.nonTransferable) != null),
+      delegated: indexed?.delegated ?? account.delegate != null,
+      delegate: indexed?.delegated == false
+          ? null
+          : indexed?.delegate ?? account.delegate,
+    );
+  }
+
+  Nft _enrich(Nft asset, Map<MintAccountAddress, MintAccount> mints) {
+    final standard = asset.standard;
+    if (standard is! TokenMetadataNftStandard) return asset;
+    final address = asset.mintAddress;
+    final account = _held[address];
+    if (account == null) return asset;
+    final mint = mints[address];
+    return asset.copyWith(
+      ownership: _ownership(account, mint, asset.ownership),
+      standard: standard.copyWith(tokenAccount: account, mintAccount: mint),
+      name: asset.name ?? mint?.metadata?.name,
+      symbol: asset.symbol ?? mint?.metadata?.symbol,
+      uri: asset.uri ?? mint?.metadata?.uri,
+      mutable: asset.mutable ?? mint?.metadata?.isMutable,
     );
   }
 
@@ -152,9 +197,16 @@ class DasNftWatch {
     final indexed = _indexed;
     final native = _native;
     if (indexed == null || native == null) return;
-    final assets = {...indexed};
-    for (final entry in native.entries) {
-      assets.putIfAbsent(entry.key, () => entry.value);
+    final assets = {
+      for (final asset in indexed.values) asset.id: _enrich(asset, native),
+    };
+    for (final mint in native.values) {
+      final account = _held[mint.address];
+      if (account == null || !mint.isToken2022Nft) continue;
+      assets.putIfAbsent(
+        NftAssetId(mint.address.value),
+        () => _fromMint(mint, account),
+      );
     }
     if (const MapEquality<NftAssetId, Nft>().equals(_previous, assets)) return;
     _previous = assets;
@@ -189,13 +241,26 @@ class DasNftWatch {
   }
 
   Future<({List<Nft> assets, bool hasMore})> _fetchPage(
-    String address,
     int page,
   ) async {
     try {
-      final response = await _client.call(GetAssetsByOwner(address, page));
+      final response = await _client.call(
+        GetAssetsByOwner(
+          _owner,
+          page,
+          options: _options,
+        ),
+      );
       return response.result;
     } on JsonRpcServerError catch (error) {
+      // Keep collection metadata on endpoints that only reject newer options.
+      final fallback = _options.fallback;
+      if (error.code == _invalidParams &&
+          fallback != null &&
+          _controller.hasListener) {
+        _options = fallback;
+        return _fetchPage(page);
+      }
       if (error.code == _methodNotFound) throw const NftReaderUnsupported();
       throw NftReadFailed(error);
     } on JsonRpcInvalidResponse {

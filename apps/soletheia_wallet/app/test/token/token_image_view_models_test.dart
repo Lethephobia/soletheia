@@ -27,6 +27,7 @@ void main() {
         ],
       );
       final nft = Nft(
+        ownership: NftOwnership(owner: AccountAddress.fromBase58('1' * 32)),
         id: NftAssetId(AccountAddress.fromBase58('1' * 32)),
         standard: const NftStandard.core(),
         image: uri,

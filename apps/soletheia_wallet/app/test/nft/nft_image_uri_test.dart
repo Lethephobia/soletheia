@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soletheia/nft/nft_image_uri.dart';
 import 'package:soletheia/token.dart';
 
+import '../support/test_token2022_nft_standard.dart';
+
 void main() {
   test('resolves an inscription when DAS has no image and preserves a supplied image', () async {
     final metadata = TokenMetadataUri.tryParse(
@@ -17,9 +19,12 @@ void main() {
         '/devnet/bkJLHtSgWVjAvNH2QxESfUpH5sUozgeDPhht8DnCD3b',
       ),
     );
+    final owner = AccountAddress.fromBase58('1' * 32);
+    final mint = AccountAddress.fromBase58('11111111111111111111111111111112');
     final nft = Nft(
-      id: NftAssetId(AccountAddress.fromBase58('1' * 32)),
-      standard: const NftStandard.token2022(),
+      ownership: NftOwnership(owner: owner),
+      id: NftAssetId(mint),
+      standard: testToken2022NftStandard(mint: mint, owner: owner),
       uri: metadata,
     );
     var reads = 0;

@@ -154,6 +154,7 @@ class _Nfts implements NftReader {
     return Stream.value([
       for (var index = 1; index <= 12; index++)
         Nft(
+          ownership: NftOwnership(owner: owner),
           id: NftAssetId(AccountAddress(Uint8List(32)..last = index)),
           standard: const NftStandard.core(),
           name: TokenName('Collectible $index'),

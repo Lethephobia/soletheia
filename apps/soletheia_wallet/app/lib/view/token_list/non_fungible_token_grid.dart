@@ -36,19 +36,37 @@ class NonFungibleTokenGrid extends StatelessWidget {
     }
     return SliverPadding(
       padding: EdgeInsets.only(bottom: Bp.of(context) == Bp.compact ? 80 : 16),
-      sliver: SliverGrid.builder(
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: _maxTileWidth,
-          mainAxisSpacing: _spacing,
-          crossAxisSpacing: _spacing,
-        ),
-        itemCount: nfts.length,
-        itemBuilder: (context, index) {
-          final nft = nfts[index];
-          return NftTile(
-            key: ValueKey(nft.id),
-            nft: nft,
-            selected: selectedAssetId == nft.id.value.toBase58(),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          // Let each row size its captions with the user's text scale.
+          final columns =
+              ((constraints.crossAxisExtent + _spacing) /
+                      (_maxTileWidth + _spacing))
+                  .ceil();
+          return SliverList.separated(
+            itemCount: (nfts.length / columns).ceil(),
+            separatorBuilder: (_, _) => const SizedBox(height: _spacing),
+            itemBuilder: (context, row) {
+              final start = row * columns;
+              return Row(
+                spacing: _spacing,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = start; i < start + columns; i++)
+                    Expanded(
+                      child: i < nfts.length
+                          ? NftTile(
+                              key: ValueKey(nfts[i].id),
+                              nft: nfts[i],
+                              selected:
+                                  selectedAssetId ==
+                                  nfts[i].id.value.toBase58(),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              );
+            },
           );
         },
       ),
