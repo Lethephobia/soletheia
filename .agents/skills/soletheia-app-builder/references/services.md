@@ -86,3 +86,53 @@ Value A → error → value A → the consumer leaves its error state.
 Returning to a tab fetches identical metadata with no change to the lookup inputs.
 Deduplication suppresses the success after an error and the error stays visible.
 ```
+
+### DO retry transient reads automatically with capped exponential backoff
+
+Give each read one retry owner. In the Flutter app, use `@Riverpod(retry: retryRead)` for
+eligible Future providers. For streams managed by `watchWithRetry`, set `@Riverpod(retry: noRetry)` to
+prevent a second retry loop. Use `RetryBackoff.wait` for a separately requested operation
+such as fetching another page. Keep the delay schedule in `RetryBackoff`.
+
+Allow a live stream to recover during the delay. Success cancels the pending retry and
+resets the delay, even for an unchanged result. Cancel outstanding waits and detach old
+subscriptions on disposal or a query change. Ignore late results from superseded requests.
+Stop on cancellation, invalid input or a permanent failure. Test recovery, cancellation
+and query changes with controlled time.
+
+**Good**
+
+```dart
+@Riverpod(retry: noRetry)
+Stream<List<Entry>> entries(Ref ref, Owner owner) {
+  final reader = ref.watch(entryReaderProvider);
+  return watchWithRetry(() => reader.watchByOwner(owner));
+}
+```
+
+**Bad**
+
+```text
+The stream schedules a reconnect. Its provider also retries, and a widget starts
+another timer. All three reopen the query after the original stream has recovered.
+```
+
+### DO resume only the unfinished, safe-to-repeat step after partial success
+
+Keep the completed result needed for recovery. Automatically retry a transient write failure
+only when repeating that step is safe, for example an idempotent save with a stable key.
+Stop when the operation is canceled or disposed. If a side effect may already have occurred,
+resolve its outcome before repeating it. Respect explicit cancellation and authorization
+requirements.
+
+**Good**
+
+```text
+Creation succeeds → saving fails transiently → retry saving the same result → continue.
+```
+
+**Bad**
+
+```text
+A later save fails → replay the complete creation flow and create a second resource.
+```

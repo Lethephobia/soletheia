@@ -22,9 +22,11 @@ A shared destination hard-codes a URL that assumes one particular parent.
 
 ### DO choose the initial location from resolved application state
 
-When startup navigation depends on persisted data, handle initial loading and retry at the
-app boundary. Use a router redirect to choose the destination from resolved state. Reevaluate
-after the writes that determine the destination have succeeded.
+When startup navigation depends on persisted data, expose readiness through the app's
+ViewModel and keep the router mounted during later retries. Choose destinations from
+resolved state. A redirect that needs an existing screen query can read its ViewModel
+without opening another repository subscription. Reevaluate after the writes that determine
+the destination have succeeded.
 
 **Good**
 

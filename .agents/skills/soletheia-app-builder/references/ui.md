@@ -20,25 +20,34 @@ The shell renders shared navigation. The detail View builds its own toolbar.
 The shell inspects the child widget's type to find a page title and actions.
 ```
 
-### DO give screens with application state or operations a ViewModel
+### DO watch application data through a ViewModel in every View and shared widget
 
-Expose the screen's data and operation state through its ViewModel. A component that needs
-state watches the relevant provider or selects the fields it renders. Pass route identifiers
-from the route builder and ordinary presentation values to stateless widgets. Keep navigation
-and transient feedback such as a SnackBar in the View. Fixed content can use a plain widget.
+Give screens with application state or operations a ViewModel. Let it invoke use cases
+and expose display data, operation state and retry status.
+Views, shells and their children watch the ViewModel provider or use `select` on it.
+Keep direct subscriptions to readers, repositories and raw data providers out of widgets,
+including subscriptions made with `ref.listen` or `StreamBuilder`. Use the ViewModel for
+data lookups in callbacks too. A View can listen to the ViewModel for navigation and
+transient feedback such as a SnackBar. Router configuration and local UI state stay in the UI.
+
+Pass route identifiers from the route builder and ordinary presentation values to stateless
+widgets. Avoid forwarding a whole ViewState or overriding a ProviderScope to pass a snapshot.
+Keep data that must survive scrolling or tab changes subscribed at the screen level.
+For independently loaded, reusable items, a keyed component ViewModel can share the underlying
+read across consumers and release it with the last listener. Fixed content needs no ViewModel.
 
 **Good**
 
-```text
-A route passes the record ID. The editing component watches the ViewModel for that ID.
-On submit, the ViewModel runs the use case. The View uses the result to show feedback.
+```dart
+// In the widget, select only the value used by this label.
+final title = ref.watch(entryViewModelProvider(id).select((state) => state.title));
 ```
 
 **Bad**
 
-```text
-Every child accepts the entire ViewState only to forward it to the one field that reads it.
-A page creates a ProviderScope override solely to pass its current snapshot down the tree.
+```dart
+// In the widget, bypass the ViewModel and subscribe to the raw record.
+final title = ref.watch(entryProvider(id)).value?.title;
 ```
 
 ### PREFER supported Material components for developer workflows
@@ -83,16 +92,19 @@ Use the entire window width to size a content region whose navigation rail consu
 
 ### DO use an exhaustive switch to render Riverpod AsyncValue states
 
-Match AsyncData, AsyncError and AsyncLoading explicitly. When refreshing the same query,
-preserve the intended presentation of previous data. Keep first-load, failure and empty
-results distinguishable.
+Match AsyncData, AsyncError and AsyncLoading explicitly. Distinguish an empty result
+from a pending read. Use the ViewModel's recovery state to distinguish an active retry
+from a terminal error. Retain previous data only while the query inputs still match.
 
 **Good**
 
 ```dart
-return switch (result) {
-  AsyncData(:final value) => buildContent(value),
-  AsyncError() => buildFailure(),
+return switch (state.result) {
+  AsyncData(:final value) => buildContent(value, refreshing: state.isRetrying),
+  AsyncError(value: final previous?) when state.isRetrying =>
+    buildContent(previous, refreshing: true),
+  AsyncError() when state.isRetrying => buildLoading(),
+  AsyncError() => buildTerminalState(),
   AsyncLoading() => buildLoading(),
 };
 ```
@@ -100,7 +112,34 @@ return switch (result) {
 **Bad**
 
 ```dart
-return result.when(data: buildContent, error: buildFailure, loading: buildLoading);
+return state.result.when(data: buildContent, error: buildFailure, loading: buildLoading);
+```
+
+### DO show progress during automatic recovery
+
+Follow the [retry policy](services.md) and the [M3 progress guidelines](../../material-design-3/references/articles/components/progress-indicators/guidelines.md).
+During backoff and retry, keep usable content visible and show progress without a manual
+Retry action or transient failure message. End the indication on success, cancellation or
+terminal failure. Show actionable feedback when the user must intervene.
+
+Center a circular indicator in the space awaiting content, including a single independently
+retrying item's avatar slot. Use a linear indicator along the affected region's edge for
+in-place refresh or form submission. Keep the same variant through a single operation.
+Reserve space to prevent layout shifts and provide a localized accessibility label.
+Use one indicator for a shared request, even when multiple panes consume it.
+
+**Good**
+
+```text
+First load → centered circular indicator through retries → content.
+Refresh → existing rows remain in place, with one linear indicator below the header.
+```
+
+**Bad**
+
+```text
+A transient refresh error clears the list and prompts the user to retry.
+Each row shows a spinner for the same batch request.
 ```
 
 ### DO adapt action menus to the window and input method

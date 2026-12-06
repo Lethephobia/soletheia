@@ -34,10 +34,10 @@ For hand-written Dart, use the local [Effective Dart skill](../effective-dart/SK
 alongside the project conventions below.
 
 - [Domain modeling](references/domain-modeling.md) for protocol field names, value objects, variants and open-ended attributes.
-- [Services](references/services.md) for dependency injection, repository transactions, readers, subscriptions and display resolution.
+- [Services](references/services.md) for dependency injection, transactions, shared reads, automatic retry with backoff and partial recovery.
 - [Structure](references/structure.md) for files, modules, barrels, naming, Dart enum and Freezed variant formatting, provider generation and error contracts.
 - [Routing](references/routing.md) for typed routes, branches and shell ownership.
-- [UI](references/ui.md) for ViewModel and widget ownership, Material components, responsive layout and draft state.
+- [UI](references/ui.md) for ViewModel-owned data subscriptions, retry indicators, Material components, responsive layout and draft state.
 - [Localization](references/localization.md) for ARB keys, translator context and message reuse.
 - [Rust](references/rust.md) for Rust service errors, the FFI facade and generated integration.
 - [Skill authoring](references/skills.md) for reusable rules, paired examples and reference maintenance.
