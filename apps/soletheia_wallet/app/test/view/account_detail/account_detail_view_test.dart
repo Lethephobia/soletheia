@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart'
     show AccountAddressAvatar, AccountListTile;
 import 'package:soletheia/app.dart';
+import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart' show ProgramAvatar;
 import 'package:soletheia/routing/router.dart';
 import 'package:soletheia/view.dart';
@@ -17,30 +18,34 @@ import '../../support/wallet_account_test_container.dart';
 
 class _Reader implements AccountReader, MintAccountReader {
   final accounts = <AccountAddress, Account>{};
+  final updates = <AccountAddress, Stream<Account?>>{};
   AccountAddress? failing;
+  Future<TokenMetadataAccount?>? externalMetadata;
+  Stream<Map<MintAccountAddress, MintAccount>>? mintUpdates;
 
   @override
   Future<TokenMetadataAccount?> readExternalMetadata(
     OtherDataAccount account,
-  ) async => null;
+  ) async => externalMetadata;
 
   @override
   Stream<Account?> watchByAddress(AccountAddress address) {
     if (address == failing) return Stream.error(AccountReadFailed(Exception()));
-    return Stream.value(accounts[address]);
+    return updates[address] ?? Stream.value(accounts[address]);
   }
 
   @override
   Stream<Map<MintAccountAddress, MintAccount>> watchMany(
     Set<MintAccountAddress> mints,
   ) {
-    return Stream.value({
-      for (final mint in mints)
-        if (accounts[mint.value] case DataAccountVariant(
-          value: MintAccountVariant(:final value),
-        ))
-          mint: value,
-    });
+    return mintUpdates ??
+        Stream.value({
+          for (final mint in mints)
+            if (accounts[mint.value] case DataAccountVariant(
+              value: MintAccountVariant(:final value),
+            ))
+              mint: value,
+        });
   }
 }
 
@@ -59,9 +64,10 @@ void main() {
   Future<ProviderContainer> start(
     WidgetTester tester, {
     double width = 400,
+    double height = 950,
   }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = Size(width, 950);
+    tester.view.physicalSize = Size(width, height);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final repo = TestWalletAccountRepository();
@@ -173,7 +179,191 @@ void main() {
     }
   });
 
+  Future<void> pumpUpdates(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+  }
+
+  testWidgets('drops previous details when the endpoint or cluster changes', (
+    tester,
+  ) async {
+    final updates = StreamController<Account?>.broadcast();
+    addTearDown(updates.close);
+    reader.updates[system] = updates.stream;
+    final container = await start(tester);
+    container.read(routerProvider).go('/tokens/account/${system.toBase58()}');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    void expectLoading() {
+      expect(find.text('1 SOL'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    }
+
+    expectLoading();
+    updates.add(reader.accounts[system]);
+    await tester.pumpAndSettle();
+    expect(find.text('1 SOL'), findsOneWidget);
+    updates.addError(AccountReadFailed(Exception()));
+    await pumpUpdates(tester);
+    expect(find.text('1 SOL'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    await container
+        .read(networkRepositoryProvider)
+        .saveEndpoint(
+          Cluster.mainnet,
+          Cluster.devnet.defaultEndpoint,
+        );
+    await pumpUpdates(tester);
+    expectLoading();
+    updates.addError(AccountReadFailed(Exception()));
+    await pumpUpdates(tester);
+    expectLoading();
+    updates.add(reader.accounts[system]);
+    await tester.pumpAndSettle();
+    expect(find.text('1 SOL'), findsOneWidget);
+
+    // Both clusters now use the same endpoint.
+    await container
+        .read(currentClusterProvider.notifier)
+        .select(Cluster.devnet);
+    await pumpUpdates(tester);
+    expectLoading();
+    updates.add(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Account not found on this cluster.'), findsOneWidget);
+    expect(find.text('1 SOL'), findsNothing);
+  });
+
+  testWidgets('keeps the data account visible during a new metadata lookup', (
+    tester,
+  ) async {
+    final updates = StreamController<Account?>.broadcast();
+    addTearDown(updates.close);
+    reader.updates[owner] = updates.stream;
+    final container = await start(tester);
+    container.read(routerProvider).go('/tokens/account/${owner.toBase58()}');
+    await tester.pump();
+    updates.add(reader.accounts[owner]);
+    await tester.pumpAndSettle();
+    expect(find.text('1 SOL'), findsOneWidget);
+
+    final lookup = Completer<TokenMetadataAccount?>();
+    reader.externalMetadata = lookup.future;
+    updates.add(
+      Account.data(
+        DataAccount.other(
+          OtherDataAccount(
+            address: owner,
+            owner: missing,
+            lamports: Lamports(BigInt.zero),
+            data: data,
+          ),
+        ),
+      ),
+    );
+    await pumpUpdates(tester);
+    expect(find.text('1 SOL'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    lookup.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.text('0 SOL'), findsOneWidget);
+    expect(find.text('1 SOL'), findsNothing);
+  });
+
   for (final width in [400.0, 1360.0]) {
+    testWidgets('keeps a scrolled mint through retries at width $width', (
+      tester,
+    ) async {
+      final updates = StreamController<Account?>.broadcast();
+      addTearDown(updates.close);
+      reader.updates[parent.value] = updates.stream;
+      final mints =
+          StreamController<Map<MintAccountAddress, MintAccount>>.broadcast();
+      addTearDown(mints.close);
+      reader.mintUpdates = mints.stream;
+      final mint = MintAccount(
+        address: parent,
+        lamports: lamports,
+        data: data,
+        program: TokenProgram.token2022,
+        mintAuthority: system,
+        freezeAuthority: owner,
+        supply: TokenAmount(BigInt.one),
+        decimals: TokenDecimals(0),
+      );
+      final account = Account.data(DataAccount.mint(mint));
+      final container = await start(tester, width: width, height: 470);
+      container
+          .read(routerProvider)
+          .go('/tokens/account/${parent.value.toBase58()}');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      updates.add(account);
+      await tester.pumpAndSettle();
+
+      final enriched = mint.copyWith(supply: TokenAmount(BigInt.from(42)));
+      mints.add({parent: enriched});
+      await tester.pumpAndSettle();
+      final detail = find.byType(MintDetailView);
+      final scrollable = find
+          .descendant(
+            of: detail,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      final offset = position.pixels;
+      expect(offset, greaterThan(0));
+      final bar = find.descendant(of: detail, matching: find.byType(AppBar));
+      final barRect = tester.getRect(bar);
+      final progress = find.byType(LinearProgressIndicator);
+
+      void expectSameDetail() {
+        expect(detail, findsOneWidget);
+        expect(tester.widget<MintDetailView>(detail).mint, enriched);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(
+          tester.state<ScrollableState>(scrollable).position,
+          same(position),
+        );
+        expect(position.pixels, offset);
+        expect(tester.getRect(bar), barRect);
+      }
+
+      updates.addError(AccountReadFailed(Exception()));
+      await pumpUpdates(tester);
+      expectSameDetail();
+      expect(progress, findsOneWidget);
+      expect(tester.getRect(progress).top, barRect.bottom);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expectSameDetail();
+      expect(progress, findsOneWidget);
+      updates.add(account);
+      await tester.pumpAndSettle();
+      expectSameDetail();
+      expect(progress, findsNothing);
+
+      mints.addError(MintAccountReadFailed(Exception()));
+      await pumpUpdates(tester);
+      expectSameDetail();
+      expect(progress, findsOneWidget);
+      mints.add({parent: enriched});
+      await tester.pumpAndSettle();
+      expectSameDetail();
+      expect(progress, findsNothing);
+
+      updates.add(null);
+      await tester.pumpAndSettle();
+      expect(detail, findsNothing);
+      expect(find.text('Account not found on this cluster.'), findsOneWidget);
+    });
+
     testWidgets(
       'opens a mint authority multisig and follows its signers at width $width',
       (tester) async {
@@ -359,9 +549,28 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       reader.failing = null;
+      final updates = StreamController<Account?>.broadcast();
+      addTearDown(updates.close);
+      reader.updates[tokenAddress] = updates.stream;
       await tester.pump(const Duration(seconds: 1));
+      updates.add(reader.accounts[tokenAddress]);
       await tester.pumpAndSettle();
       expect(find.text('12.5 OTHER'), findsOneWidget);
+      updates.addError(AccountReadFailed(Exception()));
+      await pumpUpdates(tester);
+      expect(find.text('12.5 OTHER'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      updates.add(
+        Account.data(
+          DataAccount.token(
+            token.copyWith(amount: TokenAmount(BigInt.from(2500))),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('25 OTHER'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expectTypeAvatar(tester, 'Mint account', Icons.token_outlined);
       await follow(tester, mintAddress.value, 'Mint account');
       expect(find.text('Supply'), findsOneWidget);

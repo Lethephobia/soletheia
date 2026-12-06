@@ -262,12 +262,21 @@ void main() {
       expect(find.text('Embedded description'), findsOneWidget);
 
       accounts.updates.addError(AccountReadFailed(Exception()));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(noUpgradeAuthority, findsOneWidget);
+      expect(page, findsOneWidget);
+      expect(
+        find.descendant(of: appBar, matching: find.text('Embedded program')),
+        findsWidgets,
+      );
       records.updates.add({address: metadata});
       await tester.pump();
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(noUpgradeAuthority, findsNothing);
-      expect(page, findsNothing);
+      expect(publishedTitle, findsWidgets);
+      expect(noUpgradeAuthority, findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(accounts.addresses.where((key) => key == address), [
@@ -288,6 +297,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Data account'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(page, findsNothing);
       expect(find.text('Owner program'), findsOneWidget);
       accounts.updates.add(null);

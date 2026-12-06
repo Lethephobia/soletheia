@@ -12,12 +12,18 @@ import 'program_detail_view_model.dart';
 import 'program_metadata_section.dart';
 
 class ProgramDetailView extends ConsumerWidget {
-  const ProgramDetailView({super.key, required this.account, this.leading});
+  const ProgramDetailView({
+    super.key,
+    required this.account,
+    this.leading,
+    this.progress,
+  });
 
   static const _padding = EdgeInsets.all(16);
   static const _fieldSpacing = 12.0;
   final ProgramAccount account;
   final Widget? leading;
+  final Widget? progress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,6 +37,7 @@ class ProgramDetailView extends ConsumerWidget {
     return TokenDetailScaffold(
       address: programId,
       leading: leading,
+      progress: progress,
       title: l10n.accountKindProgram,
       flexibleTitle: name == null || name.isEmpty
           ? null

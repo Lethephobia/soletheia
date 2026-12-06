@@ -11,6 +11,7 @@ class TokenDetailScaffold extends StatelessWidget {
     this.flexibleTitle,
     required this.body,
     this.leading,
+    this.progress,
     this.expandedHeight,
   });
 
@@ -19,6 +20,7 @@ class TokenDetailScaffold extends StatelessWidget {
   final String title;
   final Widget? flexibleTitle;
   final Widget? leading;
+  final Widget? progress;
   final Widget body;
 
   @override
@@ -65,6 +67,8 @@ class TokenDetailScaffold extends StatelessWidget {
                     actions: actions,
                   ),
                 ),
+              if (progress case final progress?)
+                PinnedHeaderSliver(child: progress),
               body,
             ],
           ),

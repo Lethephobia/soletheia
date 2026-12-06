@@ -24,24 +24,38 @@ class AccountDetailView extends ConsumerWidget {
   final String address;
   final Widget? leading;
   static const _padding = EdgeInsets.all(16);
+  static const _progressHeight = 4.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final provider = accountDetailViewModelProvider(address);
     final state = ref.watch(provider);
+    final progress = SizedBox(
+      height: _progressHeight,
+      child: state.isRetrying
+          ? LinearProgressIndicator(
+              semanticsLabel: l10n.accountDetailRefreshing,
+            )
+          : null,
+    );
     final String title;
     final Widget body;
     switch (state.account) {
       case AsyncData(value: final account?):
         switch (account) {
           case ProgramAccountVariant(:final value):
-            return ProgramDetailView(account: value, leading: leading);
+            return ProgramDetailView(
+              account: value,
+              leading: leading,
+              progress: progress,
+            );
           case DataAccountVariant(value: MintAccountVariant(:final value)):
             return MintDetailView(
               mint: state.mint ?? value,
               info: state.displayInfo,
               leading: leading,
+              progress: progress,
             );
           case DataAccountVariant(value: TokenAccountVariant(:final value)):
             return TokenAccountDetailView(
@@ -49,11 +63,16 @@ class AccountDetailView extends ConsumerWidget {
               decimals: state.mint?.decimals,
               symbol: state.displayInfo.symbol,
               leading: leading,
+              progress: progress,
             );
           case DataAccountVariant(
             value: TokenMetadataAccountVariant(:final value),
           ):
-            return MetadataAccountDetailView(account: value, leading: leading);
+            return MetadataAccountDetailView(
+              account: value,
+              leading: leading,
+              progress: progress,
+            );
           case SystemAccountVariant() ||
               DataAccountVariant(
                 value: TokenMultisigAccountVariant() ||
@@ -94,6 +113,7 @@ class AccountDetailView extends ConsumerWidget {
     return TokenDetailScaffold(
       address: address,
       title: title,
+      progress: progress,
       leading: leading,
       body: body,
     );

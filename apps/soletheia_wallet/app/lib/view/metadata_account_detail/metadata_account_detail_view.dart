@@ -10,16 +10,19 @@ class MetadataAccountDetailView extends StatelessWidget {
     super.key,
     required this.account,
     this.leading,
+    this.progress,
   });
 
   final TokenMetadataAccount account;
   final Widget? leading;
+  final Widget? progress;
 
   @override
   Widget build(BuildContext context) {
     return TokenDetailScaffold(
       address: account.metadata.source.address.toBase58(),
       leading: leading,
+      progress: progress,
       title: AppLocalizations.of(context).metadataAccountDetailTitle,
       body: MetadataAccountDetail(
         metadata: account.metadata,

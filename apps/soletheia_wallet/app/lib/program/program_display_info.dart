@@ -10,7 +10,8 @@ part 'program_display_info.g.dart';
 
 @riverpod
 ProgramDisplayInfo programDisplayInfo(Ref ref, String programId) {
-  final account = ref.watch(accountProvider(programId)).asData?.value;
+  final result = ref.watch(accountProvider(programId));
+  final account = result.isReloading ? null : result.value;
   final published = ref.watch(programMetadataProvider(programId));
   final metadata = published.isReloading ? null : published.value;
   final program = account is ProgramAccountVariant ? account.value : null;

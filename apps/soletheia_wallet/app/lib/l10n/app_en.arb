@@ -12,6 +12,8 @@
   "@receiveAddressLoading": {"description": "Accessibility label for progress during the receive screen."},
   "accountDetailLoading": "Loading account details",
   "@accountDetailLoading": {"description": "Accessibility label for progress during the account detail pane."},
+  "accountDetailRefreshing": "Refreshing account details",
+  "@accountDetailRefreshing": {"description": "Accessibility label while retrying a lookup with the previous account details still visible."},
   "accountListTileRetrying": "Retrying account lookup",
   "@accountListTileRetrying": {"description": "Accessibility label for the progress indicator replacing an account avatar while its lookup is retried."},
   "clusterSwitchLoading": "Loading clusters and RPC endpoints",

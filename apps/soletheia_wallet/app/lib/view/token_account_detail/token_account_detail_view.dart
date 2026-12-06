@@ -12,12 +12,14 @@ class TokenAccountDetailView extends StatelessWidget {
     required this.decimals,
     required this.symbol,
     this.leading,
+    this.progress,
   });
 
   final TokenAccount account;
   final TokenDecimals? decimals;
   final TokenSymbol? symbol;
   final Widget? leading;
+  final Widget? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +27,7 @@ class TokenAccountDetailView extends StatelessWidget {
     return TokenDetailScaffold(
       address: account.address.value.toBase58(),
       leading: leading,
+      progress: progress,
       title: account.isAssociated
           ? l10n.tokenAccountDetailAssociatedTitle
           : l10n.tokenAccountDetailTitle,

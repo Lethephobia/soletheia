@@ -11,6 +11,8 @@ import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/token.dart';
+import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
+import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/wallet_account_test_container.dart';
@@ -203,6 +205,15 @@ void main() {
   testWidgets('shares display info across panes, balance and supply updates', (
     tester,
   ) async {
+    void expectBalance(String balance) {
+      expect(find.widgetWithText(TokenBalanceTile, balance), findsOneWidget);
+      expect(find.widgetWithText(TokenAccountTile, balance), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text(balance)),
+        findsWidgets,
+      );
+    }
+
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1100, 820);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -243,11 +254,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Registry token'), findsNWidgets(2));
-    expect(find.widgetWithText(ListTile, '125 REG'), findsOneWidget);
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('125 REG')),
-      findsWidgets,
-    );
+    expectBalance('125 REG');
     expect(
       tester
           .widgetList<TokenAvatar>(find.byType(TokenAvatar))
@@ -259,19 +266,11 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Registry token'), findsNWidgets(2));
-    expect(find.widgetWithText(ListTile, '125 REG'), findsOneWidget);
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('125 REG')),
-      findsWidgets,
-    );
+    expectBalance('125 REG');
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     holdings.changes.add(150);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ListTile, '150 REG'), findsOneWidget);
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('150 REG')),
-      findsWidgets,
-    );
+    expectBalance('150 REG');
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(registry.requests, [Cluster.mainnet]);
     await container

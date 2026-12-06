@@ -9,6 +9,7 @@ part 'account_detail_view_state.freezed.dart';
 abstract class AccountDetailViewState with _$AccountDetailViewState {
   const factory AccountDetailViewState({
     required AsyncValue<Account?> account,
+    @Default(false) bool isRetrying,
     MintAccount? mint,
     @Default(TokenDisplayInfo()) TokenDisplayInfo displayInfo,
   }) = _AccountDetailViewState;
