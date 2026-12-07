@@ -34,7 +34,19 @@ abstract final class PmpIdlDocument {
               (metadata is Map ? metadata['address'] : null);
     if (programId != null && programId != program.toBase58()) return null;
 
+    // Anchor moved publication information into metadata. Codama keeps
+    // program fields separate from the root document's schema version.
+    String? publicationField(String key) {
+      final value = !codama && metadata is Map
+          ? metadata[key] ?? fields[key].raw
+          : fields[key].raw;
+      return value is String && value.trim().isNotEmpty ? value.trim() : null;
+    }
+
+    final name = publicationField('name');
     return ProgramIdl(
+      name: name == null ? null : ProgramName(name),
+      version: publicationField('version'),
       address: address,
       source: source,
       authority: authority,

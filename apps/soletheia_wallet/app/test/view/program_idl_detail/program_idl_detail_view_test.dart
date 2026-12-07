@@ -6,7 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
     show
+        BackButton,
         CircleAvatar,
+        SearchBar,
+        Tab,
+        ListTile,
+        Offset,
         ColoredBox,
         Icons,
         LinearProgressIndicator,
@@ -48,10 +53,48 @@ void main() {
     address: account,
     authority: authority,
     source: ProgramIdlSource.canonicalPmp,
-    instructions: const [ProgramIdlInstruction.anchor(name: 'initializeMint')],
+    name: ProgramName('Token reference'),
+    version: '1.2.3',
+    instructions: const [
+      ProgramIdlInstruction.anchor(
+        name: 'initializeMint',
+        docs: ['Initialize a new mint.'],
+        args: [
+          ProgramIdlField(
+            name: 'config',
+            type: ProgramIdlType.vec(ProgramIdlType.defined(name: 'MintType')),
+          ),
+        ],
+        accounts: [
+          ProgramIdlInstructionAccount.single(
+            name: 'authority',
+            signer: true,
+            writable: true,
+          ),
+        ],
+        returns: ProgramIdlType.primitive('u64'),
+      ),
+    ],
     accounts: const [ProgramIdlAccount.anchor(name: 'Mint')],
     types: const [
-      ProgramIdlTypeDef(name: 'MintType', type: ProgramIdlType.struct([])),
+      ProgramIdlTypeDef(
+        name: 'MintType',
+        type: ProgramIdlType.struct([
+          ProgramIdlField(
+            name: 'decimals',
+            type: ProgramIdlType.primitive('u8'),
+          ),
+        ]),
+      ),
+      ProgramIdlTypeDef(
+        name: 'Mint',
+        type: ProgramIdlType.struct([
+          ProgramIdlField(
+            name: 'supply',
+            type: ProgramIdlType.primitive('u64'),
+          ),
+        ]),
+      ),
     ],
     events: const [ProgramIdlEvent.anchor(name: 'MintCreated')],
     errors: const [
@@ -139,7 +182,15 @@ void main() {
         final container = await start(tester, width);
         final router = container.read(routerProvider);
         expect(router.state.uri.path, endsWith('/idl'));
-        expect(find.byType(ProgramIdlDetailView), findsOneWidget);
+        expect(find.byType(ProgramIdlReferenceView), findsOneWidget);
+        expect(find.text('API Reference'), findsOneWidget);
+        expect(find.byType(SearchBar), findsOneWidget);
+        if (width < 840) {
+          await tester.tap(find.byTooltip('Overview'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.byType(ProgramIdlOverviewView), findsOneWidget);
+        expect(find.text('1.2.3'), findsOneWidget);
         expect(find.text('IDL account address'), findsOneWidget);
         expect(find.byTooltip('Copy IDL account address'), findsOneWidget);
         expect(find.text('IDL authority address'), findsOneWidget);
@@ -159,6 +210,10 @@ void main() {
           isNull,
         );
         expect(reader.requests, [address]);
+        if (width < 840) {
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
         for (final (heading, name) in [
           ('Instructions', 'initializeMint'),
           ('Accounts', 'Mint'),
@@ -166,8 +221,9 @@ void main() {
           ('Events', 'MintCreated'),
           ('Errors', 'Bad mint'),
         ]) {
-          final title = find.text(heading);
+          final title = find.widgetWithText(Tab, heading);
           await tester.ensureVisible(title);
+          await tester.pumpAndSettle();
           await tester.tap(title);
           await tester.pumpAndSettle();
           expect(find.text(name), findsOneWidget);
@@ -179,8 +235,6 @@ void main() {
             expect(find.text('BadMint'), findsOneWidget);
             expect(find.text('6000'), findsOneWidget);
           }
-          await tester.tap(title);
-          await tester.pumpAndSettle();
         }
         await tester.pageBack();
         await tester.pumpAndSettle();
@@ -197,6 +251,167 @@ void main() {
     );
   }
 
+  for (final width in [390.0, 1280.0]) {
+    testWidgets(
+      'follows a nested type and returns to its instruction at $width',
+      (tester) async {
+        final container = await start(tester, width);
+        final router = container.read(routerProvider);
+        await tester.tap(find.text('initializeMint'));
+        await tester.pumpAndSettle();
+        expect(
+          router.state.uri.path,
+          endsWith('/idl/instructions/initializeMint'),
+        );
+        expect(find.text('Initialize a new mint.'), findsOneWidget);
+        expect(find.text('Signer · Writable'), findsOneWidget);
+        expect(find.text('Returns'), findsOneWidget);
+        await tester.tap(find.text('MintType'));
+        await tester.pumpAndSettle();
+        expect(find.text('decimals'), findsOneWidget);
+        expect(router.state.uri.queryParametersAll['types'], ['MintType']);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ProgramIdlDetailView),
+            matching: find.byType(BackButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Initialize a new mint.'), findsOneWidget);
+        expect(router.state.uri.queryParametersAll['types'], isNull);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ProgramIdlDetailView),
+            matching: find.byType(BackButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, endsWith('/idl'));
+        expect(reader.requests, [address]);
+      },
+    );
+  }
+
+  testWidgets(
+    'keeps the detail while filtering and changing tabs and resizing',
+    (tester) async {
+      final container = await start(tester, 1280);
+      final router = container.read(routerProvider);
+      await tester.tap(find.text('initializeMint'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(SearchBar), '6000');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching definitions'), findsOneWidget);
+      final errors = find.widgetWithText(Tab, 'Errors (1)');
+      await tester.ensureVisible(errors);
+      await tester.pumpAndSettle();
+      await tester.tap(errors);
+      await tester.pumpAndSettle();
+      expect(find.text('BadMint'), findsOneWidget);
+      expect(find.text('Initialize a new mint.'), findsOneWidget);
+      await tester.tap(find.text('BadMint'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, endsWith('/idl/errors/6000'));
+      expect(find.text('Error code'), findsOneWidget);
+      for (final width in [839.0, 840.0, 390.0, 1280.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpAndSettle();
+        expect(find.text('Error code'), findsOneWidget);
+        expect(
+          find.byType(SearchBar),
+          width < 840 ? findsNothing : findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+      expect(find.text('6000'), findsWidgets);
+      expect(find.widgetWithText(ListTile, 'BadMint'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ProgramIdlReferenceAppBar),
+          matching: find.byType(BackButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgramDetailView), findsOneWidget);
+      expect(reader.requests, [address]);
+    },
+  );
+
+  for (final width in [390.0, 1280.0]) {
+    testWidgets(
+      'restores each index scroll position and resolves Anchor account fields at $width',
+      (tester) async {
+        await start(tester, width);
+        reader.updates.add(
+          document.copyWith(
+            instructions: [
+              for (var i = 0; i < 60; i++)
+                ProgramIdlInstruction.anchor(name: 'instruction$i'),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.drag(find.text('instruction6'), const Offset(0, -320));
+        await tester.pumpAndSettle();
+        final y = tester.getTopLeft(find.text('instruction10')).dy;
+        await tester.tap(find.widgetWithText(Tab, 'Accounts'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mint'));
+        await tester.pumpAndSettle();
+        expect(find.text('supply'), findsOneWidget);
+        if (width < 840) {
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.widgetWithText(Tab, 'Instructions'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(find.text('instruction10')).dy,
+          closeTo(y, 0.01),
+        );
+      },
+    );
+  }
+
+  testWidgets('opens a Codama definition directly and updates it in place', (
+    tester,
+  ) async {
+    final container = await start(tester, 1280);
+    reader.updates.add(
+      document.copyWith(
+        instructions: const [
+          ProgramIdlInstruction.codama(
+            name: 'transfer',
+            arguments: [
+              ProgramIdlField(
+                name: 'amount',
+                type: ProgramIdlType.number(format: 'u64', endian: 'le'),
+              ),
+            ],
+            accounts: [
+              ProgramIdlInstructionAccount.codama(
+                name: 'source',
+                isWritable: true,
+                isSigner: ProgramIdlSigner.either,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    container.read(routerProvider).go('$location/idl/instructions/transfer');
+    await tester.pumpAndSettle();
+    expect(find.text('Optional signer · Writable'), findsOneWidget);
+    expect(find.text('amount'), findsOneWidget);
+    reader.updates.add(document);
+    await tester.pumpAndSettle();
+    expect(find.text('Definition unavailable.'), findsOneWidget);
+    expect(find.text('initializeMint'), findsOneWidget);
+    expect(reader.requests, [address]);
+  });
+
   testWidgets(
     'copies the original document and formats large integers without rounding',
     (tester) async {
@@ -212,16 +427,17 @@ void main() {
       addTearDown(
         () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
       );
+      await tester.tap(find.byTooltip('View JSON'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       final copy = find.byTooltip('Copy IDL JSON');
       await tester.ensureVisible(copy);
       await tester.tap(copy);
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(copied, document.json.value);
       expect(find.text('IDL JSON copied.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('IDL JSON'));
-      await tester.pump();
+
       // Let the real formatting isolate and the widget test's fake clock advance.
       final formatted = programIdlJsonViewModelProvider(document.json);
       for (var i = 0; i < 100 && container.read(formatted).isLoading; i++) {
@@ -251,7 +467,7 @@ void main() {
   testWidgets(
     'drops the old publication when the endpoint or cluster changes',
     (tester) async {
-      final container = await start(tester, 390);
+      final container = await start(tester, 1280);
       await container
           .read(networkRepositoryProvider)
           .saveEndpoint(
@@ -287,7 +503,7 @@ void main() {
   testWidgets(
     'an error keeps the IDL visible and recovery can replace or remove it',
     (tester) async {
-      await start(tester, 390);
+      await start(tester, 1280);
       reader.updates.addError(ProgramIdlReadFailed(Exception()));
       await tester.pump();
       await tester.pump();

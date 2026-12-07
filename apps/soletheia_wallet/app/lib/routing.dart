@@ -1,3 +1,4 @@
+export 'routing/program_idl_reference.dart';
 export 'routing/root.dart';
 export 'routing/router.dart';
 export 'routing/token_list.dart';

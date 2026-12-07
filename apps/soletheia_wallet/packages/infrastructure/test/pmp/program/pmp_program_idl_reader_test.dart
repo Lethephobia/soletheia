@@ -89,6 +89,24 @@ void main() {
     return idl;
   }
 
+  for (final (format, document) in [
+    (
+      'Anchor',
+      '{"metadata":{"name":"memo","version":"1.2.3","spec":"0.1.0"},"instructions":[]}',
+    ),
+    ('legacy Anchor', '{"name":"memo","version":"1.2.3","instructions":[]}'),
+    (
+      'Codama',
+      '{"kind":"rootNode","version":"9.0.0","program":{"kind":"programNode","name":"memo","version":"1.2.3","instructions":[]}}',
+    ),
+  ]) {
+    test('reads the program identity from $format', () async {
+      final idl = await readDocument(document);
+      expect(idl.name, const ProgramName('memo'));
+      expect(idl.version, '1.2.3');
+    });
+  }
+
   test(
     'decodes Anchor account groups, PDA seeds and generic wire types',
     () async {

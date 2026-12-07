@@ -73,7 +73,7 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
 const _accountDetailRoute = TypedRelativeGoRoute<AccountDetailRoute>(
   path: 'account/:addressPath',
   routes: [
-    _programIdlDetailRoute,
+    _programIdlReferenceShellRoute,
     _receiveRoute,
     _clusterSwitchRoute,
     _settingsRoute,

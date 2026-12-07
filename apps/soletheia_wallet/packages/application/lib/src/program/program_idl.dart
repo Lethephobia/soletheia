@@ -8,6 +8,7 @@ import 'program_idl_instruction.dart';
 import 'program_idl_json.dart';
 import 'program_idl_source.dart';
 import 'program_idl_type_def.dart';
+import 'program_name.dart';
 
 part 'program_idl.freezed.dart';
 
@@ -19,6 +20,8 @@ sealed class ProgramIdl with _$ProgramIdl {
     required ProgramIdlSource source,
     required AccountAddress? authority,
     required ProgramIdlJson json,
+    ProgramName? name,
+    String? version,
     @Default([]) List<ProgramIdlInstruction> instructions,
     @Default([]) List<ProgramIdlAccount> accounts,
     @Default([]) List<ProgramIdlTypeDef> types,

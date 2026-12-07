@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../program.dart';
-import '../../routing/token_list.dart';
+import '../../routing/program_idl_reference.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
 
@@ -49,7 +49,7 @@ class ProgramIdlTile extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                onTap: () => const ProgramIdlDetailRoute().goRelative(context),
+                onTap: () => const ProgramIdlReferenceRoute().goRelative(context),
               ),
             ),
         ],

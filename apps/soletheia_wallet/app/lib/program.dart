@@ -1,6 +1,7 @@
 export 'program/program_avatar.dart';
 export 'program/program_display_info.dart';
 export 'program/program_idl.dart';
+export 'program/program_idl_category.dart';
 export 'program/program_idl_reader.dart';
 export 'program/program_idl_source_label.dart';
 export 'program/program_idl_view_model.dart';

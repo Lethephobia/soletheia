@@ -4,121 +4,207 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../program.dart';
-import '../../responsive.dart';
-import '../../token.dart';
-import 'program_idl_error_list.dart';
-import 'program_idl_json_section.dart';
-import 'program_idl_name_list.dart';
-import 'program_idl_section.dart';
+import '../../routing/program_idl_reference.dart';
+import 'program_idl_definition_section.dart';
+import 'program_idl_instruction_accounts.dart';
+import 'program_idl_member.dart';
+import 'program_idl_scaffold.dart';
+import 'program_idl_type_label.dart';
 
 class ProgramIdlDetailView extends ConsumerWidget {
-  const ProgramIdlDetailView({super.key, required this.programId});
+  const ProgramIdlDetailView({
+    super.key,
+    required this.programId,
+    required this.route,
+    this.leading,
+  });
 
-  static const _padding = EdgeInsets.all(16);
+  static const _gap = 24.0;
   final String programId;
+  final ProgramIdlEntryRoute route;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final result = ref.watch(programIdlViewModelProvider(programId));
-    return TokenDetailScaffold(
-      address: 'idl/$programId',
-      title: l10n.programIdlTitle,
-      // Share a selection across lazily built JSON lines.
-      isBodySelectable: result.value != null,
-      progress: result.hasError
-          ? LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying)
-          : null,
+    final l10n = AppLocalizations.of(context);
+    final category = route.types.isEmpty
+        ? route.category
+        : ProgramIdlCategory.types;
+    final id = route.types.lastOrNull ?? route.entry;
+    final error = category == ProgramIdlCategory.errors
+        ? result.value?.errors.where((e) => e.code.toString() == id).firstOrNull
+        : null;
+    return ProgramIdlScaffold(
+      leading: leading,
+      title: error?.name ?? id,
+      subtitle: category.kind(l10n),
       body: switch (result) {
-        AsyncLoading() => const SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-        AsyncError(value: null) => const SliverToBoxAdapter(),
-        AsyncData(value: null) => SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: Text(l10n.programIdlUnavailable)),
-        ),
-        AsyncData(value: final idl?) ||
-        AsyncError(value: final idl?) => _content(context, idl),
+        AsyncLoading() => const Center(child: CircularProgressIndicator()),
+        AsyncError(value: null) => const SizedBox.shrink(),
+        AsyncData(value: null) => Text(l10n.programIdlUnavailable),
+        AsyncData(value: final idl?) || AsyncError(value: final idl?) =>
+          _content(context, idl, category, id, error),
       },
     );
   }
 
-  Widget _content(BuildContext context, ProgramIdl idl) {
-    return SliverPadding(
-      padding: DetailPane.contentPaddingOf(context, _padding),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SelectionContainer.disabled(child: _definitions(context, idl)),
-          ProgramIdlJsonSection(document: idl.json),
-        ],
-      ),
-    );
-  }
-
-  Widget _definitions(BuildContext context, ProgramIdl idl) {
+  Widget _content(
+    BuildContext context,
+    ProgramIdl idl,
+    ProgramIdlCategory category,
+    String id,
+    ProgramIdlErrorCode? error,
+  ) {
     final l10n = AppLocalizations.of(context);
-    return SliverMainAxisGroup(
-      slivers: [
-        SliverToBoxAdapter(
-          child: TokenDetailSection(
-            children: [
-              TokenDetailField(
-                label: l10n.programIdlSource,
-                value: Text(programIdlSourceLabel(l10n, idl.source)),
+    final types = {for (final type in idl.types) type.name: type};
+    final names = types.keys.toSet();
+    final sections = <Widget>[];
+
+    void docs(List<String> lines) {
+      if (lines.isEmpty) return;
+      sections.add(
+        Text(lines.join('\n'), style: Theme.of(context).textTheme.bodyLarge),
+      );
+    }
+
+    Widget typeLabel(ProgramIdlType type) {
+      return ProgramIdlTypeLabel(
+        type: type,
+        names: names,
+        onOpen: (name) => route.openType(context, name),
+      );
+    }
+
+    void section(String title, List<Widget> children) {
+      if (children.isEmpty) return;
+      sections.add(
+        ProgramIdlDefinitionSection(title: title, children: children),
+      );
+    }
+
+    void fields(String title, List<ProgramIdlField> items) {
+      section(title, [
+        for (final field in items)
+          ProgramIdlMember(
+            name: field.name,
+            docs: field.docs,
+            value: typeLabel(field.type),
+          ),
+      ]);
+    }
+
+    void data(ProgramIdlType? type) {
+      switch (type) {
+        case StructIdlType(fields: final items) when items.isNotEmpty:
+          fields(l10n.programIdlFields, items);
+        case EnumIdlType(:final variants):
+          section(l10n.programIdlVariants, [
+            for (final variant in variants)
+              ProgramIdlMember(
+                name: variant.name,
+                docs: variant.docs,
+                value: variant.type == null ? null : typeLabel(variant.type!),
               ),
-              TokenDetailAddressField(
-                label: l10n.programIdlAccountAddress,
-                address: idl.address,
-                copyTooltip: l10n.programIdlCopyAccountAddress,
-                copiedMessage: l10n.programIdlAccountAddressCopied,
-              ),
-              if (idl.authority case final authority?)
-                TokenDetailAddressField(
-                  label: l10n.programIdlAuthorityAddress,
-                  address: authority,
-                  copyTooltip: l10n.programIdlCopyAuthorityAddress,
-                  copiedMessage: l10n.programIdlAuthorityAddressCopied,
-                )
-              else
-                TokenDetailField(
-                  label: l10n.programIdlAuthorityAddress,
-                  value: Text(l10n.programIdlNoAuthority),
-                ),
-            ],
-          ),
-        ),
-        for (final (title, names) in [
-          (
-            l10n.programIdlInstructions,
-            idl.instructions.map((entry) => entry.name),
-          ),
-          (
-            l10n.programIdlAccounts,
-            idl.accounts.map((entry) => entry.name),
-          ),
-          (l10n.programIdlTypes, idl.types.map((entry) => entry.name)),
-          (
-            l10n.programIdlEvents,
-            idl.events.map((entry) => entry.name),
-          ),
-        ])
-          if (names.isNotEmpty)
-            ProgramIdlSection(
-              key: ValueKey(title),
-              title: title,
-              action: Text(names.length.toString()),
-              sliver: ProgramIdlNameList(names: names.toList()),
+          ]);
+        case null:
+          break;
+        default:
+          section(l10n.programIdlType, [typeLabel(type)]);
+      }
+    }
+
+    void discriminator(ProgramIdlDiscriminator? value) {
+      if (value == null) return;
+      section(l10n.programIdlDiscriminator, [Text(value.bytes.toString())]);
+    }
+
+    // Modern Anchor stores account and event layouts in same-named types.
+    final linked = types[id];
+    final missing = Text(l10n.programIdlMissing);
+    switch (category) {
+      case ProgramIdlCategory.instructions:
+        final item = idl.instructions
+            .where((entry) => entry.name == id)
+            .firstOrNull;
+        if (item == null) return missing;
+        docs(item.docs);
+        final remaining = item is CodamaIdlInstruction
+            ? item.remainingAccounts
+            : const <ProgramIdlRemainingAccounts>[];
+        fields(l10n.programIdlArguments, switch (item) {
+          AnchorIdlInstruction(:final args) => args,
+          CodamaIdlInstruction(:final arguments) => arguments,
+        });
+        if (item is CodamaIdlInstruction) {
+          fields(l10n.programIdlExtraArguments, item.extraArguments);
+        }
+        if (item.accounts.isNotEmpty || remaining.isNotEmpty) {
+          sections.add(
+            ProgramIdlInstructionAccounts(
+              accounts: item.accounts,
+              remaining: remaining,
             ),
-        if (idl.errors.isNotEmpty)
-          ProgramIdlSection(
-            key: ValueKey(l10n.programIdlErrors),
-            title: l10n.programIdlErrors,
-            action: Text(idl.errors.length.toString()),
-            sliver: ProgramIdlErrorList(errors: idl.errors),
-          ),
-      ],
+          );
+        }
+        switch (item) {
+          case AnchorIdlInstruction(:final returns):
+            if (returns != null) {
+              section(l10n.programIdlReturns, [typeLabel(returns)]);
+            }
+            discriminator(item.discriminator);
+          case CodamaIdlInstruction(:final subInstructions):
+            section(l10n.programIdlSubInstructions, [
+              for (final child in subInstructions)
+                ProgramIdlMember(name: child.name, docs: child.docs),
+            ]);
+        }
+      case ProgramIdlCategory.accounts:
+        final item = idl.accounts
+            .where((entry) => entry.name == id)
+            .firstOrNull;
+        switch (item) {
+          case null:
+            return missing;
+          case AnchorIdlAccountDefinition():
+            docs(item.docs.isEmpty ? linked?.docs ?? [] : item.docs);
+            data(item.type ?? linked?.type);
+            discriminator(item.discriminator);
+          case CodamaIdlAccount():
+            docs(item.docs);
+            data(item.data);
+        }
+      case ProgramIdlCategory.types:
+        if (linked == null) return missing;
+        docs(linked.docs);
+        data(linked.type);
+      case ProgramIdlCategory.events:
+        final item = idl.events.where((entry) => entry.name == id).firstOrNull;
+        switch (item) {
+          case null:
+            return missing;
+          case AnchorIdlEvent():
+            docs(item.docs.isEmpty ? linked?.docs ?? [] : item.docs);
+            if (item.fields.isEmpty) {
+              data(linked?.type);
+            } else {
+              fields(l10n.programIdlFields, item.fields);
+            }
+            discriminator(item.discriminator);
+          case CodamaIdlEvent():
+            docs(item.docs);
+            data(item.data);
+        }
+      case ProgramIdlCategory.errors:
+        if (error == null) return missing;
+        docs([?error.msg, ...error.docs]);
+        section(l10n.programIdlErrorCode, [Text(error.code.toString())]);
+    }
+    if (sections.isEmpty) return Text(l10n.programIdlNoDetails);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: _gap,
+      children: sections,
     );
   }
 }

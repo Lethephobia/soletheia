@@ -1,39 +1,79 @@
 import 'package:application/program.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'program_idl_json_view_model.dart';
+import '../../l10n.dart';
+import '../../program.dart';
+import '../../responsive.dart';
+import 'program_idl_json_lines.dart';
 
 class ProgramIdlJsonView extends ConsumerWidget {
-  const ProgramIdlJsonView({super.key, required this.document});
+  const ProgramIdlJsonView({super.key, required this.programId});
 
-  static const _padding = EdgeInsets.symmetric(horizontal: 12);
-  final ProgramIdlJson document;
+  static const _padding = EdgeInsets.all(16);
+  final String programId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(
-      fontFamily: 'Menlo',
-      fontFamilyFallback: const ['monospace'],
-      color: theme.colorScheme.onSurface,
-    );
-    return switch (ref.watch(programIdlJsonViewModelProvider(document))) {
-      AsyncLoading() || AsyncError() => const SliverToBoxAdapter(
-        child: LinearProgressIndicator(),
-      ),
-      AsyncData(:final value) => SliverList.builder(
-        itemCount: value.length,
-        itemBuilder: (context, index) {
-          return ColoredBox(
-            color: theme.colorScheme.surfaceContainerLowest,
-            child: Padding(
-              padding: _padding,
-              child: Text(value[index], style: style),
+    final result = ref.watch(programIdlViewModelProvider(programId));
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.programIdlJson),
+        actions: [
+          if (result.value?.json case final document?)
+            IconButton(
+              tooltip: l10n.programIdlCopyJson,
+              icon: const Icon(Icons.copy),
+              onPressed: () => _copy(context, document),
             ),
-          );
-        },
+        ],
       ),
-    };
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (result.hasError)
+              LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying),
+            Expanded(
+              child: switch (result) {
+                AsyncLoading() => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                AsyncError(value: null) => const SizedBox.shrink(),
+                AsyncData(value: null) => Center(
+                  child: Text(l10n.programIdlUnavailable),
+                ),
+                AsyncData(value: final idl?) ||
+                AsyncError(value: final idl?) => DetailSelectionArea(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: _padding,
+                        sliver: ProgramIdlJsonLines(document: idl.json),
+                      ),
+                    ],
+                  ),
+                ),
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _copy(BuildContext context, ProgramIdlJson document) async {
+    final l10n = AppLocalizations.of(context);
+    var message = l10n.programIdlJsonCopied;
+    try {
+      await Clipboard.setData(ClipboardData(text: document.value));
+    } on PlatformException {
+      message = l10n.programIdlCopyJsonFailure;
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 }
