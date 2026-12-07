@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart'
         CircularProgressIndicator,
         CustomScrollView,
         LinearProgressIndicator,
+        Material,
         MaterialApp,
         Scaffold,
         SingleChildScrollView,
@@ -363,8 +364,11 @@ void main() {
         of: owner,
         matching: find.byType(CopyableValue),
       );
+      final background = find
+          .descendant(of: copy, matching: find.byType(Material))
+          .first;
       expect(
-        tester.widget<CopyableValue>(copy).color,
+        tester.widget<Material>(background).color,
         Theme.of(tester.element(owner)).colorScheme.surfaceContainerLowest,
       );
       String? copied;

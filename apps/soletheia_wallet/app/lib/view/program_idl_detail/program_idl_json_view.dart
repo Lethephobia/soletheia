@@ -26,7 +26,7 @@ class ProgramIdlJsonView extends ConsumerWidget {
         itemCount: value.length,
         itemBuilder: (context, index) {
           return ColoredBox(
-            color: theme.colorScheme.surfaceContainerLow,
+            color: theme.colorScheme.surfaceContainerLowest,
             child: Padding(
               padding: _padding,
               child: Text(value[index], style: style),

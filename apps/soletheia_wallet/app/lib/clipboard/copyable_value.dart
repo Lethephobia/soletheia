@@ -5,7 +5,6 @@ class CopyableValue extends StatelessWidget {
   const CopyableValue({
     super.key,
     required this.value,
-    required this.color,
     required this.copyFailureMessage,
     required this.copyTooltip,
     required this.copiedMessage,
@@ -16,7 +15,6 @@ class CopyableValue extends StatelessWidget {
   static const _spacing = 4.0;
 
   final String value;
-  final Color color;
   final String copyFailureMessage;
   final String copyTooltip;
   final String copiedMessage;
@@ -24,7 +22,7 @@ class CopyableValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: color,
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
       borderRadius: _radius,
       textStyle: DefaultTextStyle.of(context).style,
       child: Padding(

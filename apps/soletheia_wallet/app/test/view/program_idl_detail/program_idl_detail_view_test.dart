@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
     show
         CircleAvatar,
+        ColoredBox,
         Icons,
         LinearProgressIndicator,
         SelectionContainer,
@@ -228,6 +229,13 @@ void main() {
       expect(container.read(formatted).hasValue, isTrue);
       await tester.pumpAndSettle();
       final jsonLine = find.textContaining('18446744073709551615');
+      final background = find
+          .ancestor(of: jsonLine, matching: find.byType(ColoredBox))
+          .first;
+      expect(
+        tester.widget<ColoredBox>(background).color,
+        Theme.of(tester.element(jsonLine)).colorScheme.surfaceContainerLowest,
+      );
       expect(SelectionContainer.maybeOf(tester.element(jsonLine)), isNotNull);
       expect(
         SelectionContainer.maybeOf(tester.element(find.text('IDL JSON'))),

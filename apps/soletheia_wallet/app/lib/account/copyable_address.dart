@@ -21,7 +21,6 @@ class CopyableAddress extends StatelessWidget {
     return DetailSelectionArea(
       child: CopyableValue(
         value: address,
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
         copyTooltip: copyTooltip,
         copiedMessage: copiedMessage,
         copyFailureMessage: AppLocalizations.of(context).addressCopyError,

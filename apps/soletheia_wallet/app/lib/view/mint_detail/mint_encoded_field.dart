@@ -17,7 +17,6 @@ class MintEncodedField extends StatelessWidget {
       label: label,
       value: CopyableValue(
         value: value,
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
         copyTooltip: l10n.mintExtensionCopyEncodedValue(label),
         copiedMessage: l10n.mintExtensionEncodedValueCopied,
         copyFailureMessage: l10n.mintExtensionCopyEncodedValueError,

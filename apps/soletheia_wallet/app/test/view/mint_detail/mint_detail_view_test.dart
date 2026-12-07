@@ -171,7 +171,7 @@ void main() {
         .first;
     expect(
       tester.widget<Material>(surface).color,
-      Theme.of(tester.element(value)).colorScheme.surfaceContainerLow,
+      Theme.of(tester.element(value)).colorScheme.surfaceContainerLowest,
     );
 
     final copy = find.descendant(
@@ -569,7 +569,7 @@ void main() {
           );
           expect(
             material.color,
-            Theme.of(tester.element(panel)).colorScheme.surfaceContainerLow,
+            Theme.of(tester.element(panel)).colorScheme.surfaceContainerLowest,
           );
           expect(
             find.ancestor(of: panel, matching: find.byType(SelectionArea)),

@@ -34,7 +34,7 @@ class TokenMetadataUriField extends ConsumerWidget {
             LinearProgressIndicator(semanticsLabel: l10n.tokenMetadataRetrying),
           if (state.metadata?.json case final document?)
             Material(
-              color: theme.colorScheme.surfaceContainerLow,
+              color: theme.colorScheme.surfaceContainerLowest,
               borderRadius: _radius,
               child: Padding(
                 padding: _padding,
