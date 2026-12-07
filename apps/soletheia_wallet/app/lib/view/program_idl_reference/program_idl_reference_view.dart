@@ -105,7 +105,6 @@ class _ProgramIdlReferenceViewState
         ),
         TabBar(
           isScrollable: true,
-          tabAlignment: TabAlignment.start,
           tabs: [
             for (final category in ProgramIdlCategory.values)
               Tab(

@@ -70,7 +70,7 @@ class _TokenListState extends ConsumerState<TokenList> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TabBar.secondary(
+                      TabBar(
                         tabs: [
                           Tab(text: l10n.tokenFungibleTab),
                           Tab(text: l10n.tokenNonFungibleTab),
