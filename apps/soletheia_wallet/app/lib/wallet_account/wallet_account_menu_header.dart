@@ -23,7 +23,6 @@ class WalletAccountMenuHeader extends ConsumerWidget {
     final address = state.address;
     if (address == null) return const SizedBox.shrink();
     final cluster = state.cluster;
-    final encoded = address.toBase58();
     final theme = Theme.of(context);
     return Card.filled(
       color: color,
@@ -41,16 +40,11 @@ class WalletAccountMenuHeader extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Tooltip(
-                      triggerMode: TooltipTriggerMode.manual,
-                      message: encoded,
-                      excludeFromSemantics: true,
-                      child: Text(
-                        encoded,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium,
-                      ),
+                    Text(
+                      address.toBase58(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
                     ),
                     if (cluster != null)
                       Text(

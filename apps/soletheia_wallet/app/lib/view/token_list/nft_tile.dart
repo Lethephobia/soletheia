@@ -24,6 +24,15 @@ class NftTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final name = nftDisplayName(nft);
+    final assetId = nft.id.value.toBase58();
+    final title = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.titleMedium?.copyWith(
+        color: selected ? colors.onSecondaryContainer : colors.onSurface,
+      ),
+    );
     final collectionName = nft.collection?.name?.value.trim();
     final subtitle = collectionName != null && collectionName.isNotEmpty
         ? collectionName
@@ -34,20 +43,14 @@ class NftTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: _textSpacing,
         children: [
-          Tooltip(
-            message: name,
-            excludeFromSemantics: true,
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: selected
-                    ? colors.onSecondaryContainer
-                    : colors.onSurface,
-              ),
+          if (name == assetId)
+            title
+          else
+            Tooltip(
+              message: name,
+              excludeFromSemantics: true,
+              child: title,
             ),
-          ),
           // Reserve one scaled line even when there is no supporting text.
           Text(
             subtitle == name ? '' : subtitle ?? '',
@@ -89,7 +92,7 @@ class NftTile extends StatelessWidget {
               button: true,
               child: InkWell(
                 onTap: () {
-                  NftDetailRoute(assetId: nft.id.value.toBase58()).go(context);
+                  NftDetailRoute(assetId: assetId).go(context);
                 },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

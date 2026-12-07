@@ -44,22 +44,15 @@ class ProgramIdlTile extends ConsumerWidget {
                   child: const Icon(Icons.data_object),
                 ),
                 title: Text(programIdlSourceLabel(l10n, idl.source)),
-                subtitle: _address(idl.address.toBase58()),
+                subtitle: Text(
+                  idl.address.toBase58(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 onTap: () => const ProgramIdlDetailRoute().goRelative(context),
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _address(String address) {
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Tooltip(
-        message: address,
-        excludeFromSemantics: true,
-        child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
   }

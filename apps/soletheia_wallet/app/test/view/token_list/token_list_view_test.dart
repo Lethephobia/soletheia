@@ -774,6 +774,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final mint = holdings.last.mintAccount.address.value.toBase58();
+      expect(find.text(mint), findsOneWidget);
+      expect(find.widgetWithText(Tooltip, mint), findsNothing);
       final amount = find.text('90071992547409.93 USDC');
       final paragraph = tester.renderObject<RenderParagraph>(
         find.descendant(of: amount, matching: find.byType(RichText)),
@@ -1116,23 +1119,17 @@ void main() {
         ),
       );
       expect((row.title! as Text).data, title);
-      final addressText = find.descendant(
-        of: find.byWidget(row.subtitle!),
-        matching: find.text(address),
-      );
+      final addressText = find.byWidget(row.subtitle!);
+      expect(tester.widget<Text>(addressText).data, address);
       expect(tester.widget<Text>(addressText).maxLines, 1);
       expect(tester.widget<Text>(addressText).overflow, TextOverflow.ellipsis);
       final amount = find.descendant(
         of: find.byWidget(row.trailing!),
         matching: find.text(balance),
       );
-      for (final (text, message) in [
-        (addressText, address),
-        (amount, balance),
-      ]) {
-        final tooltip = find.ancestor(of: text, matching: find.byType(Tooltip));
-        expect(tester.widget<Tooltip>(tooltip).message, message);
-      }
+      expect(find.widgetWithText(Tooltip, address), findsNothing);
+      final tooltip = find.ancestor(of: amount, matching: find.byType(Tooltip));
+      expect(tester.widget<Tooltip>(tooltip).message, balance);
       expect(
         tester.getTopLeft(addressText).dy,
         greaterThanOrEqualTo(
@@ -1297,7 +1294,7 @@ void main() {
         await mouse.moveTo(tester.getCenter(address));
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
-        expect(find.text(id, findRichText: true), findsNWidgets(2));
+        expect(find.text(id, findRichText: true), findsOneWidget);
         await mouse.removePointer();
         await tester.pumpAndSettle();
         await tester.tap(programTitle);

@@ -43,18 +43,7 @@ class TokenAccountTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Tooltip(
-              message: address,
-              excludeFromSemantics: true,
-              child: Text(
-                address,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
+          subtitle: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: constraints.maxWidth * _maxBalanceWidthFraction,

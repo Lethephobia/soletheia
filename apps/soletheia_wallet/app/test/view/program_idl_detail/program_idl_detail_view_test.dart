@@ -117,8 +117,7 @@ void main() {
       find.descendant(of: tile, matching: find.text(account.toBase58())),
       findsOneWidget,
     );
-    final tooltip = find.widgetWithText(Tooltip, account.toBase58());
-    expect(tester.widget<Tooltip>(tooltip).message, account.toBase58());
+    expect(find.widgetWithText(Tooltip, account.toBase58()), findsNothing);
     await tester.ensureVisible(tile);
     await tester.tap(tile);
     await tester.pumpAndSettle();

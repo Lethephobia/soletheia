@@ -33,19 +33,7 @@ class WalletAccountListTile extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: AccountAddressAvatar(address: walletAccount.address),
-          title: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Tooltip(
-              triggerMode: TooltipTriggerMode.manual,
-              message: address,
-              excludeFromSemantics: true,
-              child: Text(
-                address,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
+          title: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: supportingText == null ? null : Text(supportingText!),
           selected: state.selectedAddress == walletAccount.address,
           hoverColor: suppressHover ? Colors.transparent : null,

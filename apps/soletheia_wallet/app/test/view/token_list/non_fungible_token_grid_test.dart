@@ -525,6 +525,7 @@ void main() {
       mainnet.watches.single.add([nft]);
       await tester.pumpAndSettle();
       expect(find.text(first.toBase58()), findsOneWidget);
+      expect(find.widgetWithText(Tooltip, first.toBase58()), findsNothing);
       expect(find.byIcon(Icons.image_outlined), findsOneWidget);
       await container
           .read(currentWalletAccountAddressProvider.notifier)

@@ -52,15 +52,7 @@ class WalletAccountGroupTile extends ConsumerWidget {
           leading: address == null
               ? const Icon(Icons.key_outlined)
               : AccountAddressAvatar(address: address),
-          title: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Tooltip(
-              message: title,
-              excludeFromSemantics: true,
-              triggerMode: TooltipTriggerMode.manual,
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ),
+          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
             id == null
                 ? l10n.walletAccountListPrivateKeyCount(

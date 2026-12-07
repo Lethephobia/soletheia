@@ -69,14 +69,7 @@ class AccountListTile extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Tooltip(
-          message: key,
-          excludeFromSemantics: true,
-          child: Text(key, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      ),
+      subtitle: Text(key, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () => AccountDetailRoute.open(context, address),
     );
   }
