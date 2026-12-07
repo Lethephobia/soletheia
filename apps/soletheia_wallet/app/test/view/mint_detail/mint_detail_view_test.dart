@@ -237,7 +237,7 @@ void main() {
           ],
         ),
       );
-      final marker = find.widgetWithText(MintDetailGroup, 'Non transferable');
+      final marker = find.widgetWithText(MintDetailGroup, 'Non-transferable');
       await scrollTo(tester, marker);
       expect(tester.widget<MintDetailGroup>(marker).child, isNull);
       final transfer = find.widgetWithText(
@@ -427,12 +427,12 @@ void main() {
         ),
       );
       for (final (label, value) in [
-        ('Current interest rate', '-25 bps (-0.25%) per year'),
-        ('Average rate before last update', '175 bps (1.75%) per year'),
-        ('Interest initialized at', '1969-12-31T23:59:59.000Z (Unix -1)'),
+        ('Current interest rate', '-0.25% (-25 bps) per year'),
+        ('Average rate before last update', '1.75% (175 bps) per year'),
+        ('Interest initialized at', '1969-12-31T23:59:59.000Z (Unix time -1)'),
         (
           'Interest rate last updated at',
-          '2100-01-01T00:00:00.000Z (Unix 4102444800)',
+          '2100-01-01T00:00:00.000Z (Unix time 4102444800)',
         ),
       ]) {
         final field = find.widgetWithText(TokenDetailField, label);
@@ -549,7 +549,7 @@ void main() {
         expect(panel, available ? findsOneWidget : findsNothing);
         expect(find.text(other.format()), findsNothing);
         expect(
-          find.byTooltip('Copy JSON'),
+          find.byTooltip('Copy metadata JSON'),
           available ? findsOneWidget : findsNothing,
         );
         final requests = reader.requests.where((uri) => uri == inline);
@@ -562,7 +562,7 @@ void main() {
           expect(requests, hasLength(2));
           expect(find.byType(LinearProgressIndicator), findsNothing);
           expect(panel, findsOneWidget);
-          expect(find.byTooltip('Copy JSON'), findsOneWidget);
+          expect(find.byTooltip('Copy metadata JSON'), findsOneWidget);
         } else {
           final material = tester.widget<Material>(
             find.ancestor(of: panel, matching: find.byType(Material)).first,
@@ -718,7 +718,7 @@ void main() {
     expect(
       find.descendant(
         of: group('Transfer fee withdrawal authority'),
-        matching: find.text('Not set'),
+        matching: find.text('None'),
       ),
       findsOneWidget,
     );
@@ -872,7 +872,7 @@ void main() {
       );
       expect(dividers, findsNWidgets(2));
       final sections = [
-        find.text('Non transferable'),
+        find.text('Non-transferable'),
         dividers.first,
         find.text('Pausable'),
         dividers.last,
@@ -954,7 +954,7 @@ void main() {
             program,
             if (!hasMultipleFields) find.text('Group pointer'),
             find.text('Mint close authority'),
-            find.text('Non transferable'),
+            find.text('Non-transferable'),
             find.text('Metaplex PDA'),
             if (hasMultipleFields) ...[
               dividers.at(0),
@@ -1148,7 +1148,13 @@ void main() {
       final tile = find.widgetWithText(ListTile, 'Token metadata account');
       await scrollTo(tester, tile);
       expect(find.text('Metadata pointer'), findsOneWidget);
-      expect(find.text('Not set'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(MintDetailGroup, 'Metadata pointer'),
+          matching: find.text('None'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Token metadata'), findsNothing);
       expect(find.text('Metaplex PDA'), findsOneWidget);
       expect(

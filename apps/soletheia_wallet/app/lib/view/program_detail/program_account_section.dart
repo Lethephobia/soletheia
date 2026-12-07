@@ -16,12 +16,14 @@ class ProgramAccountSection extends StatelessWidget {
     return TokenDetailSection(
       children: [
         TokenDetailField(
-          label: l10n.programDetailOwner,
+          label: account is BuiltinProgramAccount
+              ? l10n.programDetailOwnerProgramId
+              : l10n.programDetailOwnerProgram,
           value: switch (account) {
             BuiltinProgramAccount() => CopyableAddress(
               address: ProgramAccount.nativeLoaderId.toBase58(),
-              copyTooltip: l10n.accountCopyAddress,
-              copiedMessage: l10n.accountAddressCopied,
+              copyTooltip: l10n.programDetailCopyOwnerProgramId,
+              copiedMessage: l10n.programDetailOwnerProgramIdCopied,
             ),
             DeployedProgramAccount(:final owner) => AccountListTile(
               address: owner,

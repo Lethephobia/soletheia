@@ -253,7 +253,13 @@ void main() {
             findsNothing,
           );
         }
-        for (final value in ['Owner', 'Mint', 'Balance', amount]) {
+        for (final value in [
+          'Token account address',
+          'Owner',
+          'Mint',
+          'Balance',
+          amount,
+        ]) {
           expect(
             find.descendant(of: page, matching: find.text(value)),
             findsOneWidget,
@@ -929,10 +935,14 @@ void main() {
         router.state.uri.path,
         '/tokens/mint/$mint/account/$mint,${target.toBase58()}',
       );
-      expect(find.byTooltip('Copy metadata account address'), findsOneWidget);
+      expect(
+        find.byTooltip('Copy token metadata account address'),
+        findsOneWidget,
+      );
+      expect(find.text('Token metadata account address'), findsOneWidget);
       expect(find.text(metadataProgram.toBase58()), findsOneWidget);
       expect(find.text('Metadata URI'), findsNothing);
-      expect(find.text('Update authority'), findsOneWidget);
+      expect(find.text('Metadata update authority'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);
       expect(find.text('Mutability'), findsNothing);
       expect(find.text(emittedMint.value.toBase58()), findsOneWidget);
@@ -1321,7 +1331,10 @@ void main() {
       await checkProgram(programId, mintPath);
       expect(find.text('Metadata URI'), findsNothing);
       expect(find.widgetWithText(ListTile, metaplex), findsNothing);
-      expect(find.byTooltip('Copy metadata account address'), findsNothing);
+      expect(
+        find.byTooltip('Copy token metadata account address'),
+        findsNothing,
+      );
       final metadataTile = find.widgetWithText(
         ListTile,
         'Token metadata account',
@@ -1359,13 +1372,13 @@ void main() {
         find.descendant(of: metadataView, matching: find.byType(Scaffold)),
       );
       final metadataBar = metadataScaffold.appBar! as AppBar;
-      expect((metadataBar.title! as Text).data, 'Metadata account');
+      expect((metadataBar.title! as Text).data, 'Token metadata account');
       expect(find.text(_OffchainMetadata.json.format()), findsOneWidget);
       copied.clear();
-      await tester.tap(find.byTooltip('Copy metadata account address'));
+      await tester.tap(find.byTooltip('Copy token metadata account address'));
       await tester.pumpAndSettle();
       expect(copied, [metadataId]);
-      final copyJson = find.byTooltip('Copy JSON');
+      final copyJson = find.byTooltip('Copy metadata JSON');
       await Scrollable.ensureVisible(tester.element(copyJson), alignment: 0.5);
       await tester.pumpAndSettle();
       copied.clear();
@@ -1396,7 +1409,7 @@ void main() {
             .descendant(of: metadataView, matching: find.byType(Scrollable))
             .first,
       );
-      expect(find.text('Owner'), findsOneWidget);
+      expect(find.text('Owner program'), findsOneWidget);
       await checkProgram(metaplex, metadataPath);
       await tester.tap(
         find.descendant(of: metadataView, matching: find.byType(BackButton)),

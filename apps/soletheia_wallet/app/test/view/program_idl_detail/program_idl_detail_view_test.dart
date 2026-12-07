@@ -140,6 +140,10 @@ void main() {
         final router = container.read(routerProvider);
         expect(router.state.uri.path, endsWith('/idl'));
         expect(find.byType(ProgramIdlDetailView), findsOneWidget);
+        expect(find.text('IDL account address'), findsOneWidget);
+        expect(find.byTooltip('Copy IDL account address'), findsOneWidget);
+        expect(find.text('IDL authority address'), findsOneWidget);
+        expect(find.byTooltip('Copy IDL authority address'), findsOneWidget);
         expect(find.text(account.toBase58()), findsOneWidget);
         expect(find.text(authority.toBase58()), findsOneWidget);
         expect(
@@ -213,7 +217,7 @@ void main() {
       await tester.tap(copy);
       await tester.pumpAndSettle();
       expect(copied, document.json.value);
-      expect(find.text('IDL JSON copied'), findsOneWidget);
+      expect(find.text('IDL JSON copied.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.tap(find.text('IDL JSON'));
@@ -276,7 +280,7 @@ void main() {
       expect(find.text('Canonical PMP'), findsNothing);
       reader.updates.add(null);
       await tester.pumpAndSettle();
-      expect(find.text('No IDL available'), findsOneWidget);
+      expect(find.text('No IDL available.'), findsOneWidget);
     },
   );
 
@@ -297,7 +301,7 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsNothing);
       reader.updates.add(null);
       await tester.pumpAndSettle();
-      expect(find.text('No IDL available'), findsOneWidget);
+      expect(find.text('No IDL available.'), findsOneWidget);
       expect(find.text('IDL JSON'), findsNothing);
     },
   );

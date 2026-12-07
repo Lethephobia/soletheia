@@ -11,7 +11,7 @@ class SwapView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         actions: const [WalletAccountMenuButton()],
-        title: Text(AppLocalizations.of(context).swapTitle),
+        title: Text(AppLocalizations.of(context).tradeTitle),
       ),
     );
   }

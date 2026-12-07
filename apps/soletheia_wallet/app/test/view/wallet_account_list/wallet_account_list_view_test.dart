@@ -148,7 +148,11 @@ void main() {
       await tester.longPress(address);
       await tester.pumpAndSettle();
       final menuItem = width == 390 ? ListTile : MenuItemButton;
-      for (final action in ['Copy address', 'Export private key', 'Delete']) {
+      for (final action in [
+        'Copy account address',
+        'Export private key',
+        'Delete',
+      ]) {
         expect(find.widgetWithText(menuItem, action), findsOneWidget);
       }
       if (width == 390) {
@@ -318,20 +322,20 @@ void main() {
         )
         .first;
     expect(tester.getTopLeft(menuSurface).dx, closeTo(click.dx, 1));
-    await pointer.moveTo(tester.getCenter(find.text('Copy address')));
+    await pointer.moveTo(tester.getCenter(find.text('Copy account address')));
     await tester.pumpAndSettle();
     await pointer.moveTo(outside);
     await pointer.down(outside);
     await pointer.up();
     await tester.pumpAndSettle();
-    expect(find.text('Copy address'), findsNothing);
+    expect(find.text('Copy account address'), findsNothing);
     expect(router.state.uri.path, '/trade/accounts/private-keys');
     expect(await backgroundPixel(), initialColor);
     await pointer.moveTo(click);
     await pointer.down(click);
     await pointer.up();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy address'));
+    await tester.tap(find.text('Copy account address'));
     await tester.pumpAndSettle();
     expect(copied, base58.encode(Uint8List(32)));
     expect(
@@ -373,7 +377,7 @@ void main() {
     expect(find.text('Export private key'), findsNothing);
     await tester.tap(memberTile, buttons: kSecondaryMouseButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy address'));
+    await tester.tap(find.text('Copy account address'));
     await tester.pumpAndSettle();
     expect(copied, base58.encode(member.address.bytes));
     expect(router.state.uri.path, mnemonicPath);

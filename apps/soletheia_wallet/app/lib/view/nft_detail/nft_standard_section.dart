@@ -36,7 +36,7 @@ class NftStandardSection extends StatelessWidget {
         ...switch (nft.standard) {
           BubblegumNftStandard(:final tree, :final leafId) => [
             TokenDetailAddressField(
-              label: l10n.nftMerkleTree,
+              label: l10n.nftMerkleTreeAddress,
               address: tree,
               copyTooltip: l10n.nftCopyMerkleTree,
               copiedMessage: l10n.nftMerkleTreeCopied,

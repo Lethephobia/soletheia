@@ -60,7 +60,7 @@ class ProgramMetadataSection extends ConsumerWidget {
         ),
         if (description != null) Text(description.value),
         TokenDetailField(
-          label: l10n.programDetailMetadataAddress,
+          label: l10n.programDetailMetadataAccount,
           value: AccountListTile(address: metadata.address),
         ),
         TokenAuthorityField(
@@ -68,9 +68,11 @@ class ProgramMetadataSection extends ConsumerWidget {
           authority: metadata.authority,
         ),
         TokenDetailField(
-          label: l10n.programDetailMetadataMutable,
+          label: l10n.programDetailMetadataMutability,
           value: Text(
-            metadata.mutable ? l10n.programDetailYes : l10n.programDetailNo,
+            metadata.mutable
+                ? l10n.programDetailMetadataMutableValue
+                : l10n.programDetailMetadataImmutableValue,
           ),
         ),
         for (final (label, uri) in [

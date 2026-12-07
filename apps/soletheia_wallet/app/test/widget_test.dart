@@ -202,7 +202,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('33/32'), findsOneWidget);
-    expect(find.text('Enter exactly 32 hexadecimal characters.'), findsNothing);
+    expect(find.text('Enter exactly 32 hexadecimal digits.'), findsNothing);
     await tester.tap(find.text('24').last);
     await tester.pumpAndSettle();
     expect(
@@ -210,9 +210,9 @@ void main() {
           .widget<TextField>(find.widgetWithText(TextField, 'Entropy*'))
           .decoration
           ?.helperText,
-      '*Required. Enter 64 hex digits.',
+      '* Required. Enter 64 hexadecimal digits.',
     );
-    expect(find.text('Enter exactly 64 hexadecimal characters.'), findsNothing);
+    expect(find.text('Enter exactly 64 hexadecimal digits.'), findsNothing);
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
     expectCentered('12', selected: false);
@@ -226,7 +226,7 @@ void main() {
           .widget<TextField>(find.widgetWithText(TextField, 'Entropy*'))
           .decoration
           ?.helperText,
-      '*Required. Enter 64 hex digits.',
+      '* Required. Enter 64 hexadecimal digits.',
     );
     expect(find.text(entropy), findsOneWidget);
     expect(find.text('33/64'), findsOneWidget);
@@ -289,7 +289,7 @@ void main() {
       final appBar = find.widgetWithText(AppBar, 'Scan');
       expect(tester.getTopLeft(scanner), tester.getBottomLeft(appBar));
       expect(tester.getBottomRight(scanner), const Offset(390, 844));
-      expect(find.byTooltip('Copy address'), findsNothing);
+      expect(find.byTooltip('Copy account address'), findsNothing);
       expect(find.byIcon(Icons.qr_code), findsOneWidget);
       expect(find.text('My address'), findsNothing);
       expect(find.byTooltip('Show my address'), findsOneWidget);
@@ -310,7 +310,7 @@ void main() {
       final wideAddressHeight = tester.getSize(find.text(address)).height;
       tester.view.physicalSize = const Size(280, 844);
       await tester.pumpAndSettle();
-      final copyAddress = find.byTooltip('Copy address');
+      final copyAddress = find.byTooltip('Copy account address');
       expect(copyAddress, findsOneWidget);
       expect(find.text(address), findsOneWidget);
       final addressRect = tester.getRect(find.text(address));
@@ -342,7 +342,7 @@ void main() {
       await tester.tap(find.text('Trade'));
       await tester.pumpAndSettle();
       expect(container.read(routerProvider).state.uri.path, '/trade');
-      expect(find.text('Swap'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Trade'), findsOneWidget);
       await tester.tap(find.text('Tokens'));
       await tester.pumpAndSettle();
       expect(find.text('Accounts'), findsNothing);
@@ -394,7 +394,7 @@ void main() {
       await tester.tap(find.text('Trade'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/trade');
-      expect(find.text('Swap'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Trade'), findsOneWidget);
       await tester.tap(find.text('Tokens'));
       await tester.pumpAndSettle();
       final menuCenter = tester.getCenter(find.byTooltip('Expand navigation'));

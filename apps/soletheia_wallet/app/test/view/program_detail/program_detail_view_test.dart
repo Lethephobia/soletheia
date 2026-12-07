@@ -212,6 +212,10 @@ void main() {
         containsAll([loader, data, upgradeAuthority, metadataAuthority]),
       );
       for (final text in [
+        'Owner program',
+        'ProgramData account',
+        'Program metadata account',
+        'Mutability',
         '12345',
         upgradeAuthority.toBase58(),
         metadataAuthority.toBase58(),
@@ -351,7 +355,7 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SliverAppBar, name.value), findsWidgets);
-      final owner = find.widgetWithText(TokenDetailField, 'Owner');
+      final owner = find.widgetWithText(TokenDetailField, 'Owner program ID');
       expect(
         find.descendant(of: owner, matching: find.text('Native Loader')),
         findsNothing,
@@ -389,7 +393,7 @@ void main() {
       );
       final button = find.descendant(
         of: owner,
-        matching: find.byTooltip('Copy account address'),
+        matching: find.byTooltip('Copy owner program ID'),
       );
       await tester.ensureVisible(button);
       await tester.tap(button);

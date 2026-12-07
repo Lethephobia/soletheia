@@ -65,12 +65,12 @@ void main() {
       await tester.enterText(fields.first, 'passphrase');
       await tester.enterText(fields.last, 'bad');
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.tap(find.widgetWithText(TextButton, 'Derive'));
       await tester.pumpAndSettle();
       expect(find.text('Enter an absolute derivation path.'), findsOneWidget);
       await tester.enterText(fields.last, 'm/44/501/9/0');
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.tap(find.widgetWithText(TextButton, 'Derive'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, path);
       expect(

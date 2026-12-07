@@ -265,7 +265,7 @@ void main() {
     await tester.tap(create);
     await tester.pump();
     expect(
-      find.text('Enter exactly 32 hexadecimal characters.'),
+      find.text('Enter exactly 32 hexadecimal digits.'),
       findsOneWidget,
     );
     expect(keys.calls, isEmpty);
@@ -436,7 +436,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final invalidEntropy = find.text(
-        'Enter exactly 32 hexadecimal characters.',
+        'Enter exactly 32 hexadecimal digits.',
       );
       expect(invalidEntropy, findsNothing);
       await tester.ensureVisible(submit);

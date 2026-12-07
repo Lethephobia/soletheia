@@ -89,7 +89,7 @@ class MetadataAccountDetail extends ConsumerWidget {
           const SizedBox(height: _groupSpacing),
           Semantics(
             header: true,
-            child: TokenFieldLabel(l10n.metadataAccountDetailOwnerHeading),
+            child: TokenFieldLabel(l10n.metadataAccountDetailOwnerProgram),
           ),
           TokenProgramTile(programId: metadata.source.owner.toBase58()),
         ],

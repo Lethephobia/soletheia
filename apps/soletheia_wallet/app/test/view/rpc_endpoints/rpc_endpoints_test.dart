@@ -90,7 +90,7 @@ void main() {
     );
     await tap(find.text('Save'));
     expect(
-      find.text('This endpoint belongs to a different cluster.'),
+      find.text('This RPC endpoint belongs to a different cluster.'),
       findsOneWidget,
     );
     await tester.enterText(

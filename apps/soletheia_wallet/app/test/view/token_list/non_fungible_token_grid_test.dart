@@ -242,7 +242,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(field(asset.id.value.toBase58()), findsOneWidget);
       expect(field('Owner program'), findsNothing);
-      expect(field('Merkle tree'), findsOneWidget);
+      expect(field('Merkle tree address'), findsOneWidget);
       expect(field(second.toBase58()), findsOneWidget);
       expect(field('Leaf ID'), findsOneWidget);
       expect(field('42'), findsOneWidget);
@@ -295,7 +295,7 @@ void main() {
         expect(router.state.uri.path, otherPath);
         expect(field('Owner program'), findsOneWidget);
         expect(field(TokenProgram.token2022.programId), findsOneWidget);
-        expect(field('Merkle tree'), findsNothing);
+        expect(field('Merkle tree address'), findsNothing);
         expect(field('42'), findsNothing);
       }
       reader.watches.single.addError(const InvalidNftReaderResponse());

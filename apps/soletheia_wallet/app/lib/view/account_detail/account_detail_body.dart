@@ -59,7 +59,7 @@ class AccountDetailBody extends StatelessWidget {
               value: Text(
                 l10n.tokenAmountWithSymbol(
                   account.lamports.toSol().toDecimalString(),
-                  'SOL',
+                  l10n.tokenSolUnit,
                 ),
               ),
             ),

@@ -35,7 +35,7 @@ class TransactionDetail extends StatelessWidget {
               label: l10n.transactionDetailSignature,
               value: CopyableValue(
                 value: entry.signature.toBase58(),
-                copyFailureMessage: l10n.addressCopyError,
+                copyFailureMessage: l10n.transactionDetailCopySignatureFailure,
                 copyTooltip: l10n.transactionDetailCopySignature,
                 copiedMessage: l10n.transactionDetailSignatureCopied,
               ),

@@ -69,22 +69,22 @@ class ProgramIdlDetailView extends ConsumerWidget {
                 value: Text(programIdlSourceLabel(l10n, idl.source)),
               ),
               TokenDetailAddressField(
-                label: l10n.programIdlAccount,
+                label: l10n.programIdlAccountAddress,
                 address: idl.address,
-                copyTooltip: l10n.accountCopyAddress,
-                copiedMessage: l10n.accountAddressCopied,
+                copyTooltip: l10n.programIdlCopyAccountAddress,
+                copiedMessage: l10n.programIdlAccountAddressCopied,
               ),
               if (idl.authority case final authority?)
                 TokenDetailAddressField(
-                  label: l10n.programIdlAuthority,
+                  label: l10n.programIdlAuthorityAddress,
                   address: authority,
-                  copyTooltip: l10n.accountCopyAddress,
-                  copiedMessage: l10n.accountAddressCopied,
+                  copyTooltip: l10n.programIdlCopyAuthorityAddress,
+                  copiedMessage: l10n.programIdlAuthorityAddressCopied,
                 )
               else
                 TokenDetailField(
-                  label: l10n.programIdlAuthority,
-                  value: Text(l10n.tokenNoAuthority),
+                  label: l10n.programIdlAuthorityAddress,
+                  value: Text(l10n.programIdlNoAuthority),
                 ),
             ],
           ),

@@ -65,7 +65,7 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
     final cancel = form.isFormLocked
         ? null
         : () => Navigator.of(context).maybePop();
-    final onAdd = form.canSubmit
+    final onDerive = form.canSubmit
         ? ref
               .read(
                 mnemonicWalletAccountDerivationViewModelProvider(mnemonicId)
@@ -73,8 +73,8 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
               )
               .derive
         : null;
-    final addButton = TextButton(
-      onPressed: onAdd,
+    final deriveButton = TextButton(
+      onPressed: onDerive,
       child: Text(l10n.mnemonicWalletAccountDerivationSubmitLabel),
     );
     final appBar = AppBar(
@@ -89,7 +89,7 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
             ),
       title: Text(l10n.mnemonicWalletAccountDerivationTitle),
       titleSpacing: isWide ? _contentPadding : null,
-      actions: isWide ? null : [addButton],
+      actions: isWide ? null : [deriveButton],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(_progressHeight),
         child: SizedBox(
@@ -140,7 +140,7 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
             onPressed: cancel,
             child: Text(material.cancelButtonLabel),
           ),
-          addButton,
+          deriveButton,
         ],
       ),
     );
