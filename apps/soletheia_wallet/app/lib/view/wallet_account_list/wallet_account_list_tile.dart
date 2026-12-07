@@ -64,11 +64,9 @@ class WalletAccountListTile extends ConsumerWidget {
       );
     }
 
-    return SelectionArea(
-      child: WalletAccountRowMenu(
-        walletAccount: walletAccount,
-        tileBuilder: buildTile,
-      ),
+    return WalletAccountRowMenu(
+      walletAccount: walletAccount,
+      tileBuilder: buildTile,
     );
   }
 }

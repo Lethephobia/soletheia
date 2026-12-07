@@ -53,15 +53,12 @@ class TransactionHistoryList extends ConsumerWidget {
                   },
                   itemBuilder: (context, index) {
                     final entry = entries[index];
-                    return SelectionArea(
+                    return TransactionHistoryTile(
                       key: ValueKey(entry.signature),
-                      child: TransactionHistoryTile(
-                        entry: entry,
-                        selected:
-                            selectedSignature == entry.signature.toBase58(),
-                        isFirst: index == 0,
-                        isLast: index == entries.length - 1,
-                      ),
+                      entry: entry,
+                      selected: selectedSignature == entry.signature.toBase58(),
+                      isFirst: index == 0,
+                      isLast: index == entries.length - 1,
                     );
                   },
                 ),

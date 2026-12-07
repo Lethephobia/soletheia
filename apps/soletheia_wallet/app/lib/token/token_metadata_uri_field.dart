@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../responsive/detail_selection_area.dart';
 import 'metadata_uri_link.dart';
 import 'token_detail_field.dart';
 import 'token_metadata_view_model.dart';
@@ -43,12 +44,14 @@ class TokenMetadataUriField extends ConsumerWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(top: _spacing),
-                        child: Text(
-                          document.format(),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'Menlo',
-                            fontFamilyFallback: const ['monospace'],
-                            color: theme.colorScheme.onSurface,
+                        child: DetailSelectionArea(
+                          child: Text(
+                            document.format(),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontFamily: 'Menlo',
+                              fontFamilyFallback: const ['monospace'],
+                              color: theme.colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ),

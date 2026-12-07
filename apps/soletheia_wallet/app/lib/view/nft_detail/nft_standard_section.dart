@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 
 class NftStandardSection extends StatelessWidget {
@@ -91,9 +92,11 @@ class NftStandardSection extends StatelessWidget {
               if (plugins != null && plugins.value.isNotEmpty)
                 TokenDetailField(
                   label: l10n.nftDetailCorePlugins,
-                  value: Text(
-                    _json.convert(plugins.value),
-                    style: theme.textTheme.bodySmall,
+                  value: DetailSelectionArea(
+                    child: Text(
+                      _json.convert(plugins.value),
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
                 ),
             ],

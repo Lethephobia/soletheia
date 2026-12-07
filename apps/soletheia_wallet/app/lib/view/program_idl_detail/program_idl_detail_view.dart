@@ -24,6 +24,8 @@ class ProgramIdlDetailView extends ConsumerWidget {
     return TokenDetailScaffold(
       address: 'idl/$programId',
       title: l10n.programIdlTitle,
+      // Share a selection across lazily built JSON lines.
+      isBodySelectable: result.value != null,
       progress: result.hasError
           ? LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying)
           : null,
@@ -44,65 +46,79 @@ class ProgramIdlDetailView extends ConsumerWidget {
   }
 
   Widget _content(BuildContext context, ProgramIdl idl) {
-    final l10n = AppLocalizations.of(context);
     return SliverPadding(
       padding: DetailPane.contentPaddingOf(context, _padding),
       sliver: SliverMainAxisGroup(
         slivers: [
-          SliverToBoxAdapter(
-            child: TokenDetailSection(
-              children: [
-                TokenDetailField(
-                  label: l10n.programIdlSource,
-                  value: Text(programIdlSourceLabel(l10n, idl.source)),
-                ),
-                TokenDetailAddressField(
-                  label: l10n.programIdlAccount,
-                  address: idl.address,
-                  copyTooltip: l10n.accountCopyAddress,
-                  copiedMessage: l10n.accountAddressCopied,
-                ),
-                if (idl.authority case final authority?)
-                  TokenDetailAddressField(
-                    label: l10n.programIdlAuthority,
-                    address: authority,
-                    copyTooltip: l10n.accountCopyAddress,
-                    copiedMessage: l10n.accountAddressCopied,
-                  )
-                else
-                  TokenDetailField(
-                    label: l10n.programIdlAuthority,
-                    value: Text(l10n.tokenNoAuthority),
-                  ),
-              ],
-            ),
-          ),
-          for (final (title, names) in [
-            (
-              l10n.programIdlInstructions,
-              idl.instructions.map((entry) => entry.name),
-            ),
-            (l10n.programIdlAccounts, idl.accounts.map((entry) => entry.name)),
-            (l10n.programIdlTypes, idl.types.map((entry) => entry.name)),
-            (l10n.programIdlEvents, idl.events.map((entry) => entry.name)),
-          ])
-            if (names.isNotEmpty)
-              ProgramIdlSection(
-                key: ValueKey(title),
-                title: title,
-                action: Text(names.length.toString()),
-                sliver: ProgramIdlNameList(names: names.toList()),
-              ),
-          if (idl.errors.isNotEmpty)
-            ProgramIdlSection(
-              key: ValueKey(l10n.programIdlErrors),
-              title: l10n.programIdlErrors,
-              action: Text(idl.errors.length.toString()),
-              sliver: ProgramIdlErrorList(errors: idl.errors),
-            ),
+          SelectionContainer.disabled(child: _definitions(context, idl)),
           ProgramIdlJsonSection(document: idl.json),
         ],
       ),
+    );
+  }
+
+  Widget _definitions(BuildContext context, ProgramIdl idl) {
+    final l10n = AppLocalizations.of(context);
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: TokenDetailSection(
+            children: [
+              TokenDetailField(
+                label: l10n.programIdlSource,
+                value: Text(programIdlSourceLabel(l10n, idl.source)),
+              ),
+              TokenDetailAddressField(
+                label: l10n.programIdlAccount,
+                address: idl.address,
+                copyTooltip: l10n.accountCopyAddress,
+                copiedMessage: l10n.accountAddressCopied,
+              ),
+              if (idl.authority case final authority?)
+                TokenDetailAddressField(
+                  label: l10n.programIdlAuthority,
+                  address: authority,
+                  copyTooltip: l10n.accountCopyAddress,
+                  copiedMessage: l10n.accountAddressCopied,
+                )
+              else
+                TokenDetailField(
+                  label: l10n.programIdlAuthority,
+                  value: Text(l10n.tokenNoAuthority),
+                ),
+            ],
+          ),
+        ),
+        for (final (title, names) in [
+          (
+            l10n.programIdlInstructions,
+            idl.instructions.map((entry) => entry.name),
+          ),
+          (
+            l10n.programIdlAccounts,
+            idl.accounts.map((entry) => entry.name),
+          ),
+          (l10n.programIdlTypes, idl.types.map((entry) => entry.name)),
+          (
+            l10n.programIdlEvents,
+            idl.events.map((entry) => entry.name),
+          ),
+        ])
+          if (names.isNotEmpty)
+            ProgramIdlSection(
+              key: ValueKey(title),
+              title: title,
+              action: Text(names.length.toString()),
+              sliver: ProgramIdlNameList(names: names.toList()),
+            ),
+        if (idl.errors.isNotEmpty)
+          ProgramIdlSection(
+            key: ValueKey(l10n.programIdlErrors),
+            title: l10n.programIdlErrors,
+            action: Text(idl.errors.length.toString()),
+            sliver: ProgramIdlErrorList(errors: idl.errors),
+          ),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../clipboard.dart';
 import '../l10n.dart';
+import '../responsive/detail_selection_area.dart';
 
 class CopyableAddress extends StatelessWidget {
   const CopyableAddress({
@@ -17,12 +18,14 @@ class CopyableAddress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CopyableValue(
-      value: address,
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      copyTooltip: copyTooltip,
-      copiedMessage: copiedMessage,
-      copyFailureMessage: AppLocalizations.of(context).addressCopyError,
+    return DetailSelectionArea(
+      child: CopyableValue(
+        value: address,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        copyTooltip: copyTooltip,
+        copiedMessage: copiedMessage,
+        copyFailureMessage: AppLocalizations.of(context).addressCopyError,
+      ),
     );
   }
 }

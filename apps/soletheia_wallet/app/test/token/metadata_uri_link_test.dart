@@ -45,11 +45,9 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
-          body: SelectionArea(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: MetadataUriLink(Uri.parse(url)),
-            ),
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: MetadataUriLink(Uri.parse(url)),
           ),
         ),
       ),
@@ -57,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('selects the original URL without launching until tapped', (
+  testWidgets('keeps the URL unselectable and opens it only on tap', (
     tester,
   ) async {
     const url = 'https://example.test/metadata.json?token=abc';
@@ -78,7 +76,7 @@ void main() {
     final paragraph = tester.renderObject<RenderParagraph>(
       find.descendant(of: text, matching: find.byType(RichText)),
     );
-    expect(paragraph.selections.single.textInside(url), url);
+    expect(paragraph.selections, isEmpty);
     expect(launcher.opened, isEmpty);
     await tester.tap(text);
     await tester.pumpAndSettle();

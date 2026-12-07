@@ -14,9 +14,11 @@ class TokenDetailScaffold extends StatelessWidget {
     this.leading,
     this.progress,
     this.expandedHeight,
+    this.isBodySelectable = false,
   });
 
   final double? expandedHeight;
+  final bool isBodySelectable;
   final String address;
   final String title;
   final String? subtitle;
@@ -33,6 +35,34 @@ class TokenDetailScaffold extends StatelessWidget {
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
     final actions = wide ? null : const [WalletAccountMenuButton()];
+    final scrollView = CustomScrollView(
+      primary: false,
+      key: PageStorageKey(address),
+      slivers: [
+        if (flexibleTitle != null)
+          Theme(
+            // SliverAppBar.medium uses headlineSmall for its expanded title.
+            // Medium flexible uses headlineMedium.
+            data: theme.copyWith(
+              textTheme: theme.textTheme.copyWith(
+                headlineSmall: theme.textTheme.headlineMedium,
+              ),
+            ),
+            child: SliverAppBar.medium(
+              expandedHeight: expandedHeight,
+              primary: false,
+              centerTitle: false,
+              leading: leading,
+              backgroundColor: surface,
+              scrolledUnderElevation: 0,
+              title: flexibleTitle,
+              actions: actions,
+            ),
+          ),
+        if (progress case final progress?) PinnedHeaderSliver(child: progress),
+        body,
+      ],
+    );
     final scaffold = Scaffold(
       backgroundColor: surface,
       appBar: flexibleTitle == null
@@ -64,37 +94,9 @@ class TokenDetailScaffold extends StatelessWidget {
             )
           : null,
       body: SafeArea(
-        child: DetailSelectionArea(
-          child: CustomScrollView(
-            primary: false,
-            key: PageStorageKey(address),
-            slivers: [
-              if (flexibleTitle != null)
-                Theme(
-                  // SliverAppBar.medium uses headlineSmall for its expanded title.
-                  // Medium flexible uses headlineMedium.
-                  data: theme.copyWith(
-                    textTheme: theme.textTheme.copyWith(
-                      headlineSmall: theme.textTheme.headlineMedium,
-                    ),
-                  ),
-                  child: SliverAppBar.medium(
-                    expandedHeight: expandedHeight,
-                    primary: false,
-                    centerTitle: false,
-                    leading: leading,
-                    backgroundColor: surface,
-                    scrolledUnderElevation: 0,
-                    title: flexibleTitle,
-                    actions: actions,
-                  ),
-                ),
-              if (progress case final progress?)
-                PinnedHeaderSliver(child: progress),
-              body,
-            ],
-          ),
-        ),
+        child: isBodySelectable
+            ? DetailSelectionArea(child: scrollView)
+            : scrollView,
       ),
     );
     if (!wide) return scaffold;

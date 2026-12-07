@@ -752,7 +752,7 @@ void main() {
   });
 
   testWidgets(
-    'selects token quantities by long press or drag without opening the row',
+    'keeps token amounts unselectable on long press and drag',
     (tester) async {
       final holdings = await _Tokens()
           .watchByOwner(AccountAddress(Uint8List(32)))
@@ -781,13 +781,6 @@ void main() {
       final paragraph = tester.renderObject<RenderParagraph>(
         find.descendant(of: amount, matching: find.byType(RichText)),
       );
-      await tester.longPress(amount);
-      await tester.pumpAndSettle();
-      expect(paragraph.selections.single.isCollapsed, isFalse);
-      expect(opened, isFalse);
-
-      await tester.tapAt(const Offset(1, 300));
-      await tester.pumpAndSettle();
       final bounds = tester.getRect(amount);
       final drag = await tester.startGesture(
         bounds.centerLeft + const Offset(1, 0),
@@ -797,14 +790,14 @@ void main() {
       await drag.moveTo(bounds.centerRight);
       await drag.up();
       await tester.pumpAndSettle();
-      expect(
-        paragraph.selections.single.textInside(paragraph.text.toPlainText()),
-        '90071992547409.93 USDC',
-      );
+      expect(paragraph.selections, isEmpty);
       expect(opened, isFalse);
       await tester.tap(amount);
       await tester.pumpAndSettle();
       expect(opened, isTrue);
+      await tester.longPress(amount);
+      await tester.pumpAndSettle();
+      expect(paragraph.selections, isEmpty);
     },
   );
 
@@ -1232,10 +1225,8 @@ void main() {
       expect(DefaultTextStyle.of(supplyContext).style.color, colors.onSurface);
       expect(unit.text, 'USDC');
       expect(unit.style?.color, colors.onSurfaceVariant);
-      expect(
-        find.ancestor(of: supply, matching: find.byType(SelectionArea)),
-        findsOneWidget,
-      );
+      expect(SelectionContainer.maybeOf(supplyContext), isNull);
+      expect(SelectionContainer.maybeOf(tester.element(addressLabel)), isNull);
       expect(find.text('Mint authority'), findsOneWidget);
       expect(find.text('Freeze authority'), findsOneWidget);
       expect(find.text('None'), findsOneWidget);

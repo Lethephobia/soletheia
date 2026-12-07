@@ -1,7 +1,7 @@
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
+import '../../clipboard.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token/token_detail_field.dart';
@@ -22,90 +22,91 @@ class TransactionDetail extends StatelessWidget {
       entry.confirmationStatus,
     );
     final error = entry.err;
-    return SelectionArea(
-      child: ListView(
-        key: PageStorageKey(entry.signature),
-        primary: false,
-        padding: DetailPane.contentPaddingOf(context, _padding),
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: _spacing,
-            children: [
-              TokenDetailField(
-                label: l10n.transactionDetailSignature,
-                value: CopyableAddress(
-                  address: entry.signature.toBase58(),
-                  copyTooltip: l10n.transactionDetailCopySignature,
-                  copiedMessage: l10n.transactionDetailSignatureCopied,
-                ),
+    return ListView(
+      key: PageStorageKey(entry.signature),
+      primary: false,
+      padding: DetailPane.contentPaddingOf(context, _padding),
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: _spacing,
+          children: [
+            TokenDetailField(
+              label: l10n.transactionDetailSignature,
+              value: CopyableValue(
+                value: entry.signature.toBase58(),
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                copyFailureMessage: l10n.addressCopyError,
+                copyTooltip: l10n.transactionDetailCopySignature,
+                copiedMessage: l10n.transactionDetailSignatureCopied,
               ),
+            ),
+            TokenDetailField(
+              label: l10n.transactionDetailStatus,
+              value: Text(
+                error == null
+                    ? l10n.transactionHistorySucceeded
+                    : l10n.transactionHistoryFailed,
+              ),
+            ),
+            if (confirmation != null)
               TokenDetailField(
-                label: l10n.transactionDetailStatus,
+                label: l10n.transactionDetailConfirmation,
+                value: Text(confirmation),
+              ),
+            TokenDetailField(
+              label: l10n.transactionDetailSlot,
+              value: Text(entry.slot.value.toString()),
+            ),
+            if (entry.transactionIndex case final index?)
+              TokenDetailField(
+                label: l10n.transactionDetailIndex,
+                value: Text(index.value.toString()),
+              ),
+            if (entry.blockTime case final time?)
+              TokenDetailField(
+                label: l10n.transactionDetailBlockTime,
                 value: Text(
-                  error == null
-                      ? l10n.transactionHistorySucceeded
-                      : l10n.transactionHistoryFailed,
+                  TransactionHistoryLabels.timestamp(context, time.value),
                 ),
               ),
-              if (confirmation != null)
-                TokenDetailField(
-                  label: l10n.transactionDetailConfirmation,
-                  value: Text(confirmation),
-                ),
+            if (entry.memo case final memo? when memo.value.isNotEmpty)
               TokenDetailField(
-                label: l10n.transactionDetailSlot,
-                value: Text(entry.slot.value.toString()),
+                label: l10n.transactionDetailMemo,
+                value: Text(memo.value),
               ),
-              if (entry.transactionIndex case final index?)
-                TokenDetailField(
-                  label: l10n.transactionDetailIndex,
-                  value: Text(index.value.toString()),
-                ),
-              if (entry.blockTime case final time?)
-                TokenDetailField(
-                  label: l10n.transactionDetailBlockTime,
-                  value: Text(
-                    TransactionHistoryLabels.timestamp(context, time.value),
-                  ),
-                ),
-              if (entry.memo case final memo? when memo.value.isNotEmpty)
-                TokenDetailField(
-                  label: l10n.transactionDetailMemo,
-                  value: Text(memo.value),
-                ),
-              if (error != null)
-                TokenDetailField(
-                  label: l10n.transactionDetailError,
-                  value: Text(switch (error) {
-                    NamedTransactionExecutionError(
-                      :final kind,
-                      :final detailsJson,
-                    ) =>
-                      [kind, ?detailsJson].join('\n'),
-                    InstructionExecutionError(
-                      :final instructionIndex,
-                      :final kind,
-                      :final customCode,
-                      :final detailsJson,
-                    ) =>
-                      [
-                        l10n.transactionDetailInstructionError(
-                          instructionIndex.value,
-                          kind,
-                        ),
-                        if (customCode != null)
-                          l10n.transactionDetailCustomErrorCode(
-                            customCode.value,
+            if (error != null)
+              TokenDetailField(
+                label: l10n.transactionDetailError,
+                value: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(switch (error) {
+                      NamedTransactionExecutionError(:final kind) => kind,
+                      InstructionExecutionError(
+                        :final instructionIndex,
+                        :final kind,
+                        :final customCode,
+                      ) =>
+                        [
+                          l10n.transactionDetailInstructionError(
+                            instructionIndex.value,
+                            kind,
                           ),
-                        ?detailsJson,
-                      ].join('\n'),
-                  }),
+                          if (customCode != null)
+                            l10n.transactionDetailCustomErrorCode(
+                              customCode.value,
+                            ),
+                        ].join('\n'),
+                    }),
+                    if (error.detailsJson case final json?)
+                      DetailSelectionArea(child: Text(json)),
+                  ],
                 ),
-            ],
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

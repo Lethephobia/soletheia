@@ -5,7 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show CircleAvatar, Icons, LinearProgressIndicator, Size, Theme, Tooltip;
+    show
+        CircleAvatar,
+        Icons,
+        LinearProgressIndicator,
+        SelectionContainer,
+        Size,
+        Theme,
+        Tooltip;
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart';
@@ -134,6 +141,18 @@ void main() {
         expect(find.byType(ProgramIdlDetailView), findsOneWidget);
         expect(find.text(account.toBase58()), findsOneWidget);
         expect(find.text(authority.toBase58()), findsOneWidget);
+        expect(
+          SelectionContainer.maybeOf(
+            tester.element(find.text(account.toBase58())),
+          ),
+          isNotNull,
+        );
+        expect(
+          SelectionContainer.maybeOf(
+            tester.element(find.text('Canonical PMP')),
+          ),
+          isNull,
+        );
         expect(reader.requests, [address]);
         for (final (heading, name) in [
           ('Instructions', 'initializeMint'),
@@ -147,6 +166,10 @@ void main() {
           await tester.tap(title);
           await tester.pumpAndSettle();
           expect(find.text(name), findsOneWidget);
+          expect(
+            SelectionContainer.maybeOf(tester.element(find.text(name))),
+            isNull,
+          );
           if (heading == 'Errors') {
             expect(find.text('BadMint'), findsOneWidget);
             expect(find.text('6000'), findsOneWidget);
@@ -204,7 +227,12 @@ void main() {
       }
       expect(container.read(formatted).hasValue, isTrue);
       await tester.pumpAndSettle();
-      expect(find.textContaining('18446744073709551615'), findsOneWidget);
+      final jsonLine = find.textContaining('18446744073709551615');
+      expect(SelectionContainer.maybeOf(tester.element(jsonLine)), isNotNull);
+      expect(
+        SelectionContainer.maybeOf(tester.element(find.text('IDL JSON'))),
+        isNull,
+      );
     },
   );
 

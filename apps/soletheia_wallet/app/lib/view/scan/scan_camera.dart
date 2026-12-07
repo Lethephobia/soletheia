@@ -25,7 +25,7 @@ class ScanCamera extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
-              SelectableText(result),
+              Text(result),
               const SizedBox(height: 16),
               TextButton.icon(
                 icon: const Icon(Icons.qr_code_scanner),

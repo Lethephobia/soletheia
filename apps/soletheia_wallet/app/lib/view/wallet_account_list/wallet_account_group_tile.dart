@@ -40,39 +40,37 @@ class WalletAccountGroupTile extends ConsumerWidget {
     final title = address == null
         ? l10n.walletAccountListPrivateKeysTitle
         : address.toBase58();
-    return SelectionArea(
-      child: Material(
-        color: colors.surfaceContainerLow,
-        borderRadius: borderRadius,
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          selected: selected,
-          selectedColor: colors.onSecondaryContainer,
-          selectedTileColor: colors.secondaryContainer,
-          leading: address == null
-              ? const Icon(Icons.key_outlined)
-              : AccountAddressAvatar(address: address),
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
-            id == null
-                ? l10n.walletAccountListPrivateKeyCount(
-                    entry.walletAccounts.length,
-                  )
-                : l10n.walletAccountListMnemonicCount(
-                    entry.walletAccounts.length,
-                  ),
-          ),
-          onTap: selecting
-              ? null
-              : () {
-                  if (!selected) {
-                    ref
-                        .read(walletAccountListViewModelProvider.notifier)
-                        .clearSelection();
-                  }
-                  WalletAccountListRoute.open(context, mnemonicId: mnemonicId);
-                },
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: borderRadius,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        selected: selected,
+        selectedColor: colors.onSecondaryContainer,
+        selectedTileColor: colors.secondaryContainer,
+        leading: address == null
+            ? const Icon(Icons.key_outlined)
+            : AccountAddressAvatar(address: address),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          id == null
+              ? l10n.walletAccountListPrivateKeyCount(
+                  entry.walletAccounts.length,
+                )
+              : l10n.walletAccountListMnemonicCount(
+                  entry.walletAccounts.length,
+                ),
         ),
+        onTap: selecting
+            ? null
+            : () {
+                if (!selected) {
+                  ref
+                      .read(walletAccountListViewModelProvider.notifier)
+                      .clearSelection();
+                }
+                WalletAccountListRoute.open(context, mnemonicId: mnemonicId);
+              },
       ),
     );
   }

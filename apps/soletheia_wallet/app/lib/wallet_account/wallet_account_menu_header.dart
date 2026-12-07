@@ -35,26 +35,24 @@ class WalletAccountMenuHeader extends ConsumerWidget {
             AccountAddressAvatar(address: address),
             _gap,
             Flexible(
-              child: SelectionArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    address.toBase58(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (cluster != null)
                     Text(
-                      address.toBase58(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    if (cluster != null)
-                      Text(
-                        clusterLabel(AppLocalizations.of(context), cluster),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      clusterLabel(AppLocalizations.of(context), cluster),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ],

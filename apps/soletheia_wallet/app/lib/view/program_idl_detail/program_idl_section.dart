@@ -27,21 +27,23 @@ class _ProgramIdlSectionState extends State<ProgramIdlSection> {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: _padding,
-            child: Material(
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: _radius,
-              clipBehavior: Clip.antiAlias,
-              child: Semantics(
-                expanded: _expanded,
-                child: ListTile(
-                  leading: Icon(
-                    _expanded ? Icons.expand_less : Icons.expand_more,
+          child: SelectionContainer.disabled(
+            child: Padding(
+              padding: _padding,
+              child: Material(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                borderRadius: _radius,
+                clipBehavior: Clip.antiAlias,
+                child: Semantics(
+                  expanded: _expanded,
+                  child: ListTile(
+                    leading: Icon(
+                      _expanded ? Icons.expand_less : Icons.expand_more,
+                    ),
+                    title: Text(widget.title),
+                    trailing: widget.action,
+                    onTap: () => setState(() => _expanded = !_expanded),
                   ),
-                  title: Text(widget.title),
-                  trailing: widget.action,
-                  onTap: () => setState(() => _expanded = !_expanded),
                 ),
               ),
             ),
