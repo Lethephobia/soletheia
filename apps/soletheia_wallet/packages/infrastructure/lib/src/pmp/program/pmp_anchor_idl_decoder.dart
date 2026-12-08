@@ -1,17 +1,40 @@
+import 'dart:convert';
+
 import 'package:application/program.dart';
+import 'package:crypto/crypto.dart';
 
 import 'pmp_idl_node.dart';
 
 /// Decodes current Anchor IDLs and legacy inline account and event layouts.
 abstract final class PmpAnchorIdlDecoder {
-  static ProgramIdlInstruction instruction(PmpIdlNode node) {
+  static final _wordBoundary = RegExp(
+    r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])',
+  );
+  static const _legacyDiscriminatorLength = 8;
+
+  static ProgramIdlInstruction instruction(
+    PmpIdlNode node, {
+    required bool legacy,
+  }) {
     return ProgramIdlInstruction.anchor(
       name: node.name,
       docs: node.docs,
-      discriminator: _discriminator(node),
+      discriminator:
+          _discriminator(node) ??
+          (legacy ? _legacyInstructionDiscriminator(node.name) : null),
       accounts: node.list('accounts', _accountItem),
       args: node.list('args', _field),
       returns: node.decode('returns', _type),
+    );
+  }
+
+  // Legacy Anchor IDLs omit the wire tag. Use the same global namespace
+  // and snake_case conversion as Anchor's legacy IDL converter.
+  static ProgramIdlDiscriminator _legacyInstructionDiscriminator(String name) {
+    final snakeCase = name.replaceAll(_wordBoundary, '_').toLowerCase();
+    final hash = sha256.convert(utf8.encode('global:$snakeCase'));
+    return ProgramIdlDiscriminator(
+      hash.bytes.sublist(0, _legacyDiscriminatorLength),
     );
   }
 

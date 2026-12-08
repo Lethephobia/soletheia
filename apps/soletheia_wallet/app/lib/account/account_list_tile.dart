@@ -1,4 +1,5 @@
 import 'package:application/account.dart';
+import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,7 @@ class AccountListTile extends ConsumerWidget {
   const AccountListTile({
     super.key,
     required this.address,
+    this.fallbackProgramName,
     this.isFirst = true,
     this.isLast = true,
   });
@@ -22,6 +24,7 @@ class AccountListTile extends ConsumerWidget {
   static const _avatarRadius = 18.0;
 
   final AccountAddress address;
+  final ProgramName? fallbackProgramName;
   final bool isFirst;
   final bool isLast;
 
@@ -62,7 +65,11 @@ class AccountListTile extends ConsumerWidget {
         _ => CircleAvatar(radius: _avatarRadius, child: Icon(icon)),
       },
       title: Text(
-        info?.name?.value ?? title,
+        info?.name?.value ??
+            (account is ProgramAccountVariant
+                ? fallbackProgramName?.value
+                : null) ??
+            title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

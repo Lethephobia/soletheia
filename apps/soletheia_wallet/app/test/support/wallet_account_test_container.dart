@@ -57,6 +57,12 @@ class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
       Stream.value([]);
 }
 
+class _EmptyTransactionReader implements TransactionReader {
+  @override
+  Future<Transaction?> fetchBySignature(TransactionSignature signature) async =>
+      null;
+}
+
 class _EmptyHistoryReader implements TransactionHistoryReader {
   static const _empty = TransactionHistoryWindow(
     entries: [],
@@ -172,6 +178,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
   NftReader Function(RpcEndpoint)? nftReader,
   TransactionHistoryReader Function(RpcEndpoint)? historyReader,
+  TransactionReader Function(RpcEndpoint)? transactionReader,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
   ProgramIdlReader Function(RpcEndpoint)? programIdlReader,
@@ -224,6 +231,9 @@ Future<ProviderContainer> walletAccountTestContainer({
       nftReaderProvider.overrideWith(
         (ref, endpoint) => nftReader?.call(endpoint) ?? _EmptyNftReader(),
       ),
+      transactionReaderProvider.overrideWith((ref, endpoint) {
+        return transactionReader?.call(endpoint) ?? _EmptyTransactionReader();
+      }),
       transactionHistoryReaderProvider.overrideWith((ref, endpoint) {
         return historyReader?.call(endpoint) ?? _EmptyHistoryReader();
       }),

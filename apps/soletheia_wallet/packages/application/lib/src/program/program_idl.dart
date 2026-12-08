@@ -16,6 +16,21 @@ part 'program_idl.freezed.dart';
 /// A published interface. [address] identifies the IDL account itself.
 @freezed
 sealed class ProgramIdl with _$ProgramIdl {
+  const ProgramIdl._();
+
+  Iterable<ProgramIdlInstruction> get allInstructions sync* {
+    Iterable<ProgramIdlInstruction> visit(
+      List<ProgramIdlInstruction> items,
+    ) sync* {
+      for (final item in items) {
+        yield item;
+        if (item is CodamaIdlInstruction) yield* visit(item.subInstructions);
+      }
+    }
+
+    yield* visit(instructions);
+  }
+
   const factory ProgramIdl({
     required AccountAddress address,
     required ProgramIdlSource source,

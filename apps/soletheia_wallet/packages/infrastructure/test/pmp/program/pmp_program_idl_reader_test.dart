@@ -235,6 +235,32 @@ void main() {
   );
 
   test(
+    'derives only missing legacy Anchor instruction discriminators',
+    () async {
+      final idl = await readDocument('''
+      {"version":"1.0.0","name":"memo","instructions":[
+        {"name":"writeMessage"},
+        {"name":"custom","discriminator":[4,8]}
+      ]}
+    ''');
+      final first = idl.instructions.first as AnchorIdlInstruction;
+      final last = idl.instructions.last as AnchorIdlInstruction;
+      expect(
+        first.discriminator,
+        const ProgramIdlDiscriminator([252, 50, 173, 225, 111, 116, 97, 208]),
+      );
+      expect(last.discriminator, const ProgramIdlDiscriminator([4, 8]));
+      final modern = await readDocument('''
+      {"metadata":{"spec":"0.1.0"},"instructions":[{"name":"writeMessage"}]}
+    ''');
+      expect(
+        (modern.instructions.single as AnchorIdlInstruction).discriminator,
+        isNull,
+      );
+    },
+  );
+
+  test(
     'keeps legacy Anchor account layouts, flags and indexed event fields',
     () async {
       final idl = await readDocument('''

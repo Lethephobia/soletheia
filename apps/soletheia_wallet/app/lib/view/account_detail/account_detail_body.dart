@@ -56,12 +56,7 @@ class AccountDetailBody extends StatelessWidget {
             ],
             TokenDetailField(
               label: l10n.accountDetailBalance,
-              value: Text(
-                l10n.tokenAmountWithSymbol(
-                  account.lamports.toSol().toDecimalString(),
-                  l10n.tokenSolUnit,
-                ),
-              ),
+              value: SolAmountLabel(lamports: account.lamports),
             ),
             TokenDetailField(
               label: l10n.accountDetailSpace,

@@ -188,6 +188,8 @@ void main() {
       await tester.pumpAndSettle();
       final page = find.byType(ProgramDetailView);
       expect(page, findsOneWidget);
+      expect(find.text('0.000000001 SOL'), findsOneWidget);
+      expect(find.text('1 lamport'), findsOneWidget);
       final appBar = find.descendant(
         of: page,
         matching: find.byType(SliverAppBar),
@@ -211,6 +213,14 @@ void main() {
         accounts.addresses,
         containsAll([loader, data, upgradeAuthority, metadataAuthority]),
       );
+      final scrollView = find.descendant(
+        of: page,
+        matching: find.byType(CustomScrollView),
+      );
+      await tester.drag(scrollView, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(avatar, findsNothing);
+      expect(publishedTitle, findsWidgets);
       for (final text in [
         'Owner program',
         'ProgramData account',
@@ -227,20 +237,14 @@ void main() {
         );
       }
       expect(securityTxt.reads, 0);
-      final scrollView = find.descendant(
-        of: page,
-        matching: find.byType(CustomScrollView),
-      );
-      await tester.drag(scrollView, const Offset(0, -180));
-      await tester.pumpAndSettle();
-      expect(avatar, findsNothing);
-      expect(publishedTitle, findsWidgets);
       await tester.drag(scrollView, const Offset(0, 300));
       await tester.pumpAndSettle();
       expect(avatar, findsWidgets);
       records.updates.add({address: metadata.copyWith(description: null)});
       await tester.pumpAndSettle();
       expect(publishedTitle, findsWidgets);
+      await tester.drag(scrollView, const Offset(0, -180));
+      await tester.pumpAndSettle();
       expect(find.text('Embedded description'), findsOneWidget);
       records.updates.add({});
       accounts.updates.add(
@@ -355,6 +359,8 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SliverAppBar, name.value), findsWidgets);
+      expect(find.text('0.000000001 SOL'), findsOneWidget);
+      expect(find.text('1 lamport'), findsOneWidget);
       final owner = find.widgetWithText(TokenDetailField, 'Owner program ID');
       expect(
         find.descendant(of: owner, matching: find.text('Native Loader')),

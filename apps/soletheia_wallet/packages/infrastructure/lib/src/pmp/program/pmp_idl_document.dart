@@ -43,6 +43,10 @@ abstract final class PmpIdlDocument {
       return value is String && value.trim().isNotEmpty ? value.trim() : null;
     }
 
+    final legacyAnchor =
+        !codama &&
+        fields['version'].raw is String &&
+        (metadata is! Map || metadata['spec'] == null);
     final name =
         publicationField('name') ??
         (codama ? publicationField('identifier') : null);
@@ -57,7 +61,8 @@ abstract final class PmpIdlDocument {
         'instructions',
         codama
             ? PmpCodamaIdlDecoder.instruction
-            : PmpAnchorIdlDecoder.instruction,
+            : (node) =>
+                  PmpAnchorIdlDecoder.instruction(node, legacy: legacyAnchor),
       ),
       accounts: fields.list(
         'accounts',

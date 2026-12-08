@@ -687,6 +687,24 @@ void main() {
       await tester.pumpAndSettle();
       final text = find.text(label);
       expect(text, findsOneWidget);
+      final supporting = find.text('1,234,567,890,123,456,789 lamports');
+      expect(supporting, findsOneWidget);
+      expect(tester.getTopLeft(supporting).dx, tester.getTopLeft(text).dx);
+      expect(
+        tester.getTopLeft(supporting).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(text).dy),
+      );
+      final context = tester.element(text);
+      final colors = Theme.of(context).colorScheme;
+      final span = tester.widget<Text>(text).textSpan! as TextSpan;
+      final unit = span.children!.whereType<TextSpan>().single;
+      expect(unit.text, 'SOL');
+      expect(unit.style?.color, colors.onSurfaceVariant);
+      expect(DefaultTextStyle.of(context).style.color, colors.onSurface);
+      expect(
+        tester.widget<Text>(supporting).style?.color,
+        colors.onSurfaceVariant,
+      );
       expect(
         find.ancestor(of: text, matching: find.byType(FittedBox)),
         findsNothing,
@@ -1666,15 +1684,18 @@ void main() {
         .select(second);
     await tester.pumpAndSettle();
     expect(find.text('1.000000001 SOL'), findsOneWidget);
+    expect(find.text('1,000,000,001 lamports'), findsOneWidget);
     await container
         .read(currentClusterProvider.notifier)
         .select(Cluster.devnet);
     await tester.pumpAndSettle();
     expect(find.text('2.000000001 SOL'), findsOneWidget);
+    expect(find.text('2,000,000,001 lamports'), findsOneWidget);
     await container
         .read(networkRepositoryProvider)
         .saveEndpoint(Cluster.devnet, custom);
     await tester.pumpAndSettle();
     expect(find.text('3.000000001 SOL'), findsOneWidget);
+    expect(find.text('3,000,000,001 lamports'), findsOneWidget);
   });
 }

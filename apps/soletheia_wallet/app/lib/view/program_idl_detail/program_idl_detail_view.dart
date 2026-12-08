@@ -130,7 +130,7 @@ class ProgramIdlDetailView extends ConsumerWidget {
     final missing = Text(l10n.programIdlMissing);
     switch (category) {
       case ProgramIdlCategory.instructions:
-        final item = idl.instructions
+        final item = idl.allInstructions
             .where((entry) => entry.name == id)
             .firstOrNull;
         if (item == null) return missing;

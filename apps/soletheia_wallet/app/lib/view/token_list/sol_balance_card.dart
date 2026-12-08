@@ -36,21 +36,9 @@ class SolBalanceCard extends StatelessWidget {
                 ),
                 const SizedBox(width: _avatarSpacing),
                 Flexible(
-                  child: Text.rich(
-                    TextSpan(
-                      text: lamports.toSol().toDecimalString(),
-                      children: [
-                        TextSpan(
-                          text: ' ${l10n.tokenSolUnit}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
+                  child: SolAmountLabel(
+                    lamports: lamports,
+                    amountStyle: theme.textTheme.headlineMedium,
                   ),
                 ),
               ],

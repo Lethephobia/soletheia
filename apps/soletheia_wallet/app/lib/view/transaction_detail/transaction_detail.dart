@@ -1,18 +1,67 @@
 import 'package:application/transaction.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../clipboard.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../token/sol_amount_label.dart';
 import '../../token/token_detail_field.dart';
+import '../../token/token_field_label.dart';
 import '../../transaction/transaction_history_labels.dart';
+import '../../transaction/transaction_instruction_item.dart';
+import '../../transaction/transaction_instruction_tile.dart';
+import 'transaction_account_tile.dart';
 
 class TransactionDetail extends StatelessWidget {
-  const TransactionDetail({super.key, required this.entry});
+  const TransactionDetail({
+    super.key,
+    required this.entry,
+    required this.transaction,
+    required this.instructions,
+  });
 
   static const _padding = EdgeInsets.all(16);
   static const _spacing = 16.0;
+  static const _rowGap = SizedBox(height: 2);
+  static const _instructionGap = SizedBox(height: 8);
+
   final TransactionHistoryEntry entry;
+  final AsyncValue<Transaction?> transaction;
+  final List<TransactionInstructionItem> instructions;
+
+  List<Widget> _sections(AppLocalizations l10n, Transaction value) {
+    final signature = value.signature.toBase58();
+    return [
+      TokenFieldLabel(l10n.transactionDetailInstructions),
+      if (value.instructions.isNotEmpty &&
+          value.meta?.innerInstructions == null) ...[
+        Text(l10n.transactionDetailInnerInstructionsUnavailable),
+        _instructionGap,
+      ],
+      if (value.instructions.isEmpty)
+        Text(l10n.transactionDetailNoInstructions),
+      for (final (position, item) in instructions.indexed) ...[
+        if (position > 0) _rowGap,
+        TransactionInstructionTile(
+          signature: signature,
+          item: item,
+          isFirst: position == 0,
+          isLast: position == instructions.length - 1,
+        ),
+      ],
+      const SizedBox(height: _spacing),
+      TokenFieldLabel(l10n.transactionDetailAccounts),
+      for (final (index, account) in value.accounts.indexed) ...[
+        if (index > 0) _rowGap,
+        TransactionAccountTile(
+          account: account,
+          index: index,
+          isLast: index == value.accounts.length - 1,
+        ),
+      ],
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +70,10 @@ class TransactionDetail extends StatelessWidget {
       l10n,
       entry.confirmationStatus,
     );
-    final error = entry.err;
+    final detail = transaction.asData?.value;
+    final signatures = detail?.signatures ?? [entry.signature];
+    final meta = detail?.meta;
+    final error = meta == null ? entry.err : meta.err;
     return ListView(
       key: PageStorageKey(entry.signature),
       primary: false,
@@ -31,15 +83,19 @@ class TransactionDetail extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: _spacing,
           children: [
-            TokenDetailField(
-              label: l10n.transactionDetailSignature,
-              value: CopyableValue(
-                value: entry.signature.toBase58(),
-                copyFailureMessage: l10n.transactionDetailCopySignatureFailure,
-                copyTooltip: l10n.transactionDetailCopySignature,
-                copiedMessage: l10n.transactionDetailSignatureCopied,
+            for (final (index, signature) in signatures.indexed)
+              TokenDetailField(
+                label: signatures.length == 1
+                    ? l10n.transactionDetailSignature
+                    : l10n.transactionDetailSignerSignature(index),
+                value: CopyableValue(
+                  value: signature.toBase58(),
+                  copyFailureMessage:
+                      l10n.transactionDetailCopySignatureFailure,
+                  copyTooltip: l10n.transactionDetailCopySignature,
+                  copiedMessage: l10n.transactionDetailSignatureCopied,
+                ),
               ),
-            ),
             TokenDetailField(
               label: l10n.transactionDetailStatus,
               value: Text(
@@ -53,16 +109,31 @@ class TransactionDetail extends StatelessWidget {
                 label: l10n.transactionDetailConfirmation,
                 value: Text(confirmation),
               ),
+            if (meta != null)
+              TokenDetailField(
+                label: l10n.transactionDetailFee,
+                value: SolAmountLabel(lamports: meta.fee),
+              ),
+            if (detail != null)
+              TokenDetailField(
+                label: l10n.transactionDetailVersion,
+                value: Text(switch (detail.version) {
+                  TransactionVersion.legacy =>
+                    l10n.transactionDetailLegacyVersion,
+                  TransactionVersion.v0 ||
+                  TransactionVersion.v1 => detail.version.name,
+                }),
+              ),
             TokenDetailField(
               label: l10n.transactionDetailSlot,
-              value: Text(entry.slot.value.toString()),
+              value: Text((detail?.slot ?? entry.slot).value.toString()),
             ),
             if (entry.transactionIndex case final index?)
               TokenDetailField(
                 label: l10n.transactionDetailIndex,
                 value: Text(index.value.toString()),
               ),
-            if (entry.blockTime case final time?)
+            if (detail?.blockTime ?? entry.blockTime case final time?)
               TokenDetailField(
                 label: l10n.transactionDetailBlockTime,
                 value: Text(
@@ -105,6 +176,20 @@ class TransactionDetail extends StatelessWidget {
               ),
           ],
         ),
+        const SizedBox(height: _spacing),
+        ...switch (transaction) {
+          AsyncData(value: final value?) => _sections(l10n, value),
+          AsyncLoading() || AsyncError(retrying: true) => [
+            DetailProgressIndicator(
+              semanticsLabel: l10n.transactionDetailLoading,
+            ),
+          ],
+          AsyncError(error: UnsupportedTransactionVersion()) => [
+            Text(l10n.transactionDetailUnsupportedVersion),
+          ],
+          AsyncData() ||
+          AsyncError() => [Text(l10n.transactionDetailNotAvailable)],
+        },
       ],
     );
   }

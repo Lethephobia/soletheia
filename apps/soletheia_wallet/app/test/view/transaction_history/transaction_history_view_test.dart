@@ -7,16 +7,43 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account/account_list_tile.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/view/account_detail.dart';
 import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_history.dart';
+import 'package:soletheia/view/transaction_instruction_detail.dart';
 import 'package:soletheia/wallet_account.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/wallet_account_test_container.dart';
+
+class _TransactionReader implements TransactionReader {
+  final signatures = <TransactionSignature>[];
+  final requests = <Completer<Transaction?>>[];
+
+  @override
+  Future<Transaction?> fetchBySignature(TransactionSignature signature) {
+    signatures.add(signature);
+    final request = Completer<Transaction?>();
+    requests.add(request);
+    return request.future;
+  }
+}
+
+class _IdlReader implements ProgramIdlReader {
+  final programs = <AccountAddress>[];
+  final documents = StreamController<ProgramIdl?>();
+
+  @override
+  Stream<ProgramIdl?> watch(AccountAddress program) {
+    programs.add(program);
+    return documents.stream;
+  }
+}
 
 class _HistoryReader implements TransactionHistoryReader {
   final addresses = <AccountAddress>[];
@@ -77,7 +104,70 @@ void main() {
     );
   }
 
-  Future<void> openHistory(WidgetTester tester) async {
+  Transaction transaction(int id, {List<int?> heights = const [2]}) {
+    final call = TransactionInstruction(
+      programIdIndex: TransactionAccountIndex(1),
+      accounts: [
+        TransactionAccountIndex(0),
+        TransactionAccountIndex(2),
+        TransactionAccountIndex(0),
+      ],
+      data: InstructionData(Uint8List.fromList([1, 2, 3])),
+    );
+    return Transaction(
+      version: TransactionVersion.v0,
+      slot: entry(id).slot,
+      blockTime: entry(id).blockTime,
+      signatures: [entry(id).signature],
+      accounts: [
+        TransactionAccount(
+          pubkey: first,
+          signer: true,
+          writable: true,
+          source: TransactionAccountSource.transaction,
+        ),
+        TransactionAccount(
+          pubkey: second,
+          signer: false,
+          writable: false,
+          source: TransactionAccountSource.transaction,
+        ),
+        TransactionAccount(
+          pubkey: AccountAddress(Uint8List(32)..last = 20 + id),
+          signer: false,
+          writable: true,
+          source: TransactionAccountSource.lookupTable,
+        ),
+      ],
+      instructions: [call, call],
+      meta: TransactionMeta(
+        fee: Lamports(BigInt.from(5000)),
+        err: entry(id).err,
+        innerInstructions: [
+          TransactionInnerInstructions(
+            index: InstructionIndex(0),
+            instructions: [
+              for (final height in heights)
+                TransactionInstruction(
+                  programIdIndex: TransactionAccountIndex(1),
+                  accounts: const [],
+                  data: InstructionData(Uint8List(0)),
+                  stackHeight: height == null
+                      ? null
+                      : InstructionStackHeight(height),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> openHistory(
+    WidgetTester tester, {
+    TransactionReader Function(RpcEndpoint)? transactionReader,
+    ProgramIdlReader? idlReader,
+  }) async {
     final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
       await repo.save(const TestUnitOfWork(), WalletAccount(address: address));
@@ -86,6 +176,8 @@ void main() {
     custom = _HistoryReader();
     container = await walletAccountTestContainer(
       repository: repo,
+      transactionReader: transactionReader,
+      programIdlReader: idlReader == null ? null : (_) => idlReader,
       historyReader: (endpoint) {
         return endpoint == Cluster.mainnet.defaultEndpoint ? mainnet : custom;
       },
@@ -100,6 +192,495 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
   }
+
+  testWidgets(
+    'shows ordered calls and account roles, then opens an account in History',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1600, 1640);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(
+        tester,
+        transactionReader: (endpoint) {
+          expect(endpoint, Cluster.mainnet.defaultEndpoint);
+          return reader;
+        },
+      );
+      mainnet.heads.single.add(window([2, 1]));
+      await tester.pumpAndSettle();
+      expect(reader.requests, isEmpty);
+      await tester.tap(find.text('memo 1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(reader.signatures, [entry(1).signature]);
+      expect(find.text('BlockhashNotFound'), findsOneWidget);
+      expect(find.byType(DetailProgressIndicator), findsOneWidget);
+      reader.requests.single.complete(transaction(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Fee'), findsOneWidget);
+      final amount = find.text('0.000005 SOL');
+      expect(amount, findsOneWidget);
+      final colors = Theme.of(tester.element(amount)).colorScheme;
+      final span = tester.widget<Text>(amount).textSpan! as TextSpan;
+      final unit = span.children!.whereType<TextSpan>().single;
+      expect(unit.text, 'SOL');
+      expect(unit.style?.color, colors.onSurfaceVariant);
+      expect(find.text('5,000 lamports'), findsOneWidget);
+      expect(find.text('Transaction version'), findsOneWidget);
+      expect(find.text('v0'), findsOneWidget);
+      expect(find.text('Signature'), findsOneWidget);
+      expect(find.text('Instructions'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
+      final outer = find.text('Instruction 0');
+      final inner = find.text('Inner instruction 0.0');
+      expect(
+        tester.getTopLeft(outer).dy,
+        lessThan(tester.getTopLeft(inner).dy),
+      );
+      expect(
+        tester.getTopLeft(inner).dy,
+        lessThan(tester.getTopLeft(find.text('Instruction 1')).dy),
+      );
+      expect(find.text('Program #1'), findsNWidgets(3));
+      expect(find.byType(ExpansionTile), findsNothing);
+      expect(find.text('Data (Base58)'), findsNothing);
+      await tester.tap(outer);
+      await tester.pumpAndSettle();
+      expect(find.text('Account indices'), findsNothing);
+      expect(
+        tester
+            .widgetList<AccountListTile>(find.byType(AccountListTile))
+            .map((tile) => tile.address),
+        [second, first, transaction(1).accounts.last.pubkey, first],
+      );
+      expect(find.text('Arguments'), findsNothing);
+      expect(find.text('Data (Base58)'), findsOneWidget);
+      expect(find.text('IDL'), findsNothing);
+      expect(find.text('Cross-program invocations'), findsOneWidget);
+      await tester.tap(inner);
+      await tester.pumpAndSettle();
+      expect(find.text('No data.'), findsOneWidget);
+      expect(find.text('Cross-program invocations'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Cross-program invocations'), findsOneWidget);
+      await tester.tap(find.text(first.toBase58()).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionInstructionDetailView), findsOneWidget);
+      expect(find.text('Ldp'), findsOneWidget);
+      expect(find.text(second.toBase58()), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(inner);
+      await tester.pumpAndSettle();
+      expect(find.text('Stack height'), findsOneWidget);
+      expect(find.text('No accounts.'), findsOneWidget);
+      expect(find.text('No data.'), findsOneWidget);
+      expect(find.text('Ldp'), findsNothing);
+      await tester.tap(find.text(second.toBase58()));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Inner instruction 0.0'), findsOneWidget);
+      expect(find.text('No data.'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Fee payer · Signer · Writable'), findsOneWidget);
+      expect(find.text('Read-only'), findsOneWidget);
+      expect(find.text('Writable · Lookup table'), findsOneWidget);
+      mainnet.heads.single.add(window([3, 2, 1]));
+      await tester.pumpAndSettle();
+      expect(reader.requests, hasLength(1));
+      final address = transaction(1).accounts.last.pubkey.toBase58();
+      await tester.ensureVisible(find.text(address));
+      await tester.tap(find.text(address));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      expect(
+        container.read(routerProvider).state.uri.path,
+        '/transactions/${entry(1).signature.toBase58()}/account/$address',
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Instruction 0'), findsOneWidget);
+      for (final width in [320.0, 1600.0]) {
+        tester.view.physicalSize = Size(width, 1640);
+        await tester.pumpAndSettle();
+        expect(find.text('Instructions'), findsOneWidget);
+        expect(find.text('Accounts'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      expect(reader.requests, hasLength(1));
+    },
+  );
+
+  testWidgets('shows only direct CPI children and follows nested calls back', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1640);
+    addTearDown(tester.view.reset);
+    final reader = _TransactionReader();
+    await openHistory(tester, transactionReader: (_) => reader);
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    reader.requests.single.complete(transaction(2, heights: [2, 3, 2, 3]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Instruction 0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inner instruction 0.2'), findsOneWidget);
+    expect(find.text('Inner instruction 0.1'), findsNothing);
+    await tester.tap(find.text('Inner instruction 0.0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inner instruction 0.2'), findsNothing);
+    expect(find.text('Inner instruction 0.3'), findsNothing);
+    await tester.tap(find.text('Inner instruction 0.1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cross-program invocations'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Cross-program invocations'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Inner instruction 0.2'), findsOneWidget);
+    expect(reader.requests, hasLength(1));
+  });
+
+  testWidgets('keeps unlabelled stack depths in the outer instruction group', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1640);
+    addTearDown(tester.view.reset);
+    final reader = _TransactionReader();
+    await openHistory(tester, transactionReader: (_) => reader);
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    reader.requests.single.complete(transaction(2, heights: [null, null]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Instruction 0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inner instruction 0.1'), findsOneWidget);
+    await tester.tap(find.text('Inner instruction 0.0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cross-program invocations'), findsNothing);
+    expect(find.text('Stack height'), findsNothing);
+  });
+
+  testWidgets(
+    'resolves program and instruction names once and opens the selected call',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 1500);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      final idls = _IdlReader();
+      addTearDown(idls.documents.close);
+      await openHistory(
+        tester,
+        transactionReader: (_) => reader,
+        idlReader: idls,
+      );
+      mainnet.heads.single.add(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      reader.requests.single.complete(transaction(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Instruction 0'), findsOneWidget);
+      final document = ProgramIdl(
+        address: first,
+        source: ProgramIdlSource.canonicalPmp,
+        authority: null,
+        json: const ProgramIdlJson('{}'),
+        name: const ProgramName('Example program'),
+        instructions: const [
+          ProgramIdlInstruction.anchor(
+            name: 'write',
+            discriminator: ProgramIdlDiscriminator([1, 2]),
+            args: [
+              ProgramIdlField(
+                name: 'count',
+                type: ProgramIdlType.primitive('u8'),
+              ),
+            ],
+          ),
+        ],
+      );
+      idls.documents.add(document);
+      await tester.pumpAndSettle();
+      expect(find.text('Example program'), findsNWidgets(3));
+      expect(find.text('write'), findsNWidgets(2));
+      expect(find.text('Inner instruction 0.0'), findsOneWidget);
+      await tester.tap(find.text('write').last);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(routerProvider).state.uri.path,
+        '/transactions/${entry(2).signature.toBase58()}/instruction/1',
+      );
+      expect(find.widgetWithText(AppBar, 'write'), findsOneWidget);
+      expect(find.text('Arguments'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'count'), findsOneWidget);
+      expect(find.text('u8'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('3')).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.text('u8')).dy),
+      );
+      await tester.tap(find.text('Canonical PMP'));
+      await tester.pumpAndSettle();
+      final uri = container.read(routerProvider).state.uri;
+      expect(uri.path, endsWith('/idl/instructions/write'));
+      expect(uri.queryParameters['programId'], second.toBase58());
+      expect(find.text('Arguments'), findsOneWidget);
+      expect(find.text('count'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('IDL reference'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Data (Base58)'), findsNothing);
+      for (final width in [1600.0, 360.0]) {
+        tester.view.physicalSize = Size(width, 1500);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(ListTile, 'count'), findsOneWidget);
+        expect(find.text('u8'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('3')).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(find.text('u8')).dy),
+        );
+        expect(find.text('Data (Base58)'), findsNothing);
+        expect(find.text('Ldp'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      idls.documents.add(
+        document.copyWith(
+          instructions: const [
+            ProgramIdlInstruction.anchor(
+              name: 'write',
+              discriminator: ProgramIdlDiscriminator([1, 2, 3]),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No arguments.'), findsOneWidget);
+      expect(find.text('Data (Base58)'), findsNothing);
+      expect(find.byTooltip('Copy instruction data'), findsNothing);
+      // The tag still matches, but this layout leaves a trailing byte.
+      idls.documents.add(
+        document.copyWith(
+          instructions: const [
+            ProgramIdlInstruction.anchor(
+              name: 'write',
+              discriminator: ProgramIdlDiscriminator([1, 2]),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('IDL'), findsOneWidget);
+      expect(find.text('Arguments'), findsNothing);
+      expect(find.text('Data (Base58)'), findsOneWidget);
+      expect(find.byTooltip('Copy instruction data'), findsOneWidget);
+      expect(find.text('Ldp'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('write'), findsNWidgets(2));
+      expect(idls.programs, [second]);
+      expect(reader.requests, hasLength(1));
+    },
+  );
+
+  testWidgets('shows every signature and the exact fee on a compact screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 1500);
+    addTearDown(tester.view.reset);
+    final reader = _TransactionReader();
+    await openHistory(tester, transactionReader: (_) => reader);
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    final sample = transaction(2);
+    reader.requests.single.complete(
+      Transaction(
+        version: TransactionVersion.legacy,
+        slot: sample.slot,
+        blockTime: BlockTime.fromUnixSeconds(1000),
+        signatures: [sample.signature, entry(3).signature],
+        accounts: [
+          sample.feePayer,
+          TransactionAccount(
+            pubkey: second,
+            signer: true,
+            writable: false,
+            source: TransactionAccountSource.transaction,
+          ),
+          sample.accounts.last,
+        ],
+        instructions: sample.instructions,
+        meta: TransactionMeta(
+          fee: Lamports(BigInt.one),
+          err: null,
+          innerInstructions: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Signature · Signer #0'), findsOneWidget);
+    expect(find.text('Signature · Signer #1'), findsOneWidget);
+    expect(find.text(sample.signature.toBase58()), findsOneWidget);
+    expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
+    expect(find.byTooltip('Copy signature'), findsNWidgets(2));
+    expect(find.text('Legacy'), findsOneWidget);
+    expect(find.text('Block time'), findsOneWidget);
+    expect(find.text('0.000000001 SOL'), findsOneWidget);
+    expect(find.text('1 lamport'), findsOneWidget);
+    expect(find.text('Inner instructions are unavailable.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('distinguishes missing execution metadata from a zero fee', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1600, 1500);
+    addTearDown(tester.view.reset);
+    final reader = _TransactionReader();
+    await openHistory(tester, transactionReader: (_) => reader);
+    mainnet.heads.single.add(window([2, 1]));
+    await tester.pumpAndSettle();
+    for (final id in [1, 2]) {
+      await tester.tap(find.text('memo $id'));
+      await tester.pump();
+      final sample = transaction(id);
+      reader.requests.last.complete(
+        Transaction(
+          version: TransactionVersion.v1,
+          slot: sample.slot,
+          blockTime: null,
+          signatures: sample.signatures,
+          accounts: sample.accounts,
+          instructions: sample.instructions,
+          meta: id == 1
+              ? null
+              : TransactionMeta(
+                  fee: Lamports(BigInt.zero),
+                  err: null,
+                  innerInstructions: const [],
+                ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('v1'), findsOneWidget);
+      expect(find.text('Instruction 0'), findsOneWidget);
+      if (id == 1) {
+        expect(find.text('Fee'), findsNothing);
+        expect(find.text('BlockhashNotFound'), findsOneWidget);
+        expect(find.text('Block time'), findsOneWidget);
+      } else {
+        expect(find.text('0 SOL'), findsOneWidget);
+        expect(find.text('0 lamports'), findsOneWidget);
+        expect(find.text('Inner instructions are unavailable.'), findsNothing);
+      }
+    }
+  });
+
+  testWidgets(
+    'retries network errors without hiding the summary and stops on unsupported versions',
+    (tester) async {
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      reader.requests.single.completeError(
+        TransactionReadFailed(Exception('offline')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Signature'), findsOneWidget);
+      expect(find.byType(DetailProgressIndicator), findsOneWidget);
+      expect(reader.requests, hasLength(1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(reader.requests, hasLength(2));
+      reader.requests.last.completeError(const UnsupportedTransactionVersion());
+      await tester.pumpAndSettle();
+      expect(
+        find.text('This transaction version is not supported.'),
+        findsOneWidget,
+      );
+      expect(find.byType(DetailProgressIndicator), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(reader.requests, hasLength(2));
+    },
+  );
+
+  testWidgets('ignores stale responses across signatures and RPC endpoints', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1600, 1200);
+    addTearDown(tester.view.reset);
+    final oldReader = _TransactionReader();
+    final newReader = _TransactionReader();
+    await openHistory(
+      tester,
+      transactionReader: (endpoint) {
+        return endpoint == Cluster.mainnet.defaultEndpoint
+            ? oldReader
+            : newReader;
+      },
+    );
+    mainnet.heads.single.add(window([2, 1]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(oldReader.signatures, [entry(1).signature, entry(2).signature]);
+    oldReader.requests.first.complete(transaction(1));
+    await tester.pump();
+    expect(find.text('Instructions'), findsNothing);
+    await container
+        .read(networkRepositoryProvider)
+        .saveEndpoint(
+          Cluster.mainnet,
+          RpcEndpoint(Uri.https('other.test', '/rpc')),
+        );
+    await tester.pump();
+    await tester.pump();
+    custom.heads.single.add(window([2]));
+    await tester.pump();
+    await tester.pump();
+    expect(newReader.signatures, [entry(2).signature]);
+    newReader.requests.single.complete(null);
+    oldReader.requests.last.complete(transaction(2));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Transaction details are unavailable.'),
+      findsOneWidget,
+    );
+    expect(find.text('Instructions'), findsNothing);
+    expect(find.text('Signature'), findsOneWidget);
+  });
 
   testWidgets(
     'shows a one-line memo preview and preserves the full memo in detail',

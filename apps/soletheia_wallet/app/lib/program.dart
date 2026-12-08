@@ -4,6 +4,7 @@ export 'program/program_idl.dart';
 export 'program/program_idl_category.dart';
 export 'program/program_idl_reader.dart';
 export 'program/program_idl_source_label.dart';
+export 'program/program_idl_type_formatter.dart';
 export 'program/program_idl_view_model.dart';
 export 'program/program_metadata.dart';
 export 'program/program_metadata_reader.dart';

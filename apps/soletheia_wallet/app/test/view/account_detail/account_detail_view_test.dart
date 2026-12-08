@@ -205,6 +205,7 @@ void main() {
     updates.add(reader.accounts[system]);
     await tester.pumpAndSettle();
     expect(find.text('1 SOL'), findsOneWidget);
+    expect(find.text('1,000,000,000 lamports'), findsOneWidget);
     updates.addError(AccountReadFailed(Exception()));
     await pumpUpdates(tester);
     expect(find.text('1 SOL'), findsOneWidget);
@@ -270,6 +271,7 @@ void main() {
     lookup.complete(null);
     await tester.pumpAndSettle();
     expect(find.text('0 SOL'), findsOneWidget);
+    expect(find.text('0 lamports'), findsOneWidget);
     expect(find.text('1 SOL'), findsNothing);
   });
 

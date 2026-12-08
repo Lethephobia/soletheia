@@ -25,7 +25,7 @@ class ProgramIdlIndexEntry {
     ProgramIdlCategory category,
   ) {
     return switch (category) {
-      ProgramIdlCategory.instructions => idl.instructions.map(
+      ProgramIdlCategory.instructions => idl.allInstructions.map(
         (item) => ProgramIdlIndexEntry(item.name, item.docs),
       ),
       ProgramIdlCategory.accounts => idl.accounts.map(

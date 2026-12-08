@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../account.dart';
 import '../../l10n.dart';
 import '../../token.dart';
-import 'format_mint_amount.dart';
 import 'mint_detail_group.dart';
 import 'mint_detail_view_model.dart';
 
@@ -85,9 +84,8 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
         MintDetailGroup(
           heading: l10n.mintExtensionWithheldAmount,
           child: TokenAmountLabel(
-            amount: formatMintAmount(
-              config.withheldAmount,
-              mint.decimals,
+            amount: formatDecimalAmount(
+              config.withheldAmount.toDecimalString(mint.decimals),
               l10n.localeName,
             ),
             symbol: symbol,
@@ -116,9 +114,8 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final rate = fee.transferFeeBasisPoints;
-    final amount = formatMintAmount(
-      fee.maximumFee,
-      mint.decimals,
+    final amount = formatDecimalAmount(
+      fee.maximumFee.toDecimalString(mint.decimals),
       l10n.localeName,
     );
     final unit = symbol?.value.trim() ?? '';

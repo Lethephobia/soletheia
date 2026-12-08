@@ -2,4 +2,5 @@ export 'router.dart'
     show
         TransactionHistoryShellRoute,
         TransactionHistoryRoute,
-        TransactionDetailRoute;
+        TransactionDetailRoute,
+        TransactionInstructionDetailRoute;

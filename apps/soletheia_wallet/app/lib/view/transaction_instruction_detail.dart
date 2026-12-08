@@ -1,0 +1,1 @@
+export 'transaction_instruction_detail/transaction_instruction_detail_view.dart';

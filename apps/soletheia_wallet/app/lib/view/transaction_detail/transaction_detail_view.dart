@@ -28,7 +28,11 @@ class TransactionDetailView extends ConsumerWidget {
       ),
       body: SafeArea(
         child: switch (detail) {
-          AsyncData(value: final entry?) => TransactionDetail(entry: entry),
+          AsyncData(value: final state?) => TransactionDetail(
+            entry: state.entry,
+            transaction: state.transaction,
+            instructions: state.instructions,
+          ),
           AsyncData() => Center(child: Text(l10n.transactionDetailUnavailable)),
           AsyncLoading() || AsyncError() =>
             wide
