@@ -423,6 +423,8 @@
   "@programIdlErrors": {"description": "Reference tab listing program errors in the IDL."},
   "programIdlJson": "IDL JSON",
   "@programIdlJson": {"description": "Heading for the formatted interface definition document."},
+  "programIdlJsonFormatting": "Formatting IDL JSON",
+  "@programIdlJsonFormatting": {"description": "Accessibility label while the IDL JSON is being formatted for display."},
   "programIdlCopyJson": "Copy IDL JSON",
   "@programIdlCopyJson": {"description": "Tooltip for copying the original, unformatted program IDL."},
   "programIdlJsonCopied": "IDL JSON copied.",

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../program.dart';
+import '../../responsive.dart';
 import '../../routing/program_idl_reference.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
@@ -27,33 +28,38 @@ class ProgramIdlTile extends ConsumerWidget {
     };
     if (idl == null && !result.hasError) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
+    final progress = DetailProgressIndicator(
+      semanticsLabel: l10n.programIdlRetrying,
+    );
     return Padding(
       padding: _padding,
-      child: TokenDetailSection(
-        children: [
-          if (result.hasError)
-            LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying),
-          if (idl != null)
-            TokenDetailField(
+      child: idl == null
+          ? progress
+          : TokenDetailField(
               label: l10n.programDetailIdl,
               value: TokenDetailTile(
-                leading: CircleAvatar(
-                  radius: _avatarRadius,
-                  backgroundColor: colors.surfaceContainerLowest,
-                  foregroundColor: colors.onSurfaceVariant,
-                  child: const Icon(Icons.data_object),
-                ),
+                leading: result.hasError
+                    ? SizedBox.square(
+                        dimension: 2 * _avatarRadius,
+                        child: progress,
+                      )
+                    : CircleAvatar(
+                        radius: _avatarRadius,
+                        backgroundColor: colors.surfaceContainerLowest,
+                        foregroundColor: colors.onSurfaceVariant,
+                        child: const Icon(Icons.data_object),
+                      ),
                 title: Text(programIdlSourceLabel(l10n, idl.source)),
                 subtitle: Text(
                   idl.address.toBase58(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                onTap: () => const ProgramIdlReferenceRoute().goRelative(context),
+                onTap: () {
+                  const ProgramIdlReferenceRoute().goRelative(context);
+                },
               ),
             ),
-        ],
-      ),
     );
   }
 }

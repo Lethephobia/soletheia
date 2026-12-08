@@ -84,7 +84,7 @@ class ProgramIdlOverviewView extends ConsumerWidget {
                     value: Text(l10n.programIdlNoAuthority),
                   ),
                 if (state.metadata.hasError)
-                  LinearProgressIndicator(
+                  DetailProgressIndicator(
                     semanticsLabel: l10n.programMetadataRetrying,
                   ),
                 if (metadata != null)

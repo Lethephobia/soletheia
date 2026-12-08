@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
-import '../responsive/detail_selection_area.dart';
+import '../responsive.dart';
 import 'metadata_uri_link.dart';
 import 'token_detail_field.dart';
 import 'token_metadata_view_model.dart';
@@ -31,7 +31,7 @@ class TokenMetadataUriField extends ConsumerWidget {
         children: [
           MetadataUriLink(uri.value),
           if (state.isRetrying)
-            LinearProgressIndicator(semanticsLabel: l10n.tokenMetadataRetrying),
+            DetailProgressIndicator(semanticsLabel: l10n.tokenMetadataRetrying),
           if (state.metadata?.json case final document?)
             Material(
               color: theme.colorScheme.surfaceContainerLowest,

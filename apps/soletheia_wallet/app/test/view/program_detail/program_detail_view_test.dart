@@ -434,7 +434,13 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Program metadata'), findsNothing);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final indicator = find.byType(CircularProgressIndicator);
+    expect(indicator, findsOneWidget);
+    expect(
+      tester.getCenter(indicator).dx,
+      tester.getCenter(find.byType(ProgramMetadataSection)).dx,
+    );
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
     expect(records.queries, [
@@ -443,7 +449,7 @@ void main() {
     ]);
     records.updates.add({address: metadata});
     await tester.pumpAndSettle();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(indicator, findsNothing);
     expect(find.text('Program metadata'), findsOneWidget);
     expect(find.text('Published description'), findsOneWidget);
     records.updates.add({});

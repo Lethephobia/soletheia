@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart'
         BackButton,
         BoxDecoration,
         CircleAvatar,
+        CircularProgressIndicator,
         CustomScrollView,
         DecoratedSliver,
         IconButton,
@@ -44,13 +45,13 @@ import '../../support/wallet_account_test_container.dart';
 class _Metadata implements ProgramMetadataReader {
   const _Metadata(this.records);
 
-  final Map<AccountAddress, ProgramMetadata> records;
+  final Stream<Map<AccountAddress, ProgramMetadata>> Function() records;
 
   @override
   Stream<Map<AccountAddress, ProgramMetadata>> watchMany(
     Set<AccountAddress> programs,
   ) {
-    return Stream.value(records);
+    return records();
   }
 }
 
@@ -132,7 +133,7 @@ void main() {
   Future<ProviderContainer> start(
     WidgetTester tester,
     double width, {
-    ProgramMetadata? metadata,
+    ProgramMetadataReader? metadata,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
@@ -157,9 +158,7 @@ void main() {
       repository: repository,
       accountReader: (_) => chain,
       programIdlReader: (_) => reader,
-      programMetadataReader: metadata == null
-          ? null
-          : (_) => _Metadata({address: metadata}),
+      programMetadataReader: metadata == null ? null : (_) => metadata,
     );
     await pumpWalletWidget(
       tester,
@@ -368,6 +367,59 @@ void main() {
     );
   }
 
+  testWidgets('keeps the IDL tile in place while retrying its lookup', (
+    tester,
+  ) async {
+    await start(tester, 390);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(TokenDetailTile, 'Canonical PMP');
+    final bounds = tester.getRect(tile);
+    final avatar = find.descendant(
+      of: tile,
+      matching: find.byType(CircleAvatar),
+    );
+    final center = tester.getCenter(avatar);
+    reader.updates.addError(ProgramIdlReadFailed(Exception()));
+    await tester.pump();
+    await tester.pump();
+    final indicator = find.descendant(
+      of: tile,
+      matching: find.byType(CircularProgressIndicator),
+    );
+    expect(tester.getCenter(indicator), center);
+    expect(tester.getRect(tile), bounds);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    reader.updates.add(document);
+    await tester.pumpAndSettle();
+    expect(avatar, findsOneWidget);
+    expect(indicator, findsNothing);
+  });
+
+  testWidgets('limits metadata retry progress to the overview section', (
+    tester,
+  ) async {
+    final updates =
+        StreamController<Map<AccountAddress, ProgramMetadata>>.broadcast();
+    addTearDown(updates.close);
+    await start(tester, 1280, metadata: _Metadata(() => updates.stream));
+    await tester.tap(find.byTooltip('Overview'));
+    await tester.pumpAndSettle();
+    updates.addError(ProgramMetadataReadFailed(Exception()));
+    await tester.pump();
+    await tester.pump();
+    final indicator = find.descendant(
+      of: find.byType(ProgramIdlOverviewView),
+      matching: find.byType(CircularProgressIndicator),
+    );
+    expect(indicator, findsOneWidget);
+    expect(find.text('Canonical PMP'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    updates.add({});
+    await tester.pumpAndSettle();
+    expect(indicator, findsNothing);
+  });
+
   testWidgets(
     'shows published program metadata and the flexible title in overview',
     (tester) async {
@@ -381,7 +433,11 @@ void main() {
         version: '1.2.3',
         contacts: const ['security@example.com'],
       );
-      await start(tester, 390, metadata: metadata);
+      await start(
+        tester,
+        390,
+        metadata: _Metadata(() => Stream.value({address: metadata})),
+      );
       await tester.tap(find.byTooltip('Overview'));
       await tester.pumpAndSettle();
       final overview = find.byType(ProgramIdlOverviewView);
@@ -661,6 +717,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       final copy = find.byTooltip('Copy IDL JSON');
+      expect(find.bySemanticsLabel('Formatting IDL JSON'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(
         find.ancestor(of: copy, matching: find.byType(AppBar)),
         findsNothing,

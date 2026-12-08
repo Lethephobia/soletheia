@@ -555,12 +555,16 @@ void main() {
         final requests = reader.requests.where((uri) => uri == inline);
         expect(requests, hasLength(1));
         if (!available) {
-          expect(find.byType(LinearProgressIndicator), findsOneWidget);
+          expect(find.byType(LinearProgressIndicator), findsNothing);
+          final indicator = tester.widget<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          );
+          expect(indicator.semanticsLabel, 'Retrying token metadata download');
           reader.documents[inline] = source;
           await tester.pump(const Duration(seconds: 1));
           await tester.pumpAndSettle();
           expect(requests, hasLength(2));
-          expect(find.byType(LinearProgressIndicator), findsNothing);
+          expect(find.byType(CircularProgressIndicator), findsNothing);
           expect(panel, findsOneWidget);
           expect(find.byTooltip('Copy metadata JSON'), findsOneWidget);
         } else {

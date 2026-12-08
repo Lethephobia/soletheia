@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../program.dart';
+import '../responsive.dart';
 import '../routing/token_list.dart';
 import '../token/token_detail_tile.dart';
 import 'account_address_avatar.dart';
@@ -19,7 +20,6 @@ class AccountListTile extends ConsumerWidget {
   });
 
   static const _avatarRadius = 18.0;
-  static const _indicatorPadding = EdgeInsets.all(6);
 
   final AccountAddress address;
   final bool isFirst;
@@ -44,11 +44,8 @@ class AccountListTile extends ConsumerWidget {
       leading: switch (account) {
         _ when state.isRetrying => SizedBox.square(
           dimension: 2 * _avatarRadius,
-          child: Padding(
-            padding: _indicatorPadding,
-            child: CircularProgressIndicator(
-              semanticsLabel: l10n.accountListTileRetrying,
-            ),
+          child: DetailProgressIndicator(
+            semanticsLabel: l10n.accountListTileRetrying,
           ),
         ),
         SystemAccountVariant() => AccountAddressAvatar(

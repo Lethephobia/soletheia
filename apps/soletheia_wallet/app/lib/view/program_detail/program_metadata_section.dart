@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
 
@@ -27,7 +28,7 @@ class ProgramMetadataSection extends ConsumerWidget {
         description == null ? null : Text(description.value),
       AsyncError(:final value) => TokenDetailSection(
         children: [
-          LinearProgressIndicator(
+          DetailProgressIndicator(
             semanticsLabel: AppLocalizations.of(context)
                 .programMetadataRetrying,
           ),
