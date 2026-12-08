@@ -28,9 +28,6 @@ class ProgramIdlReferenceShell extends ConsumerStatefulWidget {
 
 class _ProgramIdlReferenceShellState
     extends ConsumerState<ProgramIdlReferenceShell> {
-  static const _padding = EdgeInsets.fromLTRB(24, 4, 24, 16);
-  static const _gap = 24.0;
-
   @override
   void didUpdateWidget(ProgramIdlReferenceShell oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -55,25 +52,13 @@ class _ProgramIdlReferenceShellState
             LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying),
           Expanded(
             child: wide
-                ? SafeArea(
-                    child: Padding(
-                      padding: _padding,
-                      child: Row(
-                        children: [
-                          ListPane(
-                            child: ProgramIdlReferenceView(
-                              programId: widget.programId,
-                              selectedCategory: widget.category,
-                              selectedEntry: widget.entry,
-                            ),
-                          ),
-                          const SizedBox(width: _gap),
-                          Expanded(
-                            child: DetailPane.measure(child: widget.navigator),
-                          ),
-                        ],
-                      ),
+                ? ListDetailPanes(
+                    list: ProgramIdlReferenceView(
+                      programId: widget.programId,
+                      selectedCategory: widget.category,
+                      selectedEntry: widget.entry,
                     ),
+                    navigator: widget.navigator,
                   )
                 : widget.navigator,
           ),

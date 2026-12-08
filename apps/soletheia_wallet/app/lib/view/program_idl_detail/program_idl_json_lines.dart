@@ -7,7 +7,6 @@ import 'program_idl_json_view_model.dart';
 class ProgramIdlJsonLines extends ConsumerWidget {
   const ProgramIdlJsonLines({super.key, required this.document});
 
-  static const _padding = EdgeInsets.symmetric(horizontal: 12);
   final ProgramIdlJson document;
 
   @override
@@ -24,15 +23,7 @@ class ProgramIdlJsonLines extends ConsumerWidget {
       ),
       AsyncData(:final value) => SliverList.builder(
         itemCount: value.length,
-        itemBuilder: (context, index) {
-          return ColoredBox(
-            color: theme.colorScheme.surfaceContainerLowest,
-            child: Padding(
-              padding: _padding,
-              child: Text(value[index], style: style),
-            ),
-          );
-        },
+        itemBuilder: (context, index) => Text(value[index], style: style),
       ),
     };
   }

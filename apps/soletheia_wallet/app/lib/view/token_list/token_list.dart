@@ -54,7 +54,7 @@ class _TokenListState extends ConsumerState<TokenList> {
       primary: false,
       slivers: [
         SliverPadding(
-          padding: ListDetailLayout.listPadding,
+          padding: ListDetailPanes.listPadding,
           sliver: SliverMainAxisGroup(
             slivers: [
               if (balances != null)

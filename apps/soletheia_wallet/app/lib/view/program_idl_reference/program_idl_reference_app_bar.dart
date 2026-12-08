@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../program.dart';
-import '../../responsive.dart';
 import '../../routing/program_idl_reference.dart';
 import '../program_detail/program_detail_view_model.dart';
 
@@ -21,13 +19,11 @@ class ProgramIdlReferenceAppBar extends ConsumerWidget
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final name = ref.watch(
-      programDetailViewModelProvider(programId)
-          .select((value) => value.displayInfo.name?.value.trim()),
+    final (name, available) = ref.watch(
+      programDetailViewModelProvider(programId).select(
+        (state) => (state.referenceProgramName, state.idl.value != null),
+      ),
     );
-    final idl = ref.watch(programIdlViewModelProvider(programId)).value;
-    final available = idl != null;
-    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     return AppBar(
       notificationPredicate: (_) => false,
       leading: BackButton(
@@ -44,7 +40,7 @@ class ProgramIdlReferenceAppBar extends ConsumerWidget
             overflow: TextOverflow.ellipsis,
           ),
           Text(
-            name == null || name.isEmpty ? idl?.name?.value ?? programId : name,
+            name ?? programId,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -54,27 +50,18 @@ class ProgramIdlReferenceAppBar extends ConsumerWidget
         ],
       ),
       actions: [
-        if (available && !wide)
+        if (available) ...[
           IconButton(
             tooltip: l10n.programIdlOverview,
-            onPressed: () {
-              const ProgramIdlOverviewRoute().goRelative(context);
-            },
+            onPressed: () => const ProgramIdlOverviewRoute().open(context),
             icon: const Icon(Icons.info_outline),
           ),
-        if (available)
-          if (wide)
-            TextButton.icon(
-              onPressed: () => ProgramIdlJsonRoute.open(context),
-              icon: const Icon(Icons.code),
-              label: Text(l10n.programIdlViewJson),
-            )
-          else
-            IconButton(
-              tooltip: l10n.programIdlViewJson,
-              onPressed: () => ProgramIdlJsonRoute.open(context),
-              icon: const Icon(Icons.code),
-            ),
+          IconButton(
+            tooltip: l10n.programIdlViewJson,
+            onPressed: () => ProgramIdlJsonRoute.open(context),
+            icon: const Icon(Icons.data_object),
+          ),
+        ],
       ],
     );
   }

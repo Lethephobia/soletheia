@@ -15,11 +15,7 @@ class ProgramIdlEntryRoute extends RelativeGoRouteData
   // Selecting an index row replaces the current definition. Followed type
   // references stay in the URL so Back can retrace them without losing the index.
   void open(BuildContext context) {
-    final router = GoRouter.of(context);
-    final segments = router.state.uri.pathSegments;
-    final root = segments.indexOf(const ProgramIdlReferenceRoute().subLocation);
-    final base = Uri(pathSegments: ['', ...segments.take(root + 1)]);
-    router.go('$base/$subLocation');
+    ProgramIdlReferenceRoute._openDetail(context, this);
   }
 
   void openType(BuildContext context, String name) {

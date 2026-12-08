@@ -8,13 +8,21 @@ class ProgramIdlReferenceRoute extends RelativeGoRouteData
     return state.pathParameters['addressPath']!.split(',').last;
   }
 
+  // Overview and definitions are siblings, even when a nested type is open.
+  static void _openDetail(BuildContext context, RelativeGoRouteData detail) {
+    final router = GoRouter.of(context);
+    final segments = router.state.uri.pathSegments;
+    final root = segments.indexOf(const ProgramIdlReferenceRoute().subLocation);
+    final base = Uri(pathSegments: ['', ...segments.take(root + 1)]);
+    router.go('$base/${detail.subLocation}');
+  }
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    final programId = programIdOf(state);
     if (PaneBreakpoint.of(context).isAtLeast(Bp.expanded)) {
-      return ProgramIdlOverviewView(programId: programId);
+      return const DetailPanePlaceholder();
     }
-    return ProgramIdlReferenceView(programId: programId);
+    return ProgramIdlReferenceView(programId: programIdOf(state));
   }
 }
 

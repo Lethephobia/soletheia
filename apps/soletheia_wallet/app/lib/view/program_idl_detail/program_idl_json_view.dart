@@ -12,6 +12,9 @@ class ProgramIdlJsonView extends ConsumerWidget {
   const ProgramIdlJsonView({super.key, required this.programId});
 
   static const _padding = EdgeInsets.all(16);
+  static const _radius = BorderRadius.all(Radius.circular(12));
+  static const _contentPadding = EdgeInsetsDirectional.fromSTEB(12, 4, 4, 8);
+  static const _textPadding = EdgeInsets.only(top: 8);
   final String programId;
 
   @override
@@ -19,17 +22,7 @@ class ProgramIdlJsonView extends ConsumerWidget {
     final result = ref.watch(programIdlViewModelProvider(programId));
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.programIdlJson),
-        actions: [
-          if (result.value?.json case final document?)
-            IconButton(
-              tooltip: l10n.programIdlCopyJson,
-              icon: const Icon(Icons.copy),
-              onPressed: () => _copy(context, document),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: Text(l10n.programIdlJson)),
       body: SafeArea(
         child: Column(
           children: [
@@ -45,20 +38,56 @@ class ProgramIdlJsonView extends ConsumerWidget {
                   child: Text(l10n.programIdlUnavailable),
                 ),
                 AsyncData(value: final idl?) ||
-                AsyncError(value: final idl?) => DetailSelectionArea(
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverPadding(
-                        padding: _padding,
-                        sliver: ProgramIdlJsonLines(document: idl.json),
-                      ),
-                    ],
-                  ),
-                ),
+                AsyncError(value: final idl?) => _panel(context, idl.json),
               },
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _panel(BuildContext context, ProgramIdlJson document) {
+    final lines = SliverCrossAxisExpanded(
+      flex: 1,
+      sliver: SliverPadding(
+        padding: _textPadding,
+        sliver: ProgramIdlJsonLines(document: document),
+      ),
+    );
+    final copyButton = SliverConstrainedCrossAxis(
+      maxExtent: kMinInteractiveDimension,
+      sliver: SliverToBoxAdapter(
+        child: Material(
+          type: MaterialType.transparency,
+          child: IconButton(
+            tooltip: AppLocalizations.of(context).programIdlCopyJson,
+            icon: const Icon(Icons.copy),
+            onPressed: () => _copy(context, document),
+          ),
+        ),
+      ),
+    );
+    return DetailSelectionArea(
+      child: CustomScrollView(
+        primary: false,
+        scrollBehavior: ScrollConfiguration.of(context)
+            .copyWith(scrollbars: false),
+        slivers: [
+          SliverPadding(
+            padding: _padding,
+            sliver: DecoratedSliver(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                borderRadius: _radius,
+              ),
+              sliver: SliverPadding(
+                padding: _contentPadding,
+                sliver: SliverCrossAxisGroup(slivers: [lines, copyButton]),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

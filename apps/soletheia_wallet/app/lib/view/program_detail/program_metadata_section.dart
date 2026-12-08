@@ -75,29 +75,41 @@ class ProgramMetadataSection extends ConsumerWidget {
                 : l10n.programDetailMetadataImmutableValue,
           ),
         ),
-        for (final (label, uri) in [
-          (l10n.programDetailProjectUrl, metadata.projectUrl),
-          (l10n.programDetailSourceCode, metadata.sourceCode),
-          (l10n.programDetailSdk, metadata.sdk),
-          (l10n.programDetailSecurityPolicy, metadata.policy),
-        ])
-          if (uri != null)
-            TokenDetailField(label: label, value: MetadataUriLink(uri.value)),
-        for (final (label, value) in [
-          (l10n.programDetailVersion, metadata.version),
-          (l10n.programDetailNotification, metadata.notification),
-          (l10n.programDetailSourceRelease, metadata.sourceRelease),
-          (l10n.programDetailSourceRevision, metadata.sourceRevision),
-          (l10n.programDetailContacts, metadata.contacts.join('\n')),
-          (l10n.programDetailLanguages, metadata.preferredLanguages.join(', ')),
-          (l10n.programDetailEncryption, metadata.encryption),
-          (l10n.programDetailAuditors, metadata.auditors.join('\n')),
-          (l10n.programDetailAcknowledgements, metadata.acknowledgements),
-          (l10n.programDetailExpiry, metadata.expiry),
-        ])
-          if (value != null && value.isNotEmpty)
-            TokenDetailField(label: label, value: Text(value)),
+        ...documentFields(context, metadata),
       ],
     );
+  }
+
+  static List<Widget> documentFields(
+    BuildContext context,
+    ProgramMetadata metadata, {
+    String? programVersion,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      for (final (label, uri) in [
+        (l10n.programDetailProjectUrl, metadata.projectUrl),
+        (l10n.programDetailSourceCode, metadata.sourceCode),
+        (l10n.programDetailSdk, metadata.sdk),
+        (l10n.programDetailSecurityPolicy, metadata.policy),
+      ])
+        if (uri != null)
+          TokenDetailField(label: label, value: MetadataUriLink(uri.value)),
+      for (final (label, value) in [
+        if (metadata.version != programVersion)
+          (l10n.programDetailVersion, metadata.version),
+        (l10n.programDetailNotification, metadata.notification),
+        (l10n.programDetailSourceRelease, metadata.sourceRelease),
+        (l10n.programDetailSourceRevision, metadata.sourceRevision),
+        (l10n.programDetailContacts, metadata.contacts.join('\n')),
+        (l10n.programDetailLanguages, metadata.preferredLanguages.join(', ')),
+        (l10n.programDetailEncryption, metadata.encryption),
+        (l10n.programDetailAuditors, metadata.auditors.join('\n')),
+        (l10n.programDetailAcknowledgements, metadata.acknowledgements),
+        (l10n.programDetailExpiry, metadata.expiry),
+      ])
+        if (value != null && value.isNotEmpty)
+          TokenDetailField(label: label, value: Text(value)),
+    ];
   }
 }

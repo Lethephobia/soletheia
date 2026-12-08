@@ -30,8 +30,8 @@ class ProgramIdlReferenceView extends ConsumerStatefulWidget {
 
 class _ProgramIdlReferenceViewState
     extends ConsumerState<ProgramIdlReferenceView> {
-  static const _padding = EdgeInsets.fromLTRB(16, 8, 16, 0);
-  static const _listPadding = EdgeInsets.symmetric(vertical: 12);
+  static const _headerPadding = EdgeInsets.fromLTRB(16, 8, 16, 0);
+  static const _listSpacing = 12.0;
   static const _radius = Radius.circular(16);
   static const _gap = 2.0;
   late final TextEditingController _search;
@@ -65,9 +65,7 @@ class _ProgramIdlReferenceViewState
     if (wide) return body;
     return Scaffold(
       appBar: ProgramIdlReferenceAppBar(programId: widget.programId),
-      body: SafeArea(
-        child: Padding(padding: _padding, child: body),
-      ),
+      body: SafeArea(child: body),
     );
   }
 
@@ -86,39 +84,46 @@ class _ProgramIdlReferenceViewState
     final controller = DefaultTabController.of(context);
     return Column(
       children: [
-        SearchBar(
-          controller: _search,
-          backgroundColor: WidgetStatePropertyAll(
-            Theme.of(context).colorScheme.surfaceContainerHighest,
+        Padding(
+          padding: _headerPadding,
+          child: Column(
+            children: [
+              SearchBar(
+                controller: _search,
+                backgroundColor: WidgetStatePropertyAll(
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+                hintText: l10n.programIdlSearch,
+                leading: const Icon(Icons.search),
+                onChanged: ref.read(provider.notifier).search,
+                trailing: [
+                  if (text.isNotEmpty)
+                    IconButton(
+                      tooltip: l10n.programIdlClearSearch,
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _search.clear();
+                        ref.read(provider.notifier).search('');
+                      },
+                    ),
+                ],
+              ),
+              TabBar(
+                isScrollable: true,
+                tabs: [
+                  for (final category in ProgramIdlCategory.values)
+                    Tab(
+                      text: query.isEmpty
+                          ? category.label(l10n)
+                          : l10n.programIdlSearchTab(
+                              category.label(l10n),
+                              entries[category]!.length,
+                            ),
+                    ),
+                ],
+              ),
+            ],
           ),
-          hintText: l10n.programIdlSearch,
-          leading: const Icon(Icons.search),
-          onChanged: ref.read(provider.notifier).search,
-          trailing: [
-            if (text.isNotEmpty)
-              IconButton(
-                tooltip: l10n.programIdlClearSearch,
-                icon: const Icon(Icons.close),
-                onPressed: () {
-                  _search.clear();
-                  ref.read(provider.notifier).search('');
-                },
-              ),
-          ],
-        ),
-        TabBar(
-          isScrollable: true,
-          tabs: [
-            for (final category in ProgramIdlCategory.values)
-              Tab(
-                text: query.isEmpty
-                    ? category.label(l10n)
-                    : l10n.programIdlSearchTab(
-                        category.label(l10n),
-                        entries[category]!.length,
-                      ),
-              ),
-          ],
         ),
         Expanded(
           child: ListenableBuilder(
@@ -138,7 +143,9 @@ class _ProgramIdlReferenceViewState
               return ListView.separated(
                 key: PageStorageKey((category, query.isEmpty)),
                 primary: false,
-                padding: _listPadding,
+                padding: ListDetailPanes.listPadding.copyWith(
+                  top: _listSpacing,
+                ),
                 itemCount: rows.length,
                 separatorBuilder: (_, _) => const SizedBox(height: _gap),
                 itemBuilder: (context, i) {

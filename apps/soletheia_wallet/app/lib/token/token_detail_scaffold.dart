@@ -12,6 +12,7 @@ class TokenDetailScaffold extends StatelessWidget {
     this.flexibleTitle,
     required this.body,
     this.leading,
+    this.actions = const [WalletAccountMenuButton()],
     this.progress,
     this.expandedHeight,
     this.isBodySelectable = false,
@@ -24,6 +25,7 @@ class TokenDetailScaffold extends StatelessWidget {
   final String? subtitle;
   final Widget? flexibleTitle;
   final Widget? leading;
+  final List<Widget> actions;
   final Widget? progress;
   final Widget body;
 
@@ -34,7 +36,7 @@ class TokenDetailScaffold extends StatelessWidget {
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
-    final actions = wide ? null : const [WalletAccountMenuButton()];
+    final actions = wide ? null : this.actions;
     final scrollView = CustomScrollView(
       primary: false,
       key: PageStorageKey(address),

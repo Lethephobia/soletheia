@@ -51,7 +51,7 @@ class ProgramIdlScaffold extends StatelessWidget {
             IconButton(
               tooltip: AppLocalizations.of(context).programIdlViewJson,
               onPressed: () => ProgramIdlJsonRoute.open(context),
-              icon: const Icon(Icons.code),
+              icon: const Icon(Icons.data_object),
             ),
         ],
       ),
