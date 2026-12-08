@@ -9,6 +9,7 @@ import 'program_idl_entry_tile.dart';
 import 'program_idl_index_entry.dart';
 import 'program_idl_reference_app_bar.dart';
 import 'program_idl_reference_view_model.dart';
+import 'program_idl_tab_label.dart';
 
 class ProgramIdlReferenceView extends ConsumerStatefulWidget {
   const ProgramIdlReferenceView({
@@ -113,12 +114,12 @@ class _ProgramIdlReferenceViewState
                 tabs: [
                   for (final category in ProgramIdlCategory.values)
                     Tab(
-                      text: query.isEmpty
-                          ? category.label(l10n)
-                          : l10n.programIdlSearchTab(
-                              category.label(l10n),
-                              entries[category]!.length,
-                            ),
+                      child: ProgramIdlTabLabel(
+                        label: category.label(l10n),
+                        matchCount: query.isEmpty
+                            ? null
+                            : entries[category]!.length,
+                      ),
                     ),
                 ],
               ),

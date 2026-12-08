@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart'
     show
         AppBar,
         BackButton,
+        Badge,
         BoxDecoration,
         CircleAvatar,
         CircularProgressIndicator,
@@ -529,6 +530,33 @@ void main() {
     },
   );
 
+  testWidgets('shows a badge next to each matching IDL category', (
+    tester,
+  ) async {
+    await start(tester, 390);
+    final search = find.byType(SearchBar);
+    expect(find.byType(Badge), findsNothing);
+    await tester.enterText(search, 'mint');
+    await tester.pumpAndSettle();
+    expect(find.byType(Badge), findsNWidgets(5));
+    final types = find.widgetWithText(Tab, 'Types');
+    await tester.ensureVisible(types);
+    await tester.pumpAndSettle();
+    final badge = find.descendant(
+      of: types,
+      matching: find.widgetWithText(Badge, '2'),
+    );
+    expect(badge, findsOneWidget);
+    expect(
+      tester.getTopLeft(badge).dx - tester.getTopRight(find.text('Types')).dx,
+      4,
+    );
+    expect(find.bySemanticsLabel(RegExp('Types, 2 matches')), findsOneWidget);
+    await tester.enterText(search, '   ');
+    await tester.pumpAndSettle();
+    expect(find.byType(Badge), findsNothing);
+  });
+
   testWidgets(
     'keeps the detail while filtering and changing tabs and resizing',
     (tester) async {
@@ -539,12 +567,19 @@ void main() {
       await tester.enterText(find.byType(SearchBar), '6000');
       await tester.pumpAndSettle();
       expect(find.text('No matching definitions'), findsOneWidget);
-      final errors = find.widgetWithText(Tab, 'Errors (1)');
+      final errors = find.widgetWithText(Tab, 'Errors');
+      final badge = find.descendant(
+        of: errors,
+        matching: find.widgetWithText(Badge, '1'),
+      );
+      expect(find.byType(Badge), findsOneWidget);
+      expect(badge, findsOneWidget);
       await tester.ensureVisible(errors);
       await tester.pumpAndSettle();
       await tester.tap(errors);
       await tester.pumpAndSettle();
       expect(find.text('BadMint'), findsOneWidget);
+      expect(badge, findsOneWidget);
       expect(find.text('Initialize a new mint.'), findsOneWidget);
       await tester.tap(find.text('BadMint'));
       await tester.pumpAndSettle();
@@ -564,6 +599,7 @@ void main() {
       expect(find.widgetWithText(ListTile, 'BadMint'), findsOneWidget);
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
+      expect(find.byType(Badge), findsNothing);
       await tester.tap(
         find.descendant(
           of: find.byType(ProgramIdlReferenceAppBar),
