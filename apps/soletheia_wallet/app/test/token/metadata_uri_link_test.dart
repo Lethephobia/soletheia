@@ -41,14 +41,24 @@ void main() {
     addTearDown(() => UrlLauncherPlatform.instance = original);
   });
 
-  Future<void> showLink(WidgetTester tester, String url) async {
+  Future<void> showLink(
+    WidgetTester tester,
+    String url, {
+    bool button = false,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
           body: Align(
             alignment: Alignment.topLeft,
-            child: MetadataUriLink(Uri.parse(url)),
+            child: button
+                ? MetadataUriLink.button(
+                    Uri.parse(url),
+                    label: 'Website',
+                    icon: const Icon(Icons.language),
+                  )
+                : MetadataUriLink(Uri.parse(url)),
           ),
         ),
       ),
@@ -181,6 +191,39 @@ void main() {
         messenger.setMockMethodCallHandler(SystemChannels.platform, null);
       });
     });
+
+    testWidgets(
+      'project buttons open on tap and copy on secondary click or long press',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        tester.view.physicalSize = const Size(1000, 800);
+        await showLink(tester, url, button: true);
+        final button = find.text('Website');
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(launcher.opened, [url]);
+        await tester.tap(
+          button,
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(MenuItemButton, 'Copy URL'));
+        await tester.pumpAndSettle();
+        expect(copied, [url]);
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+        await tester.longPress(button);
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        await tester.tap(find.widgetWithText(ListTile, 'Copy URL'));
+        await tester.pumpAndSettle();
+        expect(copied, [url, url]);
+        expect(launcher.opened, [url]);
+      },
+    );
 
     testWidgets('opens at the secondary click and copies the complete URL', (
       tester,

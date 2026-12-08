@@ -664,8 +664,6 @@
   "@tokenAccountTileAssociatedTitle": {"description": "Title above the associated token account address in a holding."},
   "tokenMintAddress": "Mint address",
   "@tokenMintAddress": {"description": "Label for the public address of the selected mint."},
-  "mintDetailProjectMetadataHeading": "Project metadata",
-  "@mintDetailProjectMetadataHeading": {"description": "Heading for project links, additional fields and media supplied by token metadata."},
   "tokenMetaplexPda": "Metaplex PDA",
   "@tokenMetaplexPda": {"description": "Heading for the Metaplex program-derived metadata account of a mint."},
   "metadataAccountDetailTitle": "Token metadata account",

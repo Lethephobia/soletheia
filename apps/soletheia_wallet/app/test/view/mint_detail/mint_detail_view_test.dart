@@ -953,6 +953,7 @@ void main() {
               (hasMultipleFields ? 2 : 0) + (hasProjectMetadata ? 1 : 0),
             ),
           );
+          expect(find.text('Project metadata'), findsNothing);
           final program = find.byType(TokenProgramTile);
           final sections = [
             program,
@@ -968,7 +969,8 @@ void main() {
             ],
             if (hasProjectMetadata) ...[
               dividers.last,
-              find.text('Project metadata'),
+              find.text('Network'),
+              find.text('Test'),
             ],
           ];
           for (var i = 1; i < sections.length; i++) {

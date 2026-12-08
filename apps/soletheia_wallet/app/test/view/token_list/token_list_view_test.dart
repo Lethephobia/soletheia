@@ -57,6 +57,7 @@ class _OffchainMetadata implements TokenOffchainMetadataReader {
   Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
     return TokenOffchainMetadata(
       json: json,
+      description: const TokenDescription('A project description.'),
       externalUrl: TokenExternalUri(Uri.https('example.test', '/website')),
       extensions: TokenOffchainMetadataExtensions(
         tgann: TokenExternalUri(Uri.https('t.me', '/news')),
@@ -1181,6 +1182,26 @@ void main() {
         ),
         findsWidgets,
       );
+      expect(find.text('Project metadata'), findsNothing);
+      final description = find.text('A project description.');
+      final website = find.text('example.test');
+      expect(
+        tester.getBottomLeft(description).dy,
+        lessThan(tester.getTopLeft(website).dy),
+      );
+      for (final (label, url) in [
+        ('example.test', 'https://example.test/website'),
+        ('@news', 'https://t.me/news'),
+        ('@chat', 'https://t.me/chat'),
+      ]) {
+        final link = find.widgetWithText(Tooltip, label);
+        expect(tester.widget<Tooltip>(link).message, url);
+        expect(find.text(url), findsNothing);
+        expect(
+          tester.getBottomLeft(link).dy,
+          lessThan(tester.getTopLeft(find.text('Mint address')).dy),
+        );
+      }
       final mintAddressField = find
           .ancestor(
             of: find.text('Mint address'),
@@ -1347,21 +1368,6 @@ void main() {
         find.descendant(of: metadataTile, matching: find.text(metadataId)),
         findsOneWidget,
       );
-      await tester.scrollUntilVisible(
-        find.text('Website'),
-        180,
-        scrollable: find
-            .descendant(
-              of: find.byType(MintDetailView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(find.text('https://example.test/website'), findsOneWidget);
-      expect(find.text('Telegram announcements'), findsOneWidget);
-      expect(find.text('https://t.me/news'), findsOneWidget);
-      expect(find.text('Telegram group'), findsOneWidget);
-      expect(find.text('https://t.me/chat'), findsOneWidget);
       await tester.ensureVisible(metadataTile);
       await tester.tap(metadataTile);
       await tester.pumpAndSettle();

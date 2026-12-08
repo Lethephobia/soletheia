@@ -65,8 +65,6 @@ class MintDetail extends ConsumerWidget {
       }
     }
     final fields = [
-      if (extra?.externalUrl != null || extra?.extensions != null)
-        MintProjectLinks(mint: mint),
       for (final entry in state.additionalMetadata.value.entries)
         TokenDetailField(label: entry.key, value: Text(entry.value)),
       for (final attribute
@@ -127,6 +125,7 @@ class MintDetail extends ConsumerWidget {
             Text(description.value, style: theme.textTheme.bodyLarge),
             const SizedBox(height: _groupSpacing),
           ],
+          MintProjectLinks(mint: mint),
           overview,
           const SizedBox(height: _groupSpacing),
           MintDetailGroup(
@@ -153,10 +152,7 @@ class MintDetail extends ConsumerWidget {
           ],
           if (fields.isNotEmpty) ...[
             _sectionDivider,
-            MintDetailGroup(
-              heading: l10n.mintDetailProjectMetadataHeading,
-              child: TokenDetailSection(children: fields),
-            ),
+            TokenDetailSection(children: fields),
           ],
         ],
       ),

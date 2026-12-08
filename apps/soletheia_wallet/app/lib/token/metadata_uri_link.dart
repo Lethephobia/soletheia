@@ -8,9 +8,18 @@ import '../responsive.dart';
 import 'metadata_uri_clipper.dart';
 
 class MetadataUriLink extends StatefulWidget {
-  const MetadataUriLink(this.uri, {super.key});
+  const MetadataUriLink(this.uri, {super.key}) : label = null, icon = null;
+
+  const MetadataUriLink.button(
+    this.uri, {
+    super.key,
+    required String this.label,
+    required Widget this.icon,
+  });
 
   final Uri uri;
+  final String? label;
+  final Widget? icon;
 
   @override
   State<MetadataUriLink> createState() => _MetadataUriLinkState();
@@ -112,28 +121,30 @@ class _MetadataUriLinkState extends State<MetadataUriLink> {
           ),
         ],
         builder: (context, controller, child) {
+          final gestures = GestureDetector(
+            onSecondaryTapUp: (details) {
+              controller.open(position: details.localPosition);
+            },
+            child: GestureDetector(
+              supportedDevices: const {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.stylus,
+                PointerDeviceKind.invertedStylus,
+              },
+              onLongPressStart: (details) {
+                if (Bp.of(context) == Bp.compact) {
+                  _openSheet(text);
+                } else {
+                  controller.open(position: details.localPosition);
+                }
+              },
+              child: child,
+            ),
+          );
+          if (widget.label != null) return gestures;
           return ClipPath(
             clipper: MetadataUriClipper(_textKey, _highlightPadding),
-            child: GestureDetector(
-              onSecondaryTapUp: (details) {
-                controller.open(position: details.localPosition);
-              },
-              child: GestureDetector(
-                supportedDevices: const {
-                  PointerDeviceKind.touch,
-                  PointerDeviceKind.stylus,
-                  PointerDeviceKind.invertedStylus,
-                },
-                onLongPressStart: (details) {
-                  if (Bp.of(context) == Bp.compact) {
-                    _openSheet(text);
-                  } else {
-                    controller.open(position: details.localPosition);
-                  }
-                },
-                child: child,
-              ),
-            ),
+            child: gestures,
           );
         },
         child: FutureBuilder<bool>(
@@ -142,6 +153,21 @@ class _MetadataUriLinkState extends State<MetadataUriLink> {
             final canOpen =
                 snapshot.connectionState == ConnectionState.done &&
                 snapshot.data == true;
+            if (widget.label case final label?) {
+              return Tooltip(
+                message: text,
+                triggerMode: TooltipTriggerMode.manual,
+                child: TextButton.icon(
+                  onPressed: canOpen ? _open : null,
+                  icon: widget.icon,
+                  label: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              );
+            }
             final primary = Theme.of(context).colorScheme.primary;
             final label = Padding(
               padding: _highlightPadding,

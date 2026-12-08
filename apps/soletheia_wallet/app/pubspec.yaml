@@ -81,6 +81,7 @@ dev_dependencies:
 flutter:
   generate: true
   assets:
+    - assets/project_links/
     - assets/solana/logomark.png
     - assets/google_fonts/Noto_Sans_JP/static/
     - assets/google_fonts/Noto_Sans_JP/OFL.txt
