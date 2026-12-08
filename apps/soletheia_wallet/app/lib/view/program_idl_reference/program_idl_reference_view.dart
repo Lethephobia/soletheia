@@ -88,6 +88,9 @@ class _ProgramIdlReferenceViewState
       children: [
         SearchBar(
           controller: _search,
+          backgroundColor: WidgetStatePropertyAll(
+            Theme.of(context).colorScheme.surfaceContainerHighest,
+          ),
           hintText: l10n.programIdlSearch,
           leading: const Icon(Icons.search),
           onChanged: ref.read(provider.notifier).search,

@@ -184,7 +184,14 @@ void main() {
         expect(router.state.uri.path, endsWith('/idl'));
         expect(find.byType(ProgramIdlReferenceView), findsOneWidget);
         expect(find.text('API Reference'), findsOneWidget);
-        expect(find.byType(SearchBar), findsOneWidget);
+        final searchBar = find.byType(SearchBar);
+        expect(searchBar, findsOneWidget);
+        expect(
+          tester.widget<SearchBar>(searchBar).backgroundColor?.resolve({}),
+          Theme.of(tester.element(searchBar))
+              .colorScheme
+              .surfaceContainerHighest,
+        );
         if (width < 840) {
           await tester.tap(find.byTooltip('Overview'));
           await tester.pumpAndSettle();
