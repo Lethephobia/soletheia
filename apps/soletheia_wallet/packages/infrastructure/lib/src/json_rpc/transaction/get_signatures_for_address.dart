@@ -1,11 +1,10 @@
-import 'dart:convert';
-
 import 'package:application/account.dart';
 import 'package:application/network.dart';
 import 'package:application/transaction.dart';
 
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
+import 'transaction_execution_error_decoder.dart';
 
 class GetSignaturesForAddress
     extends JsonRpcMethod<List<TransactionHistoryEntry>> {
@@ -71,7 +70,7 @@ class GetSignaturesForAddress
       return TransactionHistoryEntry(
         signature: TransactionSignature.fromBase58(signature),
         slot: Slot(slot),
-        err: _decodeError(err),
+        err: TransactionExecutionErrorDecoder.decode(err),
         memo: memo is String ? TransactionMemo(memo) : null,
         blockTime: blockTime is int
             ? BlockTime.fromUnixSeconds(blockTime)
@@ -81,47 +80,5 @@ class GetSignaturesForAddress
       );
     }
     throw const JsonRpcInvalidResponse();
-  }
-
-  static TransactionExecutionError? _decodeError(Object? raw) {
-    if (raw == null) return null;
-    if (raw is String) return TransactionExecutionError.transaction(raw);
-    if (raw is! Map<String, Object?> || raw.length != 1) {
-      throw const JsonRpcInvalidResponse();
-    }
-    final variant = raw.entries.single;
-    if (variant.key == 'InstructionError') {
-      if (variant.value case [final int index, final error]) {
-        final instructionIndex = InstructionIndex(index);
-        if (error is String) {
-          return TransactionExecutionError.instruction(
-            instructionIndex: instructionIndex,
-            kind: error,
-          );
-        }
-        if (error is Map<String, Object?> && error.length == 1) {
-          final detail = error.entries.single;
-          if (detail.key == 'Custom') {
-            final code = detail.value;
-            if (code is! int) throw const JsonRpcInvalidResponse();
-            return TransactionExecutionError.instruction(
-              instructionIndex: instructionIndex,
-              kind: detail.key,
-              customCode: CustomProgramErrorCode(code),
-            );
-          }
-          return TransactionExecutionError.instruction(
-            instructionIndex: instructionIndex,
-            kind: detail.key,
-            detailsJson: jsonEncode(detail.value),
-          );
-        }
-      }
-      throw const JsonRpcInvalidResponse();
-    }
-    return TransactionExecutionError.transaction(
-      variant.key,
-      detailsJson: jsonEncode(variant.value),
-    );
   }
 }

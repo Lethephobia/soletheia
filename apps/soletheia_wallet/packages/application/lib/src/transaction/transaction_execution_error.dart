@@ -5,7 +5,7 @@ import 'instruction_index.dart';
 
 part 'transaction_execution_error.freezed.dart';
 
-/// An on-chain execution failure reported in a history entry's `err` field.
+/// An on-chain execution failure reported in a transaction's `err` field.
 @freezed
 sealed class TransactionExecutionError with _$TransactionExecutionError {
   const factory TransactionExecutionError.instruction({

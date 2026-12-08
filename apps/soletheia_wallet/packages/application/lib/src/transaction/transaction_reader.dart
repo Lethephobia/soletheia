@@ -1,0 +1,8 @@
+import 'transaction.dart';
+import 'transaction_signature.dart';
+
+abstract interface class TransactionReader {
+  /// Returns null if this RPC node cannot find the transaction at the
+  /// requested commitment. A failed transaction still has a result.
+  Future<Transaction?> fetchBySignature(TransactionSignature signature);
+}

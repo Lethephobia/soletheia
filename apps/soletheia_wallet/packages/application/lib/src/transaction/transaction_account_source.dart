@@ -1,0 +1,4 @@
+enum TransactionAccountSource {
+  transaction,
+  lookupTable,
+}

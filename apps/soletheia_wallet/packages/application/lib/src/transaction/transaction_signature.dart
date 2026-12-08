@@ -7,7 +7,7 @@ import 'transaction_signature_exception.dart';
 
 part 'transaction_signature.freezed.dart';
 
-/// The first Ed25519 signature of a Solana transaction.
+/// An Ed25519 signature. The first signature identifies the transaction.
 @Freezed(copyWith: false)
 sealed class TransactionSignature with _$TransactionSignature {
   factory TransactionSignature(Uint8List bytes) = _TransactionSignature;
