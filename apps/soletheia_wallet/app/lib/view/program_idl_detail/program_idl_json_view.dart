@@ -7,6 +7,7 @@ import '../../l10n.dart';
 import '../../program.dart';
 import '../../responsive.dart';
 import 'program_idl_json_lines.dart';
+import 'program_idl_json_view_model.dart';
 
 class ProgramIdlJsonView extends ConsumerWidget {
   const ProgramIdlJsonView({super.key, required this.programId});
@@ -37,8 +38,8 @@ class ProgramIdlJsonView extends ConsumerWidget {
                 AsyncData(value: null) => Center(
                   child: Text(l10n.programIdlUnavailable),
                 ),
-                AsyncData(value: final idl?) ||
-                AsyncError(value: final idl?) => _panel(context, idl.json),
+                AsyncData(value: final idl?) || AsyncError(value: final idl?) =>
+                  _document(context, ref, idl.json),
               },
             ),
           ],
@@ -47,12 +48,32 @@ class ProgramIdlJsonView extends ConsumerWidget {
     );
   }
 
-  Widget _panel(BuildContext context, ProgramIdlJson document) {
+  Widget _document(
+    BuildContext context,
+    WidgetRef ref,
+    ProgramIdlJson document,
+  ) {
+    final result = ref.watch(programIdlJsonViewModelProvider(document));
+    final List<String> content;
+    switch (result) {
+      case AsyncLoading() || AsyncError(retrying: true):
+        return Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: AppLocalizations.of(context)
+                .programIdlJsonFormatting,
+          ),
+        );
+      case AsyncError():
+        content = [document.value];
+      case AsyncData(:final value):
+        content = value;
+    }
+
     final lines = SliverCrossAxisExpanded(
       flex: 1,
       sliver: SliverPadding(
         padding: _textPadding,
-        sliver: ProgramIdlJsonLines(document: document),
+        sliver: ProgramIdlJsonLines(lines: content),
       ),
     );
     final copyButton = SliverConstrainedCrossAxis(

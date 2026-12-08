@@ -319,7 +319,7 @@
   "@programDetailNoUpgradeAuthority": {"description": "Value for a Loader v3 program with a confirmed absent upgrade authority."},
   "programDetailIdl": "IDL",
   "@programDetailIdl": {"description": "Heading above the program's interface definition tile."},
-  "programIdlTitle": "API Reference",
+  "programIdlTitle": "IDL reference",
   "@programIdlTitle": {"description": "Title of the program interface definition screen."},
   "programIdlProgramId": "Program ID",
   "@programIdlProgramId": {"description": "Address of the program described by the IDL, distinct from the IDL account address."},

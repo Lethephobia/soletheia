@@ -212,7 +212,7 @@ void main() {
         final router = container.read(routerProvider);
         expect(router.state.uri.path, endsWith('/idl'));
         expect(find.byType(ProgramIdlReferenceView), findsOneWidget);
-        expect(find.text('API Reference'), findsOneWidget);
+        expect(find.text('IDL reference'), findsOneWidget);
         final searchBar = find.byType(SearchBar);
         expect(searchBar, findsOneWidget);
         expect(
@@ -717,8 +717,22 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       final copy = find.byTooltip('Copy IDL JSON');
+      final view = find.byType(ProgramIdlJsonView);
+      final progress = find.descendant(
+        of: view,
+        matching: find.byType(CircularProgressIndicator),
+      );
       expect(find.bySemanticsLabel('Formatting IDL JSON'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(
+        find.descendant(of: view, matching: find.byType(DecoratedSliver)),
+        findsNothing,
+      );
+      expect(copy, findsNothing);
+      final center = tester.getCenter(progress);
+      await waitForJson(tester, container, document.json);
+      expect(progress, findsNothing);
+      expect(copy, findsOneWidget);
       expect(
         find.ancestor(of: copy, matching: find.byType(AppBar)),
         findsNothing,
@@ -730,14 +744,13 @@ void main() {
       expect(find.text('IDL JSON copied.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
 
-      await waitForJson(tester, container, document.json);
       final jsonLine = find.textContaining('18446744073709551615');
-      final view = find.byType(ProgramIdlJsonView);
       final scroll = find.descendant(
         of: view,
         matching: find.byType(CustomScrollView),
       );
       final bounds = tester.getRect(scroll);
+      expect(center, bounds.center);
       expect(bounds.width, tester.getSize(view).width);
       expect(
         find.descendant(of: view, matching: find.bySubtype<RawScrollbar>()),
