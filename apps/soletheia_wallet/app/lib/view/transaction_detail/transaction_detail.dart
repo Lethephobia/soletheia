@@ -66,7 +66,7 @@ class TransactionDetail extends StatelessWidget {
               TokenDetailField(
                 label: l10n.transactionDetailBlockTime,
                 value: Text(
-                  TransactionHistoryLabels.timestamp(context, time.value),
+                  TransactionHistoryLabels.timestamp(time.value),
                 ),
               ),
             if (entry.memo case final memo? when memo.value.isNotEmpty)

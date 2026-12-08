@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:clock/clock.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,6 +102,152 @@ void main() {
   }
 
   testWidgets(
+    'shows a one-line memo preview and preserves the full memo in detail',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 740);
+      addTearDown(tester.view.reset);
+      await openHistory(tester);
+      const memo =
+          'Payment\r\nfor December\nincluding all outstanding invoices and delivery fees.';
+      final transaction = entry(2).copyWith(memo: const TransactionMemo(memo));
+      mainnet.heads.single.add(window([]).copyWith(entries: [transaction]));
+      await tester.pumpAndSettle();
+
+      final preview = find.text(
+        'Payment for December including all outstanding invoices and delivery fees.',
+      );
+      final text = tester.widget<Text>(preview);
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(
+        tester.renderObject<RenderParagraph>(preview).didExceedMaxLines,
+        isTrue,
+      );
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      expect(find.text(memo), findsOneWidget);
+      expect(tester.widget<Text>(find.text(memo)).maxLines, isNull);
+    },
+  );
+
+  testWidgets('updates trailing time without reloading history', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    addTearDown(tester.view.reset);
+    await openHistory(tester);
+    final time = clock.now().subtract(const Duration(seconds: 58));
+    final recent = entry(3).copyWith(blockTime: BlockTime(time));
+    final signature = recent.signature.toBase58();
+    mainnet.heads.single.add(
+      window([]).copyWith(
+        entries: [
+          recent,
+          entry(2).copyWith(confirmationStatus: null),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.widgetWithText(ListTile, signature);
+    final tile = tester.widget<ListTile>(row);
+    final avatar = find.descendant(
+      of: row,
+      matching: find.byType(CircleAvatar),
+    );
+    final colors = Theme.of(tester.element(row)).colorScheme;
+    expect(tester.getSize(avatar), const Size.square(36));
+    expect(
+      tester.widget<CircleAvatar>(avatar).backgroundColor,
+      colors.surfaceContainerLowest,
+    );
+    final check = find.descendant(
+      of: avatar,
+      matching: find.byIcon(Icons.check),
+    );
+    expect(IconTheme.of(tester.element(check)).color, colors.onSurfaceVariant);
+    expect(tile.trailing, isNotNull);
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'memo 2')).trailing,
+      isNull,
+    );
+    expect(find.text('Succeeded'), findsOneWidget);
+    expect(find.byTooltip(signature), findsNothing);
+    final title = tester.widget<Text>(find.text(signature));
+    expect(title.maxLines, 1);
+    expect(title.overflow, TextOverflow.ellipsis);
+    final trailing = find.byWidget(tile.trailing!);
+    expect(
+      find.descendant(of: trailing, matching: find.text('Just now')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getRect(trailing).left,
+      greaterThan(tester.getRect(find.text(signature)).right),
+    );
+    expect(find.text('Slot 3'), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('1 min ago'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 4));
+    expect(find.text('5 min ago'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 55));
+    expect(find.text('1 hour ago'), findsOneWidget);
+    await tester.pump(const Duration(hours: 22));
+    expect(find.text('23 hours ago'), findsOneWidget);
+    await tester.pump(const Duration(hours: 1));
+    expect(find.text('1 day ago'), findsOneWidget);
+    await tester.pump(const Duration(days: 5));
+    expect(find.text('6 days ago'), findsOneWidget);
+    await tester.pump(const Duration(days: 1));
+    expect(
+      find.text(time.toLocal().toIso8601String().split('T').first),
+      findsOneWidget,
+    );
+    expect(mainnet.heads, hasLength(1));
+    expect(mainnet.pages, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('replaces a pending timestamp when the block time changes', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    final now = clock.now();
+    final head = mainnet.heads.single;
+    head.add(
+      window([]).copyWith(
+        entries: [
+          entry(
+            2,
+          ).copyWith(blockTime: BlockTime(now.add(const Duration(seconds: 5)))),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Just now'), findsOneWidget);
+    head.add(
+      window([]).copyWith(
+        entries: [
+          entry(2).copyWith(
+            blockTime: BlockTime(now.subtract(const Duration(hours: 2))),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 hours ago'), findsOneWidget);
+    head.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(hours: 1));
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'memo 2')).trailing,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
     'keeps the selected signature across layout sizes and returns to the list',
     (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -123,6 +271,23 @@ void main() {
       );
       final list = find.byType(TransactionHistoryView);
       final detail = find.byType(TransactionDetailView);
+      expect(
+        find.descendant(of: detail, matching: find.text('Slot')),
+        findsOneWidget,
+      );
+      final local = entry(1).blockTime!.value.toLocal();
+      final iso = tester
+          .widget<Text>(
+            find.descendant(
+              of: detail,
+              matching: find.textContaining(
+                RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$'),
+              ),
+            ),
+          )
+          .data!;
+      expect(iso, startsWith(local.toIso8601String().split('.').first));
+      expect(DateTime.parse(iso), local.toUtc());
       final listScroll = find.byKey(
         const PageStorageKey('transaction-history'),
       );
@@ -157,6 +322,24 @@ void main() {
         matching: find.byType(ListTile),
       );
       expect(tester.widget<ListTile>(selected).selected, isTrue);
+      final avatar = find.descendant(
+        of: selected,
+        matching: find.byType(CircleAvatar),
+      );
+      final colors = Theme.of(tester.element(selected)).colorScheme;
+      expect(tester.getSize(avatar), const Size.square(36));
+      expect(
+        tester.widget<CircleAvatar>(avatar).backgroundColor,
+        colors.errorContainer,
+      );
+      final cross = find.descendant(
+        of: avatar,
+        matching: find.byIcon(Icons.close),
+      );
+      expect(
+        IconTheme.of(tester.element(cross)).color,
+        colors.onErrorContainer,
+      );
       await tester.tap(
         find.descendant(of: list, matching: find.text('memo 2')),
       );
@@ -166,6 +349,10 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<ListTile>(selected).selected, isFalse);
+      expect(
+        IconTheme.of(tester.element(cross)).color,
+        colors.onErrorContainer,
+      );
 
       // At this window width the rail leaves less than 840dp for History.
       tester.view.physicalSize = const Size(870, 840);
@@ -255,10 +442,9 @@ void main() {
         tester.getTopLeft(find.text('memo 4')).dy,
         lessThan(tester.getTopLeft(find.text('memo 1')).dy),
       );
-      expect(find.text('Slot 1'), findsOneWidget);
-      expect(find.text('Failed'), findsOneWidget);
-      expect(find.text('Succeeded'), findsNWidgets(3));
-      expect(find.text('Finalized'), findsNWidgets(4));
+      expect(find.text('Slot 1'), findsNothing);
+      expect(find.text('Failed · Finalized'), findsOneWidget);
+      expect(find.text('Succeeded · Finalized'), findsNWidgets(3));
       expect(find.text('Load older'), findsNothing);
       expect(mainnet.heads, hasLength(1));
     },

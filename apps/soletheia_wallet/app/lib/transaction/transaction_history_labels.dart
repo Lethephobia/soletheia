@@ -1,5 +1,4 @@
 import 'package:application/transaction.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 
@@ -19,15 +18,15 @@ abstract final class TransactionHistoryLabels {
     };
   }
 
-  static String timestamp(BuildContext context, DateTime timestamp) {
-    final material = MaterialLocalizations.of(context);
+  static String timestamp(DateTime timestamp) {
     final local = timestamp.toLocal();
-    return AppLocalizations.of(context).transactionHistoryTimestamp(
-      material.formatCompactDate(local),
-      material.formatTimeOfDay(
-        TimeOfDay.fromDateTime(local),
-        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-      ),
-    );
+    final offset = local.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hours = offset.abs().inHours.toString().padLeft(2, '0');
+    final minutes = (offset.abs().inMinutes % Duration.minutesPerHour)
+        .toString()
+        .padLeft(2, '0');
+    final seconds = local.toIso8601String().split('.').first;
+    return '$seconds$sign$hours:$minutes';
   }
 }

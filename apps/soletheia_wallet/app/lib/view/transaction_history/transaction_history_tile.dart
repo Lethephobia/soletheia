@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../routing/transaction_history.dart';
 import '../../transaction/transaction_history_labels.dart';
+import 'transaction_history_timestamp.dart';
 
 class TransactionHistoryTile extends StatelessWidget {
   const TransactionHistoryTile({
@@ -20,7 +21,8 @@ class TransactionHistoryTile extends StatelessWidget {
   final bool isLast;
 
   static const _outerCorner = Radius.circular(16);
-  static const _spacing = 12.0;
+  static const _avatarRadius = 18.0;
+  static final _lineBreaks = RegExp(r'[\r\n\u2028\u2029]+');
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +30,11 @@ class TransactionHistoryTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final signature = entry.signature.toBase58();
     final failed = entry.err != null;
+    final outcome = failed
+        ? l10n.transactionHistoryFailed
+        : l10n.transactionHistorySucceeded;
     final timestamp = entry.blockTime?.value;
-    final memo = entry.memo?.value;
+    final memo = entry.memo?.value.replaceAll(_lineBreaks, ' ').trim();
     final confirmation = TransactionHistoryLabels.confirmation(
       l10n,
       entry.confirmationStatus,
@@ -46,42 +51,34 @@ class TransactionHistoryTile extends StatelessWidget {
         selected: selected,
         selectedTileColor: colors.secondaryContainer,
         selectedColor: colors.onSecondaryContainer,
-        iconColor: failed ? colors.error : colors.onSurfaceVariant,
         onTap: () => TransactionDetailRoute(signature: signature).go(context),
-        leading: Icon(
-          failed ? Icons.error_outline : Icons.check_circle_outline,
+        leading: CircleAvatar(
+          radius: _avatarRadius,
+          backgroundColor: failed
+              ? colors.errorContainer
+              : colors.surfaceContainerLowest,
+          foregroundColor: failed
+              ? colors.onErrorContainer
+              : colors.onSurfaceVariant,
+          child: Icon(failed ? Icons.close : Icons.check),
         ),
-        title: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Tooltip(
-            message: signature,
-            excludeFromSemantics: true,
-            child: Text(
-              signature,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
+        title: Text(signature, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: timestamp == null
+            ? null
+            : TransactionHistoryTimestamp(
+                timestamp: timestamp,
+                selected: selected,
+              ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: _spacing,
-              children: [
-                Text(
-                  failed
-                      ? l10n.transactionHistoryFailed
-                      : l10n.transactionHistorySucceeded,
-                ),
-                if (confirmation != null) Text(confirmation),
-                Text(l10n.transactionHistorySlot(entry.slot.value)),
-                if (timestamp != null)
-                  Text(TransactionHistoryLabels.timestamp(context, timestamp)),
-              ],
+            Text(
+              confirmation == null
+                  ? outcome
+                  : l10n.transactionHistoryStatus(outcome, confirmation),
             ),
             if (memo != null && memo.isNotEmpty)
-              Text(memo, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(memo, maxLines: 1, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
