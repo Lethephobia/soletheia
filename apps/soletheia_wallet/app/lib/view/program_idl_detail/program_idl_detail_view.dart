@@ -9,6 +9,7 @@ import 'program_idl_definition_section.dart';
 import 'program_idl_instruction_accounts.dart';
 import 'program_idl_member.dart';
 import 'program_idl_member_list.dart';
+import 'program_idl_pda_details.dart';
 import 'program_idl_scaffold.dart';
 import 'program_idl_type_label.dart';
 
@@ -148,6 +149,12 @@ class ProgramIdlDetailView extends ConsumerWidget {
           sections.add(
             ProgramIdlInstructionAccounts(
               accounts: item.accounts,
+              pdas: idl.pdas,
+              accountPdas: {
+                for (final account in idl.accounts)
+                  if (account case CodamaIdlAccount(:final pda?))
+                    account.name: pda,
+              },
               remaining: remaining,
             ),
           );
@@ -177,6 +184,15 @@ class ProgramIdlDetailView extends ConsumerWidget {
             discriminator(item.discriminator);
           case CodamaIdlAccount():
             docs(item.docs);
+            if (item.pda case final name?) {
+              section(
+                l10n.programIdlPda,
+                ProgramIdlPdaDetails(
+                  definition: idl.pdas[name],
+                  name: name,
+                ),
+              );
+            }
             data(item.data);
         }
       case ProgramIdlCategory.types:

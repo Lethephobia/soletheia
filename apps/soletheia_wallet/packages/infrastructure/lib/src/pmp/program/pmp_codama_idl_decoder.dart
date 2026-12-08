@@ -25,7 +25,7 @@ abstract final class PmpCodamaIdlDecoder {
       docs: node.docs,
       data: _type(node['data']),
       size: node.decode('size', (size) => size.unsigned),
-      pda: node.decode('pda', (pda) => pda.name),
+      pda: node.decode('pda', _linkName),
       discriminators: node.list('discriminators', _rule),
     );
   }
@@ -80,7 +80,7 @@ abstract final class PmpCodamaIdlDecoder {
       isSigner: _signer(node['isSigner']),
       isWritable: node['isWritable'].asValue<bool>(),
       isOptional: node.optional<bool>('isOptional') ?? false,
-      accountLink: node.decode('accountLink', (link) => link.name),
+      accountLink: node.decode('accountLink', _linkName),
       defaultValue: node.decode('defaultValue', _value),
     );
   }
@@ -214,6 +214,41 @@ abstract final class PmpCodamaIdlDecoder {
     };
   }
 
+  static String _linkName(PmpIdlNode link) {
+    final program = link.decode('program', (program) => program.name);
+    return program == null ? link.name : '$program.${link.name}';
+  }
+
+  static ProgramIdlPda pda(PmpIdlNode node) {
+    return ProgramIdlPda(
+      seeds: node.list('seeds', (seed) {
+        return switch (seed.kind) {
+          'variablePdaSeedNode' => ProgramIdlSeed.variable(seed.name),
+          'constantPdaSeedNode' => ProgramIdlSeed.value(_value(seed['value'])),
+          final kind => ProgramIdlSeed.value(ProgramIdlValue.unknown(kind)),
+        };
+      }),
+      program: node.decode('programId', (program) {
+        return ProgramIdlSeed.value(ProgramIdlValue.publicKey(program.address));
+      }),
+    );
+  }
+
+  static ProgramIdlValue _pdaValue(PmpIdlNode node) {
+    final target = node['pda'];
+    return ProgramIdlValue.pda(
+      name: target.name,
+      program: target.decode('program', (program) => program.name),
+      definition: target.kind == 'pdaNode' ? pda(target) : null,
+      seeds: {
+        if (node['seeds'].raw != null)
+          for (final seed in node['seeds'].items)
+            seed.name: _value(seed['value']),
+      },
+      programId: node.decode('programId', _value),
+    );
+  }
+
   static ProgramIdlValue _value(PmpIdlNode node) {
     return switch (node.kind) {
       'numberValueNode' => ProgramIdlValue.number(
@@ -236,6 +271,11 @@ abstract final class PmpCodamaIdlDecoder {
       'constantValueNode' => ProgramIdlValue.constant(
         type: _type(node['type']),
         value: _value(node['value']),
+      ),
+      'pdaValueNode' => _pdaValue(node),
+      'programIdValueNode' => const ProgramIdlValue.programId(),
+      'dataValueNode' => ProgramIdlValue.argument(
+        node['path'].asValue<String>(),
       ),
       'argumentValueNode' => ProgramIdlValue.argument(node.name),
       'accountValueNode' => ProgramIdlValue.account(node.name),

@@ -43,7 +43,9 @@ abstract final class PmpIdlDocument {
       return value is String && value.trim().isNotEmpty ? value.trim() : null;
     }
 
-    final name = publicationField('name');
+    final name =
+        publicationField('name') ??
+        (codama ? publicationField('identifier') : null);
     return ProgramIdl(
       name: name == null ? null : ProgramName(name),
       version: publicationField('version'),
@@ -61,6 +63,11 @@ abstract final class PmpIdlDocument {
         'accounts',
         codama ? PmpCodamaIdlDecoder.account : PmpAnchorIdlDecoder.account,
       ),
+      pdas: {
+        if (codama && fields['pdas'].raw != null)
+          for (final pda in fields['pdas'].items)
+            pda.name: PmpCodamaIdlDecoder.pda(pda),
+      },
       types: codama
           ? fields.list('definedTypes', PmpCodamaIdlDecoder.typeDef)
           : fields.list('types', PmpAnchorIdlDecoder.typeDef),

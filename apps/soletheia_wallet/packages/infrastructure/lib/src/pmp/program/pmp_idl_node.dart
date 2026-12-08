@@ -40,7 +40,8 @@ class PmpIdlNode {
   }
 
   String get name {
-    final name = this['name'].asValue<String>();
+    final name =
+        optional<String>('name') ?? this['identifier'].asValue<String>();
     if (name.isEmpty) throw const FormatException('Missing IDL name');
     return name;
   }

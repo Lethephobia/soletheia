@@ -423,6 +423,182 @@ void main() {
     );
   }
 
+  for (final width in [390.0, 1280.0]) {
+    testWidgets('shows ordered Anchor seeds below PDA flags at $width', (
+      tester,
+    ) async {
+      final container = await start(tester, width);
+      reader.updates.add(
+        document.copyWith(
+          instructions: [
+            ProgramIdlInstruction.anchor(
+              name: 'deposit',
+              accounts: [
+                ProgramIdlInstructionAccount.composite(
+                  name: 'group',
+                  accounts: [
+                    ProgramIdlInstructionAccount.single(
+                      name: 'vault',
+                      writable: true,
+                      docs: const ['Holds the tokens.'],
+                      pda: ProgramIdlPda(
+                        seeds: const [
+                          ProgramIdlSeed.constant([118, 97, 117, 108, 116]),
+                          ProgramIdlSeed.account(path: 'authority'),
+                          ProgramIdlSeed.arg('config.id'),
+                          ProgramIdlSeed.constant([255, 0]),
+                        ],
+                        program: ProgramIdlSeed.constant(address.bytes),
+                      ),
+                    ),
+                  ],
+                ),
+                const ProgramIdlInstructionAccount.single(
+                  name: 'empty',
+                  pda: ProgramIdlPda(seeds: []),
+                ),
+                const ProgramIdlInstructionAccount.single(name: 'ordinary'),
+              ],
+            ),
+          ],
+        ),
+      );
+      container.read(routerProvider).go('$location/idl/instructions/deposit');
+      await tester.pumpAndSettle();
+      final tile = find.widgetWithText(ListTile, 'group.vault');
+      expect(find.widgetWithText(ListTile, 'PDA · Writable'), findsOneWidget);
+      expect(find.text('PDA · Read-only'), findsOneWidget);
+      expect(find.text('Read-only'), findsOneWidget);
+      expect(find.text('Seeds'), findsNWidgets(2));
+      expect(find.text('[]'), findsOneWidget);
+      expect(find.text('Derivation program'), findsOneWidget);
+      expect(find.text(id), findsOneWidget);
+      final seeds = find.text(
+        '["vault", accounts.authority, args.config.id, 0xff00]',
+      );
+      expect(
+        tester.getRect(seeds).top,
+        greaterThan(tester.getRect(tile).bottom),
+      );
+      expect(
+        tester.getRect(seeds).left,
+        tester.getRect(find.text('group.vault')).left,
+      );
+      expect(
+        tester.getRect(seeds).top,
+        greaterThan(tester.getRect(find.text('Holds the tokens.')).bottom),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'resolves Codama bindings in declaration order and keeps foreign links symbolic',
+    (tester) async {
+      final container = await start(tester, 390);
+      reader.updates.add(
+        document.copyWith(
+          pdas: const {
+            'vault': ProgramIdlPda(
+              seeds: [
+                ProgramIdlSeed.value(ProgramIdlValue.string('vault')),
+                ProgramIdlSeed.variable('owner'),
+                ProgramIdlSeed.variable('id'),
+              ],
+              program: ProgramIdlSeed.account(path: 'original'),
+            ),
+          },
+          instructions: const [
+            ProgramIdlInstruction.codama(
+              name: 'deposit',
+              accounts: [
+                ProgramIdlInstructionAccount.codama(
+                  name: 'vault',
+                  isWritable: true,
+                  isSigner: ProgramIdlSigner.notRequired,
+                  defaultValue: ProgramIdlValue.pda(
+                    name: 'vault',
+                    seeds: {
+                      'id': ProgramIdlValue.argument('config.id'),
+                      'owner': ProgramIdlValue.account('authority'),
+                    },
+                    programId: ProgramIdlValue.account('vaultProgram'),
+                  ),
+                ),
+                ProgramIdlInstructionAccount.codama(
+                  name: 'externalVault',
+                  isWritable: false,
+                  isSigner: ProgramIdlSigner.notRequired,
+                  defaultValue: ProgramIdlValue.pda(
+                    name: 'vault',
+                    program: 'anotherProgram',
+                    seeds: {'owner': ProgramIdlValue.account('payer')},
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      container.read(routerProvider).go('$location/idl/instructions/deposit');
+      await tester.pumpAndSettle();
+      expect(find.text('Default PDA · Writable'), findsOneWidget);
+      expect(
+        find.text('["vault", accounts.authority, args.config.id]'),
+        findsOneWidget,
+      );
+      expect(find.text('accounts.vaultProgram'), findsOneWidget);
+      expect(find.text('accounts.original'), findsNothing);
+      expect(
+        find.text('anotherProgram.vault(owner = accounts.payer)'),
+        findsOneWidget,
+      );
+      expect(find.text('Seeds'), findsOneWidget);
+    },
+  );
+
+  testWidgets('uses a linked Codama account PDA in both reference views', (
+    tester,
+  ) async {
+    final container = await start(tester, 1280);
+    final router = container.read(routerProvider);
+    reader.updates.add(
+      document.copyWith(
+        accounts: const [
+          ProgramIdlAccount.codama(
+            name: 'Vault',
+            pda: 'vault',
+            data: ProgramIdlType.struct([]),
+          ),
+        ],
+        pdas: const {
+          'vault': ProgramIdlPda(seeds: [ProgramIdlSeed.variable('owner')]),
+        },
+        instructions: const [
+          ProgramIdlInstruction.codama(
+            name: 'deposit',
+            accounts: [
+              ProgramIdlInstructionAccount.codama(
+                name: 'vault',
+                accountLink: 'Vault',
+                isWritable: true,
+                isSigner: ProgramIdlSigner.notRequired,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    router.go('$location/idl/instructions/deposit');
+    await tester.pumpAndSettle();
+    expect(find.text('PDA · Writable'), findsOneWidget);
+    expect(find.text('[owner]'), findsOneWidget);
+    router.go('$location/idl/accounts/Vault');
+    await tester.pumpAndSettle();
+    expect(find.text('PDA'), findsOneWidget);
+    expect(find.text('[owner]'), findsOneWidget);
+  });
+
   testWidgets('places notes below argument types and account flags', (
     tester,
   ) async {

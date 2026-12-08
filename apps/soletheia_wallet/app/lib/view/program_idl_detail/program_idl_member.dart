@@ -6,30 +6,41 @@ class ProgramIdlMember extends StatelessWidget {
     required this.name,
     required this.docs,
     this.supportingText,
+    this.details,
   });
 
-  static const _docsPadding = EdgeInsetsDirectional.fromSTEB(16, 0, 24, 12);
+  static const _bodyGap = 8.0;
+  static const _bodyPadding = EdgeInsetsDirectional.fromSTEB(16, 0, 24, 12);
 
   final String name;
   final List<String> docs;
   final Widget? supportingText;
+  final Widget? details;
 
   @override
   Widget build(BuildContext context) {
     final tile = ListTile(title: Text(name), subtitle: supportingText);
-    if (docs.isEmpty) return tile;
+    if (docs.isEmpty && details == null) return tile;
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         tile,
         Padding(
-          padding: _docsPadding,
-          child: Text(
-            docs.join('\n'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          padding: _bodyPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: _bodyGap,
+            children: [
+              if (docs.isNotEmpty)
+                Text(
+                  docs.join('\n'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ?details,
+            ],
           ),
         ),
       ],

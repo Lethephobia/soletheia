@@ -5,16 +5,21 @@ import '../../l10n.dart';
 import 'program_idl_definition_section.dart';
 import 'program_idl_member.dart';
 import 'program_idl_member_list.dart';
+import 'program_idl_pda_details.dart';
 
 class ProgramIdlInstructionAccounts extends StatelessWidget {
   const ProgramIdlInstructionAccounts({
     super.key,
     required this.accounts,
+    required this.pdas,
+    required this.accountPdas,
     this.remaining = const [],
   });
 
   final List<ProgramIdlInstructionAccount> accounts;
   final List<ProgramIdlRemainingAccounts> remaining;
+  final Map<String, ProgramIdlPda> pdas;
+  final Map<String, String> accountPdas;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +50,7 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
     List<ProgramIdlInstructionAccount> items, [
     String prefix = '',
   ]) sync* {
+    final l10n = AppLocalizations.of(context);
     for (final item in items) {
       final name = '$prefix${item.name}';
       switch (item) {
@@ -64,9 +70,17 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
                   ? ProgramIdlSigner.required
                   : ProgramIdlSigner.notRequired,
               item.optional,
+              pdaLabel: item.pda == null ? null : l10n.programIdlPda,
             ),
+            details: item.pda == null
+                ? null
+                : ProgramIdlPdaDetails(definition: item.pda),
           );
         case CodamaIdlInstructionAccount():
+          final value = item.defaultValue;
+          final pda = value is PdaIdlValue ? value : null;
+          final target = pda?.name ?? accountPdas[item.accountLink];
+          final program = pda?.program;
           yield ProgramIdlMember(
             name: name,
             docs: item.docs,
@@ -75,7 +89,22 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
               item.isWritable,
               item.isSigner,
               item.isOptional,
+              pdaLabel: switch (target) {
+                null => null,
+                _ when pda != null => l10n.programIdlDefaultPda,
+                _ => l10n.programIdlPda,
+              },
             ),
+            details: target == null
+                ? null
+                : ProgramIdlPdaDetails(
+                    definition:
+                        pda?.definition ??
+                        (program == null ? pdas[target] : null),
+                    name: program == null ? target : '$program.$target',
+                    seeds: pda?.seeds ?? const {},
+                    programId: pda?.programId,
+                  ),
           );
       }
     }
@@ -85,11 +114,13 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
     BuildContext context,
     bool writable,
     ProgramIdlSigner signer,
-    bool optional,
-  ) {
+    bool optional, {
+    String? pdaLabel,
+  }) {
     final l10n = AppLocalizations.of(context);
     return Text(
       [
+        ?pdaLabel,
         if (signer == ProgramIdlSigner.required) l10n.programIdlSigner,
         if (signer == ProgramIdlSigner.either) l10n.programIdlEitherSigner,
         writable ? l10n.programIdlWritable : l10n.programIdlReadOnly,

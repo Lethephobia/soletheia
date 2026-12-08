@@ -288,6 +288,68 @@ void main() {
   );
 
   test(
+    'keeps Codama PDA definitions and named seed bindings distinct',
+    () async {
+      final idl = await readDocument('''
+    {"kind":"rootNode","program":{
+      "kind":"programNode","identifier":"vaults",
+      "pdas":[{"kind":"pdaNode","identifier":"vault","programId":"$programId","seeds":[
+        {"kind":"constantPdaSeedNode","type":{"kind":"stringTypeNode","encoding":"utf8"},
+         "value":{"kind":"stringValueNode","string":"vault"}},
+        {"kind":"variablePdaSeedNode","identifier":"owner","type":{"kind":"publicKeyTypeNode"}},
+        {"kind":"variablePdaSeedNode","identifier":"id","type":{"kind":"numberTypeNode","format":"u8","endian":"le"}}
+      ]}],
+      "instructions":[{"identifier":"deposit","accounts":[
+        {"identifier":"vault","isWritable":true,"isSigner":false,"defaultValue":{
+          "kind":"pdaValueNode","pda":{"kind":"pdaLinkNode","identifier":"vault"},
+          "seeds":[
+            {"kind":"pdaSeedValueNode","identifier":"id","value":{"kind":"dataValueNode","path":"config.id"}},
+            {"kind":"pdaSeedValueNode","identifier":"owner","value":{"kind":"accountValueNode","identifier":"authority"}}
+          ],
+          "programId":{"kind":"accountValueNode","identifier":"vaultProgram"}
+        }},
+        {"name":"treasury","isWritable":false,"isSigner":false,"defaultValue":{
+          "kind":"pdaValueNode","pda":{"kind":"pdaNode","name":"treasury","seeds":[]}
+        }}
+      ]}]
+    }}
+    ''');
+      expect(idl.name, const ProgramName('vaults'));
+      expect(
+        idl.pdas['vault'],
+        ProgramIdlPda(
+          seeds: const [
+            ProgramIdlSeed.value(ProgramIdlValue.string('vault')),
+            ProgramIdlSeed.variable('owner'),
+            ProgramIdlSeed.variable('id'),
+          ],
+          program: ProgramIdlSeed.value(ProgramIdlValue.publicKey(program)),
+        ),
+      );
+      final accounts = idl.instructions.single.accounts
+          .cast<CodamaIdlInstructionAccount>();
+      expect(
+        accounts.first.defaultValue,
+        const ProgramIdlValue.pda(
+          name: 'vault',
+          seeds: {
+            'id': ProgramIdlValue.argument('config.id'),
+            'owner': ProgramIdlValue.account('authority'),
+          },
+          programId: ProgramIdlValue.account('vaultProgram'),
+        ),
+      );
+      expect(
+        accounts.last.defaultValue,
+        const ProgramIdlValue.pda(
+          name: 'treasury',
+          definition: ProgramIdlPda(seeds: []),
+        ),
+      );
+    },
+  );
+
+  test(
     'decodes Codama discriminator rules, arguments and account layouts',
     () async {
       const number = '{"kind":"numberTypeNode","format":"u8","endian":"le"}';

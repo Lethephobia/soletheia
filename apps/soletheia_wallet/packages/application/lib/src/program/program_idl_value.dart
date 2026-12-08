@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
+import 'program_idl_pda.dart';
 import 'program_idl_type.dart';
 
 part 'program_idl_value.freezed.dart';
@@ -25,6 +26,16 @@ sealed class ProgramIdlValue with _$ProgramIdlValue {
     required ProgramIdlType type,
     required ProgramIdlValue value,
   }) = ConstantIdlValue;
+
+  const factory ProgramIdlValue.pda({
+    required String name,
+    String? program,
+    ProgramIdlPda? definition,
+    @Default({}) Map<String, ProgramIdlValue> seeds,
+    ProgramIdlValue? programId,
+  }) = PdaIdlValue;
+
+  const factory ProgramIdlValue.programId() = ProgramIdIdlValue;
 
   const factory ProgramIdlValue.argument(String name) = ArgumentIdlValue;
 

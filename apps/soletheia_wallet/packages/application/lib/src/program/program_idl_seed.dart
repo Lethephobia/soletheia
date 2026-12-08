@@ -9,6 +9,10 @@ part 'program_idl_seed.freezed.dart';
 sealed class ProgramIdlSeed with _$ProgramIdlSeed {
   const factory ProgramIdlSeed.constant(List<int> value) = ConstantIdlSeed;
 
+  const factory ProgramIdlSeed.variable(String name) = VariableIdlSeed;
+
+  const factory ProgramIdlSeed.value(ProgramIdlValue value) = ValueIdlSeed;
+
   const factory ProgramIdlSeed.arg(String path) = ArgumentIdlSeed;
 
   const factory ProgramIdlSeed.account({
