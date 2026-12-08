@@ -5,42 +5,33 @@ class ProgramIdlMember extends StatelessWidget {
     super.key,
     required this.name,
     required this.docs,
-    this.value,
+    this.supportingText,
   });
 
-  static const _gap = 12.0;
-  static const _lineGap = 4.0;
+  static const _docsPadding = EdgeInsetsDirectional.fromSTEB(16, 0, 24, 12);
+
   final String name;
   final List<String> docs;
-  final Widget? value;
+  final Widget? supportingText;
 
   @override
   Widget build(BuildContext context) {
+    final tile = ListTile(title: Text(name), subtitle: supportingText);
+    if (docs.isEmpty) return tile;
     final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: _lineGap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: _gap,
-            runSpacing: _lineGap,
-            children: [
-              Text(name, style: theme.textTheme.titleSmall),
-              ?value,
-            ],
-          ),
-        ),
-        if (docs.isNotEmpty)
-          Text(
+        tile,
+        Padding(
+          padding: _docsPadding,
+          child: Text(
             docs.join('\n'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+        ),
       ],
     );
   }

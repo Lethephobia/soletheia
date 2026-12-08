@@ -9,17 +9,22 @@ import 'package:material_ui/material_ui.dart'
         AppBar,
         BackButton,
         Badge,
+        BorderRadius,
         BoxDecoration,
         CircleAvatar,
         CircularProgressIndicator,
         CustomScrollView,
         DecoratedSliver,
+        DefaultTextStyle,
+        Divider,
         IconButton,
         Icons,
         LinearProgressIndicator,
         ListTile,
         ListView,
+        Material,
         Offset,
+        Radius,
         RawScrollbar,
         SearchBar,
         SelectionContainer,
@@ -38,6 +43,7 @@ import 'package:soletheia/routing.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/program_idl_detail/program_idl_json_view_model.dart';
+import 'package:soletheia/view/program_idl_detail/program_idl_type_label.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
@@ -205,6 +211,12 @@ void main() {
     return container;
   }
 
+  Finder memberSurface(String name) {
+    return find
+        .ancestor(of: find.text(name), matching: find.byType(Material))
+        .first;
+  }
+
   for (final width in [390.0, 1280.0]) {
     testWidgets(
       'opens the current program IDL and returns to the linked account at $width',
@@ -333,6 +345,9 @@ void main() {
       (tester) async {
         final container = await start(tester, width);
         final router = container.read(routerProvider);
+        final titleSize = DefaultTextStyle.of(
+          tester.element(find.text('initializeMint')),
+        ).style.fontSize;
         await tester.tap(find.text('initializeMint'));
         await tester.pumpAndSettle();
         expect(
@@ -340,11 +355,51 @@ void main() {
           endsWith('/idl/instructions/initializeMint'),
         );
         expect(find.text('Initialize a new mint.'), findsOneWidget);
-        expect(find.text('Signer · Writable'), findsOneWidget);
+        expect(
+          DefaultTextStyle.of(tester.element(find.text('config')))
+              .style
+              .fontSize,
+          titleSize,
+        );
+        final config = tester.getRect(find.text('config'));
+        final type = tester.getRect(find.byType(ProgramIdlTypeLabel).first);
+        final argument = memberSurface('config');
+        for (final label in ['Arguments', 'Accounts', 'Returns']) {
+          expect(find.widgetWithText(TokenFieldLabel, label), findsOneWidget);
+        }
+        expect(
+          tester.getRect(argument).top -
+              tester.getRect(find.text('Arguments')).bottom,
+          4,
+        );
+        expect(type.left, config.left);
+        expect(type.top, greaterThanOrEqualTo(config.bottom));
+        expect(
+          tester
+              .widget<ListTile>(find.widgetWithText(ListTile, 'config'))
+              .subtitle,
+          isA<ProgramIdlTypeLabel>(),
+        );
+        expect(
+          tester.widget<Material>(argument).borderRadius,
+          BorderRadius.circular(16),
+        );
+        final authority = tester.getRect(find.text('authority'));
+        final flags = tester.getRect(find.text('Signer · Writable'));
+        expect(flags.left, authority.left);
+        expect(flags.top, greaterThanOrEqualTo(authority.bottom));
+        expect(
+          find.widgetWithText(ListTile, 'Signer · Writable'),
+          findsOneWidget,
+        );
         expect(find.text('Returns'), findsOneWidget);
         await tester.tap(find.text('MintType'));
         await tester.pumpAndSettle();
-        expect(find.text('decimals'), findsOneWidget);
+        final field = tester.getRect(find.text('decimals'));
+        final fieldType = tester.getRect(find.byType(ProgramIdlTypeLabel));
+        expect(fieldType.left, field.left);
+        expect(fieldType.top, greaterThanOrEqualTo(field.bottom));
+        expect(find.widgetWithText(ListTile, 'decimals'), findsOneWidget);
         expect(router.state.uri.queryParametersAll['types'], ['MintType']);
         await tester.tap(
           find.descendant(
@@ -367,6 +422,112 @@ void main() {
       },
     );
   }
+
+  testWidgets('places notes below argument types and account flags', (
+    tester,
+  ) async {
+    const description =
+        'Configuration for the new mint.\n'
+        'The options apply to each mint in order.\n'
+        'Missing entries use the default settings.\n'
+        'All configuration is validated before initialization.';
+    await start(tester, 390);
+    reader.updates.add(
+      document.copyWith(
+        instructions: const [
+          ProgramIdlInstruction.anchor(
+            name: 'initializeMint',
+            args: [
+              ProgramIdlField(
+                name: 'initialMintConfiguration',
+                type: ProgramIdlType.option(
+                  item: ProgramIdlType.tuple([
+                    ProgramIdlType.primitive('pubkey'),
+                    ProgramIdlType.primitive('u64'),
+                    ProgramIdlType.vec(
+                      ProgramIdlType.defined(name: 'MintType'),
+                    ),
+                  ]),
+                ),
+                docs: [description],
+              ),
+              ProgramIdlField(
+                name: 'amount',
+                type: ProgramIdlType.primitive('u64'),
+              ),
+            ],
+            accounts: [
+              ProgramIdlInstructionAccount.composite(
+                name: 'vault',
+                accounts: [
+                  ProgramIdlInstructionAccount.single(
+                    name: 'authority',
+                    signer: true,
+                    docs: ['Approves the operation.'],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('initializeMint'));
+    await tester.pumpAndSettle();
+    final first = memberSurface('initialMintConfiguration');
+    final last = memberSurface('amount');
+    expect(
+      tester.widget<Material>(first).color,
+      Theme.of(tester.element(first)).colorScheme.surfaceContainerLowest,
+    );
+    expect(
+      tester.widget<Material>(first).borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(16)),
+    );
+    expect(
+      tester.widget<Material>(last).borderRadius,
+      const BorderRadius.vertical(bottom: Radius.circular(16)),
+    );
+    expect(tester.getRect(last).top - tester.getRect(first).bottom, 2);
+    final name = tester.getRect(find.text('initialMintConfiguration'));
+    final type = tester.getRect(find.byType(ProgramIdlTypeLabel).first);
+    expect(type.left, name.left);
+    expect(type.top, greaterThanOrEqualTo(name.bottom));
+    final tile = find.widgetWithText(ListTile, 'initialMintConfiguration');
+    final singleLineType = tester.getRect(
+      find.byType(ProgramIdlTypeLabel).last,
+    );
+    expect(type.height, greaterThan(singleLineType.height));
+    expect(type.bottom, lessThanOrEqualTo(tester.getRect(tile).bottom));
+    expect(find.widgetWithText(ListTile, description), findsNothing);
+    final docs = tester.getRect(find.text(description));
+    expect(docs.top, greaterThanOrEqualTo(tester.getRect(tile).bottom));
+    expect(docs.bottom, lessThan(tester.getRect(first).bottom));
+    expect(tester.widget<Text>(find.text(description)).maxLines, isNull);
+    expect(docs.left, name.left);
+    expect(
+      find.descendant(
+        of: find.byType(ProgramIdlDetailView),
+        matching: find.byType(Divider),
+      ),
+      findsNothing,
+    );
+    final account = tester.getRect(find.text('vault.authority'));
+    final flags = tester.getRect(find.text('Signer · Read-only'));
+    final note = tester.getRect(find.text('Approves the operation.'));
+    expect(flags.top, greaterThanOrEqualTo(account.bottom));
+    expect(
+      note.top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.widgetWithText(ListTile, 'vault.authority')).bottom,
+      ),
+    );
+    expect(note.left, account.left);
+    await tester.tap(find.text('MintType'));
+    await tester.pumpAndSettle();
+    expect(find.text('decimals'), findsOneWidget);
+  });
 
   testWidgets('keeps the IDL tile in place while retrying its lookup', (
     tester,

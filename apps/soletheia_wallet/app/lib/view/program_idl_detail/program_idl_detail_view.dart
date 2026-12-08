@@ -8,6 +8,7 @@ import '../../routing/program_idl_reference.dart';
 import 'program_idl_definition_section.dart';
 import 'program_idl_instruction_accounts.dart';
 import 'program_idl_member.dart';
+import 'program_idl_member_list.dart';
 import 'program_idl_scaffold.dart';
 import 'program_idl_type_label.dart';
 
@@ -76,20 +77,22 @@ class ProgramIdlDetailView extends ConsumerWidget {
       );
     }
 
-    void section(String title, List<Widget> children) {
-      if (children.isEmpty) return;
-      sections.add(
-        ProgramIdlDefinitionSection(title: title, children: children),
-      );
+    void section(String title, Widget child) {
+      sections.add(ProgramIdlDefinitionSection(title: title, child: child));
+    }
+
+    void members(String title, List<ProgramIdlMember> items) {
+      if (items.isEmpty) return;
+      section(title, ProgramIdlMemberList(members: items));
     }
 
     void fields(String title, List<ProgramIdlField> items) {
-      section(title, [
+      members(title, [
         for (final field in items)
           ProgramIdlMember(
             name: field.name,
             docs: field.docs,
-            value: typeLabel(field.type),
+            supportingText: typeLabel(field.type),
           ),
       ]);
     }
@@ -99,24 +102,26 @@ class ProgramIdlDetailView extends ConsumerWidget {
         case StructIdlType(fields: final items) when items.isNotEmpty:
           fields(l10n.programIdlFields, items);
         case EnumIdlType(:final variants):
-          section(l10n.programIdlVariants, [
+          members(l10n.programIdlVariants, [
             for (final variant in variants)
               ProgramIdlMember(
                 name: variant.name,
                 docs: variant.docs,
-                value: variant.type == null ? null : typeLabel(variant.type!),
+                supportingText: variant.type == null
+                    ? null
+                    : typeLabel(variant.type!),
               ),
           ]);
         case null:
           break;
         default:
-          section(l10n.programIdlType, [typeLabel(type)]);
+          section(l10n.programIdlType, typeLabel(type));
       }
     }
 
     void discriminator(ProgramIdlDiscriminator? value) {
       if (value == null) return;
-      section(l10n.programIdlDiscriminator, [Text(value.bytes.toString())]);
+      section(l10n.programIdlDiscriminator, Text(value.bytes.toString()));
     }
 
     // Modern Anchor stores account and event layouts in same-named types.
@@ -150,11 +155,11 @@ class ProgramIdlDetailView extends ConsumerWidget {
         switch (item) {
           case AnchorIdlInstruction(:final returns):
             if (returns != null) {
-              section(l10n.programIdlReturns, [typeLabel(returns)]);
+              section(l10n.programIdlReturns, typeLabel(returns));
             }
             discriminator(item.discriminator);
           case CodamaIdlInstruction(:final subInstructions):
-            section(l10n.programIdlSubInstructions, [
+            members(l10n.programIdlSubInstructions, [
               for (final child in subInstructions)
                 ProgramIdlMember(name: child.name, docs: child.docs),
             ]);
@@ -198,7 +203,7 @@ class ProgramIdlDetailView extends ConsumerWidget {
       case ProgramIdlCategory.errors:
         if (error == null) return missing;
         docs([?error.msg, ...error.docs]);
-        section(l10n.programIdlErrorCode, [Text(error.code.toString())]);
+        section(l10n.programIdlErrorCode, Text(error.code.toString()));
     }
     if (sections.isEmpty) return Text(l10n.programIdlNoDetails);
     return Column(
