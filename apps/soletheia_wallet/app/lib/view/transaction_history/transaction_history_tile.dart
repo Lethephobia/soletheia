@@ -21,7 +21,6 @@ class TransactionHistoryTile extends StatelessWidget {
   final bool isLast;
 
   static const _outerCorner = Radius.circular(16);
-  static const _avatarRadius = 18.0;
   static final _lineBreaks = RegExp(r'[\r\n\u2028\u2029]+');
 
   @override
@@ -52,15 +51,10 @@ class TransactionHistoryTile extends StatelessWidget {
         selectedTileColor: colors.secondaryContainer,
         selectedColor: colors.onSecondaryContainer,
         onTap: () => TransactionDetailRoute(signature: signature).go(context),
-        leading: CircleAvatar(
-          radius: _avatarRadius,
-          backgroundColor: failed
-              ? colors.errorContainer
-              : colors.surfaceContainerLowest,
-          foregroundColor: failed
-              ? colors.onErrorContainer
-              : colors.onSurfaceVariant,
-          child: Icon(failed ? Icons.close : Icons.check),
+        leading: Icon(
+          failed ? Icons.close : Icons.check,
+          size: 24,
+          color: failed ? colors.error : colors.primary,
         ),
         title: Text(signature, maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: timestamp == null

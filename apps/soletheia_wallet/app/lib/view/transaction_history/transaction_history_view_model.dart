@@ -73,9 +73,13 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
         if (!requestRef.mounted || state.endCursor != cursor) return;
         final older = state.older;
         state = state.copyWith(
-          older: older == null
-              ? page
-              : page.copyWith(entries: [...older.entries, ...page.entries]),
+          older: page.copyWith(
+            entries: [...?older?.entries, ...page.entries],
+            hasOlder:
+                page.hasOlder &&
+                page.endCursor != null &&
+                page.endCursor != cursor,
+          ),
           isLoadingOlder: false,
         );
         return;

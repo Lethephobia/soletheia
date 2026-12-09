@@ -1,9 +1,9 @@
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account/account_list_tile.dart';
 import '../../l10n.dart';
-import '../../routing/token_list.dart';
-import '../../token/token_detail_tile.dart';
+import '../../transaction/transaction_index_label.dart';
 
 class TransactionAccountTile extends StatelessWidget {
   const TransactionAccountTile({
@@ -12,9 +12,6 @@ class TransactionAccountTile extends StatelessWidget {
     required this.index,
     required this.isLast,
   });
-
-  static const _avatarRadius = 18.0;
-  static const _numberPadding = EdgeInsets.all(4);
 
   final TransactionAccount account;
   final int index;
@@ -32,23 +29,12 @@ class TransactionAccountTile extends StatelessWidget {
       if (account.source == TransactionAccountSource.lookupTable)
         l10n.transactionDetailLookupTable,
     ];
-    return TokenDetailTile(
+    return AccountListTile(
+      address: account.pubkey,
       isFirst: index == 0,
       isLast: isLast,
-      leading: CircleAvatar(
-        radius: _avatarRadius,
-        child: Padding(
-          padding: _numberPadding,
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text('#$index')),
-        ),
-      ),
-      title: Text(roles.join(' · ')),
-      subtitle: Text(
-        account.pubkey.toBase58(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: () => AccountDetailRoute.open(context, account.pubkey),
+      supportingText: roles.join(' · '),
+      trailing: TransactionIndexLabel(index.toString()),
     );
   }
 }

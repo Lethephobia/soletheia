@@ -319,7 +319,26 @@ void main() {
       expect(find.text('No data.'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Fee payer · Signer · Writable'), findsOneWidget);
+      final payerRoles = find.text('Fee payer · Signer · Writable');
+      final payerRow = find.ancestor(
+        of: payerRoles,
+        matching: find.byType(ListTile),
+      );
+      final payerTile = tester.widget<ListTile>(payerRow);
+      expect(payerTile.isThreeLine, isTrue);
+      expect(payerTile.leading, isNotNull);
+      expect(
+        find.descendant(of: payerRow, matching: find.text('#0')),
+        findsOneWidget,
+      );
+      final payerAddress = find.descendant(
+        of: payerRow,
+        matching: find.text(first.toBase58()),
+      );
+      expect(
+        tester.getTopLeft(payerRoles).dy,
+        greaterThan(tester.getTopLeft(payerAddress).dy),
+      );
       expect(find.text('Read-only'), findsOneWidget);
       expect(find.text('Writable · Lookup table'), findsOneWidget);
       mainnet.heads.single.add(window([3, 2, 1]));
@@ -762,21 +781,11 @@ void main() {
     await tester.pumpAndSettle();
     final row = find.widgetWithText(ListTile, signature);
     final tile = tester.widget<ListTile>(row);
-    final avatar = find.descendant(
-      of: row,
-      matching: find.byType(CircleAvatar),
-    );
     final colors = Theme.of(tester.element(row)).colorScheme;
-    expect(tester.getSize(avatar), const Size.square(36));
-    expect(
-      tester.widget<CircleAvatar>(avatar).backgroundColor,
-      colors.surfaceContainerLowest,
-    );
-    final check = find.descendant(
-      of: avatar,
-      matching: find.byIcon(Icons.check),
-    );
-    expect(IconTheme.of(tester.element(check)).color, colors.onSurfaceVariant);
+    final check = tile.leading! as Icon;
+    expect(check.icon, Icons.check);
+    expect(check.color, colors.primary);
+    expect(tester.getSize(find.byWidget(check)), const Size.square(24));
     expect(tile.trailing, isNotNull);
     expect(
       tester.widget<ListTile>(find.widgetWithText(ListTile, 'memo 2')).trailing,
@@ -857,6 +866,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  Future<void> pumpPageRequest(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+  }
+
   testWidgets(
     'keeps the selected signature across layout sizes and returns to the list',
     (tester) async {
@@ -866,10 +881,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await openHistory(tester);
       mainnet.heads.single.add(window([3, 2], hasOlder: true));
-      await tester.pumpAndSettle();
+      await pumpPageRequest(tester);
       expect(find.byType(DetailPanePlaceholder), findsOneWidget);
       expect(find.byType(TransactionHistoryView), findsOneWidget);
-      await tester.tap(find.text('Load older'));
+
       mainnet.pages.single.complete(window([1]));
       await tester.pumpAndSettle();
       await tester.tap(find.text('memo 1'));
@@ -932,24 +947,11 @@ void main() {
         matching: find.byType(ListTile),
       );
       expect(tester.widget<ListTile>(selected).selected, isTrue);
-      final avatar = find.descendant(
-        of: selected,
-        matching: find.byType(CircleAvatar),
-      );
       final colors = Theme.of(tester.element(selected)).colorScheme;
-      expect(tester.getSize(avatar), const Size.square(36));
-      expect(
-        tester.widget<CircleAvatar>(avatar).backgroundColor,
-        colors.errorContainer,
-      );
-      final cross = find.descendant(
-        of: avatar,
-        matching: find.byIcon(Icons.close),
-      );
-      expect(
-        IconTheme.of(tester.element(cross)).color,
-        colors.onErrorContainer,
-      );
+      final cross = tester.widget<ListTile>(selected).leading! as Icon;
+      expect(cross.icon, Icons.close);
+      expect(cross.color, colors.error);
+      expect(tester.getSize(find.byWidget(cross)), const Size.square(24));
       await tester.tap(
         find.descendant(of: list, matching: find.text('memo 2')),
       );
@@ -959,10 +961,8 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<ListTile>(selected).selected, isFalse);
-      expect(
-        IconTheme.of(tester.element(cross)).color,
-        colors.onErrorContainer,
-      );
+      final unselectedIcon = tester.widget<ListTile>(selected).leading! as Icon;
+      expect(unselectedIcon.color, colors.error);
 
       // At this window width the rail leaves less than 840dp for History.
       tester.view.physicalSize = const Size(870, 840);
@@ -1031,14 +1031,81 @@ void main() {
   });
 
   testWidgets(
+    'prefetches near the list end while the detail pane scrolls independently',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1500, 600);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(
+        window(List.generate(30, (i) => 50 - i), hasOlder: true),
+      );
+      await tester.pumpAndSettle();
+      expect(mainnet.pages, isEmpty);
+      await tester.tap(find.text('memo 50'));
+      await tester.pump();
+      reader.requests.single.complete(transaction(50));
+      await tester.pumpAndSettle();
+
+      ScrollPosition positionOf(Type view) {
+        final scrollable = find.descendant(
+          of: find.byType(view),
+          matching: find.byType(Scrollable),
+        );
+        return tester.state<ScrollableState>(scrollable).position;
+      }
+
+      final detail = positionOf(TransactionDetailView);
+      expect(detail.maxScrollExtent, greaterThan(0));
+      detail.jumpTo(detail.maxScrollExtent);
+      await tester.pumpAndSettle();
+      final list = positionOf(TransactionHistoryView);
+      expect(list.pixels, 0);
+      expect(mainnet.pages, isEmpty);
+      list.jumpTo(list.maxScrollExtent - 1.5 * list.viewportDimension);
+      await tester.pumpAndSettle();
+      expect(mainnet.pages, isEmpty);
+      list.jumpTo(list.maxScrollExtent - 0.5 * list.viewportDimension);
+      await pumpPageRequest(tester);
+      expect(list.extentAfter, greaterThan(0));
+      expect(mainnet.cursors, [entry(21).signature]);
+      list.jumpTo(list.maxScrollExtent);
+      await pumpPageRequest(tester);
+      final offset = list.pixels;
+      expect(mainnet.pages, hasLength(1));
+      mainnet.pages.single.complete(window([20, 19]));
+      await tester.pumpAndSettle();
+      expect(list.pixels, offset);
+      list.jumpTo(list.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('memo 19').hitTestable(), findsOneWidget);
+      expect(mainnet.pages, hasLength(1));
+    },
+  );
+
+  testWidgets('stops auto-loading if an RPC page repeats its boundary', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    mainnet.heads.single.add(window([2], hasOlder: true));
+    await pumpPageRequest(tester);
+    mainnet.pages.single.complete(window([2], hasOlder: true));
+    await tester.pumpAndSettle();
+    expect(mainnet.cursors, [entry(2).signature]);
+    expect(find.text('memo 2'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets(
     'new signatures and older pages merge without losing rows or resubscribing',
     (tester) async {
       await openHistory(tester);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       mainnet.heads.single.add(window([3, 2], hasOlder: true));
-      await tester.pumpAndSettle();
+      await pumpPageRequest(tester);
       expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
-      await tester.tap(find.text('Load older'));
+
       await tester.pump();
       expect(mainnet.cursors, [entry(2).signature]);
       mainnet.heads.single.add(window([4, 3, 2], hasOlder: true));
@@ -1055,7 +1122,7 @@ void main() {
       expect(find.text('Slot 1'), findsNothing);
       expect(find.text('Failed · Finalized'), findsOneWidget);
       expect(find.text('Succeeded · Finalized'), findsNWidgets(3));
-      expect(find.text('Load older'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(mainnet.heads, hasLength(1));
     },
   );
@@ -1078,8 +1145,8 @@ void main() {
       expect(find.text('No transactions.'), findsOneWidget);
       final page = window([3], hasOlder: true);
       mainnet.heads.last.add(page);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Load older'));
+      await pumpPageRequest(tester);
+
       mainnet.pages.single.completeError(failure);
       await tester.pump();
       await tester.pump();
@@ -1092,8 +1159,12 @@ void main() {
       expect(find.text('memo 3'), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       mainnet.pages.last.complete(window([2], hasOlder: true));
-      await tester.pumpAndSettle();
-      expect(mainnet.cursors, [entry(3).signature, entry(3).signature]);
+      await pumpPageRequest(tester);
+      expect(mainnet.cursors, [
+        entry(3).signature,
+        entry(3).signature,
+        entry(2).signature,
+      ]);
       mainnet.heads.last.addError(failure);
       await tester.pump();
       await tester.pump();
@@ -1101,13 +1172,13 @@ void main() {
       expect(find.text('memo 2'), findsOneWidget);
       expect(find.text('memo 3'), findsOneWidget);
       mainnet.heads.last.add(page);
-      await tester.pumpAndSettle();
+      await pumpPageRequest(tester);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.tap(find.text('Load older'));
+
       expect(mainnet.cursors.last, entry(2).signature);
       mainnet.pages.last.complete(window([]));
       await tester.pumpAndSettle();
-      expect(find.text('Load older'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('memo 2'), findsOneWidget);
     },
   );
@@ -1117,8 +1188,8 @@ void main() {
   ) async {
     await openHistory(tester);
     mainnet.heads.single.add(window([3], hasOlder: true));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Load older'));
+    await pumpPageRequest(tester);
+
     mainnet.pages.single.completeError(
       TransactionHistoryReadFailed(Exception()),
     );
@@ -1131,11 +1202,12 @@ void main() {
         .select(second);
     await tester.pump();
     await tester.pump();
-    mainnet.heads.last.add(window([3], hasOlder: true));
+    mainnet.heads.last.add(window([6], hasOlder: true));
     await tester.pump(const Duration(seconds: 2));
+    await pumpPageRequest(tester);
+    expect(mainnet.cursors, [entry(3).signature, entry(6).signature]);
+    mainnet.pages.last.complete(window([]));
     await tester.pumpAndSettle();
-    expect(mainnet.cursors, [entry(3).signature]);
-    expect(find.text('Load older'), findsOneWidget);
   });
 
   testWidgets('ignores an older page when its live boundary is replaced', (
@@ -1143,15 +1215,15 @@ void main() {
   ) async {
     await openHistory(tester);
     mainnet.heads.single.add(window([5, 3], hasOlder: true));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Load older'));
+    await pumpPageRequest(tester);
+
     mainnet.heads.single.add(window([5, 4], hasOlder: true));
-    await tester.pumpAndSettle();
-    mainnet.pages.single.complete(window([2]));
-    await tester.pumpAndSettle();
+    await pumpPageRequest(tester);
+    mainnet.pages.first.complete(window([2]));
+    await pumpPageRequest(tester);
     expect(find.text('memo 2'), findsNothing);
     expect(find.text('memo 3'), findsNothing);
-    await tester.tap(find.text('Load older'));
+
     expect(mainnet.cursors.last, entry(4).signature);
     mainnet.pages.last.complete(window([1]));
     await tester.pumpAndSettle();
@@ -1163,8 +1235,8 @@ void main() {
     (tester) async {
       await openHistory(tester);
       mainnet.heads.single.add(window([2], hasOlder: true));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Load older'));
+      await pumpPageRequest(tester);
+
       await container
           .read(currentWalletAccountAddressProvider.notifier)
           .select(second);

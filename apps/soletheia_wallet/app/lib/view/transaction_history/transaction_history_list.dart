@@ -24,6 +24,7 @@ class TransactionHistoryList extends ConsumerWidget {
     return CustomScrollView(
       key: const PageStorageKey('transaction-history'),
       primary: false,
+      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
         SliverPadding(
           padding: wide ? ListDetailPanes.listPadding : _padding,
@@ -62,29 +63,34 @@ class TransactionHistoryList extends ConsumerWidget {
                     );
                   },
                 ),
-              if (state.hasOlder)
+              if (state.isLoadingOlder)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: _footerPadding,
-                    child: state.isLoadingOlder
-                        ? Center(
-                            child: CircularProgressIndicator(
-                              semanticsLabel:
-                                  l10n.transactionHistoryLoadingOlder,
-                            ),
-                          )
-                        : Center(
-                            child: TextButton(
-                              onPressed: ref
-                                  .read(
-                                    transactionHistoryViewModelProvider
-                                        .notifier,
-                                  )
-                                  .loadOlder,
-                              child: Text(l10n.transactionHistoryLoadOlder),
-                            ),
-                          ),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        semanticsLabel: l10n.transactionHistoryLoadingOlder,
+                      ),
+                    ),
                   ),
+                )
+              else if (state.hasOlder && state.endCursor != null)
+                SliverLayoutBuilder(
+                  builder: (context, constraints) {
+                    // This footer enters the cache one viewport before the end.
+                    if (constraints.remainingCacheExtent > 0) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (context.mounted) {
+                          ref
+                              .read(
+                                transactionHistoryViewModelProvider.notifier,
+                              )
+                              .loadOlder();
+                        }
+                      });
+                    }
+                    return const SliverToBoxAdapter();
+                  },
                 ),
             ],
           ),

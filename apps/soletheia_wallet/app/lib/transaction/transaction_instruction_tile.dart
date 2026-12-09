@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../routing/transaction_history.dart';
 import '../token/token_detail_tile.dart';
+import 'transaction_index_label.dart';
 import 'transaction_instruction_item.dart';
 
 class TransactionInstructionTile extends StatelessWidget {
@@ -14,9 +15,6 @@ class TransactionInstructionTile extends StatelessWidget {
     required this.isLast,
     this.caller,
   });
-
-  static const _avatarRadius = 18.0;
-  static const _numberPadding = EdgeInsets.all(4);
 
   final String signature;
   final TransactionInstructionItem item;
@@ -35,16 +33,6 @@ class TransactionInstructionTile extends StatelessWidget {
     return TokenDetailTile(
       isFirst: isFirst,
       isLast: isLast,
-      leading: CircleAvatar(
-        radius: _avatarRadius,
-        child: Padding(
-          padding: _numberPadding,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('#${item.position}'),
-          ),
-        ),
-      ),
       title: Text(
         item.programName?.value ??
             l10n.transactionDetailProgram(
@@ -58,6 +46,7 @@ class TransactionInstructionTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
+      trailing: TransactionIndexLabel(item.position),
       onTap: () {
         TransactionInstructionDetailRoute(
           signature: signature,

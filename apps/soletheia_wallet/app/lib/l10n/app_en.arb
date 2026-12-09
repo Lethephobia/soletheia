@@ -283,8 +283,6 @@
   "@transactionHistoryTitle": {"description": "App bar title for the current account's transaction history."},
   "transactionHistoryEmpty": "No transactions.",
   "@transactionHistoryEmpty": {"description": "Empty state when the selected address has no transaction history on the current cluster."},
-  "transactionHistoryLoadOlder": "Load older",
-  "@transactionHistoryLoadOlder": {"description": "Button at the end of history that loads the next page of older transactions."},
   "transactionHistorySucceeded": "Succeeded",
   "@transactionHistorySucceeded": {"description": "Execution outcome of a transaction that completed without an error."},
   "transactionHistoryFailed": "Failed",
