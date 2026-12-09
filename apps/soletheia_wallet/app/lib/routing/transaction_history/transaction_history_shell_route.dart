@@ -30,9 +30,11 @@ const _transactionHistoryShellRoute =
             TypedGoRoute<TransactionDetailRoute>(
               path: ':signature',
               routes: [
+                _transactionLogsRoute,
                 TypedGoRoute<TransactionInstructionDetailRoute>(
                   path: 'instruction/:position',
                   routes: [
+                    _transactionLogsRoute,
                     _programIdlReferenceShellRoute,
                     _accountDetailRoute,
                     _clusterSwitchRoute,

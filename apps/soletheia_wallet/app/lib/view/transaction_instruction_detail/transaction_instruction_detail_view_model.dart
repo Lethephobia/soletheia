@@ -26,7 +26,7 @@ transactionInstructionDetailViewModel(
       item: item,
       accounts: [
         for (final index in instruction.accounts)
-          transaction.accountAt(index).pubkey,
+          (index: index, account: transaction.accountAt(index)),
       ],
       invocations: state.invocationsOf(item),
       decoded: idl == null ? null : instruction.decode(idl),

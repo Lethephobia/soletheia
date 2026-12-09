@@ -4,6 +4,7 @@ import '../network/block_time.dart';
 import '../network/slot.dart';
 import 'transaction_account.dart';
 import 'transaction_account_index.dart';
+import 'transaction_config.dart';
 import 'transaction_instruction.dart';
 import 'transaction_meta.dart';
 import 'transaction_signature.dart';
@@ -19,6 +20,7 @@ sealed class Transaction with _$Transaction {
   const factory Transaction({
     required TransactionVersion version,
     required Slot slot,
+    TransactionConfig? transactionConfig,
     required BlockTime? blockTime,
     required List<TransactionSignature> signatures,
     required List<TransactionAccount> accounts,

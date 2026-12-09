@@ -5,13 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../clipboard.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../token/format_decimal_amount.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_field_label.dart';
+import '../../transaction/transaction_account_tile.dart';
 import '../../transaction/transaction_history_labels.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
-import 'transaction_account_tile.dart';
 
 class TransactionDetail extends StatelessWidget {
   const TransactionDetail({
@@ -57,6 +58,7 @@ class TransactionDetail extends StatelessWidget {
         TransactionAccountTile(
           account: account,
           index: index,
+          isFirst: index == 0,
           isLast: index == value.accounts.length - 1,
         ),
       ],
@@ -73,6 +75,12 @@ class TransactionDetail extends StatelessWidget {
     final detail = transaction.asData?.value;
     final signatures = detail?.signatures ?? [entry.signature];
     final meta = detail?.meta;
+    final config = detail?.transactionConfig;
+    final limit = config?.computeUnitLimit;
+    String formatUnits(BigInt units) {
+      return formatDecimalAmount(units.toString(), l10n.localeName);
+    }
+
     final error = meta == null ? entry.err : meta.err;
     return ListView(
       key: PageStorageKey(entry.signature),
@@ -113,6 +121,58 @@ class TransactionDetail extends StatelessWidget {
               TokenDetailField(
                 label: l10n.transactionDetailFee,
                 value: SolAmountLabel(lamports: meta.fee),
+              ),
+            if (config?.priorityFee case final fee?)
+              TokenDetailField(
+                label: l10n.transactionDetailPriorityFee,
+                value: SolAmountLabel(lamports: fee),
+              ),
+            if (meta?.computeUnitsConsumed case final consumed?)
+              TokenDetailField(
+                label: l10n.transactionDetailComputeUnitsConsumed,
+                value: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.transactionComputeAmount(
+                        formatUnits(consumed.value),
+                      ),
+                    ),
+                    if (limit != null)
+                      Text(
+                        l10n.transactionDetailComputeLimitSupporting(
+                          formatUnits(limit.value),
+                        ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            else if (limit != null)
+              TokenDetailField(
+                label: l10n.transactionDetailComputeUnitLimit,
+                value: Text(
+                  l10n.transactionComputeAmount(formatUnits(limit.value)),
+                ),
+              ),
+            if (meta?.costUnits case final cost?)
+              TokenDetailField(
+                label: l10n.transactionDetailCostUnits,
+                value: Text(
+                  l10n.transactionComputeAmount(formatUnits(cost.value)),
+                ),
+              ),
+            if (config?.loadedAccountsDataSizeLimit case final bytes?)
+              TokenDetailField(
+                label: l10n.transactionDetailLoadedAccountsDataSizeLimit,
+                value: Text(l10n.transactionResourceBytes(bytes.value)),
+              ),
+            if (config?.heapSize case final bytes?)
+              TokenDetailField(
+                label: l10n.transactionDetailHeapSize,
+                value: Text(l10n.transactionResourceBytes(bytes.value)),
               ),
             if (detail != null)
               TokenDetailField(

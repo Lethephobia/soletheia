@@ -4,12 +4,14 @@ import 'dart:typed_data';
 import 'package:application/application.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account/account_list_tile.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/program/program_avatar.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/account_detail.dart';
@@ -124,7 +126,16 @@ void main() {
     );
   }
 
-  Transaction transaction(int id, {List<int?> heights = const [2]}) {
+  Transaction transaction(
+    int id, {
+    List<int?> heights = const [2],
+    TransactionConfig? config,
+    ComputeUnits? consumed,
+    CostUnits? cost,
+    List<String>? logs,
+    Map<(int, int?), InstructionLogRange> ranges = const {},
+    Map<(int, int?), ComputeUnits> instructionUnits = const {},
+  }) {
     final call = TransactionInstruction(
       programIdIndex: TransactionAccountIndex(1),
       accounts: [
@@ -135,7 +146,8 @@ void main() {
       data: InstructionData(Uint8List.fromList([1, 2, 3])),
     );
     return Transaction(
-      version: TransactionVersion.v0,
+      version: config == null ? TransactionVersion.v0 : TransactionVersion.v1,
+      transactionConfig: config,
       slot: entry(id).slot,
       blockTime: entry(id).blockTime,
       signatures: [entry(id).signature],
@@ -156,12 +168,19 @@ void main() {
           pubkey: AccountAddress(Uint8List(32)..last = 20 + id),
           signer: false,
           writable: true,
-          source: TransactionAccountSource.lookupTable,
+          source: config == null
+              ? TransactionAccountSource.lookupTable
+              : TransactionAccountSource.transaction,
         ),
       ],
       instructions: [call, call],
       meta: TransactionMeta(
         fee: Lamports(BigInt.from(5000)),
+        computeUnitsConsumed: consumed,
+        costUnits: cost,
+        instructionComputeUnits: instructionUnits,
+        logMessages: logs,
+        instructionLogRanges: ranges,
         err: entry(id).err,
         innerInstructions: [
           TransactionInnerInstructions(
@@ -215,6 +234,166 @@ void main() {
     await tester.pump();
   }
 
+  for (final width in [390.0, 1600.0]) {
+    testWidgets('opens transaction, instruction and CPI logs at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 1800);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(window([1]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final logsButton = find.byTooltip('View logs');
+      expect(logsButton, findsNothing);
+      reader.requests.single.complete(
+        transaction(
+          1,
+          logs: const [
+            'parent entry',
+            'child entry',
+            'child exit',
+            'parent exit',
+            'other output',
+          ],
+          ranges: const {
+            (0, null): InstructionLogRange(start: 0, end: 4),
+            (0, 0): InstructionLogRange(start: 1, end: 3),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      Future<void> openLogs(String expectedText) async {
+        await tester.tap(logsButton);
+        await tester.pumpAndSettle();
+        final title = find.text('Program logs');
+        final copy = find.byTooltip('Copy logs');
+        final pane = find
+            .ancestor(of: title, matching: find.byType(Scaffold))
+            .first;
+        expect(
+          tester.getRect(copy).right,
+          closeTo(tester.getRect(pane).right - 20, 1),
+        );
+        await tester.tap(copy);
+        await tester.pump();
+        expect(copied, expectedText);
+        expect(find.text('Logs copied.'), findsOneWidget);
+        ScaffoldMessenger.of(tester.element(copy)).removeCurrentSnackBar();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> back() async {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      await openLogs(
+        'parent entry\nchild entry\nchild exit\nparent exit\nother output',
+      );
+      expect(find.text('parent entry'), findsOneWidget);
+      expect(find.text('other output'), findsOneWidget);
+      await back();
+      await tester.tap(find.text('Instruction 0'));
+      await tester.pumpAndSettle();
+      await openLogs('parent entry\nchild entry\nchild exit\nparent exit');
+      expect(find.text('parent entry'), findsOneWidget);
+      expect(find.text('child entry'), findsOneWidget);
+      expect(find.text('other output'), findsNothing);
+      await back();
+      await tester.tap(find.text('Inner instruction 0.0'));
+      await tester.pumpAndSettle();
+      await openLogs('child entry\nchild exit');
+      expect(find.text('child entry'), findsOneWidget);
+      expect(find.text('child exit'), findsOneWidget);
+      expect(find.text('parent entry'), findsNothing);
+      expect(find.text('parent exit'), findsNothing);
+      await back();
+      expect(find.text('Stack height'), findsOneWidget);
+      await back();
+      expect(find.text('Cross-program invocations'), findsOneWidget);
+      await back();
+      await tester.tap(find.text('Instruction 1'));
+      await tester.pumpAndSettle();
+      expect(logsButton, findsNothing);
+      expect(reader.requests, hasLength(1));
+    });
+  }
+
+  for (final hasUsage in [false, true]) {
+    testWidgets('shows v1 resource requests with recorded usage: $hasUsage', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1600, 2200);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(window([1]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      reader.requests.single.complete(
+        transaction(
+          1,
+          config: TransactionConfig(
+            priorityFee: Lamports(BigInt.zero),
+            computeUnitLimit: ComputeUnits(BigInt.from(200000)),
+            loadedAccountsDataSizeLimit: TransactionByteSize(65536),
+            heapSize: TransactionByteSize(32768),
+          ),
+          consumed: hasUsage ? ComputeUnits(BigInt.from(1234)) : null,
+          cost: hasUsage ? CostUnits(BigInt.from(9876)) : null,
+          instructionUnits: hasUsage
+              ? {
+                  (0, null): ComputeUnits(BigInt.from(1100)),
+                  (0, 0): ComputeUnits(BigInt.from(160)),
+                }
+              : {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Priority fee'), findsOneWidget);
+      expect(find.text('0 lamports'), findsOneWidget);
+      expect(find.text('65,536 bytes'), findsOneWidget);
+      expect(find.text('32,768 bytes'), findsOneWidget);
+      expect(
+        find.text(hasUsage ? 'Limit: 200,000 CU' : '200,000 CU'),
+        findsOneWidget,
+      );
+      expect(find.text('1,234 CU'), hasUsage ? findsOneWidget : findsNothing);
+      expect(find.text('9,876 CU'), hasUsage ? findsOneWidget : findsNothing);
+      await tester.tap(find.text('Instruction 0'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Compute units consumed'),
+        hasUsage ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('1,100 CU'), hasUsage ? findsOneWidget : findsNothing);
+      await tester.tap(find.text('Inner instruction 0.0'));
+      await tester.pumpAndSettle();
+      expect(find.text('160 CU'), hasUsage ? findsOneWidget : findsNothing);
+      expect(find.text('1,100 CU'), findsNothing);
+    });
+  }
+
   testWidgets(
     'shows ordered calls and account roles, then opens an account in History',
     (tester) async {
@@ -262,6 +441,10 @@ void main() {
       expect(accounts.batches, [expectedKeys]);
       final outer = find.text('Instruction 0');
       final inner = find.text('Inner instruction 0.0');
+      for (final label in [outer, inner]) {
+        final row = find.ancestor(of: label, matching: find.byType(ListTile));
+        expect(tester.widget<ListTile>(row).leading, isA<ProgramAvatar>());
+      }
       expect(
         tester.getTopLeft(outer).dy,
         lessThan(tester.getTopLeft(inner).dy),
@@ -277,12 +460,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(accounts.batches, [expectedKeys]);
       expect(find.text('Account indices'), findsNothing);
+      expect(find.text('Program'), findsOneWidget);
+      final programRow = find.widgetWithText(ListTile, second.toBase58());
+      final trailing = tester.widget<ListTile>(programRow).trailing!;
+      expect(
+        find.descendant(of: find.byWidget(trailing), matching: find.text('#1')),
+        findsOneWidget,
+      );
       expect(
         tester
             .widgetList<AccountListTile>(find.byType(AccountListTile))
             .map((tile) => tile.address),
         [second, first, transaction(1).accounts.last.pubkey, first],
       );
+      final accountRows = tester
+          .widgetList<ListTile>(find.byType(ListTile))
+          .where((tile) => tile.isThreeLine ?? false)
+          .toList();
+      expect(accountRows, hasLength(3));
+      for (final (position, index) in [0, 2, 0].indexed) {
+        final row = find.byWidget(accountRows[position]);
+        expect(
+          find.descendant(of: row, matching: find.text('#$index')),
+          findsOneWidget,
+        );
+        final roles = index == 0
+            ? 'Fee payer · Signer · Writable'
+            : 'Writable · Lookup table';
+        expect(
+          find.descendant(of: row, matching: find.text(roles)),
+          findsOneWidget,
+        );
+      }
       expect(find.text('Arguments'), findsNothing);
       expect(find.text('Data (Base58)'), findsOneWidget);
       expect(find.text('IDL'), findsNothing);
@@ -482,8 +691,8 @@ void main() {
       expect(find.widgetWithText(ListTile, 'count'), findsOneWidget);
       expect(find.text('u8'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('3')).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(find.text('u8')).dy),
+        tester.getTopLeft(find.text('3')).dx,
+        greaterThanOrEqualTo(tester.getTopRight(find.text('u8')).dx),
       );
       await tester.tap(find.text('Canonical PMP'));
       await tester.pumpAndSettle();
@@ -504,8 +713,8 @@ void main() {
         expect(find.widgetWithText(ListTile, 'count'), findsOneWidget);
         expect(find.text('u8'), findsOneWidget);
         expect(
-          tester.getTopLeft(find.text('3')).dy,
-          greaterThanOrEqualTo(tester.getBottomLeft(find.text('u8')).dy),
+          tester.getTopLeft(find.text('3')).dx,
+          greaterThanOrEqualTo(tester.getTopRight(find.text('u8')).dx),
         );
         expect(find.text('Data (Base58)'), findsNothing);
         expect(find.text('Ldp'), findsNothing);

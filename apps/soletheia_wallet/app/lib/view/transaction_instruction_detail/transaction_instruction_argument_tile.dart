@@ -14,9 +14,7 @@ class TransactionInstructionArgumentTile extends StatelessWidget {
     required this.isLast,
   });
 
-  static const _json = JsonEncoder.withIndent('  ');
   static const _outerCorner = Radius.circular(16);
-  static const _valuePadding = EdgeInsetsDirectional.fromSTEB(16, 0, 24, 12);
 
   final DecodedInstructionArgument argument;
   final bool isFirst;
@@ -28,8 +26,10 @@ class TransactionInstructionArgumentTile extends StatelessWidget {
     final value = argument.value;
     final (text, structured) = switch (value) {
       ArrayInstructionValue() ||
-      StructInstructionValue() => (_json.convert(value.toJsonValue()), true),
-      StringInstructionValue(value: '') => ('""', false),
+      StructInstructionValue() => (jsonEncode(value.toJsonValue()), true),
+      StringInstructionValue(:final value)
+          when value.isEmpty || value.contains('\n') || value.contains('\r') =>
+        (jsonEncode(value), false),
       _ => (value.toJsonValue().toString(), false),
     };
     final style = theme.textTheme.bodyMedium?.copyWith(
@@ -37,28 +37,47 @@ class TransactionInstructionArgumentTile extends StatelessWidget {
       fontFamily: 'Menlo',
       fontFamilyFallback: const ['monospace'],
     );
-    final content = Text(text, style: style);
+    final content = Text(
+      text.replaceAll('\u2028', r'\u2028').replaceAll('\u2029', r'\u2029'),
+      style: style,
+      textAlign: structured ? TextAlign.start : TextAlign.end,
+    );
     return Material(
       color: theme.colorScheme.surfaceContainerLowest,
       borderRadius: BorderRadius.vertical(
         top: isFirst ? _outerCorner : Radius.zero,
         bottom: isLast ? _outerCorner : Radius.zero,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            title: Text(argument.name),
-            subtitle: Text(
-              ProgramIdlTypeFormatter.format(argument.type),
-              style: style?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 24, 0),
+        child: Row(
+          spacing: 16,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              flex: 2,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(argument.name),
+                subtitle: Text(
+                  ProgramIdlTypeFormatter.format(argument.type),
+                  style: style?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
-          ),
-          Padding(
-            padding: _valuePadding,
-            child: structured ? DetailSelectionArea(child: content) : content,
-          ),
-        ],
+            Flexible(
+              flex: 3,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: structured
+                    ? DetailSelectionArea(child: content)
+                    : content,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

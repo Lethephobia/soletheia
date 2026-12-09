@@ -67,7 +67,7 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
               const <TransactionInnerInstructions>[])
         group.index.value: group.instructions,
     };
-    final programs = <AccountAddress, (ProgramName?, ProgramIdl?)>{};
+    final programs = <AccountAddress, (ProgramDisplayInfo, ProgramIdl?)>{};
     TransactionInstructionItem resolve(
       int index,
       TransactionInstruction instruction, {
@@ -76,7 +76,7 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
       final programId = transaction
           .accountAt(instruction.programIdIndex)
           .pubkey;
-      final (name, idl) = programs.putIfAbsent(programId, () {
+      final (program, idl) = programs.putIfAbsent(programId, () {
         final address = programId.toBase58();
         final info = ref.watch(programDisplayInfoProvider(address));
         final idl = ref
@@ -88,13 +88,15 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
               ),
             )
             .value;
-        return (info.name ?? idl?.name, idl);
+        return (info, idl);
       });
       return TransactionInstructionItem(
         index: index,
         innerIndex: innerIndex,
+        computeUnitsConsumed:
+            transaction.meta?.instructionComputeUnits[(index, innerIndex)],
         programId: programId,
-        programName: name,
+        program: program,
         idl: idl,
         instructionName: instruction.resolveName(
           programId: programId,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../program/program_avatar.dart';
 import '../routing/transaction_history.dart';
 import '../token/token_detail_tile.dart';
 import 'transaction_index_label.dart';
@@ -33,6 +34,7 @@ class TransactionInstructionTile extends StatelessWidget {
     return TokenDetailTile(
       isFirst: isFirst,
       isLast: isLast,
+      leading: ProgramAvatar(logo: item.program.logo),
       title: Text(
         item.programName?.value ??
             l10n.transactionDetailProgram(

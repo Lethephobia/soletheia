@@ -11,13 +11,16 @@ abstract class TransactionInstructionItem with _$TransactionInstructionItem {
 
   const factory TransactionInstructionItem({
     required int index,
+    ComputeUnits? computeUnitsConsumed,
     required int? innerIndex,
     required AccountAddress programId,
-    required ProgramName? programName,
+    required ProgramDisplayInfo program,
     required String? instructionName,
     required TransactionInstruction instruction,
     required ProgramIdl? idl,
   }) = _TransactionInstructionItem;
+
+  ProgramName? get programName => program.name ?? idl?.name;
 
   String get position => innerIndex == null ? '$index' : '$index.$innerIndex';
 }

@@ -1,6 +1,6 @@
-import 'dart:convert';
-
 import 'package:application/transaction.dart';
+import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
+    show stringifyJsonWithBigInts;
 
 import '../json_rpc_exception.dart';
 
@@ -35,7 +35,7 @@ abstract final class TransactionExecutionErrorDecoder {
           return TransactionExecutionError.instruction(
             instructionIndex: instructionIndex,
             kind: detail.key,
-            detailsJson: jsonEncode(detail.value),
+            detailsJson: stringifyJsonWithBigInts(detail.value),
           );
         }
       }
@@ -43,7 +43,7 @@ abstract final class TransactionExecutionErrorDecoder {
     }
     return TransactionExecutionError.transaction(
       variant.key,
-      detailsJson: jsonEncode(variant.value),
+      detailsJson: stringifyJsonWithBigInts(variant.value),
     );
   }
 }

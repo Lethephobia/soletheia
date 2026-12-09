@@ -7,7 +7,7 @@ import 'package:soletheia/view/transaction_instruction_detail/transaction_instru
 import 'package:soletheia/view/transaction_instruction_detail/transaction_instruction_arguments.dart';
 
 void main() {
-  const address = '11111111111111111111111111111111';
+  const address = 'So11111111111111111111111111111111111111112';
   const arguments = [
     DecodedInstructionArgument(
       name: 'enabled',
@@ -18,6 +18,11 @@ void main() {
       name: 'recipient',
       type: ProgramIdlType.primitive('pubkey'),
       value: DecodedInstructionValue.string(address),
+    ),
+    DecodedInstructionArgument(
+      name: 'memo',
+      type: ProgramIdlType.primitive('string'),
+      value: DecodedInstructionValue.string('a\r\nb'),
     ),
     DecodedInstructionArgument(
       name: 'params',
@@ -31,7 +36,7 @@ void main() {
   ];
 
   testWidgets(
-    'aligns scalar, address and structured values below their types',
+    'aligns scalar, address and structured values at the trailing edge',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 1200);
@@ -45,22 +50,26 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(TransactionInstructionArgumentTile), findsNWidgets(3));
-      for (final tile in tester.widgetList<ListTile>(find.byType(ListTile))) {
-        expect(tile.trailing, isNull);
-      }
+      expect(find.byType(TransactionInstructionArgumentTile), findsNWidgets(4));
       for (final (type, value) in [
         ('bool', find.text('true')),
         ('pubkey', find.text(address)),
-        ('Params', find.textContaining('"flags"')),
+        ('string', find.text(r'"a\r\nb"')),
+        ('Params', find.text('{"flags":[false]}')),
       ]) {
         final label = find.text(type);
         expect(
-          tester.getTopLeft(value).dy,
-          greaterThanOrEqualTo(tester.getBottomLeft(label).dy),
+          tester.getTopLeft(value).dx,
+          greaterThanOrEqualTo(tester.getTopRight(label).dx),
         );
-        expect(tester.getTopLeft(value).dx, tester.getTopLeft(label).dx);
+        expect(tester.getTopRight(value).dx, 320 - 24);
       }
+      final addressText = tester.widget<Text>(find.text(address));
+      expect(addressText.maxLines, isNull);
+      expect(
+        tester.getSize(find.text(address)).height,
+        greaterThan(tester.getSize(find.text('true')).height),
+      );
       expect(tester.takeException(), isNull);
       expect(find.byIcon(Icons.copy), findsNothing);
     },

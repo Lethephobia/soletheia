@@ -8,6 +8,8 @@ import 'package:application/transaction.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
+    show stringifyJsonWithBigInts;
 import 'package:test/test.dart';
 
 void main() {
@@ -71,7 +73,7 @@ void main() {
         },
       ]);
       return http.Response(
-        jsonEncode({
+        stringifyJsonWithBigInts({
           'jsonrpc': '2.0',
           'id': body['id'],
           if (errorCode == null)
@@ -209,6 +211,11 @@ void main() {
       meta['innerInstructions'] = null;
       final tx = (await fetch(result))!;
       expect(tx.version, TransactionVersion.v1);
+      final config = tx.transactionConfig!;
+      expect(config.computeUnitLimit?.value, BigInt.from(200000));
+      expect(config.priorityFee, Lamports(BigInt.from(5000)));
+      expect(config.heapSize, isNull);
+      expect(config.loadedAccountsDataSizeLimit?.value, 65536);
       expect(tx.meta!.innerInstructions, isNull);
       expect(
         tx.meta!.err,
@@ -219,6 +226,196 @@ void main() {
         ),
       );
       expect(tx.instructions, hasLength(2));
+    },
+  );
+
+  test(
+    'preserves u64 amounts and distinguishes absent fields from zero',
+    () async {
+      final maxU64 = (BigInt.one << 64) - BigInt.one;
+      result['version'] = 1;
+      message['transactionConfig'] = {
+        'computeUnitLimit': 0,
+        'priorityFee': maxU64,
+        'heapSize': 32768,
+      };
+      meta['computeUnitsConsumed'] = 0;
+      meta['costUnits'] = maxU64;
+      final tx = (await fetch(result))!;
+      expect(tx.meta!.computeUnitsConsumed?.value, BigInt.zero);
+      expect(tx.meta!.costUnits?.value, maxU64);
+      expect(tx.transactionConfig!.priorityFee?.value, maxU64);
+      expect(tx.transactionConfig!.heapSize?.value, 32768);
+      expect(tx.transactionConfig!.loadedAccountsDataSizeLimit, isNull);
+      expect(tx.transactionConfig!.computeUnitLimit?.value, BigInt.zero);
+      for (final version in ['legacy', 0]) {
+        result['version'] = version;
+        message.remove('transactionConfig');
+        meta.remove('costUnits');
+        final older = (await fetch(result))!;
+        expect(older.meta!.computeUnitsConsumed?.value, BigInt.zero);
+        expect(older.meta!.costUnits, isNull);
+        expect(older.transactionConfig, isNull);
+      }
+      result['version'] = 1;
+      message['transactionConfig'] = {'heapSize': -1};
+      await expectLater(fetch(result), throwsA(isA<TransactionReadFailed>()));
+    },
+  );
+
+  test('matches repeated programs by invocation order and depth, including failures', () async {
+    final program = key(3).toBase58();
+    meta['innerInstructions'] = [
+      {
+        'index': 0,
+        'instructions': [
+          for (final height in [2, 3, 2])
+            {
+              'programIdIndex': 3,
+              'accounts': [],
+              'data': '',
+              'stackHeight': height,
+            },
+        ],
+      },
+    ];
+    final logs = [
+      'Program $program invoke [1]',
+      'Program $program invoke [2]',
+      'Program $program invoke [3]',
+      'Program $program consumed 8 of 100 compute units',
+      'Program $program success',
+      'Program $program consumed 20 of 120 compute units',
+      'Program $program success',
+      'Program $program invoke [2]',
+      'Program log: Program $program consumed 99 of 100 compute units',
+      'Program $program success',
+      'Program $program consumed 45 of 150 compute units',
+      'Program $program success',
+      'Program $program invoke [1]',
+      'Program $program consumed 0 of 105 compute units',
+      'Program $program failed: custom program error: 0x1',
+    ];
+    meta['logMessages'] = logs;
+    final decoded = (await fetch(result))!.meta!;
+    expect(decoded.logMessages, logs);
+    expect(
+      decoded.instructionLogRanges.map(
+        (key, range) => MapEntry(key, range.messages(logs)),
+      ),
+      {
+        (0, null): logs.sublist(0, 12),
+        (0, 0): logs.sublist(1, 7),
+        (0, 1): logs.sublist(2, 5),
+        (0, 2): logs.sublist(7, 10),
+        (1, null): logs.sublist(12),
+      },
+    );
+    final usage = decoded.instructionComputeUnits;
+    expect(usage.map((key, units) => MapEntry(key, units.value)), {
+      (0, 1): BigInt.from(8),
+      (0, 0): BigInt.from(20),
+      (0, null): BigInt.from(45),
+      (1, null): BigInt.zero,
+    });
+  });
+
+  test('keeps confirmed measurements when logs truncate and omits unresolvable frames', () async {
+    final program = key(3).toBase58();
+    meta['innerInstructions'] = null;
+    final logs = [
+      'Program $program invoke [1]',
+      'Program $program invoke [2]',
+      'Program $program consumed 5 of 100 compute units',
+      'Program $program success',
+      'Program $program consumed 11 of 130 compute units',
+      'Program $program success',
+      'Program $program invoke [1]',
+      'Log truncated',
+      'Program $program consumed 12 of 119 compute units',
+    ];
+    meta['logMessages'] = logs;
+    final decoded = (await fetch(result))!.meta!;
+    expect(decoded.logMessages, logs);
+    expect(
+      decoded.instructionLogRanges.keys,
+      unorderedEquals([(0, null), (1, null)]),
+    );
+    expect(
+      decoded.instructionLogRanges[(0, null)]!.messages(logs),
+      logs.sublist(0, 6),
+    );
+    expect(decoded.instructionLogRanges[(1, null)]!.messages(logs), [
+      logs[6],
+      'Log truncated',
+    ]);
+    expect(decoded.instructionComputeUnits, {
+      (0, null): ComputeUnits(BigInt.from(11)),
+    });
+    meta['logMessages'] = ['Program ${key(2).toBase58()} invoke [1]', ...logs];
+    expect((await fetch(result))!.meta!.instructionComputeUnits, isEmpty);
+    expect((await fetch(result))!.meta!.instructionLogRanges, isEmpty);
+    for (final missing in [null, <String>[]]) {
+      meta['logMessages'] = missing;
+      final absent = (await fetch(result))!.meta!;
+      expect(absent.logMessages, missing);
+      expect(absent.instructionLogRanges, isEmpty);
+      expect(absent.instructionComputeUnits, isEmpty);
+    }
+  });
+
+  test('retains the recorded prefix for each unfinished invocation', () async {
+    final program = key(3).toBase58();
+    meta['innerInstructions'] = [
+      {
+        'index': 0,
+        'instructions': [
+          {'programIdIndex': 3, 'accounts': [], 'data': '', 'stackHeight': 2},
+        ],
+      },
+    ];
+    final prefix = [
+      'Program $program invoke [1]',
+      'Program $program invoke [2]',
+      'Program log: partial output',
+    ];
+    for (final hasMarker in [false, true]) {
+      final logs = [...prefix, if (hasMarker) 'Log truncated'];
+      meta['logMessages'] = logs;
+      final decoded = (await fetch(result))!.meta!;
+      expect(decoded.logMessages, logs);
+      final ranges = decoded.instructionLogRanges;
+      expect(ranges[(0, null)]!.messages(logs), [...prefix, 'Log truncated']);
+      expect(ranges[(0, 0)]!.messages(logs), [
+        ...prefix.skip(1),
+        'Log truncated',
+      ]);
+      expect(ranges.containsKey((1, null)), isFalse);
+    }
+  });
+
+  test(
+    'skips an unlogged precompile without shifting instruction measurements',
+    () async {
+      final program = key(3).toBase58();
+      message['accountKeys'] = [
+        key(0).toBase58(),
+        key(1).toBase58(),
+        'Ed25519SigVerify111111111111111111111111111',
+        program,
+      ];
+      message['instructions'] = [
+        for (final index in [2, 3])
+          {'programIdIndex': index, 'accounts': [], 'data': ''},
+      ];
+      meta['logMessages'] = [
+        'Program $program invoke [1]',
+        'Program $program consumed 40 of 100 compute units',
+        'Program $program success',
+      ];
+      expect((await fetch(result))!.meta!.instructionComputeUnits, {
+        (1, null): ComputeUnits(BigInt.from(40)),
+      });
     },
   );
 

@@ -1,4 +1,3 @@
-import 'package:application/account.dart';
 import 'package:application/transaction.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -11,7 +10,8 @@ abstract class TransactionInstructionDetailViewState
     with _$TransactionInstructionDetailViewState {
   const factory TransactionInstructionDetailViewState({
     required TransactionInstructionItem item,
-    required List<AccountAddress> accounts,
+    required List<({TransactionAccountIndex index, TransactionAccount account})>
+    accounts,
     required List<TransactionInstructionItem> invocations,
     required DecodedInstruction? decoded,
   }) = _TransactionInstructionDetailViewState;
