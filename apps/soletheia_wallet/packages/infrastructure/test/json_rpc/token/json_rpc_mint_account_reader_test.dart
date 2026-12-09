@@ -198,6 +198,7 @@ void main() {
           'jsonrpc': '2.0',
           'id': rpc['id'],
           'result': {
+            'context': {'slot': 100},
             'value': [
               for (final address in addresses)
                 records[address] ??
@@ -357,6 +358,7 @@ void main() {
           'jsonrpc': '2.0',
           'id': rpc['id'],
           'result': {
+            'context': {'slot': 100},
             'value': [
               for (final key in keys)
                 if (mintKeys.contains(key))
@@ -416,6 +418,7 @@ void main() {
             'jsonrpc': '2.0',
             'id': rpc['id'],
             'result': {
+              'context': {'slot': 100},
               'value': [
                 for (final key in keys)
                   if (key == mintAddress)
@@ -493,6 +496,7 @@ void main() {
               'jsonrpc': '2.0',
               'id': rpc['id'],
               'result': {
+                'context': {'slot': 100},
                 'value': [
                   for (final key in rpc['params'][0] as List)
                     if (key == mintAddress)
@@ -566,6 +570,7 @@ void main() {
           'jsonrpc': '2.0',
           'id': rpc['id'],
           'result': {
+            'context': {'slot': 100},
             'value': [account(TokenProgram.original.programId, bytes), null],
           },
         }),
@@ -598,6 +603,7 @@ void main() {
           'jsonrpc': '2.0',
           'id': rpc['id'],
           'result': {
+            'context': {'slot': 100},
             'value': [
               for (final key in rpc['params'][0] as List)
                 if (key == mintAddress)

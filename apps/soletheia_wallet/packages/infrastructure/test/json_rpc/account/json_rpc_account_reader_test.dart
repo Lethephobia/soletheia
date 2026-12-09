@@ -78,7 +78,7 @@ void main() {
       );
       expect(
         rpc.requests
-            .where((r) => r.params.first == key)
+            .where((r) => (r.params.first as List).contains(key))
             .every((r) => !r.params.last.containsKey('dataSlice')),
         isTrue,
       );
@@ -97,7 +97,11 @@ void main() {
             .upgradeAuthorityAddress,
         isNull,
       );
-      expect(rpc.requests.map((r) => r.params.first), [data.toBase58()]);
+      expect(rpc.requests.map((r) => r.params.first), [
+        [data.toBase58()],
+      ]);
+
+      expect(rpc.requests.single.params.last['minContextSlot'], 100);
 
       rpc.setAccount(
         key,
@@ -120,6 +124,80 @@ void main() {
       expect(await next(), isNull);
       await iterator.cancel();
       expect(rpc.subscriptions, isEmpty);
+    },
+  );
+
+  test('batches roots and header slices, then reads only dirty keys', () async {
+    final other = AccountAddress(Uint8List(32)..last = 99);
+    final secondData = AccountAddress(Uint8List(32)..last = 100);
+    for (final (root, header) in [(program, data), (other, secondData)]) {
+      rpc.setAccount(root.toBase58(), loader, [
+        2,
+        0,
+        0,
+        0,
+        ...header.bytes,
+      ], executable: true);
+      rpc.setAccount(
+        header.toBase58(),
+        loader,
+        programData(authority: authority),
+      );
+    }
+    final iterator = StreamIterator(
+      reader.watchMany({program, other, authority}),
+    );
+    addTearDown(iterator.cancel);
+    expect(await iterator.moveNext(), isTrue);
+    expect(iterator.current.keys, unorderedEquals([program, other, authority]));
+    expect(iterator.current[authority], isNull);
+    expect(rpc.requests.map((r) => r.method), [
+      'getMultipleAccounts',
+      'getMultipleAccounts',
+    ]);
+    expect(rpc.requests.first.params.first, [
+      key,
+      other.toBase58(),
+      authority.toBase58(),
+    ]);
+    expect(rpc.requests.last.params.first, [
+      data.toBase58(),
+      secondData.toBase58(),
+    ]);
+    expect(rpc.requests.last.params.last['dataSlice'], {
+      'offset': 0,
+      'length': 45,
+    });
+    expect(rpc.requests.last.params.last['minContextSlot'], 100);
+    rpc.requests.clear();
+    rpc.setAccount(data.toBase58(), loader, programData());
+    rpc.setAccount(secondData.toBase58(), loader, programData());
+    rpc.notify(data.toBase58(), 110);
+    rpc.notify(secondData.toBase58(), 111);
+    expect(await iterator.moveNext(), isTrue);
+    expect(rpc.requests.single.params.first, [
+      data.toBase58(),
+      secondData.toBase58(),
+    ]);
+    expect(rpc.requests.single.params.last['minContextSlot'], 111);
+  });
+
+  test(
+    'limits each RPC to 100 unique keys, and skips empty requests',
+    () async {
+      expect(await reader.watchMany({}).single, isEmpty);
+      expect(rpc.requests, isEmpty);
+      final addresses = {
+        for (var i = 0; i < 101; i++) AccountAddress(Uint8List(32)..last = i),
+      };
+      expect(
+        (await reader.watchMany(addresses).first).keys,
+        unorderedEquals(addresses),
+      );
+      expect(rpc.requests.map((r) => (r.params.first as List).length), [
+        100,
+        1,
+      ]);
     },
   );
 

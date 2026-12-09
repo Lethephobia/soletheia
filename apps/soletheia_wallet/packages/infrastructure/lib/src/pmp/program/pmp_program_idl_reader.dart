@@ -22,12 +22,20 @@ class PmpProgramIdlReader implements ProgramIdlReader {
 
   @override
   Stream<ProgramIdl?> watch(AccountAddress program) {
+    return watchMany({program}).map((records) => records[program]);
+  }
+
+  @override
+  Stream<Map<AccountAddress, ProgramIdl?>> watchMany(
+    Set<AccountAddress> programs,
+  ) {
+    if (programs.isEmpty) return Stream.value(const {});
     return PmpProgramIdlWatch(
       client,
       webSocketClient,
       httpClient,
       config,
-      program,
+      Set.unmodifiable(programs),
     ).stream;
   }
 }

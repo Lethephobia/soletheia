@@ -6,17 +6,20 @@ import 'json_rpc_exception.dart';
 import 'json_rpc_method.dart';
 
 class GetMultipleAccounts
-    extends JsonRpcMethod<Map<String, JsonRpcAccountData?>> {
+    extends
+        JsonRpcMethod<({int slot, Map<String, JsonRpcAccountData?> accounts})> {
   const GetMultipleAccounts(
     this.addresses,
     this.minContextSlot, {
     required this.commitment,
+    this.dataLength,
   }) : super('getMultipleAccounts');
 
   static const maxAddresses = 100;
   final List<String> addresses;
   final int minContextSlot;
   final String commitment;
+  final int? dataLength;
 
   @override
   List<Object?> get params {
@@ -26,6 +29,8 @@ class GetMultipleAccounts
         'encoding': 'base64',
         'commitment': commitment,
         'minContextSlot': minContextSlot,
+        if (dataLength != null)
+          'dataSlice': {'offset': 0, 'length': dataLength},
       },
     ];
   }
@@ -34,18 +39,29 @@ class GetMultipleAccounts
   Object? decodeEnvelope(String source) => parseJsonWithBigInts(source);
 
   @override
-  Map<String, JsonRpcAccountData?> decodeResult(Object? json) {
-    if (json case {'value': final List<dynamic> values}
-        when values.length == addresses.length) {
-      return {
-        for (var i = 0; i < values.length; i++)
-          addresses[i]: values[i] == null
-              ? null
-              : JsonRpcAccountData.fromJson(
-                  AccountAddress.fromBase58(addresses[i]),
-                  values[i],
-                ),
-      };
+  ({int slot, Map<String, JsonRpcAccountData?> accounts}) decodeResult(
+    Object? json,
+  ) {
+    if (json
+        case {
+          'context': {'slot': final BigInt slot},
+          'value': final List<dynamic> values,
+        }
+        when slot.isValidInt &&
+            !slot.isNegative &&
+            values.length == addresses.length) {
+      return (
+        slot: slot.toInt(),
+        accounts: {
+          for (var i = 0; i < values.length; i++)
+            addresses[i]: values[i] == null
+                ? null
+                : JsonRpcAccountData.fromJson(
+                    AccountAddress.fromBase58(addresses[i]),
+                    values[i],
+                  ),
+        },
+      );
     }
     throw const JsonRpcInvalidResponse();
   }

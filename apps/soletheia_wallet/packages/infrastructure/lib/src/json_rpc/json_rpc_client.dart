@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
+import 'json_rpc_account_batch.dart';
 import 'json_rpc_client_config.dart';
 import 'json_rpc_exception.dart';
 import 'json_rpc_method.dart';
@@ -15,6 +16,7 @@ class JsonRpcClient {
     this.config = const JsonRpcClientConfig(),
   });
 
+  late final accounts = JsonRpcAccountBatch(this);
   final Uri endpoint;
   final http.Client _client;
   final JsonRpcClientConfig config;

@@ -187,7 +187,7 @@ void main() {
       final container = await walletAccountTestContainer(
         repository: repository,
         accountReader: (_) => chain,
-        mintReader: chain,
+        mintReader: chain.mintReader,
         holdingReader: (_) => holdings,
       );
       await pumpWalletWidget(
@@ -918,7 +918,7 @@ void main() {
       final container = await walletAccountTestContainer(
         repository: repository,
         accountReader: (_) => chain,
-        mintReader: chain,
+        mintReader: chain.mintReader,
         holdingReader: (_) => holdings,
       );
       await pumpWalletWidget(
@@ -1024,7 +1024,7 @@ void main() {
       repository: repository,
       offchainReader: _OffchainMetadata(),
       accountReader: (_) => chain,
-      mintReader: chain,
+      mintReader: chain.mintReader,
       holdingReader: (_) => holdings,
       solReader: (endpoint) {
         return _SolReader(endpoint, Cluster.devnet.defaultEndpoint);

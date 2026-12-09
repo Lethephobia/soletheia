@@ -4,8 +4,7 @@ import 'package:application/program.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../retry/no_retry.dart';
-import '../retry/watch_with_retry.dart';
-import 'program_idl_reader.dart';
+import 'program_idl_watch_batch.dart';
 
 part 'program_idl.g.dart';
 
@@ -17,7 +16,7 @@ Stream<ProgramIdl?> programIdl(
   required Cluster cluster,
   required RpcEndpoint endpoint,
 }) {
-  final reader = ref.watch(programIdlReaderProvider(endpoint));
-  final address = AccountAddress.fromBase58(programId);
-  return watchWithRetry(() => reader.watch(address));
+  return ref
+      .watch(programIdlWatchBatchProvider(cluster, endpoint))
+      .watch(AccountAddress.fromBase58(programId));
 }

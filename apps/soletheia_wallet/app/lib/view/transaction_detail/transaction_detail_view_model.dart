@@ -1,8 +1,10 @@
 import 'package:application/account.dart';
 import 'package:application/program.dart';
 import 'package:application/transaction.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../account/account.dart';
 import '../../program.dart';
 import '../../transaction/transaction_by_signature.dart';
 import '../../transaction/transaction_instruction_item.dart';
@@ -36,6 +38,14 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
     if (entry == null || query == null) return const AsyncData(null);
     final result = ref.watch(transactionBySignatureProvider(query, selected));
     final transaction = result.asData?.value;
+    if (transaction != null) {
+      // Acquire all keys together, including offscreen rows. Row ViewModels and
+      // instruction details read these same providers and handle value changes.
+      for (final key
+          in transaction.accounts.map((account) => account.pubkey).toSet()) {
+        ref.watch(accountProvider(key.toBase58()).select((_) => null));
+      }
+    }
     return AsyncData(
       TransactionDetailViewState(
         entry: entry,

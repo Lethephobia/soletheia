@@ -89,6 +89,27 @@ void main() {
     return idl;
   }
 
+  test('batches candidate accounts across programs and refreshes only the affected program', () async {
+    final reader = PmpProgramIdlReader(
+      client: rpc.client,
+      webSocketClient: rpc,
+      httpClient: documents,
+    );
+    final iterator = StreamIterator(reader.watchMany({program, authority}));
+    addTearDown(iterator.cancel);
+    expect(await iterator.moveNext(), isTrue);
+    expect(iterator.current, {program: null, authority: null});
+    expect(rpc.requests.single.params.first, hasLength(6));
+    expect(rpc.subscriptions, hasLength(6));
+    rpc.requests.clear();
+    rpc.setAccount(anchor, programId, anchorRecord(legacy));
+    rpc.notify(anchor, 7);
+    expect(await iterator.moveNext(), isTrue);
+    expect(iterator.current[program]?.source, ProgramIdlSource.legacyAnchor);
+    expect(iterator.current[authority], isNull);
+    expect(rpc.requests.single.params.first, [canonical, fallback, anchor]);
+  });
+
   for (final (format, document) in [
     (
       'Anchor',

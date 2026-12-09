@@ -34,9 +34,29 @@ class _TransactionReader implements TransactionReader {
   }
 }
 
+class _Accounts extends Fake implements AccountReader {
+  final batches = <Set<AccountAddress>>[];
+
+  @override
+  Stream<Map<AccountAddress, Account?>> watchMany(
+    Set<AccountAddress> addresses,
+  ) {
+    batches.add(addresses);
+    return Stream.value({for (final address in addresses) address: null});
+  }
+}
+
 class _IdlReader implements ProgramIdlReader {
   final programs = <AccountAddress>[];
   final documents = StreamController<ProgramIdl?>();
+
+  @override
+  Stream<Map<AccountAddress, ProgramIdl?>> watchMany(Set<AccountAddress> keys) {
+    programs.addAll(keys);
+    return documents.stream.map(
+      (value) => {for (final key in keys) key: value},
+    );
+  }
 
   @override
   Stream<ProgramIdl?> watch(AccountAddress program) {
@@ -167,6 +187,7 @@ void main() {
     WidgetTester tester, {
     TransactionReader Function(RpcEndpoint)? transactionReader,
     ProgramIdlReader? idlReader,
+    AccountReader? accountReader,
   }) async {
     final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
@@ -177,6 +198,7 @@ void main() {
     container = await walletAccountTestContainer(
       repository: repo,
       transactionReader: transactionReader,
+      accountReader: accountReader == null ? null : (_) => accountReader,
       programIdlReader: idlReader == null ? null : (_) => idlReader,
       historyReader: (endpoint) {
         return endpoint == Cluster.mainnet.defaultEndpoint ? mainnet : custom;
@@ -200,8 +222,10 @@ void main() {
       tester.view.physicalSize = const Size(1600, 1640);
       addTearDown(tester.view.reset);
       final reader = _TransactionReader();
+      final accounts = _Accounts();
       await openHistory(
         tester,
+        accountReader: accounts,
         transactionReader: (endpoint) {
           expect(endpoint, Cluster.mainnet.defaultEndpoint);
           return reader;
@@ -232,6 +256,10 @@ void main() {
       expect(find.text('Signature'), findsOneWidget);
       expect(find.text('Instructions'), findsOneWidget);
       expect(find.text('Accounts'), findsOneWidget);
+      final expectedKeys = transaction(1).accounts
+          .map((account) => account.pubkey)
+          .toSet();
+      expect(accounts.batches, [expectedKeys]);
       final outer = find.text('Instruction 0');
       final inner = find.text('Inner instruction 0.0');
       expect(
@@ -247,6 +275,7 @@ void main() {
       expect(find.text('Data (Base58)'), findsNothing);
       await tester.tap(outer);
       await tester.pumpAndSettle();
+      expect(accounts.batches, [expectedKeys]);
       expect(find.text('Account indices'), findsNothing);
       expect(
         tester

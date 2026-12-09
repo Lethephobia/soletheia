@@ -30,6 +30,7 @@ import 'package:soletheia/view/token_list/token_balance_tile.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/wallet_account_test_container.dart';
+import '../../support/watch_test_accounts.dart';
 
 class _Holdings implements FungibleTokenHoldingReader {
   const _Holdings(this.mint);
@@ -49,6 +50,10 @@ class _Accounts implements AccountReader {
   final AccountAddress program;
   final updates = StreamController<Account?>.broadcast();
   final addresses = <AccountAddress>[];
+
+  @override
+  Stream<Map<AccountAddress, Account?>> watchMany(Set<AccountAddress> keys) =>
+      watchTestAccounts(keys, watchByAddress);
 
   @override
   Future<TokenMetadataAccount?> readExternalMetadata(
@@ -144,7 +149,7 @@ void main() {
       final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => holdings,
-        mintReader: chain,
+        mintReader: chain.mintReader,
         accountReader: (_) => accounts,
         programMetadataReader: (_) => records,
         programSecurityTxtReader: securityTxt,
@@ -342,7 +347,7 @@ void main() {
       final container = await walletAccountTestContainer(
         repository: repository,
         holdingReader: (_) => holdings,
-        mintReader: chain,
+        mintReader: chain.mintReader,
         accountReader: (_) => chain,
       );
       await pumpWalletWidget(
@@ -491,6 +496,7 @@ void main() {
         .select(Cluster.devnet);
     await container.pump();
     expect(subscription.read().asData, isNull);
+    await Future<void>.microtask(() {});
     expect(main.updates.hasListener, isFalse);
     expect(dev.queries, [
       {address},
@@ -502,6 +508,7 @@ void main() {
         .saveEndpoint(Cluster.devnet, customEndpoint);
     await Future<void>.delayed(Duration.zero);
     await container.pump();
+    await Future<void>.microtask(() {});
     expect(dev.updates.hasListener, isFalse);
     expect(custom.queries, [
       {address},

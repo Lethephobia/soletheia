@@ -119,7 +119,7 @@ void main() {
     );
     final container = await walletAccountTestContainer(
       accountReader: (_) => chain,
-      mintReader: chain,
+      mintReader: chain.mintReader,
       repository: repository,
       holdingReader: (_) => holdings,
       offchainReader: offchainReader,

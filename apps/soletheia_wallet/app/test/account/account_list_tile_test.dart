@@ -15,9 +15,13 @@ class _AccountReader extends Fake implements AccountReader {
   int attempts = 0;
 
   @override
-  Stream<Account?> watchByAddress(AccountAddress address) {
+  Stream<Map<AccountAddress, Account?>> watchMany(
+    Set<AccountAddress> addresses,
+  ) {
     attempts++;
-    return accounts.stream;
+    return accounts.stream.map(
+      (value) => {for (final address in addresses) address: value},
+    );
   }
 }
 

@@ -2,7 +2,10 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 
-class TestChainAccounts implements AccountReader, MintAccountReader {
+import 'test_mint_account_reader.dart';
+import 'watch_test_accounts.dart';
+
+class TestChainAccounts implements AccountReader {
   TestChainAccounts(Iterable<FungibleTokenHolding> holdings) {
     for (final holding in holdings) {
       final mint = holding.mintAccount;
@@ -84,7 +87,13 @@ class TestChainAccounts implements AccountReader, MintAccountReader {
   }
 
   @override
-  Stream<Map<MintAccountAddress, MintAccount>> watchMany(
+  Stream<Map<AccountAddress, Account?>> watchMany(
+    Set<AccountAddress> addresses,
+  ) => watchTestAccounts(addresses, watchByAddress);
+
+  late final mintReader = TestMintAccountReader(_watchMints);
+
+  Stream<Map<MintAccountAddress, MintAccount>> _watchMints(
     Set<MintAccountAddress> mints,
   ) {
     return Stream.value({

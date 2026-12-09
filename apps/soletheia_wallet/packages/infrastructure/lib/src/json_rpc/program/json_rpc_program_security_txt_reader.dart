@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:application/account.dart';
 import 'package:application/program.dart';
 
-import '../account/get_account_info.dart';
+import '../json_rpc_account_watch.dart';
 import '../json_rpc_client.dart';
 import 'elf_security_txt.dart';
 import 'program_account_decoder.dart';
@@ -30,10 +30,13 @@ class JsonRpcProgramSecurityTxtReader implements ProgramSecurityTxtReader {
     final key = (address, programData.slot);
     if (_cache.containsKey(key)) return _cache[key];
     try {
-      final response = await client.call(
-        GetAccountInfo(address, programData.slot),
+      final encoded = address.toBase58();
+      final snapshot = await client.accounts.read(
+        [encoded],
+        minContextSlot: programData.slot,
+        commitment: JsonRpcAccountWatch.commitment,
       );
-      final account = response.result.account;
+      final account = snapshot.accounts[encoded];
       if (account == null ||
           account.executable ||
           account.owner != program.owner) {

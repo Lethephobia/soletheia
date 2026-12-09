@@ -2,7 +2,6 @@ import 'package:application/network.dart';
 import 'package:application/price.dart';
 
 import '../../json_rpc/account_slot_subscription.dart';
-import '../../json_rpc/get_multiple_accounts.dart';
 import '../../json_rpc/json_rpc_client.dart';
 import '../../json_rpc/json_rpc_watch.dart';
 import '../../json_rpc/json_rpc_web_socket_client.dart';
@@ -51,12 +50,14 @@ class PythAssetPriceReader implements AssetPriceReader {
       },
       read: ({required refreshAll}) async {
         try {
-          final response = await client.call(
-            GetMultipleAccounts(addresses, minSlot, commitment: _commitment),
+          final records = await client.accounts.read(
+            addresses,
+            minContextSlot: minSlot,
+            commitment: _commitment,
           );
           final snapshot = <Asset, PriceObservation>{};
           for (final entry in feeds.entries) {
-            final raw = response.result[entry.value.address];
+            final raw = records.accounts[entry.value.address];
             if (raw == null) continue;
             final observation = entry.value.decode(raw);
             if (observation == null) continue;

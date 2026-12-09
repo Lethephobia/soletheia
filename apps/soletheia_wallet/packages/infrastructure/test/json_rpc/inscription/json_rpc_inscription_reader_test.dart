@@ -21,10 +21,12 @@ void main() {
   late http.Client externalClient;
   late List<String> requests;
   late List<Uri> httpRequests;
-  Object? account;
+  Map<String, Object?>? account;
+  late List<List<String>> batches;
 
   setUp(() {
     requests = [];
+    batches = [];
     httpRequests = [];
     final rpc = JsonRpcClient(
       endpoint,
@@ -33,14 +35,29 @@ void main() {
         expect(request.url, endpoint);
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         final params = body['params'] as List;
-        expect(body['method'], 'getAccountInfo');
-        expect(params.last, {'encoding': 'base64', 'commitment': 'confirmed'});
-        requests.add(params.first as String);
+        expect(body['method'], 'getMultipleAccounts');
+        expect(params.last, {
+          'encoding': 'base64',
+          'commitment': 'confirmed',
+          'minContextSlot': 0,
+        });
+        final keys = (params.first as List).cast<String>();
+        batches.add(keys);
+        requests.addAll(keys);
         return http.Response(
           jsonEncode({
             'jsonrpc': '2.0',
             'id': body['id'],
-            'result': {'value': account},
+            'result': {
+              'context': {'slot': 100},
+              'value': [
+                for (final _ in keys)
+                  if (account case final value?)
+                    {'lamports': 1, 'executable': false, ...value}
+                  else
+                    null,
+              ],
+            },
           }),
           200,
         );
@@ -53,6 +70,25 @@ void main() {
     });
     addTearDown(externalClient.close);
   });
+
+  test(
+    'combines concurrent inscription reads and deduplicates addresses',
+    () async {
+      account = {
+        'owner': owner,
+        'data': ['AQ==', 'base64'],
+      };
+      final results = await Future.wait([
+        reader.read(accountAddress),
+        reader.read(AccountAddress.fromBase58(logo)),
+        reader.read(accountAddress),
+      ]);
+      expect(batches, [
+        [address, logo],
+      ]);
+      expect(results.map((data) => data.bytes.single), [1, 1, 1]);
+    },
+  );
 
   test('resolves a relative logo in inscription JSON and reads both from the configured RPC', () async {
     const document = '{ "image": "$logo", "custom": 1.00 }\n';

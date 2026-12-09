@@ -98,6 +98,7 @@ void main() {
           'jsonrpc': '2.0',
           'id': body['id'],
           'result': {
+            'context': {'slot': 100},
             'value': [for (final address in addresses) records[address]],
           },
         }),

@@ -21,6 +21,11 @@ import 'test_wallet_account_selection_store.dart';
 
 class _EmptyAccountReader implements AccountReader {
   @override
+  Stream<Map<AccountAddress, Account?>> watchMany(
+    Set<AccountAddress> addresses,
+  ) => Stream.value({for (final key in addresses) key: null});
+
+  @override
   Future<TokenMetadataAccount?> readExternalMetadata(
     OtherDataAccount account,
   ) async => null;
@@ -38,6 +43,11 @@ class _EmptyProgramSecurityTxtReader implements ProgramSecurityTxtReader {
 }
 
 class _EmptyProgramIdlReader implements ProgramIdlReader {
+  @override
+  Stream<Map<AccountAddress, ProgramIdl?>> watchMany(
+    Set<AccountAddress> programs,
+  ) => Stream.value({for (final key in programs) key: null});
+
   @override
   Stream<ProgramIdl?> watch(AccountAddress program) => Stream.value(null);
 }

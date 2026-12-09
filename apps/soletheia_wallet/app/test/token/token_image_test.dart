@@ -30,18 +30,24 @@ void main() {
           final client = MockClient((request) async {
             calls.add(request.url);
             final body = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(body['method'], 'getMultipleAccounts');
             return http.Response(
               jsonEncode({
                 'jsonrpc': '2.0',
                 'id': body['id'],
                 'result': {
-                  'value': {
-                    'owner': '1NSCRfGeyo7wPUazGbaPBUsTM49e1k2aXewHGARfzSo',
-                    'data': [
-                      base64Encode([calls.length]),
-                      'base64',
-                    ],
-                  },
+                  'context': {'slot': 100},
+                  'value': [
+                    {
+                      'lamports': 1,
+                      'executable': false,
+                      'owner': '1NSCRfGeyo7wPUazGbaPBUsTM49e1k2aXewHGARfzSo',
+                      'data': [
+                        base64Encode([calls.length]),
+                        'base64',
+                      ],
+                    },
+                  ],
                 },
               }),
               200,

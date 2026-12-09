@@ -16,7 +16,10 @@ import 'package:soletheia/view.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/wallet_account_test_container.dart';
 
-class _Reader implements AccountReader, MintAccountReader {
+import '../../support/test_mint_account_reader.dart';
+import '../../support/watch_test_accounts.dart';
+
+class _Reader implements AccountReader {
   final accounts = <AccountAddress, Account>{};
   final updates = <AccountAddress, Stream<Account?>>{};
   AccountAddress? failing;
@@ -35,7 +38,13 @@ class _Reader implements AccountReader, MintAccountReader {
   }
 
   @override
-  Stream<Map<MintAccountAddress, MintAccount>> watchMany(
+  Stream<Map<AccountAddress, Account?>> watchMany(
+    Set<AccountAddress> addresses,
+  ) => watchTestAccounts(addresses, watchByAddress);
+
+  late final mintReader = TestMintAccountReader(_watchMints);
+
+  Stream<Map<MintAccountAddress, MintAccount>> _watchMints(
     Set<MintAccountAddress> mints,
   ) {
     return mintUpdates ??
@@ -75,7 +84,7 @@ void main() {
     final container = await walletAccountTestContainer(
       repository: repo,
       accountReader: (_) => reader,
-      mintReader: reader,
+      mintReader: reader.mintReader,
     );
     await pumpWalletWidget(
       tester,

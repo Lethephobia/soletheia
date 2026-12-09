@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:application/account.dart';
 import 'package:application/program.dart';
-import 'package:collection/collection.dart';
 import 'package:http/http.dart' as http;
 
-import '../../json_rpc/get_multiple_accounts.dart';
 import '../../json_rpc/json_rpc_account_data.dart';
 import '../../json_rpc/json_rpc_account_watch.dart';
 import '../../json_rpc/json_rpc_client.dart';
@@ -44,19 +42,12 @@ class PmpProgramMetadataWatch {
   Future<Map<String, JsonRpcAccountData?>> _fetch(
     Iterable<String> addresses,
   ) async {
-    final result = <String, JsonRpcAccountData?>{};
-    for (final chunk in addresses.slices(GetMultipleAccounts.maxAddresses)) {
-      if (watch.isStopped) break;
-      final response = await client.call(
-        GetMultipleAccounts(
-          chunk,
-          watch.minContextSlot,
-          commitment: JsonRpcAccountWatch.commitment,
-        ),
-      );
-      result.addAll(response.result);
-    }
-    return result;
+    if (watch.isStopped) return const {};
+    return (await client.accounts.read(
+      addresses,
+      commitment: JsonRpcAccountWatch.commitment,
+      minContextSlot: watch.minContextSlot,
+    )).accounts;
   }
 
   Future<Map<AccountAddress, ProgramMetadata>> _read(

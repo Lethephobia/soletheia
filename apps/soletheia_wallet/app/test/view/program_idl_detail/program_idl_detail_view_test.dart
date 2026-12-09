@@ -67,6 +67,12 @@ class _Idls implements ProgramIdlReader {
   final requests = <AccountAddress>[];
 
   @override
+  Stream<Map<AccountAddress, ProgramIdl?>> watchMany(Set<AccountAddress> keys) {
+    requests.addAll(keys);
+    return updates.stream.map((value) => {for (final key in keys) key: value});
+  }
+
+  @override
   Stream<ProgramIdl?> watch(AccountAddress program) {
     requests.add(program);
     return updates.stream;

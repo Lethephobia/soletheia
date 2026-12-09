@@ -57,6 +57,44 @@ void main() {
   });
 
   test(
+    'combines concurrent deployment reads and uses the highest requested slot',
+    () async {
+      final rpc = AccountRpcFixture();
+      final reader = JsonRpcProgramSecurityTxtReader(rpc.client);
+      final first = deployed(20);
+      final secondData = AccountAddress(Uint8List(32)..last = 3);
+      final second = first.copyWith(
+        programData: first.programData!.copyWith(
+          programdataAddress: secondData,
+          slot: 21,
+        ),
+      );
+      for (final program in [first, second]) {
+        final data = program.programData!;
+        final header = Uint8List(45)..first = 3;
+        ByteData.sublistView(header).setUint64(4, data.slot, Endian.little);
+        rpc.setAccount(data.programdataAddress.toBase58(), upgradeable, [
+          ...header,
+          ...elf,
+        ]);
+      }
+      expect(
+        await Future.wait([
+          reader.read(first),
+          reader.read(second),
+          reader.read(first),
+        ]),
+        [expected, expected, expected],
+      );
+      expect(rpc.requests.single.params.first, [
+        programData.toBase58(),
+        secondData.toBase58(),
+      ]);
+      expect(rpc.requests.single.params.last['minContextSlot'], 21);
+    },
+  );
+
+  test(
     'reads a legacy ELF locally, ignoring malformed or unframed records',
     () async {
       final rpc = AccountRpcFixture();

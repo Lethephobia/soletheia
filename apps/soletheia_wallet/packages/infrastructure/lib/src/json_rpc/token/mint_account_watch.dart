@@ -5,7 +5,6 @@ import 'package:application/token.dart';
 import 'package:collection/collection.dart';
 
 import '../account_slot_subscription.dart';
-import '../get_multiple_accounts.dart';
 import '../json_rpc_client.dart';
 import '../json_rpc_subscription_event.dart';
 import '../json_rpc_watch.dart';
@@ -93,19 +92,15 @@ class MintAccountWatch {
   }
 
   Future<void> _fetch(Iterable<String> addresses) async {
-    for (final chunk in addresses.slices(GetMultipleAccounts.maxAddresses)) {
-      if (_stopped) return;
-      final response = await client.call(
-        GetMultipleAccounts(
-          chunk,
-          _slot,
-          commitment: TokenAccountRpc.commitment,
-        ),
-      );
-      for (final entry in response.result.entries) {
-        final raw = entry.value;
-        _accounts[entry.key] = raw == null ? null : MetadataAccount(raw);
-      }
+    if (_stopped) return;
+    final snapshot = await client.accounts.read(
+      addresses,
+      minContextSlot: _slot,
+      commitment: TokenAccountRpc.commitment,
+    );
+    for (final entry in snapshot.accounts.entries) {
+      final raw = entry.value;
+      _accounts[entry.key] = raw == null ? null : MetadataAccount(raw);
     }
   }
 
