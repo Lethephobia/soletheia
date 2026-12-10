@@ -7,8 +7,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../account/account.dart';
 import '../../program.dart';
+import '../../token/cluster_mints_query.dart';
+import '../../token/mint_accounts.dart';
+import '../../token/token_offchain_metadata.dart';
 import '../../token/token_registry_entries.dart';
-import '../../token/token_registry_query.dart';
 import '../../transaction/transaction_by_signature.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../wallet_account.dart';
@@ -52,27 +54,10 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
     final changes =
         transaction?.meta?.tokenBalanceChanges ??
         const <TransactionAccountIndex, List<TransactionTokenBalanceChange>>{};
-    final symbols = <MintAccountAddress, TokenSymbol>{};
-    if (changes.isNotEmpty) {
-      final registry = ref
-          .watch(
-            tokenRegistryEntriesProvider(
-              TokenRegistryQuery(
-                cluster: query.cluster,
-                mints: {
-                  for (final group in changes.values)
-                    for (final change in group) change.mint,
-                },
-              ),
-            ),
-          )
-          .value;
-      if (registry != null) {
-        for (final entry in registry.entries) {
-          symbols[entry.key] = entry.value.symbol;
-        }
-      }
-    }
+    final symbols = _tokenSymbols(query, {
+      for (final group in changes.values)
+        for (final change in group) change.mint,
+    });
     return AsyncData(
       TransactionDetailViewState(
         tokenBalanceChanges: changes,
@@ -84,6 +69,35 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
             : _instructions(transaction, query),
       ),
     );
+  }
+
+  Map<MintAccountAddress, TokenSymbol> _tokenSymbols(
+    WalletAccountNetworkQuery network,
+    Set<MintAccountAddress> addresses,
+  ) {
+    if (addresses.isEmpty) return const {};
+    final query = ClusterMintsQuery(cluster: network.cluster, mints: addresses);
+    final mints = ref
+        .watch(mintAccountsProvider(query, network.endpoint))
+        .value;
+    final registry = ref.watch(tokenRegistryEntriesProvider(query)).value;
+    final symbols = <MintAccountAddress, TokenSymbol>{};
+    for (final address in addresses) {
+      final metadata = mints?[address]?.metadata;
+      var symbol = metadata?.symbol;
+      if (symbol == null || symbol.value.trim().isEmpty) {
+        if (metadata?.uri case final uri?) {
+          symbol = ref.watch(tokenOffchainMetadataProvider(uri)).value?.symbol;
+        }
+      }
+      if (symbol == null || symbol.value.trim().isEmpty) {
+        symbol = registry?[address]?.symbol;
+      }
+      if (symbol != null && symbol.value.trim().isNotEmpty) {
+        symbols[address] = symbol;
+      }
+    }
+    return symbols;
   }
 
   List<TransactionInstructionItem> _instructions(

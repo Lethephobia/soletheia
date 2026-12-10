@@ -2,6 +2,7 @@ import 'package:application/account.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../program/program_display_info.dart';
+import '../token/mint_display_info.dart';
 import 'account.dart';
 import 'account_list_tile_view_state.dart';
 
@@ -16,6 +17,12 @@ AccountListTileViewState accountListTileViewModel(Ref ref, String address) {
     program: account is ProgramAccountVariant
         ? ref.watch(programDisplayInfoProvider(address))
         : null,
+    token: switch (account) {
+      DataAccountVariant(value: MintAccountVariant(:final value)) => ref.watch(
+        mintDisplayInfoProvider(value),
+      ),
+      _ => null,
+    },
     isNotFound: result is AsyncData && account == null,
     isRetrying:
         result is AsyncError &&

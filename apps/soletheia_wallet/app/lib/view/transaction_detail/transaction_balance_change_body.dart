@@ -13,7 +13,6 @@ class TransactionBalanceChangeBody extends StatelessWidget {
     required this.after,
     this.symbol,
     this.mint,
-    this.lamports,
   });
 
   factory TransactionBalanceChangeBody.sol({
@@ -26,7 +25,6 @@ class TransactionBalanceChangeBody extends StatelessWidget {
       delta: '$sign${Lamports(amount.abs()).toSol().toDecimalString()}',
       before: before.toSol().toDecimalString(),
       after: after.toSol().toDecimalString(),
-      lamports: '$sign${amount.abs()}',
     );
   }
 
@@ -49,7 +47,6 @@ class TransactionBalanceChangeBody extends StatelessWidget {
   final String after;
   final TokenSymbol? symbol;
   final MintAccountAddress? mint;
-  final String? lamports;
 
   @override
   Widget build(BuildContext context) {
@@ -79,8 +76,6 @@ class TransactionBalanceChangeBody extends StatelessWidget {
             symbolStyle: supportingStyle,
           ),
         ),
-        if (lamports case final amount?)
-          Text(l10n.tokenLamports(format(amount)), style: supportingStyle),
         if (mint case final address? when unit?.value.trim().isNotEmpty != true)
           Text(address.value.toBase58(), style: supportingStyle),
       ],

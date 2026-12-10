@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart';
 import 'package:soletheia/l10n.dart';
+import 'package:soletheia/token.dart' show TokenAvatar;
 
+import '../support/test_chain_accounts.dart';
+import '../support/test_mint_account_reader.dart';
 import '../support/wallet_account_test_container.dart';
 
 class _AccountReader extends Fake implements AccountReader {
@@ -26,7 +29,127 @@ class _AccountReader extends Fake implements AccountReader {
   }
 }
 
+class _Registry implements TokenRegistry {
+  final requests = <Set<MintAccountAddress>>[];
+  final entries = <MintAccountAddress, TokenRegistryEntry>{};
+
+  @override
+  Future<Map<MintAccountAddress, TokenRegistryEntry>> lookupMany(
+    Cluster cluster,
+    Set<MintAccountAddress> mints,
+  ) async {
+    requests.add(mints);
+    return entries;
+  }
+}
+
 void main() {
+  testWidgets('batches mint names and logos and keeps addresses and roles', (
+    tester,
+  ) async {
+    MintAccount mint(int id) {
+      return MintAccount(
+        address: MintAccountAddress(AccountAddress(Uint8List(32)..last = id)),
+        lamports: Lamports(BigInt.one),
+        data: AccountData(Uint8List(0)),
+        program: TokenProgram.original,
+        decimals: TokenDecimals(6),
+        supply: TokenAmount(BigInt.one),
+      );
+    }
+
+    final first = mint(1);
+    final second = mint(2);
+    final chain = TestChainAccounts([]);
+    for (final account in [first, second]) {
+      chain.accounts[account.address.value] = Account.data(
+        DataAccount.mint(account),
+      );
+    }
+    final batches = <Set<MintAccountAddress>>[];
+    final updates =
+        StreamController<Map<MintAccountAddress, MintAccount>>.broadcast();
+    addTearDown(updates.close);
+    final registry = _Registry();
+    final image = TokenImageUri(Uri.https('example.test', '/token.png'));
+    registry.entries[first.address] = TokenRegistryEntry(
+      name: const TokenName('Registry name'),
+      symbol: const TokenSymbol('REG'),
+      image: image,
+    );
+    final container = await walletAccountTestContainer(
+      accountReader: (_) => chain,
+      mintReader: TestMintAccountReader((addresses) {
+        batches.add(addresses);
+        return updates.stream;
+      }),
+      tokenRegistry: registry,
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Column(
+              children: [
+                AccountListTile(
+                  address: first.address.value,
+                  titleSuffix: 'Writable',
+                  trailing: const Text('#3'),
+                ),
+                AccountListTile(address: second.address.value),
+                AccountListTile(address: first.address.value),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Mint account'), findsNWidgets(3));
+    final keys = {first.address, second.address};
+    expect(batches, [keys]);
+    final metadata = TokenMetadata(
+      name: const TokenName('USD Coin'),
+      symbol: const TokenSymbol('USDC'),
+      source: TokenMetadataSource.metaplex(
+        address: second.address.value,
+        owner: first.address.value,
+      ),
+    );
+    final enriched = first.copyWith(metadata: metadata);
+    final symbolOnly = second.copyWith(
+      metadata: metadata.copyWith(
+        name: const TokenName(' '),
+        symbol: const TokenSymbol('EX'),
+      ),
+    );
+    updates.add({first.address: enriched, second.address: symbolOnly});
+    await tester.pumpAndSettle();
+    expect(find.text('USD Coin'), findsNWidgets(2));
+    expect(find.text('Registry name'), findsNothing);
+    expect(find.text('EX'), findsOneWidget);
+    expect(find.text(first.address.value.toBase58()), findsNWidgets(2));
+    expect(find.text('Writable'), findsOneWidget);
+    expect(find.text('#3'), findsOneWidget);
+    final avatars = tester.widgetList<TokenAvatar>(find.byType(TokenAvatar));
+    expect(avatars.map((avatar) => avatar.info.image), [image, null, image]);
+    expect(avatars.first.info.symbol, metadata.symbol);
+    updates.add({
+      first.address: enriched.copyWith(supply: TokenAmount(BigInt.two)),
+      second.address: symbolOnly,
+    });
+    await tester.pumpAndSettle();
+    expect(registry.requests, [keys]);
+    expect(batches, [keys]);
+    updates.add({first.address: first, second.address: second});
+    await tester.pumpAndSettle();
+    expect(find.text('Registry name'), findsNWidgets(2));
+    expect(find.text('Mint account'), findsOneWidget);
+    expect(find.byIcon(Icons.token_outlined), findsOneWidget);
+  });
+
   testWidgets('ellipsizes a long program name before the title roles', (
     tester,
   ) async {

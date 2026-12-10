@@ -8,7 +8,6 @@ class TokenDetailTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.trailing,
-    this.isThreeLine = false,
     required this.onTap,
     this.body,
     this.isFirst = true,
@@ -21,7 +20,6 @@ class TokenDetailTile extends StatelessWidget {
   final Widget title;
   final Widget subtitle;
   final Widget? trailing;
-  final bool isThreeLine;
   final VoidCallback onTap;
   final Widget? body;
   final bool isFirst;
@@ -34,7 +32,6 @@ class TokenDetailTile extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       trailing: trailing,
-      isThreeLine: isThreeLine,
       onTap: onTap,
     );
     return Card(

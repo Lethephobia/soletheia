@@ -123,7 +123,7 @@ class TransactionInstructionFields extends StatelessWidget {
           if (position > 0) _rowGap,
           TransactionAccountTile(
             account: entry.account,
-            index: entry.index.value,
+            index: entry.index,
             isFirst: position == 0,
             isLast: position == accounts.length - 1,
           ),

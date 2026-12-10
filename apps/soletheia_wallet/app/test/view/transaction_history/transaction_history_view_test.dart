@@ -14,6 +14,7 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/program/program_avatar.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/transaction/transaction_account_tile.dart';
 import 'package:soletheia/view/account_detail.dart';
 import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_detail/transaction_account_card.dart';
@@ -49,6 +50,29 @@ class _Registry implements TokenRegistry {
     expect(cluster, Cluster.mainnet);
     batches.add(mints);
     return result.future;
+  }
+}
+
+class _Mints implements MintAccountReader {
+  final batches = <Set<MintAccountAddress>>[];
+  final snapshots = StreamController<Map<MintAccountAddress, MintAccount>>();
+
+  @override
+  Stream<Map<MintAccountAddress, MintAccount>> watchMany(
+    Set<MintAccountAddress> addresses,
+  ) {
+    batches.add(addresses);
+    return snapshots.stream;
+  }
+}
+
+class _OffchainMetadata implements TokenOffchainMetadataReader {
+  @override
+  Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
+    return const TokenOffchainMetadata(
+      json: TokenMetadataJson('{"symbol":"OFF"}'),
+      symbol: TokenSymbol('OFF'),
+    );
   }
 }
 
@@ -232,6 +256,8 @@ void main() {
     ProgramIdlReader? idlReader,
     AccountReader? accountReader,
     TokenRegistry? registry,
+    MintAccountReader? mintReader,
+    TokenOffchainMetadataReader? offchainReader,
   }) async {
     final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
@@ -242,6 +268,8 @@ void main() {
     container = await walletAccountTestContainer(
       repository: repo,
       tokenRegistry: registry,
+      mintReader: mintReader,
+      offchainReader: offchainReader,
       transactionReader: transactionReader,
       accountReader: accountReader == null ? null : (_) => accountReader,
       programIdlReader: idlReader == null ? null : (_) => idlReader,
@@ -270,10 +298,14 @@ void main() {
       addTearDown(tester.view.reset);
       final reader = _TransactionReader();
       final registry = _Registry();
+      final mints = _Mints();
+      addTearDown(mints.snapshots.close);
       await openHistory(
         tester,
         transactionReader: (_) => reader,
         registry: registry,
+        mintReader: mints,
+        offchainReader: _OffchainMetadata(),
       );
       mainnet.heads.single.add(window([2]));
       await tester.pumpAndSettle();
@@ -322,7 +354,7 @@ void main() {
 
       expect(find.text('Token balance changes'), findsNothing);
       expect(accountText(0, '-0.100005 SOL'), findsOneWidget);
-      expect(accountText(0, '-100,005,000 lamports'), findsOneWidget);
+      expect(accountText(0, '-100,005,000 lamports'), findsNothing);
       expect(accountText(1, '+0.1 SOL'), findsOneWidget);
       expect(accountText(1, '0 → 0.1 SOL'), findsOneWidget);
       expect(accountText(2, '0 SOL'), findsNothing);
@@ -340,6 +372,36 @@ void main() {
       expect(accountText(1, '1.23 → 0 USDC'), findsOneWidget);
       expect(accountText(2, '+1.23 USDC'), findsOneWidget);
       expect(accountText(2, '0 → 1.23 USDC'), findsOneWidget);
+      final metadata = TokenMetadata(
+        source: TokenMetadataSource.metaplex(address: first, owner: second),
+        name: const TokenName('Example'),
+        symbol: const TokenSymbol('ON'),
+        uri: TokenMetadataUri.tryParse('https://example.test/token.json'),
+      );
+      final mint = MintAccount(
+        address: debit.mint,
+        lamports: Lamports(BigInt.zero),
+        data: AccountData(Uint8List(0)),
+        program: TokenProgram.original,
+        decimals: debit.decimals,
+        supply: debit.amount,
+        metadata: metadata,
+      );
+      mints.snapshots.add({debit.mint: mint});
+      await tester.pumpAndSettle();
+      expect(accountText(1, '-1.23 ON'), findsOneWidget);
+      expect(accountText(2, '0 → 1.23 ON'), findsOneWidget);
+      mints.snapshots.add({
+        debit.mint: mint.copyWith(
+          metadata: metadata.copyWith(symbol: const TokenSymbol(' ')),
+        ),
+      });
+      await tester.pumpAndSettle();
+      expect(accountText(1, '-1.23 OFF'), findsOneWidget);
+      expect(accountText(2, '0 → 1.23 OFF'), findsOneWidget);
+      expect(mints.batches, [
+        {debit.mint},
+      ]);
       expect(registry.batches, [
         {debit.mint},
       ]);
@@ -586,22 +648,33 @@ void main() {
             .map((tile) => tile.address),
         [second, first, transaction(1).accounts.last.pubkey, first],
       );
-      final accountRows = tester
-          .widgetList<ListTile>(find.byType(ListTile))
-          .where((tile) => tile.isThreeLine ?? false)
-          .toList();
-      expect(accountRows, hasLength(3));
+      final accountRows = find.descendant(
+        of: find.byType(TransactionAccountTile),
+        matching: find.byType(ListTile),
+      );
+      expect(accountRows, findsNWidgets(3));
       for (final (position, index) in [0, 2, 0].indexed) {
-        final row = find.byWidget(accountRows[position]);
+        final row = tester.widget<ListTile>(accountRows.at(position));
+        expect(row.isThreeLine ?? false, isFalse);
+        final address = row.subtitle! as Text;
+        expect(address.data, transaction(1).accounts[index].pubkey.toBase58());
+        expect(address.maxLines, 1);
+        expect(address.overflow, TextOverflow.ellipsis);
         expect(
-          find.descendant(of: row, matching: find.text('#$index')),
+          find.descendant(
+            of: find.byWidget(row.trailing!),
+            matching: find.text('#$index'),
+          ),
           findsOneWidget,
         );
         final roles = index == 0
-            ? 'Fee payer · Signer · Writable'
+            ? 'Fee payer · Writable'
             : 'Writable · Lookup table';
         expect(
-          find.descendant(of: row, matching: find.text(roles)),
+          find.descendant(
+            of: find.byWidget(row.title!),
+            matching: find.text(roles),
+          ),
           findsOneWidget,
         );
       }
@@ -648,7 +721,7 @@ void main() {
         matching: find.byType(ListTile),
       );
       final payerTile = tester.widget<ListTile>(payerRow);
-      expect(payerTile.isThreeLine, isFalse);
+      expect(payerTile.isThreeLine ?? false, isFalse);
       expect(payerTile.leading, isNotNull);
       expect(payerTile.subtitle, tester.widget<Text>(payerSubtitle));
       expect(

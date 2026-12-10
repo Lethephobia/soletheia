@@ -11,6 +11,7 @@ import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart' show ProgramAvatar;
 import 'package:soletheia/routing/router.dart';
+import 'package:soletheia/token.dart' show TokenAvatar;
 import 'package:soletheia/view.dart';
 
 import '../../support/pump_wallet_widget.dart';
@@ -595,8 +596,16 @@ void main() {
       expect(find.text('0.002039281 SOL'), findsOneWidget);
       expect(find.text('2,039,281 lamports'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      expectTypeAvatar(tester, 'Mint account', Icons.token_outlined);
-      await follow(tester, mintAddress.value, 'Mint account');
+      final mintTile = find.widgetWithText(AccountListTile, 'Other mint');
+      final mintAvatar = find.descendant(
+        of: mintTile,
+        matching: find.byType(TokenAvatar),
+      );
+      expect(
+        tester.widget<TokenAvatar>(mintAvatar).info.symbol,
+        metadata.symbol,
+      );
+      await follow(tester, mintAddress.value, 'Other mint');
       expect(find.text('Supply'), findsOneWidget);
       expect(find.text('0.0014616 SOL'), findsOneWidget);
       expect(find.text('1,461,600 lamports'), findsOneWidget);
@@ -611,7 +620,8 @@ void main() {
         Icons.description_outlined,
       );
       await follow(tester, pda, 'Token metadata account');
-      expect(find.text('Other mint'), findsOneWidget);
+      expect(find.text('Other mint'), findsNWidgets(2));
+      expect(mintTile, findsOneWidget);
       expect(find.text('0.00561672 SOL'), findsOneWidget);
       expect(find.text('5,616,720 lamports'), findsOneWidget);
       final authorityTile = find.widgetWithText(
@@ -629,7 +639,7 @@ void main() {
       router.go('/tokens/account/${pda.toBase58()}');
       await tester.pumpAndSettle();
       expect(find.byType(MetadataAccountDetailView), findsOneWidget);
-      expect(find.text('Other mint'), findsOneWidget);
+      expect(mintTile, findsOneWidget);
     },
   );
 }

@@ -2,10 +2,7 @@ import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_list_tile.dart';
-import '../../l10n.dart';
-import '../../transaction/transaction_history_labels.dart';
-import '../../transaction/transaction_index_label.dart';
+import '../../transaction/transaction_account_tile.dart';
 import 'transaction_balance_change_body.dart';
 
 class TransactionAccountCard extends StatelessWidget {
@@ -26,17 +23,9 @@ class TransactionAccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final roles = TransactionHistoryLabels.accountRoles(
-      l10n,
-      account,
-      index.value,
-      includeImpliedSigner: false,
-    );
-    return AccountListTile(
-      address: account.pubkey,
-      titleSuffix: roles,
-      trailing: TransactionIndexLabel(index.value.toString()),
+    return TransactionAccountTile(
+      account: account,
+      index: index,
       body: solChange == null && tokenChanges.isEmpty
           ? null
           : Padding(

@@ -6,12 +6,12 @@ abstract final class TransactionHistoryLabels {
   static String accountRoles(
     AppLocalizations l10n,
     TransactionAccount account,
-    int index, {
-    bool includeImpliedSigner = true,
-  }) {
+    TransactionAccountIndex index,
+  ) {
     return [
-      if (index == 0) l10n.transactionDetailFeePayer,
-      if (account.signer && (index != 0 || includeImpliedSigner))
+      if (index.value == 0)
+        l10n.transactionDetailFeePayer
+      else if (account.signer)
         l10n.transactionDetailSigner,
       account.writable
           ? l10n.transactionDetailWritable

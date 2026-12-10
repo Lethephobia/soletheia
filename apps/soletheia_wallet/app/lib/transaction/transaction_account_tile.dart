@@ -11,12 +11,14 @@ class TransactionAccountTile extends StatelessWidget {
     super.key,
     required this.account,
     required this.index,
-    required this.isFirst,
-    required this.isLast,
+    this.body,
+    this.isFirst = true,
+    this.isLast = true,
   });
 
   final TransactionAccount account;
-  final int index;
+  final TransactionAccountIndex index;
+  final Widget? body;
   final bool isFirst;
   final bool isLast;
 
@@ -27,12 +29,9 @@ class TransactionAccountTile extends StatelessWidget {
       address: account.pubkey,
       isFirst: isFirst,
       isLast: isLast,
-      supportingText: TransactionHistoryLabels.accountRoles(
-        l10n,
-        account,
-        index,
-      ),
-      trailing: TransactionIndexLabel(index.toString()),
+      titleSuffix: TransactionHistoryLabels.accountRoles(l10n, account, index),
+      trailing: TransactionIndexLabel(index.value.toString()),
+      body: body,
     );
   }
 }

@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../program.dart';
 import '../responsive.dart';
 import '../routing/token_list.dart';
+import '../token/token_avatar.dart';
 import '../token/token_detail_tile.dart';
 import 'account_address_avatar.dart';
 import 'account_list_tile_view_model.dart';
@@ -18,7 +19,6 @@ class AccountListTile extends ConsumerWidget {
     required this.address,
     this.fallbackProgramName,
     this.titleSuffix,
-    this.supportingText,
     this.trailing,
     this.body,
     this.isFirst = true,
@@ -31,7 +31,6 @@ class AccountListTile extends ConsumerWidget {
   final AccountAddress address;
   final ProgramName? fallbackProgramName;
   final String? titleSuffix;
-  final String? supportingText;
   final Widget? trailing;
   final Widget? body;
   final bool isFirst;
@@ -49,20 +48,16 @@ class AccountListTile extends ConsumerWidget {
       null when state.isNotFound => (l10n.accountNotFound, Icons.search_off),
       null => (l10n.accountKindUnknown, Icons.tag),
     };
-    final info = state.program;
+    final token = state.token;
     final name = Text(
-      info?.name?.value ??
-          (account is ProgramAccountVariant
-              ? fallbackProgramName?.value
-              : null) ??
-          title,
+      switch (account) {
+        ProgramAccountVariant() =>
+          state.program?.name?.value ?? fallbackProgramName?.value ?? title,
+        DataAccountVariant(value: MintAccountVariant()) =>
+          token?.name?.value ?? token?.symbol?.value ?? title,
+        _ => title,
+      },
       maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-    final addressLine = Text(
-      key,
-      maxLines: 1,
-      softWrap: false,
       overflow: TextOverflow.ellipsis,
     );
     return TokenDetailTile(
@@ -80,7 +75,9 @@ class AccountListTile extends ConsumerWidget {
           address: account.address,
           radius: _avatarRadius,
         ),
-        ProgramAccountVariant() => ProgramAvatar(logo: info?.logo),
+        ProgramAccountVariant() => ProgramAvatar(logo: state.program?.logo),
+        DataAccountVariant(value: MintAccountVariant()) when token != null =>
+          TokenAvatar(token),
         null => CircleAvatar(
           radius: _avatarRadius,
           backgroundColor: colors.surfaceContainerLowest,
@@ -122,18 +119,12 @@ class AccountListTile extends ConsumerWidget {
         ),
         null => name,
       },
-      subtitle: switch (supportingText) {
-        final text? => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            addressLine,
-            Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
-        ),
-        null => addressLine,
-      },
-      isThreeLine: supportingText != null,
+      subtitle: Text(
+        key,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: trailing,
       onTap: () => AccountDetailRoute.open(context, address),
     );

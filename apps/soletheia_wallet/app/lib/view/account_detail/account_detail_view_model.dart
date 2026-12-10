@@ -8,8 +8,7 @@ import '../../account/external_token_metadata_account.dart';
 import '../../network/current_cluster.dart';
 import '../../network/current_rpc_endpoint.dart';
 import '../../token/mint_account.dart';
-import '../../token/token_display_info_query.dart';
-import '../../token/token_display_infos.dart';
+import '../../token/mint_display_info.dart';
 import 'account_detail_view_state.dart';
 
 part 'account_detail_view_model.g.dart';
@@ -71,34 +70,17 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
     final result = ref.watch(mintAccountProvider(mintAddress));
     final previousMint = _previous?.mint;
     final mint = switch (result) {
-      AsyncData(value: final mint?) => mint,
+      AsyncData(value: final snapshot?) => snapshot.mint,
       AsyncLoading() ||
       AsyncError() when previousMint?.address == mintAddress => previousMint,
       _ => _fallbackMint(decoded, mintAddress),
     };
     if (mint == null) return AccountDetailViewState(account: account);
-    final cluster = ref.watch(currentClusterProvider).requireValue;
-    final info = ref
-        .watch(
-          tokenDisplayInfosProvider(TokenDisplayInfoQuery(cluster, {mint})),
-        )
-        .value?[mint.address];
-    final inline = mint.extensionOf(MintExtensionType.tokenMetadata)?.value;
     return AccountDetailViewState(
       account: account,
       mint: mint,
       isRetrying: result.error is Exception,
-      displayInfo: TokenDisplayInfo(
-        name:
-            info?.name ??
-            mint.metadata?.name ??
-            (inline is MintExtensionTokenMetadata ? inline.name : null),
-        symbol:
-            info?.symbol ??
-            mint.metadata?.symbol ??
-            (inline is MintExtensionTokenMetadata ? inline.symbol : null),
-        image: info?.image,
-      ),
+      displayInfo: ref.watch(mintDisplayInfoProvider(mint)),
     );
   }
 
