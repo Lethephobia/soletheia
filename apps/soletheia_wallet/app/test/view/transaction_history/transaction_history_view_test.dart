@@ -432,7 +432,7 @@ void main() {
       expect(find.text('5,000 lamports'), findsOneWidget);
       expect(find.text('Transaction version'), findsOneWidget);
       expect(find.text('v0'), findsOneWidget);
-      expect(find.text('Signature'), findsOneWidget);
+      expect(find.text('Signature (Transaction ID)'), findsOneWidget);
       expect(find.text('Instructions'), findsOneWidget);
       expect(find.text('Accounts'), findsOneWidget);
       final expectedKeys = transaction(1).accounts
@@ -797,7 +797,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Signature · Signer #0'), findsOneWidget);
+    expect(find.text('Signature (Transaction ID) · Signer #0'), findsOneWidget);
     expect(find.text('Signature · Signer #1'), findsOneWidget);
     expect(find.text(sample.signature.toBase58()), findsOneWidget);
     expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
@@ -870,7 +870,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Signature'), findsOneWidget);
+      expect(find.text('Signature (Transaction ID)'), findsOneWidget);
       expect(find.byType(DetailProgressIndicator), findsOneWidget);
       expect(reader.requests, hasLength(1));
       await tester.pump(const Duration(seconds: 1));
@@ -936,7 +936,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Instructions'), findsNothing);
-    expect(find.text('Signature'), findsOneWidget);
+    expect(find.text('Signature (Transaction ID)'), findsOneWidget);
   });
 
   testWidgets(
@@ -1184,7 +1184,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 840);
       await tester.pumpAndSettle();
       expect(find.byType(NavigationBar), findsNothing);
-      expect(find.text('Signature'), findsOneWidget);
+      expect(find.text('Signature (Transaction ID)'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(list, findsOneWidget);

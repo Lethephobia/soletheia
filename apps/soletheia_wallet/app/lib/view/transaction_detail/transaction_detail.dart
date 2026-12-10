@@ -93,9 +93,12 @@ class TransactionDetail extends StatelessWidget {
           children: [
             for (final (index, signature) in signatures.indexed)
               TokenDetailField(
-                label: signatures.length == 1
-                    ? l10n.transactionDetailSignature
-                    : l10n.transactionDetailSignerSignature(index),
+                label: switch (index) {
+                  0 when signatures.length == 1 =>
+                    l10n.transactionDetailIdSignature,
+                  0 => l10n.transactionDetailIdSignerSignature,
+                  _ => l10n.transactionDetailSignerSignature(index),
+                },
                 value: CopyableValue(
                   value: signature.toBase58(),
                   copyFailureMessage:
