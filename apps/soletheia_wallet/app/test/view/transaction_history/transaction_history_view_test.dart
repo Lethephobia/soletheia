@@ -641,9 +641,8 @@ void main() {
       expect(find.text('No data.'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      final payerSubtitle = find.text(
-        'Fee payer · Writable · ${first.toBase58()}',
-      );
+      final payerSubtitle = find.text(first.toBase58());
+      final payerRoles = find.text('Fee payer · Writable');
       final payerRow = find.ancestor(
         of: payerSubtitle,
         matching: find.byType(ListTile),
@@ -653,12 +652,20 @@ void main() {
       expect(payerTile.leading, isNotNull);
       expect(payerTile.subtitle, tester.widget<Text>(payerSubtitle));
       expect(
+        find.descendant(
+          of: find.byWidget(payerTile.title!),
+          matching: payerRoles,
+        ),
+        findsOneWidget,
+      );
+      expect(
         find.descendant(of: payerRow, matching: find.text('#0')),
         findsOneWidget,
       );
-      expect(find.text('Read-only · ${second.toBase58()}'), findsOneWidget);
+      expect(find.text('Read-only'), findsOneWidget);
       final address = transaction(1).accounts.last.pubkey.toBase58();
-      final lookupSubtitle = find.text('Writable · Lookup table · $address');
+      final lookupSubtitle = find.text(address);
+      expect(find.text('Writable · Lookup table'), findsOneWidget);
       expect(lookupSubtitle, findsOneWidget);
       mainnet.heads.single.add(window([3, 2, 1]));
       await tester.pumpAndSettle();
@@ -679,6 +686,19 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Instructions'), findsOneWidget);
         expect(find.text('Accounts'), findsOneWidget);
+        final title = tester.widget<ListTile>(payerRow).title!;
+        final name = find
+            .descendant(of: find.byWidget(title), matching: find.byType(Text))
+            .first;
+        expect(
+          tester.getTopRight(name).dx,
+          lessThan(tester.getTopLeft(payerRoles).dx),
+        );
+        final index = find.descendant(of: payerRow, matching: find.text('#0'));
+        expect(
+          tester.getTopRight(payerRoles).dx,
+          lessThan(tester.getTopLeft(index).dx),
+        );
         final subtitle = tester.widget<Text>(payerSubtitle);
         expect(subtitle.maxLines, 1);
         expect(subtitle.overflow, TextOverflow.ellipsis);

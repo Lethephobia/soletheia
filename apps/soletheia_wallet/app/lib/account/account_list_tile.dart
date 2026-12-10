@@ -17,7 +17,7 @@ class AccountListTile extends ConsumerWidget {
     super.key,
     required this.address,
     this.fallbackProgramName,
-    this.addressLineText,
+    this.titleSuffix,
     this.supportingText,
     this.trailing,
     this.body,
@@ -26,10 +26,11 @@ class AccountListTile extends ConsumerWidget {
   });
 
   static const _avatarRadius = 18.0;
+  static const _titleSpacing = 8.0;
 
   final AccountAddress address;
   final ProgramName? fallbackProgramName;
-  final String? addressLineText;
+  final String? titleSuffix;
   final String? supportingText;
   final Widget? trailing;
   final Widget? body;
@@ -49,8 +50,17 @@ class AccountListTile extends ConsumerWidget {
       null => (l10n.accountKindUnknown, Icons.tag),
     };
     final info = state.program;
+    final name = Text(
+      info?.name?.value ??
+          (account is ProgramAccountVariant
+              ? fallbackProgramName?.value
+              : null) ??
+          title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
     final addressLine = Text(
-      addressLineText ?? key,
+      key,
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
@@ -79,15 +89,39 @@ class AccountListTile extends ConsumerWidget {
         ),
         _ => CircleAvatar(radius: _avatarRadius, child: Icon(icon)),
       },
-      title: Text(
-        info?.name?.value ??
-            (account is ProgramAccountVariant
-                ? fallbackProgramName?.value
-                : null) ??
-            title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: switch (titleSuffix) {
+        final suffix? => LayoutBuilder(
+          builder: (context, constraints) {
+            // Leave one em for the name's ellipsis before truncating the roles.
+            final nameEm = MediaQuery.textScalerOf(context).scale(
+              DefaultTextStyle.of(context).style.fontSize ?? 16,
+            );
+            final suffixConstraints = constraints.loosen().deflate(
+              EdgeInsets.only(right: nameEm + _titleSpacing),
+            );
+            return Row(
+              spacing: _titleSpacing,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Flexible(child: name),
+                ConstrainedBox(
+                  constraints: suffixConstraints,
+                  child: Text(
+                    suffix,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        null => name,
+      },
       subtitle: switch (supportingText) {
         final text? => Column(
           mainAxisSize: MainAxisSize.min,

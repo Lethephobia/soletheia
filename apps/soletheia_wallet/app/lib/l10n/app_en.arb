@@ -261,11 +261,6 @@
   "@transactionDetailNotAvailable": {"description": "Shown when the RPC endpoint has no execution details for the selected transaction."},
   "transactionDetailUnsupportedVersion": "This transaction version is not supported.",
   "@transactionDetailUnsupportedVersion": {"description": "Shown when the RPC endpoint reports an unsupported transaction version."},
-  "transactionDetailAccountRolesAndAddress": "{roles} · {address}",
-  "@transactionDetailAccountRolesAndAddress": {
-    "description": "Second line of an account card in transaction details, with the account roles followed by the public address.",
-    "placeholders": {"roles": {"type": "String"}, "address": {"type": "String"}}
-  },
   "transactionDetailTokenBalanceRange": "{before} → {after}",
   "@transactionDetailTokenBalanceRange": {
     "description": "Token account balance before and after a transaction, in token units.",

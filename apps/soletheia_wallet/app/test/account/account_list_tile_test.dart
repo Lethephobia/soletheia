@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,69 @@ class _AccountReader extends Fake implements AccountReader {
 }
 
 void main() {
+  testWidgets('ellipsizes a long program name before the title roles', (
+    tester,
+  ) async {
+    const name =
+        'Example program with a long descriptive name for transactions';
+    const roles = 'Fee payer · Writable';
+    final address = AccountAddress(Uint8List(32)..last = 1);
+    final reader = _AccountReader();
+    addTearDown(reader.accounts.close);
+    final container = await walletAccountTestContainer(
+      accountReader: (_) => reader,
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: SizedBox(
+              width: 460,
+              child: AccountListTile(
+                address: address,
+                titleSuffix: roles,
+                trailing: const Text('#3'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    reader.accounts.add(
+      Account.program(
+        ProgramAccount.builtin(
+          address: address,
+          lamports: Lamports(BigInt.one),
+          data: AccountData(Uint8List(0)),
+          name: ProgramName(name),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final title = find.text(name);
+    final suffix = find.text(roles);
+    expect(
+      tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+      isTrue,
+    );
+    expect(tester.widget<Text>(title).overflow, TextOverflow.ellipsis);
+    expect(
+      tester.renderObject<RenderParagraph>(suffix).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.getTopRight(title).dx,
+      lessThan(tester.getTopLeft(suffix).dx),
+    );
+    expect(
+      tester.getTopRight(suffix).dx,
+      lessThan(tester.getTopLeft(find.text('#3')).dx),
+    );
+  });
+
   testWidgets('replaces only the leading avatar during account retries', (
     tester,
   ) async {

@@ -35,10 +35,7 @@ class TransactionAccountCard extends StatelessWidget {
     );
     return AccountListTile(
       address: account.pubkey,
-      addressLineText: l10n.transactionDetailAccountRolesAndAddress(
-        roles,
-        account.pubkey.toBase58(),
-      ),
+      titleSuffix: roles,
       trailing: TransactionIndexLabel(index.value.toString()),
       body: solChange == null && tokenChanges.isEmpty
           ? null
