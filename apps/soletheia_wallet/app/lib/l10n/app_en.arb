@@ -281,6 +281,8 @@
   "@transactionInstructionProgram": {"description": "Heading above the program invoked by the selected instruction."},
   "transactionInstructionAccounts": "Accounts",
   "@transactionInstructionAccounts": {"description": "Ordered accounts passed to the selected instruction."},
+  "transactionInstructionRemainingAccounts": "Remaining accounts",
+  "@transactionInstructionRemainingAccounts": {"description": "Accounts passed after the named accounts in the selected instruction's IDL."},
   "transactionInstructionCpi": "Cross-program invocations",
   "@transactionInstructionCpi": {"description": "Instructions invoked during execution of this call."},
   "transactionInstructionIdl": "IDL",

@@ -26,6 +26,76 @@ void main() {
     );
   }
 
+  test('keeps Codama roles aligned when optional accounts are omitted', () {
+    const authority = ProgramIdlInstructionAccount.codama(
+      name: 'authority',
+      isWritable: false,
+      isSigner: ProgramIdlSigner.required,
+    );
+    const optional = ProgramIdlInstructionAccount.codama(
+      name: 'delegate',
+      isWritable: false,
+      isSigner: ProgramIdlSigner.notRequired,
+      isOptional: true,
+    );
+    const recipient = ProgramIdlInstructionAccount.codama(
+      name: 'recipient',
+      isWritable: true,
+      isSigner: ProgramIdlSigner.notRequired,
+    );
+    final document = idl(const [
+      ProgramIdlInstruction.codama(
+        name: 'send',
+        discriminators: [ProgramIdlDiscriminatorRule.size(1)],
+        optionalAccountStrategy: 'omitted',
+        accounts: [authority, optional, recipient],
+      ),
+    ]);
+    List<String>? names(int count) {
+      final instruction = TransactionInstruction(
+        programIdIndex: TransactionAccountIndex(0),
+        accounts: List.generate(count, TransactionAccountIndex.new),
+        data: InstructionData(Uint8List(1)),
+      );
+      return instruction.decode(document)!.accountNames;
+    }
+
+    expect(names(1), isNull);
+    expect(names(2), ['authority', 'recipient']);
+    expect(names(3), ['authority', 'delegate', 'recipient']);
+    expect(names(4), ['authority', 'delegate', 'recipient']);
+  });
+
+  test('does not guess which of two optional accounts was omitted', () {
+    final document = idl(const [
+      ProgramIdlInstruction.codama(
+        name: 'send',
+        discriminators: [ProgramIdlDiscriminatorRule.size(0)],
+        optionalAccountStrategy: 'omitted',
+        accounts: [
+          ProgramIdlInstructionAccount.codama(
+            name: 'source',
+            isWritable: true,
+            isSigner: ProgramIdlSigner.notRequired,
+            isOptional: true,
+          ),
+          ProgramIdlInstructionAccount.codama(
+            name: 'destination',
+            isWritable: true,
+            isSigner: ProgramIdlSigner.notRequired,
+            isOptional: true,
+          ),
+        ],
+      ),
+    ]);
+    final instruction = TransactionInstruction(
+      programIdIndex: TransactionAccountIndex(0),
+      accounts: [TransactionAccountIndex(1)],
+      data: InstructionData(Uint8List(0)),
+    );
+    expect(instruction.decode(document)!.accountNames, isNull);
+  });
+
   test(
     'decodes Anchor arguments, named layouts and exact unsigned amounts',
     () {

@@ -10,6 +10,9 @@ part 'decoded_instruction.freezed.dart';
 sealed class DecodedInstruction with _$DecodedInstruction {
   const factory DecodedInstruction({
     required ProgramIdlInstruction definition,
+
+    /// Names in call order, excluding remaining accounts. Null if ambiguous.
+    required List<String>? accountNames,
     // Null means decoding failed. An empty list is a valid zero-argument call.
     required List<DecodedInstructionArgument>? arguments,
   }) = _DecodedInstruction;

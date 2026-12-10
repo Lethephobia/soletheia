@@ -43,6 +43,8 @@ class TransactionInstructionFields extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final instruction = item.instruction;
     final accounts = instruction.accounts;
+    final names = decoded?.accountNames;
+    final namedCount = names?.length ?? 0;
     return ListView(
       primary: false,
       padding: DetailPane.contentPaddingOf(context, _padding),
@@ -116,17 +118,34 @@ class TransactionInstructionFields extends StatelessWidget {
             ),
           ],
         ],
-        _gap,
-        TokenFieldLabel(l10n.transactionInstructionAccounts),
-        if (accounts.isEmpty) Text(l10n.transactionDetailNoAccounts),
-        for (final (position, index) in accounts.indexed) ...[
-          if (position > 0) _rowGap,
-          TransactionAccountTile(
-            transaction: transaction,
-            index: index,
-            isFirst: position == 0,
-            isLast: position == accounts.length - 1,
+        if (names != null)
+          for (final (position, name) in names.indexed) ...[
+            _gap,
+            TokenDetailField(
+              label: name,
+              value: TransactionAccountTile(
+                transaction: transaction,
+                index: accounts[position],
+              ),
+            ),
+          ],
+        if (accounts.isEmpty || namedCount < accounts.length) ...[
+          _gap,
+          TokenFieldLabel(
+            names == null || accounts.isEmpty
+                ? l10n.transactionInstructionAccounts
+                : l10n.transactionInstructionRemainingAccounts,
           ),
+          if (accounts.isEmpty) Text(l10n.transactionDetailNoAccounts),
+          for (var i = namedCount; i < accounts.length; i++) ...[
+            if (i > namedCount) _rowGap,
+            TransactionAccountTile(
+              transaction: transaction,
+              index: accounts[i],
+              isFirst: i == namedCount,
+              isLast: i == accounts.length - 1,
+            ),
+          ],
         ],
       ],
     );

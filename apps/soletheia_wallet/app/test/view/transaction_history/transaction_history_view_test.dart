@@ -14,6 +14,7 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/program/program_avatar.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/transaction/transaction_account_tile.dart';
 import 'package:soletheia/view/account_detail.dart';
 import 'package:soletheia/view/transaction_detail.dart';
@@ -155,6 +156,7 @@ void main() {
   Transaction transaction(
     int id, {
     List<int?> heights = const [2],
+    List<TransactionAccountIndex> innerAccounts = const [],
     List<Lamports>? preBalances,
     List<Lamports>? postBalances,
     List<TransactionTokenBalance>? before,
@@ -223,7 +225,7 @@ void main() {
               for (final height in heights)
                 TransactionInstruction(
                   programIdIndex: TransactionAccountIndex(1),
-                  accounts: const [],
+                  accounts: innerAccounts,
                   data: InstructionData(Uint8List(0)),
                   stackHeight: height == null
                       ? null
@@ -1009,6 +1011,126 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('write'), findsNWidgets(2));
+      expect(idls.programs, [second]);
+      expect(reader.requests, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'labels repeated accounts by call position and groups CPI extras',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 1600);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      final idls = _IdlReader();
+      addTearDown(idls.documents.close);
+      await openHistory(
+        tester,
+        transactionReader: (_) => reader,
+        idlReader: idls,
+      );
+      mainnet.heads.single.add(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      final value = transaction(
+        2,
+        innerAccounts: [
+          TransactionAccountIndex(2),
+          TransactionAccountIndex(0),
+          TransactionAccountIndex(2),
+        ],
+      );
+      reader.requests.single.complete(value);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Instruction 0'));
+      await tester.pumpAndSettle();
+      expect(find.text('Accounts'), findsOneWidget);
+      expect(find.byType(TransactionAccountTile), findsNWidgets(3));
+      idls.documents.add(
+        ProgramIdl(
+          address: first,
+          source: ProgramIdlSource.canonicalPmp,
+          authority: null,
+          json: const ProgramIdlJson('{}'),
+          instructions: const [
+            ProgramIdlInstruction.anchor(
+              name: 'send',
+              discriminator: ProgramIdlDiscriminator([1, 2]),
+              accounts: [
+                ProgramIdlInstructionAccount.single(name: 'source'),
+                ProgramIdlInstructionAccount.composite(
+                  name: 'group',
+                  accounts: [
+                    ProgramIdlInstructionAccount.single(name: 'destination'),
+                    ProgramIdlInstructionAccount.single(name: 'authority'),
+                  ],
+                ),
+              ],
+            ),
+            ProgramIdlInstruction.codama(
+              name: 'receive',
+              discriminators: [ProgramIdlDiscriminatorRule.size(0)],
+              accounts: [
+                ProgramIdlInstructionAccount.codama(
+                  name: 'recipient',
+                  isWritable: true,
+                  isSigner: ProgramIdlSigner.notRequired,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectRole(String name, int index) {
+        final field = find.widgetWithText(TokenDetailField, name);
+        final tile = tester.widget<TransactionAccountTile>(
+          find.descendant(
+            of: field,
+            matching: find.byType(TransactionAccountTile),
+          ),
+        );
+        expect(tile.index.value, index);
+        expect(tile.isFirst && tile.isLast, isTrue);
+        expect(
+          find.descendant(
+            of: field,
+            matching: find.text(value.accounts[index].pubkey.toBase58()),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      for (final width in [360.0, 1600.0]) {
+        tester.view.physicalSize = Size(width, 1600);
+        await tester.pumpAndSettle();
+        expect(find.text('Accounts'), findsNothing);
+        expect(find.text('Remaining accounts'), findsNothing);
+        expect(find.text('Data (Base58)'), findsOneWidget);
+        expectRole('source', 0);
+        expectRole('group.destination', 2);
+        expectRole('group.authority', 0);
+      }
+      await tester.tap(find.text('receive'));
+      await tester.pumpAndSettle();
+      expectRole('recipient', 2);
+      expect(find.text('Remaining accounts'), findsOneWidget);
+      final tiles = tester.widgetList<TransactionAccountTile>(
+        find.byType(TransactionAccountTile),
+      );
+      expect(
+        tiles.map((tile) => (tile.index.value, tile.isFirst, tile.isLast)),
+        [
+          (2, true, true),
+          (0, true, false),
+          (2, false, true),
+        ],
+      );
       expect(idls.programs, [second]);
       expect(reader.requests, hasLength(1));
     },
