@@ -22,7 +22,6 @@ class TokenBalanceTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final name = tokenDisplayName(token.mintAccount.address, info);
-    final subtitle = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis);
     return ListTile(
       selected: selected,
       selectedTileColor: colors.secondaryContainer,
@@ -44,13 +43,7 @@ class TokenBalanceTile extends StatelessWidget {
           ),
         ),
       ),
-      subtitle: name == token.mintAccount.address.value.toBase58()
-          ? subtitle
-          : Tooltip(
-              triggerMode: TooltipTriggerMode.manual,
-              message: name,
-              child: subtitle,
-            ),
+      subtitle: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: onTap,
     );
   }

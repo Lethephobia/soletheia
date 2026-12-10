@@ -755,6 +755,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final title = tester.element(find.text('90071992547409.93 USDC'));
+      expect(find.byTooltip('USD Coin'), findsNothing);
       final colors = Theme.of(title).colorScheme;
       final symbol =
           (tester.widget<Text>(find.text('90071992547409.93 USDC')).textSpan
