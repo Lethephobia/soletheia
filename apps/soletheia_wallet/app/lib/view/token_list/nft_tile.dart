@@ -15,7 +15,7 @@ class NftTile extends StatelessWidget {
     vertical: 12,
   );
   static const _textSpacing = 4.0;
-  static const _corner = BorderRadius.all(Radius.circular(12));
+  static const _corner = Radius.circular(12);
   static const _selectedBorderWidth = 2.0;
   static const _artworkRatio = 1.0;
 
@@ -69,7 +69,7 @@ class NftTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: selected ? colors.secondaryContainer : null,
       shape: RoundedRectangleBorder(
-        borderRadius: _corner,
+        borderRadius: const BorderRadius.all(_corner),
         side: selected
             ? BorderSide(color: colors.primary, width: _selectedBorderWidth)
             : BorderSide.none,
@@ -79,9 +79,12 @@ class NftTile extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: _artworkRatio,
-            child: ColoredBox(
-              color: colors.surfaceContainerLow,
-              child: NftArtwork(nft),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(bottom: _corner),
+              child: ColoredBox(
+                color: colors.surfaceContainerLow,
+                child: NftArtwork(nft),
+              ),
             ),
           ),
           // Paint the ink response above the artwork and across the caption.

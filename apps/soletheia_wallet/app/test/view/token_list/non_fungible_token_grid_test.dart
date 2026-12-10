@@ -171,6 +171,12 @@ void main() {
       );
       final size = tester.getSize(artwork);
       expect(size.height, size.width);
+      final clip = find.descendant(of: card, matching: find.byType(ClipRRect));
+      expect(tester.getRect(clip), tester.getRect(artwork));
+      expect(
+        tester.widget<ClipRRect>(clip).borderRadius,
+        const BorderRadius.vertical(bottom: Radius.circular(12)),
+      );
       expect(
         tester.getBottomLeft(artwork).dy,
         lessThan(tester.getTopLeft(find.text('Dawn #10000')).dy),
