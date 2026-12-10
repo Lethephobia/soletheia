@@ -24,10 +24,7 @@ transactionInstructionDetailViewModel(
     final idl = item.idl;
     return TransactionInstructionDetailViewState(
       item: item,
-      accounts: [
-        for (final index in instruction.accounts)
-          (index: index, account: transaction.accountAt(index)),
-      ],
+      transaction: transaction,
       invocations: state.invocationsOf(item),
       decoded: idl == null ? null : instruction.decode(idl),
     );

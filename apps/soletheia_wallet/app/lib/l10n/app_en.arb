@@ -261,11 +261,6 @@
   "@transactionDetailNotAvailable": {"description": "Shown when the RPC endpoint has no execution details for the selected transaction."},
   "transactionDetailUnsupportedVersion": "This transaction version is not supported.",
   "@transactionDetailUnsupportedVersion": {"description": "Shown when the RPC endpoint reports an unsupported transaction version."},
-  "transactionDetailTokenBalanceRange": "{before} → {after}",
-  "@transactionDetailTokenBalanceRange": {
-    "description": "Token account balance before and after a transaction, in token units.",
-    "placeholders": {"before": {"type": "String"}, "after": {"type": "String"}}
-  },
   "transactionDetailInstructions": "Instructions",
   "@transactionDetailInstructions": {"description": "Heading for the transaction instructions in execution order."},
   "transactionDetailInnerInstructionsUnavailable": "Inner instructions are unavailable.",
@@ -356,6 +351,8 @@
   "@accountMetadataSymbol": {"description": "Token symbol stored in an on-chain metadata account."},
   "accountKindUnknown": "Account",
   "@accountKindUnknown": {"description": "Neutral title while resolving an on-chain address."},
+  "accountKindClosed": "Closed account",
+  "@accountKindClosed": {"description": "Account that went from a positive lamport balance to zero in the displayed transaction."},
   "accountKindSystem": "System account",
   "@accountKindSystem": {"description": "On-chain account owned by the System Program."},
   "accountKindProgram": "Program account",

@@ -19,9 +19,9 @@ class AccountListTile extends ConsumerWidget {
     super.key,
     required this.address,
     this.fallbackProgramName,
+    this.isClosed = false,
     this.titleSuffix,
     this.trailing,
-    this.body,
     this.isFirst = true,
     this.isLast = true,
   });
@@ -31,9 +31,9 @@ class AccountListTile extends ConsumerWidget {
 
   final AccountAddress address;
   final ProgramName? fallbackProgramName;
+  final bool isClosed;
   final String? titleSuffix;
   final Widget? trailing;
-  final Widget? body;
   final bool isFirst;
   final bool isLast;
 
@@ -42,18 +42,24 @@ class AccountListTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final key = address.toBase58();
-    final state = ref.watch(accountListTileViewModelProvider(key));
-    final account = state.account;
+    final state = isClosed
+        ? null
+        : ref.watch(accountListTileViewModelProvider(key));
+    final account = state?.account;
     final (title, icon) = switch (account) {
       final account? => accountTypeLabel(l10n, account),
-      null when state.isNotFound => (l10n.accountNotFound, Icons.search_off),
+      null when isClosed => (l10n.accountKindClosed, Icons.archive_outlined),
+      null when state?.isNotFound == true => (
+        l10n.accountNotFound,
+        Icons.search_off,
+      ),
       null => (l10n.accountKindUnknown, Icons.tag),
     };
-    final token = state.token;
+    final token = state?.token;
     final name = Text(
       switch (account) {
         ProgramAccountVariant() =>
-          state.program?.name?.value ?? fallbackProgramName?.value ?? title,
+          state?.program?.name?.value ?? fallbackProgramName?.value ?? title,
         DataAccountVariant(value: MintAccountVariant()) =>
           token?.name?.value ?? token?.symbol?.value ?? title,
         _ => title,
@@ -62,11 +68,10 @@ class AccountListTile extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
     );
     return TokenDetailTile(
-      body: body,
       isFirst: isFirst,
       isLast: isLast,
       leading: switch (account) {
-        _ when state.isRetrying => SizedBox.square(
+        _ when state?.isRetrying == true => SizedBox.square(
           dimension: 2 * _avatarRadius,
           child: DetailProgressIndicator(
             semanticsLabel: l10n.accountListTileRetrying,
@@ -76,7 +81,7 @@ class AccountListTile extends ConsumerWidget {
           address: account.address,
           radius: _avatarRadius,
         ),
-        ProgramAccountVariant() => ProgramAvatar(logo: state.program?.logo),
+        ProgramAccountVariant() => ProgramAvatar(logo: state?.program?.logo),
         DataAccountVariant(value: MintAccountVariant()) when token != null =>
           TokenAvatar(token),
         DataAccountVariant(value: TokenAccountVariant()) => TokenAccountAvatar(

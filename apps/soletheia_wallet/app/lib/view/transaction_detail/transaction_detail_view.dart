@@ -36,8 +36,6 @@ class TransactionDetailView extends ConsumerWidget {
             entry: state.entry,
             transaction: state.transaction,
             instructions: state.instructions,
-            tokenBalanceChanges: state.tokenBalanceChanges,
-            tokenSymbols: state.tokenSymbols,
           ),
           AsyncData() => Center(child: Text(l10n.transactionDetailUnavailable)),
           AsyncLoading() || AsyncError() =>

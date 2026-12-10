@@ -62,7 +62,7 @@ class TransactionInstructionDetailView extends ConsumerWidget {
             signature: signature,
             position: position,
             item: state.item,
-            accounts: state.accounts,
+            transaction: state.transaction,
             invocations: state.invocations,
             decoded: state.decoded,
           ),

@@ -17,7 +17,6 @@ import 'package:soletheia/routing.dart';
 import 'package:soletheia/transaction/transaction_account_tile.dart';
 import 'package:soletheia/view/account_detail.dart';
 import 'package:soletheia/view/transaction_detail.dart';
-import 'package:soletheia/view/transaction_detail/transaction_account_card.dart';
 import 'package:soletheia/view/transaction_history.dart';
 import 'package:soletheia/view/transaction_instruction_detail.dart';
 import 'package:soletheia/wallet_account.dart';
@@ -40,39 +39,26 @@ class _TransactionReader implements TransactionReader {
 
 class _Registry implements TokenRegistry {
   final batches = <Set<MintAccountAddress>>[];
-  final result = Completer<Map<MintAccountAddress, TokenRegistryEntry>>();
 
   @override
   Future<Map<MintAccountAddress, TokenRegistryEntry>> lookupMany(
     Cluster cluster,
     Set<MintAccountAddress> mints,
-  ) {
-    expect(cluster, Cluster.mainnet);
+  ) async {
     batches.add(mints);
-    return result.future;
+    return {};
   }
 }
 
 class _Mints implements MintAccountReader {
   final batches = <Set<MintAccountAddress>>[];
-  final snapshots = StreamController<Map<MintAccountAddress, MintAccount>>();
 
   @override
   Stream<Map<MintAccountAddress, MintAccount>> watchMany(
     Set<MintAccountAddress> addresses,
   ) {
     batches.add(addresses);
-    return snapshots.stream;
-  }
-}
-
-class _OffchainMetadata implements TokenOffchainMetadataReader {
-  @override
-  Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
-    return const TokenOffchainMetadata(
-      json: TokenMetadataJson('{"symbol":"OFF"}'),
-      symbol: TokenSymbol('OFF'),
-    );
+    return Stream.value({});
   }
 }
 
@@ -257,7 +243,6 @@ void main() {
     AccountReader? accountReader,
     TokenRegistry? registry,
     MintAccountReader? mintReader,
-    TokenOffchainMetadataReader? offchainReader,
   }) async {
     final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
@@ -269,7 +254,6 @@ void main() {
       repository: repo,
       tokenRegistry: registry,
       mintReader: mintReader,
-      offchainReader: offchainReader,
       transactionReader: transactionReader,
       accountReader: accountReader == null ? null : (_) => accountReader,
       programIdlReader: idlReader == null ? null : (_) => idlReader,
@@ -289,23 +273,19 @@ void main() {
   }
 
   testWidgets(
-    'shows both sides of a transfer inside the corresponding account cards',
-    (
-      tester,
-    ) async {
+    'keeps two-line account rows and fees without resolving balance changes',
+    (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1600, 1800);
       addTearDown(tester.view.reset);
       final reader = _TransactionReader();
       final registry = _Registry();
       final mints = _Mints();
-      addTearDown(mints.snapshots.close);
       await openHistory(
         tester,
         transactionReader: (_) => reader,
         registry: registry,
         mintReader: mints,
-        offchainReader: _OffchainMetadata(),
       );
       mainnet.heads.single.add(window([2]));
       await tester.pumpAndSettle();
@@ -342,72 +322,97 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      Finder accountText(int index, String text) {
-        return find.descendant(
-          of: find.byWidgetPredicate(
-            (widget) =>
-                widget is TransactionAccountCard && widget.index.value == index,
-          ),
-          matching: find.text(text),
+      final tiles = find.byType(TransactionAccountTile);
+      expect(tiles, findsNWidgets(3));
+      for (final (index, account) in transaction(2).accounts.indexed) {
+        final tile = tiles.at(index);
+        final row = tester.widget<ListTile>(
+          find.descendant(of: tile, matching: find.byType(ListTile)),
         );
+        expect(row.isThreeLine ?? false, isFalse);
+        expect(row.leading, isNotNull);
+        expect((row.subtitle! as Text).data, account.pubkey.toBase58());
+        expect(
+          find.descendant(of: tile, matching: find.text('#$index')),
+          findsOneWidget,
+        );
+        final reference = tester.widget<AccountListTile>(
+          find.descendant(of: tile, matching: find.byType(AccountListTile)),
+        );
+        expect(reference.isFirst, index == 0);
+        expect(reference.isLast, index == 2);
       }
-
-      expect(find.text('Token balance changes'), findsNothing);
-      expect(accountText(0, '-0.100005 SOL'), findsOneWidget);
-      expect(accountText(0, '-100,005,000 lamports'), findsNothing);
-      expect(accountText(1, '+0.1 SOL'), findsOneWidget);
-      expect(accountText(1, '0 → 0.1 SOL'), findsOneWidget);
-      expect(accountText(2, '0 SOL'), findsNothing);
-      expect(accountText(1, '-1.23'), findsOneWidget);
-      expect(accountText(2, '+1.23'), findsOneWidget);
-      expect(accountText(2, credit.mint.value.toBase58()), findsOneWidget);
-      registry.result.complete({
-        debit.mint: const TokenRegistryEntry(
-          name: TokenName('USD Coin'),
-          symbol: TokenSymbol('USDC'),
-        ),
-      });
-      await tester.pumpAndSettle();
-      expect(accountText(1, '-1.23 USDC'), findsOneWidget);
-      expect(accountText(1, '1.23 → 0 USDC'), findsOneWidget);
-      expect(accountText(2, '+1.23 USDC'), findsOneWidget);
-      expect(accountText(2, '0 → 1.23 USDC'), findsOneWidget);
-      final metadata = TokenMetadata(
-        source: TokenMetadataSource.metaplex(address: first, owner: second),
-        name: const TokenName('Example'),
-        symbol: const TokenSymbol('ON'),
-        uri: TokenMetadataUri.tryParse('https://example.test/token.json'),
-      );
-      final mint = MintAccount(
-        address: debit.mint,
-        lamports: Lamports(BigInt.zero),
-        data: AccountData(Uint8List(0)),
-        program: TokenProgram.original,
-        decimals: debit.decimals,
-        supply: debit.amount,
-        metadata: metadata,
-      );
-      mints.snapshots.add({debit.mint: mint});
-      await tester.pumpAndSettle();
-      expect(accountText(1, '-1.23 ON'), findsOneWidget);
-      expect(accountText(2, '0 → 1.23 ON'), findsOneWidget);
-      mints.snapshots.add({
-        debit.mint: mint.copyWith(
-          metadata: metadata.copyWith(symbol: const TokenSymbol(' ')),
-        ),
-      });
-      await tester.pumpAndSettle();
-      expect(accountText(1, '-1.23 OFF'), findsOneWidget);
-      expect(accountText(2, '0 → 1.23 OFF'), findsOneWidget);
-      expect(mints.batches, [
-        {debit.mint},
-      ]);
-      expect(registry.batches, [
-        {debit.mint},
-      ]);
+      expect(find.text('Fee payer · Writable'), findsOneWidget);
+      expect(find.text('0.000005 SOL'), findsOneWidget);
+      expect(find.text('5,000 lamports'), findsOneWidget);
+      expect(find.text('-0.100005 SOL'), findsNothing);
+      expect(find.text('+0.1 SOL'), findsNothing);
+      expect(find.text('-1.23'), findsNothing);
+      expect(find.text('+1.23'), findsNothing);
+      expect(find.text(credit.mint.value.toBase58()), findsNothing);
+      expect(mints.batches, isEmpty);
+      expect(registry.batches, isEmpty);
       expect(reader.requests, hasLength(1));
     },
   );
+
+  testWidgets('labels only accounts closed by this transaction in both lists', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1600, 1800);
+    addTearDown(tester.view.reset);
+    final reader = _TransactionReader();
+    final accounts = _Accounts();
+    await openHistory(
+      tester,
+      transactionReader: (_) => reader,
+      accountReader: accounts,
+    );
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final zero = Lamports(BigInt.zero);
+    final value = transaction(
+      2,
+      preBalances: [Lamports(BigInt.from(10000)), zero, Lamports(BigInt.one)],
+      postBalances: [Lamports(BigInt.from(5001)), zero, zero],
+    );
+    reader.requests.single.complete(value);
+    await tester.pumpAndSettle();
+
+    void expectClosedAccount() {
+      final closed = find.widgetWithText(ListTile, 'Closed account');
+      expect(closed, findsOneWidget);
+      for (final text in [
+        value.accounts.last.pubkey.toBase58(),
+        'Writable · Lookup table',
+        '#2',
+      ]) {
+        expect(
+          find.descendant(of: closed, matching: find.text(text)),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(
+          of: find.byType(TransactionAccountTile),
+          matching: find.text('Account not found on this cluster.'),
+        ),
+        findsNWidgets(2),
+      );
+      expect(accounts.batches, [
+        {first, second},
+      ]);
+    }
+
+    expectClosedAccount();
+    await tester.tap(find.text('Instruction 0'));
+    await tester.pumpAndSettle();
+    expectClosedAccount();
+  });
 
   for (final width in [390.0, 1600.0]) {
     testWidgets('opens transaction, instruction and CPI logs at width $width', (

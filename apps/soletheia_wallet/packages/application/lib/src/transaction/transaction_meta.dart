@@ -47,6 +47,14 @@ sealed class TransactionMeta with _$TransactionMeta {
     return (before: before, after: after);
   }
 
+  /// Whether the account went from funded to empty in this transaction.
+  bool isAccountClosedAt(TransactionAccountIndex index) {
+    final change = solBalanceChangeAt(index);
+    return change != null &&
+        change.before.value > BigInt.zero &&
+        change.after.value == BigInt.zero;
+  }
+
   /// Changes keyed by the account index in the transaction message.
   Map<TransactionAccountIndex, List<TransactionTokenBalanceChange>>
   get tokenBalanceChanges {

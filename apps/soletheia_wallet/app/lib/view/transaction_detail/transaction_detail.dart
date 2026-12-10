@@ -1,4 +1,3 @@
-import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,10 +9,10 @@ import '../../token/format_decimal_amount.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_field_label.dart';
+import '../../transaction/transaction_account_tile.dart';
 import '../../transaction/transaction_history_labels.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
-import 'transaction_account_card.dart';
 
 class TransactionDetail extends StatelessWidget {
   const TransactionDetail({
@@ -21,8 +20,6 @@ class TransactionDetail extends StatelessWidget {
     required this.entry,
     required this.transaction,
     required this.instructions,
-    required this.tokenBalanceChanges,
-    required this.tokenSymbols,
   });
 
   static const _padding = EdgeInsets.all(16);
@@ -33,9 +30,6 @@ class TransactionDetail extends StatelessWidget {
   final TransactionHistoryEntry entry;
   final AsyncValue<Transaction?> transaction;
   final List<TransactionInstructionItem> instructions;
-  final Map<TransactionAccountIndex, List<TransactionTokenBalanceChange>>
-  tokenBalanceChanges;
-  final Map<MintAccountAddress, TokenSymbol> tokenSymbols;
 
   List<Widget> _sections(AppLocalizations l10n, Transaction value) {
     final signature = value.signature.toBase58();
@@ -59,17 +53,13 @@ class TransactionDetail extends StatelessWidget {
       ],
       const SizedBox(height: _spacing),
       TokenFieldLabel(l10n.transactionDetailAccounts),
-      for (final (index, account) in value.accounts.indexed) ...[
-        if (index > 0) const SizedBox(height: 8),
-        TransactionAccountCard(
-          account: account,
+      for (var index = 0; index < value.accounts.length; index++) ...[
+        if (index > 0) _rowGap,
+        TransactionAccountTile(
+          transaction: value,
           index: TransactionAccountIndex(index),
-          solChange: value.meta?.solBalanceChangeAt(
-            TransactionAccountIndex(index),
-          ),
-          tokenChanges:
-              tokenBalanceChanges[TransactionAccountIndex(index)] ?? const [],
-          symbols: tokenSymbols,
+          isFirst: index == 0,
+          isLast: index == value.accounts.length - 1,
         ),
       ],
     ];

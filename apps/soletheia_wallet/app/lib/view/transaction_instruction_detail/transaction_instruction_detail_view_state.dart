@@ -10,8 +10,7 @@ abstract class TransactionInstructionDetailViewState
     with _$TransactionInstructionDetailViewState {
   const factory TransactionInstructionDetailViewState({
     required TransactionInstructionItem item,
-    required List<({TransactionAccountIndex index, TransactionAccount account})>
-    accounts,
+    required Transaction transaction,
     required List<TransactionInstructionItem> invocations,
     required DecodedInstruction? decoded,
   }) = _TransactionInstructionDetailViewState;

@@ -22,7 +22,7 @@ class TransactionInstructionFields extends StatelessWidget {
     required this.signature,
     required this.position,
     required this.item,
-    required this.accounts,
+    required this.transaction,
     required this.invocations,
     required this.decoded,
   });
@@ -34,8 +34,7 @@ class TransactionInstructionFields extends StatelessWidget {
   final String signature;
   final String position;
   final TransactionInstructionItem item;
-  final List<({TransactionAccountIndex index, TransactionAccount account})>
-  accounts;
+  final Transaction transaction;
   final List<TransactionInstructionItem> invocations;
   final DecodedInstruction? decoded;
 
@@ -43,6 +42,7 @@ class TransactionInstructionFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final instruction = item.instruction;
+    final accounts = instruction.accounts;
     return ListView(
       primary: false,
       padding: DetailPane.contentPaddingOf(context, _padding),
@@ -119,11 +119,11 @@ class TransactionInstructionFields extends StatelessWidget {
         _gap,
         TokenFieldLabel(l10n.transactionInstructionAccounts),
         if (accounts.isEmpty) Text(l10n.transactionDetailNoAccounts),
-        for (final (position, entry) in accounts.indexed) ...[
+        for (final (position, index) in accounts.indexed) ...[
           if (position > 0) _rowGap,
           TransactionAccountTile(
-            account: entry.account,
-            index: entry.index,
+            transaction: transaction,
+            index: index,
             isFirst: position == 0,
             isLast: position == accounts.length - 1,
           ),

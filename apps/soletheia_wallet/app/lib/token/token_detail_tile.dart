@@ -9,7 +9,6 @@ class TokenDetailTile extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     required this.onTap,
-    this.body,
     this.isFirst = true,
     this.isLast = true,
   });
@@ -21,19 +20,11 @@ class TokenDetailTile extends StatelessWidget {
   final Widget subtitle;
   final Widget? trailing;
   final VoidCallback onTap;
-  final Widget? body;
   final bool isFirst;
   final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    final tile = ListTile(
-      leading: leading,
-      title: title,
-      subtitle: subtitle,
-      trailing: trailing,
-      onTap: onTap,
-    );
     return Card(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -43,12 +34,13 @@ class TokenDetailTile extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: body == null
-          ? tile
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [tile, body!],
-            ),
+      child: ListTile(
+        leading: leading,
+        title: title,
+        subtitle: subtitle,
+        trailing: trailing,
+        onTap: onTap,
+      ),
     );
   }
 }

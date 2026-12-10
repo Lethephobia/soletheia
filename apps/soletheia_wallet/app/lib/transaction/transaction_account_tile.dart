@@ -9,29 +9,28 @@ import 'transaction_index_label.dart';
 class TransactionAccountTile extends StatelessWidget {
   const TransactionAccountTile({
     super.key,
-    required this.account,
+    required this.transaction,
     required this.index,
-    this.body,
     this.isFirst = true,
     this.isLast = true,
   });
 
-  final TransactionAccount account;
+  final Transaction transaction;
   final TransactionAccountIndex index;
-  final Widget? body;
   final bool isFirst;
   final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final account = transaction.accountAt(index);
     return AccountListTile(
+      isClosed: transaction.meta?.isAccountClosedAt(index) ?? false,
       address: account.pubkey,
       isFirst: isFirst,
       isLast: isLast,
       titleSuffix: TransactionHistoryLabels.accountRoles(l10n, account, index),
       trailing: TransactionIndexLabel(index.value.toString()),
-      body: body,
     );
   }
 }
