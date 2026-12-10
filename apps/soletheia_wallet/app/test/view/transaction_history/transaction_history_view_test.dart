@@ -1377,7 +1377,12 @@ void main() {
       mainnet.heads.last.addError(failure);
       await tester.pump();
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      final refreshing = find.byType(LinearProgressIndicator);
+      final firstTile = find.widgetWithText(ListTile, 'memo 3');
+      expect(
+        tester.getTopLeft(firstTile).dy - tester.getBottomLeft(refreshing).dy,
+        12,
+      );
       expect(find.text('memo 2'), findsOneWidget);
       expect(find.text('memo 3'), findsOneWidget);
       mainnet.heads.last.add(page);
@@ -1391,6 +1396,39 @@ void main() {
       expect(find.text('memo 2'), findsOneWidget);
     },
   );
+
+  for (final width in [390.0, 1600.0]) {
+    testWidgets(
+      'keeps the refresh indicator above the scrolling history at width $width',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 740);
+        addTearDown(tester.view.reset);
+        await openHistory(tester);
+        mainnet.heads.single.add(window(List.generate(30, (i) => 30 - i)));
+        await tester.pumpAndSettle();
+        mainnet.heads.single.addError(
+          TransactionHistoryReadFailed(Exception('offline')),
+        );
+        await tester.pump();
+        await tester.pump();
+        final indicator = find.byType(LinearProgressIndicator);
+        final bounds = tester.getRect(indicator);
+        final scroll = find.descendant(
+          of: find.byType(TransactionHistoryView),
+          matching: find.byType(Scrollable),
+        );
+        await tester.drag(scroll, const Offset(0, -200));
+        await tester.pump();
+        expect(
+          tester.state<ScrollableState>(scroll).position.pixels,
+          greaterThan(0),
+        );
+        expect(tester.getRect(indicator), bounds);
+        expect(tester.getRect(scroll).top, bounds.bottom + 12);
+      },
+    );
+  }
 
   testWidgets('cancels a pending page retry when the owner changes', (
     tester,

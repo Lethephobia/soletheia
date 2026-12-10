@@ -21,21 +21,17 @@ class TransactionHistoryList extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final entries = state.entries;
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    return CustomScrollView(
+    final padding = wide ? ListDetailPanes.listPadding : _padding;
+    final refreshing = state.latest.hasError;
+    final list = CustomScrollView(
       key: const PageStorageKey('transaction-history'),
       primary: false,
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
         SliverPadding(
-          padding: wide ? ListDetailPanes.listPadding : _padding,
+          padding: refreshing ? padding.copyWith(top: 0) : padding,
           sliver: SliverMainAxisGroup(
             slivers: [
-              if (state.latest.hasError)
-                SliverToBoxAdapter(
-                  child: LinearProgressIndicator(
-                    semanticsLabel: l10n.transactionHistoryRefreshing,
-                  ),
-                ),
               if (entries.isEmpty)
                 SliverToBoxAdapter(
                   child: Text(
@@ -95,6 +91,18 @@ class TransactionHistoryList extends ConsumerWidget {
             ],
           ),
         ),
+      ],
+    );
+    return Column(
+      children: [
+        if (refreshing)
+          Padding(
+            padding: padding.copyWith(bottom: 12),
+            child: LinearProgressIndicator(
+              semanticsLabel: l10n.transactionHistoryRefreshing,
+            ),
+          ),
+        Expanded(child: list),
       ],
     );
   }
