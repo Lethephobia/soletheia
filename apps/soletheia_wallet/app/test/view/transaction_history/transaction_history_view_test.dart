@@ -1152,7 +1152,7 @@ void main() {
     reader.requests.single.complete(
       Transaction(
         version: TransactionVersion.legacy,
-        slot: sample.slot,
+        slot: Slot(345678901),
         blockTime: BlockTime.fromUnixSeconds(1000),
         signatures: [sample.signature, entry(3).signature],
         accounts: [
@@ -1180,6 +1180,7 @@ void main() {
     expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
     expect(find.byTooltip('Copy signature'), findsNWidgets(2));
     expect(find.text('Legacy'), findsOneWidget);
+    expect(find.text('345,678,901'), findsOneWidget);
     expect(find.text('Block time'), findsOneWidget);
     expect(find.text('0.000000001 SOL'), findsOneWidget);
     expect(find.text('1 lamport'), findsOneWidget);

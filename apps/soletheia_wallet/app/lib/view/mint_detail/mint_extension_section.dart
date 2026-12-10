@@ -318,8 +318,8 @@ class MintExtensionSection extends StatelessWidget {
       MintExtensionPausable(:final paused) =>
         paused ? l10n.mintExtensionPaused : l10n.mintExtensionNotPaused,
       MintExtensionTokenGroup(:final tokenGroup) => l10n.mintExtensionGroup(
-        tokenGroup.size.value.toString(),
-        tokenGroup.maxSize.value.toString(),
+        formatDecimal(tokenGroup.size.value.toString(), l10n.localeName),
+        formatDecimal(tokenGroup.maxSize.value.toString(), l10n.localeName),
       ),
       MintExtensionTokenGroupMember(:final memberNumber) =>
         l10n.mintExtensionMemberNumber(memberNumber.value.toString()),
@@ -329,11 +329,16 @@ class MintExtensionSection extends StatelessWidget {
         :final newMultiplierEffectiveTimestamp,
       ) =>
         multiplier == newMultiplier
-            ? l10n.mintExtensionMultiplier(multiplier.value.toString())
+            ? l10n.mintExtensionMultiplier(
+                formatDecimal(multiplier.value.toString(), l10n.localeName),
+              )
             : l10n.mintExtensionMultiplierSchedule(
-                multiplier.value.toString(),
-                newMultiplier.value.toString(),
-                newMultiplierEffectiveTimestamp.value.toString(),
+                formatDecimal(multiplier.value.toString(), l10n.localeName),
+                formatDecimal(newMultiplier.value.toString(), l10n.localeName),
+                formatDecimal(
+                  newMultiplierEffectiveTimestamp.value.toString(),
+                  l10n.localeName,
+                ),
               ),
       null => null,
     };

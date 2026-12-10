@@ -35,6 +35,50 @@ void main() {
     ),
   ];
 
+  testWidgets('groups numeric arguments without changing text or JSON', (
+    tester,
+  ) async {
+    final values = [
+      DecodedInstructionArgument(
+        name: 'amount',
+        type: const ProgramIdlType.primitive('u64'),
+        value: DecodedInstructionValue.integer(
+          BigInt.parse('18446744073709551615'),
+        ),
+      ),
+      const DecodedInstructionArgument(
+        name: 'offset',
+        type: ProgramIdlType.primitive('f64'),
+        value: DecodedInstructionValue.floatingPoint(-12345.678901),
+      ),
+      const DecodedInstructionArgument(
+        name: 'memo',
+        type: ProgramIdlType.primitive('string'),
+        value: DecodedInstructionValue.string('1234567'),
+      ),
+      DecodedInstructionArgument(
+        name: 'params',
+        type: const ProgramIdlType.defined(name: 'Params'),
+        value: DecodedInstructionValue.structure({
+          'limit': DecodedInstructionValue.integer(BigInt.from(1234567)),
+        }),
+      ),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: TransactionInstructionArguments(arguments: values),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('18,446,744,073,709,551,615'), findsOneWidget);
+    expect(find.text('-12,345.678901'), findsOneWidget);
+    expect(find.text('1234567'), findsOneWidget);
+    expect(find.text('{"limit":1234567}'), findsOneWidget);
+  });
+
   testWidgets(
     'aligns scalar, address and structured values at the trailing edge',
     (tester) async {

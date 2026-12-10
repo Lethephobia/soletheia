@@ -42,7 +42,7 @@ class MnemonicVanityPatternFields extends ConsumerWidget {
         : l10n.mnemonicWalletAccountCreationVanityAttempts(
             attempts >= _scientificNotationThreshold
                 ? attempts.toStringAsExponential(2)
-                : NumberFormat.compact(locale: l10n.localeName)
+                : NumberFormat.decimalPattern(l10n.localeName)
                       .format(attempts.ceil()),
           );
     return Column(

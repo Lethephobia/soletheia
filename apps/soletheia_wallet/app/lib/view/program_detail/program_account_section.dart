@@ -38,7 +38,7 @@ class ProgramAccountSection extends StatelessWidget {
           ),
           TokenDetailField(
             label: l10n.programDetailDeploymentSlot,
-            value: Text(data.slot.toString()),
+            value: Text(formatDecimal(data.slot.toString(), l10n.localeName)),
           ),
           if (data.upgradeAuthorityAddress case final address?)
             TokenDetailField(

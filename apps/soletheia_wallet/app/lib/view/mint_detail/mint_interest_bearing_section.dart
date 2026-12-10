@@ -52,7 +52,7 @@ class MintInterestBearingSection extends StatelessWidget {
 
   String _timestamp(AppLocalizations l10n, UnixTimestamp timestamp) {
     final dateTime = timestamp.toUtcDateTime();
-    final seconds = timestamp.value.toString();
+    final seconds = formatDecimal(timestamp.value.toString(), l10n.localeName);
     return dateTime == null
         ? l10n.mintExtensionUnixTime(seconds)
         : l10n.mintExtensionDateTime(dateTime.toIso8601String(), seconds);

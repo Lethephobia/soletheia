@@ -71,14 +71,14 @@
   "walletAccountListMnemonicCount": "Mnemonic · {count, plural, =1{1 account} other{{count} accounts}}",
   "@walletAccountListMnemonicCount": {
     "description": "Supporting text for a mnemonic group in the account management list, including the number of saved accounts derived from it.",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
   },
   "walletAccountListPrivateKeysTitle": "Private key imports",
   "@walletAccountListPrivateKeysTitle": { "description": "Label of the group containing all accounts imported from private keys." },
   "walletAccountListPrivateKeyCount": "{count, plural, =1{1 account} other{{count} accounts}}",
   "@walletAccountListPrivateKeyCount": {
     "description": "Number of accounts in the imported private keys group.",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
   },
   "privateKeyWalletAccountListTitle": "Private key imports",
   "@privateKeyWalletAccountListTitle": { "description": "Title above the accounts imported from private keys." },
@@ -402,7 +402,7 @@
   "mintExtensionMetadataUpdateAuthority": "Metadata update authority",
   "@mintExtensionMetadataUpdateAuthority": {"description": "Mint detail label for the authority that can edit fields of the token metadata extension."},
   "accountDataBytes": "{bytes, plural, =1{1 byte} other{{bytes} bytes}}",
-  "@accountDataBytes": {"description": "Account data size in bytes.", "placeholders": {"bytes": {"type": "int"}}},
+  "@accountDataBytes": {"description": "Account data size in bytes.", "placeholders": {"bytes": {"type": "int", "format": "decimalPattern"}}},
   "mintExtensionMemberNumber": "Member #{number}",
   "@mintExtensionMemberNumber": {"description": "Number of this member in the token group.", "placeholders": {"number": {"type": "String"}}},
   "programDetailProgramId": "Program ID",
@@ -436,7 +436,7 @@
   "programIdlVersion": "Program version",
   "@programIdlVersion": {"description": "Program version from the published IDL."},
   "programIdlSearchTab": "{category}, {count, plural, =1{1 match} other{{count} matches}}",
-  "@programIdlSearchTab": {"description": "Accessibility label announcing the IDL tab and its exact search result count.", "placeholders": {"category": {"type": "String"}, "count": {"type": "int"}}},
+  "@programIdlSearchTab": {"description": "Accessibility label announcing the IDL tab and its exact search result count.", "placeholders": {"category": {"type": "String"}, "count": {"type": "int", "format": "decimalPattern"}}},
   "programIdlInstructionKind": "Instruction",
   "@programIdlInstructionKind": {"description": "Kind shown under an instruction name in the reference."},
   "programIdlAccountKind": "Account",
@@ -670,7 +670,7 @@
   "mintExtensionUnsetAddress": "None",
   "@mintExtensionUnsetAddress": {"description": "Summary for an unset optional extension address."},
   "mintExtensionTransferFeeRate": "{percentage}% ({basisPoints} bps)",
-  "@mintExtensionTransferFeeRate": {"description": "Mint transfer fee rate shown as a percentage and in basis points.", "placeholders": {"percentage": {"type": "String", "example": "0.25"}, "basisPoints": {"type": "int", "example": "25"}}},
+  "@mintExtensionTransferFeeRate": {"description": "Mint transfer fee rate shown as a percentage and in basis points.", "placeholders": {"percentage": {"type": "String", "example": "0.25"}, "basisPoints": {"type": "int", "format": "decimalPattern", "example": "25"}}},
   "mintExtensionTransferFeeDetails": "From epoch {epoch} · Max {maximumFee}",
   "@mintExtensionTransferFeeDetails": {"description": "Supporting text for the sole transfer fee shown after it has taken effect, with its first effective epoch and maximum charge per transfer.", "placeholders": {"epoch": {"type": "String", "example": "644"}, "maximumFee": {"type": "String", "example": "2 USDC"}}},
   "mintExtensionCurrentTransferFee": "Current · From epoch {epoch} · Max {maximumFee}",
@@ -688,7 +688,7 @@
   "mintExtensionWithdrawWithheldAuthority": "Transfer fee withdrawal authority",
   "@mintExtensionWithdrawWithheldAuthority": {"description": "Address authorized to withdraw withheld transfer fees."},
   "mintExtensionInterestRate": "{percentage}% ({rate} bps) per year",
-  "@mintExtensionInterestRate": {"description": "Signed annual interest rate as a percentage with basis points in parentheses.", "placeholders": {"rate": {"type": "int"}, "percentage": {"type": "String", "example": "-0.25"}}},
+  "@mintExtensionInterestRate": {"description": "Signed annual interest rate as a percentage with basis points in parentheses.", "placeholders": {"rate": {"type": "int", "format": "decimalPattern"}, "percentage": {"type": "String", "example": "-0.25"}}},
   "mintExtensionCurrentRate": "Current interest rate",
   "@mintExtensionCurrentRate": {"description": "Annual rate currently applied to the interest-bearing mint."},
   "mintExtensionPreUpdateAverageRate": "Average rate before last update",

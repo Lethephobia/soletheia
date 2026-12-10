@@ -231,7 +231,7 @@ void main() {
         'ProgramData account',
         'Program metadata account',
         'Mutability',
-        '12345',
+        '12,345',
         upgradeAuthority.toBase58(),
         metadataAuthority.toBase58(),
         'Published description',

@@ -50,7 +50,9 @@ class NftStandardSection extends StatelessWidget {
             if (supply?.editionNumber case final edition?)
               TokenDetailField(
                 label: l10n.nftDetailEditionNumber,
-                value: Text(edition.value.toString()),
+                value: Text(
+                  formatDecimal(edition.value.toString(), l10n.localeName),
+                ),
               ),
             if (supply?.masterEditionMint case final master?)
               TokenDetailField(
@@ -60,12 +62,16 @@ class NftStandardSection extends StatelessWidget {
             if (supply?.printCurrentSupply case final current?)
               TokenDetailField(
                 label: l10n.nftDetailPrintSupply,
-                value: Text(current.value.toString()),
+                value: Text(
+                  formatDecimal(current.value.toString(), l10n.localeName),
+                ),
               ),
             if (supply?.printMaxSupply case final maximum?)
               TokenDetailField(
                 label: l10n.nftDetailMaxPrintSupply,
-                value: Text(maximum.value.toString()),
+                value: Text(
+                  formatDecimal(maximum.value.toString(), l10n.localeName),
+                ),
               ),
           ],
           CoreNftStandard(
@@ -77,12 +83,16 @@ class NftStandardSection extends StatelessWidget {
               if (mplCoreInfo?.numMinted case final minted?)
                 TokenDetailField(
                   label: l10n.nftDetailCoreNumMinted,
-                  value: Text(minted.value.toString()),
+                  value: Text(
+                    formatDecimal(minted.value.toString(), l10n.localeName),
+                  ),
                 ),
               if (mplCoreInfo?.currentSize case final size?)
                 TokenDetailField(
                   label: l10n.nftDetailCoreCurrentSize,
-                  value: Text(size.value.toString()),
+                  value: Text(
+                    formatDecimal(size.value.toString(), l10n.localeName),
+                  ),
                 ),
               if (assetSigner != null)
                 TokenDetailField(

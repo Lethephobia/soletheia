@@ -5,7 +5,6 @@ import '../../account/account_list_tile.dart';
 import '../../clipboard.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../token/format_decimal_amount.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_detail_section.dart';
 import '../../token/token_field_label.dart';
@@ -75,7 +74,7 @@ class TransactionInstructionFields extends StatelessWidget {
                 label: l10n.transactionInstructionComputeUnitsConsumed,
                 value: Text(
                   l10n.transactionComputeAmount(
-                    formatDecimalAmount(
+                    formatDecimal(
                       units.value.toString(),
                       l10n.localeName,
                     ),

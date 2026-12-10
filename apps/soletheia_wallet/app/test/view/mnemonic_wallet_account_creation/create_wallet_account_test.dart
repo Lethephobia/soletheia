@@ -168,7 +168,10 @@ void main() {
       await tester.enterText(prefix, 'So');
       await tester.enterText(suffix, '99');
       await tester.pump();
-      expect(find.textContaining('Expected attempts:'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'Expected attempts: ≈ \d{1,3}(,\d{3})+')),
+        findsOneWidget,
+      );
       expect(find.textContaining('Estimated time:'), findsNothing);
       measuredRate.complete(1000);
       await tester.pumpAndSettle();

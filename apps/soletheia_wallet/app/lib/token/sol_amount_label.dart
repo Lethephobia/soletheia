@@ -2,7 +2,6 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
-import 'format_decimal_amount.dart';
 import 'token_amount_label.dart';
 
 class SolAmountLabel extends StatelessWidget {
@@ -34,7 +33,7 @@ class SolAmountLabel extends StatelessWidget {
         ),
         Text(
           l10n.tokenLamports(
-            formatDecimalAmount(lamports.value.toString(), l10n.localeName),
+            formatDecimal(lamports.value.toString(), l10n.localeName),
           ),
           style: supportingStyle,
         ),

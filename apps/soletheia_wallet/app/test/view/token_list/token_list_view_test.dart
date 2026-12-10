@@ -203,7 +203,7 @@ void main() {
       for (final (address, amount, title) in [
         (
           base58.encode(Uint8List(32)..last = 128),
-          '90071992547409.93',
+          '90,071,992,547,409.93',
           'Associated token account',
         ),
         (base58.encode(Uint8List(32)..last = 129), '0', 'Token account'),
@@ -670,7 +670,7 @@ void main() {
 
   testWidgets('reflows the exact SOL amount at 200% text size', (tester) async {
     final lamports = Lamports(BigInt.parse('1234567890123456789'));
-    final label = '${lamports.toSol().toDecimalString()} SOL';
+    const label = '1,234,567,890.123456789 SOL';
     final heights = <double>[];
     for (final scale in [1.0, 2.0]) {
       await tester.pumpWidget(
@@ -764,11 +764,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final title = tester.element(find.text('90071992547409.93 USDC'));
+      final title = tester.element(find.text('90,071,992,547,409.93 USDC'));
       expect(find.byTooltip('USD Coin'), findsNothing);
       final colors = Theme.of(title).colorScheme;
       final symbol =
-          (tester.widget<Text>(find.text('90071992547409.93 USDC')).textSpan
+          (tester.widget<Text>(find.text('90,071,992,547,409.93 USDC')).textSpan
                   as TextSpan)
               .children!
               .single;
@@ -813,7 +813,7 @@ void main() {
       final mint = holdings.last.mintAccount.address.value.toBase58();
       expect(find.text(mint), findsOneWidget);
       expect(find.widgetWithText(Tooltip, mint), findsNothing);
-      final amount = find.text('90071992547409.93 USDC');
+      final amount = find.text('90,071,992,547,409.93 USDC');
       final paragraph = tester.renderObject<RenderParagraph>(
         find.descendant(of: amount, matching: find.byType(RichText)),
       );
@@ -1067,7 +1067,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DetailPanePlaceholder), findsNothing);
     expect(find.byType(TokenHoldingDetailView), findsNothing);
-    await tester.tap(find.text('90071992547409.93 USDC'));
+    await tester.tap(find.text('90,071,992,547,409.93 USDC'));
     await tester.pumpAndSettle();
     final detail = find.byType(TokenHoldingDetailView);
     Future<void> checkPinnedHeading() async {
@@ -1141,7 +1141,7 @@ void main() {
       (
         base58.encode(Uint8List(32)..last = 128),
         ataTitle,
-        '90071992547409.93 USDC',
+        '90,071,992,547,409.93 USDC',
       ),
       (base58.encode(Uint8List(32)..last = 129), 'Token account', '0 USDC'),
     ]) {
@@ -1471,7 +1471,7 @@ void main() {
       if (twoPanes) {
         final row = find.descendant(
           of: list,
-          matching: find.widgetWithText(ListTile, '90071992547409.93 USDC'),
+          matching: find.widgetWithText(ListTile, '90,071,992,547,409.93 USDC'),
         );
         expect(tester.widget<ListTile>(row).selected, isTrue);
       }
@@ -1555,7 +1555,7 @@ void main() {
       expect(
         find.descendant(
           of: detail,
-          matching: find.text('90071992547409.93 USDC'),
+          matching: find.text('90,071,992,547,409.93 USDC'),
         ),
         findsWidgets,
       );
@@ -1613,7 +1613,10 @@ void main() {
           .widget<ListTile>(
             find.descendant(
               of: find.byType(TokenListView),
-              matching: find.widgetWithText(ListTile, '90071992547409.93 USDC'),
+              matching: find.widgetWithText(
+                ListTile,
+                '90,071,992,547,409.93 USDC',
+              ),
             ),
           )
           .selected,
@@ -1695,7 +1698,7 @@ void main() {
       UncontrolledProviderScope(container: container, child: const App()),
     );
     expect(find.text('1 SOL'), findsOneWidget);
-    expect(find.text('90071992547409.93'), findsOneWidget);
+    expect(find.text('90,071,992,547,409.93'), findsOneWidget);
     await container
         .read(currentWalletAccountAddressProvider.notifier)
         .select(second);

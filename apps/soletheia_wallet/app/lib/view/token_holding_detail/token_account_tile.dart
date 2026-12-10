@@ -24,8 +24,11 @@ class TokenAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final address = account.address.value.toBase58();
-    final amount = account.amount.toDecimalString(decimals);
     final l10n = AppLocalizations.of(context);
+    final amount = formatDecimal(
+      account.amount.toDecimalString(decimals),
+      l10n.localeName,
+    );
     final balance = symbol.isEmpty
         ? amount
         : l10n.tokenAmountWithSymbol(amount, symbol);

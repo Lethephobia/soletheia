@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../clipboard.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../token/format_decimal_amount.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_field_label.dart';
@@ -78,7 +77,7 @@ class TransactionDetail extends StatelessWidget {
     final config = detail?.transactionConfig;
     final limit = config?.computeUnitLimit;
     String formatUnits(BigInt units) {
-      return formatDecimalAmount(units.toString(), l10n.localeName);
+      return formatDecimal(units.toString(), l10n.localeName);
     }
 
     final error = meta == null ? entry.err : meta.err;
@@ -189,12 +188,19 @@ class TransactionDetail extends StatelessWidget {
               ),
             TokenDetailField(
               label: l10n.transactionDetailSlot,
-              value: Text((detail?.slot ?? entry.slot).value.toString()),
+              value: Text(
+                formatDecimal(
+                  (detail?.slot ?? entry.slot).value.toString(),
+                  l10n.localeName,
+                ),
+              ),
             ),
             if (entry.transactionIndex case final index?)
               TokenDetailField(
                 label: l10n.transactionDetailIndex,
-                value: Text(index.value.toString()),
+                value: Text(
+                  formatDecimal(index.value.toString(), l10n.localeName),
+                ),
               ),
             if (detail?.blockTime ?? entry.blockTime case final time?)
               TokenDetailField(

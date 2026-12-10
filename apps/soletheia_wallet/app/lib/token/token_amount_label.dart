@@ -19,16 +19,17 @@ class TokenAmountLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final formatted = formatDecimal(amount, l10n.localeName);
     final unit = symbol?.value.trim() ?? '';
     final overflow = maxLines == null ? null : TextOverflow.ellipsis;
     if (unit.isEmpty) {
-      return Text(amount, maxLines: maxLines, overflow: overflow);
+      return Text(formatted, maxLines: maxLines, overflow: overflow);
     }
 
     // Keep the separator and the symbol position from the localized message.
     const symbolSlot = '{symbol}';
-    final label = AppLocalizations.of(context)
-        .tokenAmountWithSymbol(amount, symbolSlot);
+    final label = l10n.tokenAmountWithSymbol(formatted, symbolSlot);
     final [before, after] = label.split(symbolSlot);
     return Text.rich(
       TextSpan(

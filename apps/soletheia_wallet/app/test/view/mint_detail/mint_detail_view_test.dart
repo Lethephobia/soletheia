@@ -432,7 +432,7 @@ void main() {
         ('Interest initialized at', '1969-12-31T23:59:59.000Z (Unix time -1)'),
         (
           'Interest rate last updated at',
-          '2100-01-01T00:00:00.000Z (Unix time 4102444800)',
+          '2100-01-01T00:00:00.000Z (Unix time 4,102,444,800)',
         ),
       ]) {
         final field = find.widgetWithText(TokenDetailField, label);
@@ -481,8 +481,8 @@ void main() {
         ],
       ),
     );
-    await scrollTo(tester, find.text('Unix time -9223372036854775808'));
-    await scrollTo(tester, find.text('Unix time 9223372036854775807'));
+    await scrollTo(tester, find.text('Unix time -9,223,372,036,854,775,808'));
+    await scrollTo(tester, find.text('Unix time 9,223,372,036,854,775,807'));
     final authority = find.widgetWithText(
       TokenAuthorityField,
       'Interest rate authority',

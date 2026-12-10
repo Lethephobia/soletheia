@@ -48,7 +48,7 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
       ),
       final epoch when epoch.value < config.newerTransferFee.epoch.value => (
         l10n.mintExtensionTransferFeeConfigHeadingWithEpoch(
-          epoch.value.toString(),
+          formatDecimal(epoch.value.toString(), l10n.localeName),
         ),
         [
           _schedule(
@@ -84,10 +84,7 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
         MintDetailGroup(
           heading: l10n.mintExtensionWithheldAmount,
           child: TokenAmountLabel(
-            amount: formatDecimalAmount(
-              config.withheldAmount.toDecimalString(mint.decimals),
-              l10n.localeName,
-            ),
+            amount: config.withheldAmount.toDecimalString(mint.decimals),
             symbol: symbol,
             symbolStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -114,7 +111,7 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final rate = fee.transferFeeBasisPoints;
-    final amount = formatDecimalAmount(
+    final amount = formatDecimal(
       fee.maximumFee.toDecimalString(mint.decimals),
       l10n.localeName,
     );
@@ -132,7 +129,10 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
           ),
         ),
         Text(
-          supportingText(fee.epoch.value.toString(), maximumFee),
+          supportingText(
+            formatDecimal(fee.epoch.value.toString(), l10n.localeName),
+            maximumFee,
+          ),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

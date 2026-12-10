@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n.dart';
 import '../../program/program_idl_type_formatter.dart';
 import '../../responsive.dart';
 
@@ -25,6 +26,13 @@ class TransactionInstructionArgumentTile extends StatelessWidget {
     final theme = Theme.of(context);
     final value = argument.value;
     final (text, structured) = switch (value) {
+      IntegerInstructionValue() || FloatingPointInstructionValue() => (
+        formatDecimal(
+          value.toJsonValue().toString(),
+          AppLocalizations.of(context).localeName,
+        ),
+        false,
+      ),
       ArrayInstructionValue() ||
       StructInstructionValue() => (jsonEncode(value.toJsonValue()), true),
       StringInstructionValue(:final value)

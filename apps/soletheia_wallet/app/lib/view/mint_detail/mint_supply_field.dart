@@ -26,10 +26,7 @@ class MintSupplyField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TokenAmountLabel(
-            amount: formatDecimalAmount(
-              supply.toDecimalString(decimals),
-              l10n.localeName,
-            ),
+            amount: supply.toDecimalString(decimals),
             symbol: symbol,
             symbolStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
