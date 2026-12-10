@@ -345,7 +345,7 @@ void main() {
     expect(router.state.uri.path, '/trade/accounts/private-keys');
     await tester.tap(find.text(base58.encode(Uint8List(32))));
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/trade');
+    expect(router.state.uri.path, '/tokens');
     expect(
       await container.read(currentWalletAccountAddressProvider.future),
       AccountAddress(Uint8List(32)),
@@ -380,7 +380,10 @@ void main() {
     await tester.tap(find.text('Copy account address'));
     await tester.pumpAndSettle();
     expect(copied, base58.encode(member.address.bytes));
-    expect(router.state.uri.path, mnemonicPath);
+    expect(
+      router.state.uri.path,
+      '/tokens/accounts/mnemonics/${base58.encode(id.bytes)}',
+    );
     expect(
       await container.read(currentWalletAccountAddressProvider.future),
       AccountAddress(Uint8List(32)),

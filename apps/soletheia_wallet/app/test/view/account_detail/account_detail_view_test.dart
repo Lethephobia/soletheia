@@ -240,6 +240,11 @@ void main() {
     await container
         .read(currentClusterProvider.notifier)
         .select(Cluster.devnet);
+    await tester.pumpAndSettle();
+    final router = container.read(routerProvider);
+    expect(router.state.uri.path, const TokenListRoute().location);
+    expect(updates.hasListener, isFalse);
+    router.go('/tokens/account/${system.toBase58()}');
     await pumpUpdates(tester);
     expectLoading();
     updates.add(null);

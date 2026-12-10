@@ -536,27 +536,32 @@ void main() {
       await container
           .read(currentWalletAccountAddressProvider.notifier)
           .select(second);
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text(first.toBase58()), findsNothing);
-      expect(mainnet.owners, [first, second]);
-      expect(mainnet.watches.first.hasListener, isFalse);
+      expect(mainnet.watches.every((watch) => !watch.hasListener), isTrue);
+      await tester.tap(find.text('Non-fungible'));
+      await tester.pump();
+      expect(mainnet.owners.last, second);
       mainnet.watches.first.add([nft]);
       mainnet.watches.last.add([]);
       await tester.pumpAndSettle();
       expect(find.text('No NFTs.'), findsOneWidget);
       // Both clusters deliberately use the same URL.
+      final watches = mainnet.watches.length;
       await container
           .read(networkRepositoryProvider)
           .saveEndpoint(Cluster.devnet, Cluster.mainnet.defaultEndpoint);
       await tester.pumpAndSettle();
-      expect(mainnet.owners, [first, second]);
+      expect(mainnet.watches, hasLength(watches));
       await container
           .read(currentClusterProvider.notifier)
           .select(Cluster.devnet);
+      await tester.pumpAndSettle();
+      expect(mainnet.watches.last.hasListener, isFalse);
+      await tester.tap(find.text('Non-fungible'));
       await tester.pump();
-      await tester.pump();
-      expect(mainnet.owners, [first, second, second]);
+      expect(mainnet.watches.length, greaterThan(watches));
+      expect(mainnet.owners.last, second);
       expect(find.text('No NFTs.'), findsNothing);
       mainnet.watches.last.add([
         nft.copyWith(symbol: const TokenSymbol('ART')),

@@ -22,12 +22,20 @@ part of '../router.dart';
 )
 class WalletAccountShellRoute extends StatefulShellRouteData {
   const WalletAccountShellRoute();
+
   @override
-  Widget builder(
+  Page<void> pageBuilder(
     BuildContext context,
     GoRouterState state,
     StatefulNavigationShell navigationShell,
   ) {
-    return WalletAccountShell(navigationShell: navigationShell);
+    // Replace the branch tree in place without animating the previous wallet.
+    return MaterialPage<void>(
+      key: const ValueKey(WalletAccountShellRoute),
+      child: WalletAccountShell(
+        key: state.pageKey,
+        navigationShell: navigationShell,
+      ),
+    );
   }
 }

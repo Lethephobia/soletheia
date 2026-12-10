@@ -155,7 +155,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'test-keypair');
       await tester.tap(find.widgetWithText(TextButton, 'Import'));
       await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/trade/accounts/private-keys');
+      expect(router.state.uri.path, '/tokens/accounts/private-keys');
       expect(
         await container.read(currentWalletAccountAddressProvider.future),
         importer.walletAccount.address,

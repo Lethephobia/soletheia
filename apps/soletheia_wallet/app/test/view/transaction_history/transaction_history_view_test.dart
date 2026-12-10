@@ -118,7 +118,7 @@ class _HistoryReader implements TransactionHistoryReader {
     AccountAddress address, {
     required TransactionHistoryWindowRequest window,
   }) {
-    expect(window, const TransactionHistoryWindowRequest.latest());
+    expectSync(window, const TransactionHistoryWindowRequest.latest());
     addresses.add(address);
     final head = StreamController<TransactionHistoryWindow>();
     heads.add(head);
@@ -1697,6 +1697,10 @@ void main() {
     await container
         .read(currentWalletAccountAddressProvider.notifier)
         .select(second);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    expect(mainnet.cursors, [entry(3).signature]);
+    await tester.tap(find.text('History'));
     await tester.pump();
     await tester.pump();
     mainnet.heads.last.add(window([6], hasOlder: true));
@@ -1737,9 +1741,12 @@ void main() {
       await container
           .read(currentWalletAccountAddressProvider.notifier)
           .select(second);
+      await tester.pumpAndSettle();
+      expect(mainnet.heads.every((head) => !head.hasListener), isTrue);
+      await tester.tap(find.text('History'));
       await tester.pump();
       await tester.pump();
-      expect(mainnet.addresses, [first, second]);
+      expect(mainnet.addresses.last, second);
       expect(mainnet.heads.first.hasListener, isFalse);
       mainnet.pages.single.complete(window([1]));
       mainnet.heads.last.add(window([4]));
@@ -1748,18 +1755,23 @@ void main() {
       expect(find.text('memo 2'), findsNothing);
       expect(find.text('memo 4'), findsOneWidget);
 
+      final watches = mainnet.heads.length;
       await container
           .read(networkRepositoryProvider)
           .saveEndpoint(Cluster.devnet, Cluster.mainnet.defaultEndpoint);
       await tester.pumpAndSettle();
-      expect(mainnet.heads.length, 2);
+      expect(mainnet.heads, hasLength(watches));
       await container
           .read(currentClusterProvider.notifier)
           .select(Cluster.devnet);
+      await tester.pumpAndSettle();
+      expect(mainnet.heads.last.hasListener, isFalse);
+      await tester.tap(find.text('History'));
       await tester.pump();
       await tester.pump();
       expect(find.text('memo 4'), findsNothing);
-      expect(mainnet.addresses, [first, second, second]);
+      expect(mainnet.heads.length, greaterThan(watches));
+      expect(mainnet.addresses.last, second);
       mainnet.heads.last.add(window([5]));
       await tester.pumpAndSettle();
       await container

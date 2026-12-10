@@ -56,18 +56,13 @@ class ClusterSwitchView extends ConsumerWidget {
               ? null
               : () async {
                   try {
-                    if (!await model.apply()) return;
+                    await model.apply();
                   } on Exception {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(l10n.switchClusterFailure)),
                       );
                     }
-                    return;
-                  }
-                  if (context.mounted &&
-                      ModalRoute.of(context)?.isCurrent == true) {
-                    Navigator.pop(context);
                   }
                 },
           child: Text(l10n.clusterSwitchApply),

@@ -380,9 +380,6 @@ void main() {
         await tester.tap(find.text('Trade'));
         await tester.pumpAndSettle();
         await switchTo(first);
-        expect(router.state.uri.path, const TradeRoute().location);
-        await tester.tap(find.text('Tokens'));
-        await tester.pumpAndSettle();
         expect(router.state.uri.path, const TokenListRoute().location);
         expect(find.byType(DetailPanePlaceholder), findsOneWidget);
       }
@@ -596,6 +593,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(scrollPosition(nftList).pixels, nftOffset);
         expect(nfts.owners, hasLength(1));
+
+        await container
+            .read(currentClusterProvider.notifier)
+            .select(Cluster.devnet);
+        await tester.pumpAndSettle();
+        expect(find.byType(TokenHoldingDetailView), findsNothing);
+        expect(scrollPosition(list).pixels, 0);
+        await tester.tap(find.text('Non-fungible'));
+        await tester.pumpAndSettle();
+        expect(scrollPosition(nftList).pixels, 0);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     );

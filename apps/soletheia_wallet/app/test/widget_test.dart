@@ -463,7 +463,8 @@ void main() {
       expect(find.byIcon(Icons.check), findsNothing);
       await tester.tap(find.byType(ListTile).last);
       await tester.pumpAndSettle();
-      expect(tester.element(find.byType(TokenListLayout)), same(token));
+      final switched = tester.element(find.byType(TokenListLayout));
+      expect(token.mounted, isFalse);
       expect(
         await container.read(currentWalletAccountAddressProvider.future),
         second.address,
@@ -485,7 +486,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.element(find.byType(TokenListLayout)), same(token));
+      expect(tester.element(find.byType(TokenListLayout)), same(switched));
       expect(tester.takeException(), isNull);
     },
   );

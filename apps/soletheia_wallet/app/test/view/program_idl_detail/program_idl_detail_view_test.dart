@@ -1235,10 +1235,16 @@ void main() {
       expect(find.text('Canonical PMP'), findsOneWidget);
 
       // A different cluster can use the same URL.
-      final requests = reader.requests.length;
+      final router = container.read(routerProvider);
+      final overview = router.state.uri;
       await container
           .read(currentClusterProvider.notifier)
           .select(Cluster.devnet);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, const TokenListRoute().location);
+      expect(reader.updates.hasListener, isFalse);
+      final requests = reader.requests.length;
+      router.go(overview.toString());
       await tester.pump();
       await tester.pump();
       expect(reader.requests.length, greaterThan(requests));

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../l10n.dart';
+import '../network/current_cluster.dart';
 import '../program/program_idl_category.dart';
 import '../responsive.dart';
 import '../shell/program_idl_reference.dart';
@@ -87,54 +88,48 @@ GoRouter router(Ref ref) {
       .read(walletAccountsProvider)
       .requireValue
       .isNotEmpty;
-  AccountAddress? holdingOwner;
-  final router = GoRouter(
-    navigatorKey: _rootNavigatorKey,
-    initialLocation: const TokenListRoute().location,
-    redirect: (context, state) {
-      final selection = ref.read(currentWalletAccountAddressProvider);
-      final hasWalletAccounts = selection.hasValue
-          ? selection.value != null
-          : initiallyHasWalletAccounts;
-      final onboarding = OnboardingRoute.contains(state.uri);
-      if (!hasWalletAccounts && !onboarding) {
-        return const OnboardingRoute().location;
-      }
-      if (hasWalletAccounts && onboarding) {
-        return const TokenListRoute().location;
-      }
+  final tokens = const TokenListRoute().location;
 
-      final owner = selection.value;
-      final tokens = const TokenListRoute().location;
-      if (state.uri.path == tokens) {
-        holdingOwner = null;
-      } else if ((state.pathParameters.containsKey('mint') ||
-              state.pathParameters.containsKey('assetId')) &&
-          owner != null) {
-        if (holdingOwner != null && holdingOwner != owner) {
-          holdingOwner = null;
-          final segments = state.uri.pathSegments;
-          final walletAccounts = segments.indexOf(
-            const WalletAccountListRoute().subLocation,
-          );
-          if (walletAccounts < 0) return tokens;
-          // Keep an open account picker, but detach it from the old holding.
-          return state.uri
-              .replace(
-                pathSegments: [
-                  '',
-                  ...Uri.parse(tokens).pathSegments,
-                  ...segments.skip(walletAccounts),
-                ],
-              )
-              .toString();
-        }
-        holdingOwner = owner;
-      }
-      return null;
-    },
-    routes: $appRoutes,
+  String? redirect(BuildContext context, GoRouterState state) {
+    final selection = ref.read(currentWalletAccountAddressProvider);
+    final hasWalletAccounts = selection.hasValue
+        ? selection.value != null
+        : initiallyHasWalletAccounts;
+    final onboarding = OnboardingRoute.contains(state.uri);
+    if (!hasWalletAccounts && !onboarding) {
+      return const OnboardingRoute().location;
+    }
+    if (hasWalletAccounts && onboarding) return tokens;
+    return null;
+  }
+
+  RoutingConfig routes() {
+    return RoutingConfig(routes: $appRoutes, redirect: redirect);
+  }
+
+  final config = ValueNotifier(routes());
+  final router = GoRouter.routingConfig(
+    routingConfig: config,
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: tokens,
   );
-  ref.onDispose(router.dispose);
+
+  void resetOnChange<T>(AsyncValue<T>? previous, AsyncValue<T> next) {
+    if (previous is! AsyncData<T> ||
+        next is! AsyncData<T> ||
+        previous.value == next.value) {
+      return;
+    }
+    // Fresh typed routes give the shell and every branch new navigator keys.
+    config.value = routes();
+    router.go(tokens);
+  }
+
+  ref.listen(currentWalletAccountAddressProvider, resetOnChange);
+  ref.listen(currentClusterProvider, resetOnChange);
+  ref.onDispose(() {
+    router.dispose();
+    config.dispose();
+  });
   return router;
 }

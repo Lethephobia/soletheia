@@ -32,8 +32,6 @@ class WalletAccountListRoute extends RelativeGoRouteData
     final index = segments.indexOf(const WalletAccountListRoute().subLocation);
     if (index > 0) {
       router.go(Uri(pathSegments: ['', ...segments.take(index)]).toString());
-    } else {
-      const TokenListRoute().go(context);
     }
   }
 
