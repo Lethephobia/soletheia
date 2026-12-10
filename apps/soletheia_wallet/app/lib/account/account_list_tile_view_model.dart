@@ -19,7 +19,10 @@ AccountListTileViewState accountListTileViewModel(Ref ref, String address) {
         : null,
     token: switch (account) {
       DataAccountVariant(value: MintAccountVariant(:final value)) => ref.watch(
-        mintDisplayInfoProvider(value),
+        mintDisplayInfoProvider(value.address, fallback: value),
+      ),
+      DataAccountVariant(value: TokenAccountVariant(:final value)) => ref.watch(
+        mintDisplayInfoProvider(value.mint),
       ),
       _ => null,
     },

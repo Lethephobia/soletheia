@@ -11,13 +11,14 @@ class TokenAccountTile extends StatelessWidget {
     required this.account,
     required this.decimals,
     required this.symbol,
+    required this.image,
   });
 
   final TokenAccount account;
   final TokenDecimals decimals;
   final String symbol;
+  final TokenImageUri? image;
 
-  static const _avatarRadius = 18.0;
   static const _maxBalanceWidthFraction = 1 / 3;
 
   @override
@@ -32,10 +33,7 @@ class TokenAccountTile extends StatelessWidget {
       builder: (context, constraints) {
         return TokenDetailTile(
           onTap: () => AccountDetailRoute.open(context, account.address.value),
-          leading: const CircleAvatar(
-            radius: _avatarRadius,
-            child: Icon(Icons.account_balance_wallet_outlined),
-          ),
+          leading: TokenAccountAvatar(image: image),
           title: Text(
             account.isAssociated
                 ? l10n.tokenAccountTileAssociatedTitle

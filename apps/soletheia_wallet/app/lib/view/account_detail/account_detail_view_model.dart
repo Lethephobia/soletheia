@@ -80,7 +80,9 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
       account: account,
       mint: mint,
       isRetrying: result.error is Exception,
-      displayInfo: ref.watch(mintDisplayInfoProvider(mint)),
+      displayInfo: ref.watch(
+        mintDisplayInfoProvider(mintAddress, fallback: mint),
+      ),
     );
   }
 

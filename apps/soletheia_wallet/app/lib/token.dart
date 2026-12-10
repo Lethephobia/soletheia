@@ -7,6 +7,7 @@ export 'token/sol_amount_label.dart';
 export 'token/sol_balance.dart';
 export 'token/sol_balance_field.dart';
 export 'token/sol_balance_reader.dart';
+export 'token/token_account_avatar.dart';
 export 'token/token_account_reader.dart';
 export 'token/token_amount_label.dart';
 export 'token/token_authority_field.dart';

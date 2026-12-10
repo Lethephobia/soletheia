@@ -83,6 +83,7 @@ class TokenHoldingDetail extends StatelessWidget {
                 account: token.accounts[index],
                 decimals: mint.decimals,
                 symbol: symbol,
+                image: info.image,
               );
             },
           ),

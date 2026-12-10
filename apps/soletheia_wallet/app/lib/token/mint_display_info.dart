@@ -7,15 +7,18 @@ import 'token_display_infos.dart';
 part 'mint_display_info.g.dart';
 
 @riverpod
-TokenDisplayInfo mintDisplayInfo(Ref ref, MintAccount fallback) {
-  final result = ref.watch(mintAccountProvider(fallback.address));
+TokenDisplayInfo mintDisplayInfo(
+  Ref ref,
+  MintAccountAddress address, {
+  MintAccount? fallback,
+}) {
+  final result = ref.watch(mintAccountProvider(address));
   final snapshot = result.isReloading ? null : result.value;
   final mint = snapshot?.mint ?? fallback;
+  if (mint == null) return const TokenDisplayInfo();
   final info = snapshot == null
       ? null
-      : ref
-            .watch(tokenDisplayInfosProvider(snapshot.query))
-            .value?[mint.address];
+      : ref.watch(tokenDisplayInfosProvider(snapshot.query)).value?[address];
   final extension = mint.extensionOf(MintExtensionType.tokenMetadata)?.value;
   final inline = extension is MintExtensionTokenMetadata ? extension : null;
   final name = info?.name ?? mint.metadata?.name ?? inline?.name;

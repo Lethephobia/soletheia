@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account.dart';
 import 'package:soletheia/l10n.dart';
-import 'package:soletheia/token.dart' show TokenAvatar;
+import 'package:soletheia/token.dart' show TokenAccountAvatar, TokenAvatar;
 
 import '../support/test_chain_accounts.dart';
 import '../support/test_mint_account_reader.dart';
@@ -60,7 +60,20 @@ void main() {
 
     final first = mint(1);
     final second = mint(2);
+    final token = TokenAccount(
+      address: TokenAccountAddress(AccountAddress(Uint8List(32)..last = 3)),
+      lamports: Lamports(BigInt.one),
+      data: AccountData(Uint8List(0)),
+      owner: AccountAddress(Uint8List(32)..last = 4),
+      program: first.program,
+      mint: first.address,
+      amount: TokenAmount(BigInt.one),
+      isAssociated: false,
+    );
     final chain = TestChainAccounts([]);
+    chain.accounts[token.address.value] = Account.data(
+      DataAccount.token(token),
+    );
     for (final account in [first, second]) {
       chain.accounts[account.address.value] = Account.data(
         DataAccount.mint(account),
@@ -100,6 +113,7 @@ void main() {
                 ),
                 AccountListTile(address: second.address.value),
                 AccountListTile(address: first.address.value),
+                AccountListTile(address: token.address.value),
               ],
             ),
           ),
@@ -108,6 +122,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Mint account'), findsNWidgets(3));
+    final tokenAvatar = find.byType(TokenAccountAvatar);
+    expect(tester.widget<TokenAccountAvatar>(tokenAvatar).image, isNull);
     final keys = {first.address, second.address};
     expect(batches, [keys]);
     final metadata = TokenMetadata(
@@ -136,6 +152,9 @@ void main() {
     final avatars = tester.widgetList<TokenAvatar>(find.byType(TokenAvatar));
     expect(avatars.map((avatar) => avatar.info.image), [image, null, image]);
     expect(avatars.first.info.symbol, metadata.symbol);
+    expect(tester.widget<TokenAccountAvatar>(tokenAvatar).image, image);
+    expect(find.text('Token account'), findsOneWidget);
+    expect(find.text(token.address.value.toBase58()), findsOneWidget);
     updates.add({
       first.address: enriched.copyWith(supply: TokenAmount(BigInt.two)),
       second.address: symbolOnly,

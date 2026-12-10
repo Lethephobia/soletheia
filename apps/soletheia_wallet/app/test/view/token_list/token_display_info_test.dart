@@ -261,6 +261,10 @@ void main() {
           .map((avatar) => avatar.info.image),
       [logo, logo],
     );
+    expect(
+      tester.widget<TokenAccountAvatar>(find.byType(TokenAccountAvatar)).image,
+      logo,
+    );
 
     holdings.changes.addError(const MintAccountReadFailed(FormatException()));
     await tester.pump();

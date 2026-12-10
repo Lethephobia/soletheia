@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../program.dart';
 import '../responsive.dart';
 import '../routing/token_list.dart';
+import '../token/token_account_avatar.dart';
 import '../token/token_avatar.dart';
 import '../token/token_detail_tile.dart';
 import 'account_address_avatar.dart';
@@ -78,6 +79,9 @@ class AccountListTile extends ConsumerWidget {
         ProgramAccountVariant() => ProgramAvatar(logo: state.program?.logo),
         DataAccountVariant(value: MintAccountVariant()) when token != null =>
           TokenAvatar(token),
+        DataAccountVariant(value: TokenAccountVariant()) => TokenAccountAvatar(
+          image: token?.image,
+        ),
         null => CircleAvatar(
           radius: _avatarRadius,
           backgroundColor: colors.surfaceContainerLowest,
