@@ -580,7 +580,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(360, 1640);
+    tester.view.physicalSize = const Size(360, 2400);
     addTearDown(tester.view.reset);
     final reader = _TransactionReader();
     await openHistory(tester, transactionReader: (_) => reader);
@@ -588,22 +588,59 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('memo 2'));
     await tester.pump();
-    reader.requests.single.complete(transaction(2, heights: [2, 3, 2, 3]));
+    reader.requests.single.complete(
+      transaction(
+        2,
+        heights: [2, 3, 2, 3, 3, 4, 2],
+        instructionUnits: {(0, 4): ComputeUnits(BigInt.from(123))},
+        logs: const ['earlier call', 'selected call'],
+        ranges: const {(0, 4): InstructionLogRange(start: 1, end: 2)},
+      ),
+    );
     await tester.pumpAndSettle();
+    for (final path in [
+      '0.0',
+      '0.0.0',
+      '0.1',
+      '0.1.0',
+      '0.1.1',
+      '0.1.1.0',
+      '0.2',
+    ]) {
+      final row = find.widgetWithText(ListTile, 'Inner instruction $path');
+      expect(
+        find.descendant(of: row, matching: find.text('#$path')),
+        findsOneWidget,
+      );
+    }
     await tester.tap(find.text('Instruction 0'));
     await tester.pumpAndSettle();
     expect(find.text('Inner instruction 0.2'), findsOneWidget);
-    expect(find.text('Inner instruction 0.1'), findsNothing);
-    await tester.tap(find.text('Inner instruction 0.0'));
-    await tester.pumpAndSettle();
-    expect(find.text('Inner instruction 0.2'), findsNothing);
-    expect(find.text('Inner instruction 0.3'), findsNothing);
+    expect(find.text('Inner instruction 0.1.1'), findsNothing);
     await tester.tap(find.text('Inner instruction 0.1'));
     await tester.pumpAndSettle();
-    expect(find.text('Cross-program invocations'), findsNothing);
+    expect(find.text('Inner instruction 0.1.0'), findsOneWidget);
+    expect(find.text('Inner instruction 0.1.1.0'), findsNothing);
+    await tester.tap(find.text('Inner instruction 0.1.1'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(AppBar, 'Inner instruction 0.1.1'),
+      findsOneWidget,
+    );
+    expect(find.text('123 CU'), findsOneWidget);
+    expect(find.text('Inner instruction 0.1.1.0'), findsOneWidget);
+    await tester.tap(find.byTooltip('View logs'));
+    await tester.pumpAndSettle();
+    expect(find.text('selected call'), findsOneWidget);
+    expect(find.text('earlier call'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Cross-program invocations'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(AppBar, 'Inner instruction 0.1'),
+      findsOneWidget,
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Inner instruction 0.2'), findsOneWidget);

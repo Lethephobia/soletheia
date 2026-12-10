@@ -69,7 +69,7 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
     };
     final programs = <AccountAddress, (ProgramDisplayInfo, ProgramIdl?)>{};
     TransactionInstructionItem resolve(
-      int index,
+      List<int> callPath,
       TransactionInstruction instruction, {
       int? innerIndex,
     }) {
@@ -91,10 +91,11 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
         return (info, idl);
       });
       return TransactionInstructionItem(
-        index: index,
+        callPath: callPath,
         innerIndex: innerIndex,
-        computeUnitsConsumed:
-            transaction.meta?.instructionComputeUnits[(index, innerIndex)],
+        computeUnitsConsumed: transaction
+            .meta
+            ?.instructionComputeUnits[(callPath.first, innerIndex)],
         programId: programId,
         program: program,
         idl: idl,
@@ -106,13 +107,41 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
       );
     }
 
-    return [
-      for (final (index, instruction) in transaction.instructions.indexed) ...[
-        resolve(index, instruction),
-        if (inner[index] case final children?)
-          for (final (childIndex, child) in children.indexed)
-            resolve(index, child, innerIndex: childIndex),
-      ],
-    ];
+    final items = <TransactionInstructionItem>[];
+    for (final (index, instruction) in transaction.instructions.indexed) {
+      items.add(resolve([index], instruction));
+      final children = inner[index];
+      if (children == null) continue;
+      final paths = _innerCallPaths(index, children);
+      for (final (innerIndex, child) in children.indexed) {
+        items.add(resolve(paths[innerIndex], child, innerIndex: innerIndex));
+      }
+    }
+    return items;
+  }
+
+  List<List<int>> _innerCallPaths(
+    int index,
+    List<TransactionInstruction> calls,
+  ) {
+    final paths = <List<int>>[];
+    final path = [index];
+    for (final call in calls) {
+      final depth = call.stackHeight?.value;
+      if (depth == null || depth < 2 || depth > path.length + 1) {
+        // Without a complete stack trace, only the outer instruction is known.
+        return [
+          for (var i = 0; i < calls.length; i++) [index, i],
+        ];
+      }
+      if (depth == path.length + 1) {
+        path.add(0);
+      } else {
+        path.length = depth;
+        path[depth - 1]++;
+      }
+      paths.add(List.of(path));
+    }
+    return paths;
   }
 }

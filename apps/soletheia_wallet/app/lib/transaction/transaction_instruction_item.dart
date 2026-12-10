@@ -10,7 +10,7 @@ abstract class TransactionInstructionItem with _$TransactionInstructionItem {
   const TransactionInstructionItem._();
 
   const factory TransactionInstructionItem({
-    required int index,
+    required List<int> callPath,
     ComputeUnits? computeUnitsConsumed,
     required int? innerIndex,
     required AccountAddress programId,
@@ -22,5 +22,10 @@ abstract class TransactionInstructionItem with _$TransactionInstructionItem {
 
   ProgramName? get programName => program.name ?? idl?.name;
 
+  int get index => callPath.first;
+
+  String get displayIndex => callPath.join('.');
+
+  // Routes identify calls by their stable RPC execution order.
   String get position => innerIndex == null ? '$index' : '$index.$innerIndex';
 }

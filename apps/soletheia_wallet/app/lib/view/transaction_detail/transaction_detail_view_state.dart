@@ -19,19 +19,10 @@ abstract class TransactionDetailViewState with _$TransactionDetailViewState {
   List<TransactionInstructionItem> invocationsOf(
     TransactionInstructionItem caller,
   ) {
-    final inner = instructions.where((item) {
-      return item.index == caller.index && item.innerIndex != null;
+    final parent = caller.callPath;
+    return instructions.where((item) {
+      return item.callPath.length == parent.length + 1 &&
+          parent.indexed.every((part) => item.callPath[part.$1] == part.$2);
     }).toList();
-    // Older transactions omit stack heights. The outer group is then the
-    // only reliable association, so do not infer nested callers.
-    if (inner.any((item) => item.instruction.stackHeight == null)) {
-      return caller.innerIndex == null ? inner : const [];
-    }
-    final depth = caller.instruction.stackHeight?.value ?? 1;
-    return inner
-        .skip((caller.innerIndex ?? -1) + 1)
-        .takeWhile((item) => item.instruction.stackHeight!.value > depth)
-        .where((item) => item.instruction.stackHeight!.value == depth + 1)
-        .toList();
   }
 }

@@ -38,10 +38,7 @@ class TransactionInstructionDetailView extends ConsumerWidget {
         item.instructionName ??
             switch (item.innerIndex) {
               null => l10n.transactionDetailInstruction(item.index),
-              final inner => l10n.transactionDetailInnerInstruction(
-                item.index,
-                inner,
-              ),
+              _ => l10n.transactionDetailInnerInstruction(item.displayIndex),
             },
     };
     final scaffold = Scaffold(

@@ -30,7 +30,7 @@ class TransactionInstructionTile extends StatelessWidget {
     final inner = item.innerIndex;
     final fallback = inner == null
         ? l10n.transactionDetailInstruction(index)
-        : l10n.transactionDetailInnerInstruction(index, inner);
+        : l10n.transactionDetailInnerInstruction(item.displayIndex);
     return TokenDetailTile(
       isFirst: isFirst,
       isLast: isLast,
@@ -48,7 +48,7 @@ class TransactionInstructionTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: TransactionIndexLabel(item.position),
+      trailing: TransactionIndexLabel(item.displayIndex),
       onTap: () {
         TransactionInstructionDetailRoute(
           signature: signature,
