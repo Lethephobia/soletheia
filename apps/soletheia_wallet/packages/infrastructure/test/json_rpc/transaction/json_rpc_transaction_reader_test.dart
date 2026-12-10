@@ -129,6 +129,60 @@ void main() {
     },
   );
 
+  test(
+    'keeps exact native balances and the fee debit on a failed transaction',
+    () async {
+      final max = (BigInt.one << 64) - BigInt.one;
+      meta['err'] = 'BlockhashNotFound';
+      meta['preBalances'] = [max, 0, 0, 0];
+      meta['postBalances'] = [max - BigInt.from(10000), 0, 0, 0];
+      final snapshot = (await fetch(result))!.meta!;
+      final change = snapshot.solBalanceChangeAt(TransactionAccountIndex(0))!;
+      expect(change.before.value, max);
+      expect(change.after.value - change.before.value, -snapshot.fee.value);
+      expect(snapshot.solBalanceChangeAt(TransactionAccountIndex(1)), isNull);
+
+      meta.remove('postBalances');
+      expect(
+        (await fetch(result))!.meta!
+            .solBalanceChangeAt(TransactionAccountIndex(0)),
+        isNull,
+      );
+    },
+  );
+
+  test('reads raw token amounts exactly and preserves missing owners and snapshots', () async {
+    final mint = key(9).toBase58();
+    meta['postTokenBalances'] = [
+      {
+        'accountIndex': 1,
+        'mint': mint,
+        'owner': key(0).toBase58(),
+        'uiTokenAmount': {
+          'amount': '18446744073709551615',
+          'decimals': 9,
+          'uiAmount': 18446744073.71,
+        },
+      },
+      {
+        'accountIndex': 2,
+        'mint': mint,
+        'uiTokenAmount': {'amount': '321', 'decimals': 9, 'uiAmount': null},
+      },
+    ];
+    final snapshot = (await fetch(result))!.meta!;
+    expect(snapshot.preTokenBalances, isNull);
+    final balances = snapshot.postTokenBalances!;
+    expect(balances.first.accountIndex, TransactionAccountIndex(1));
+    expect(balances.first.owner, key(0));
+    expect(balances.first.mint, MintAccountAddress(key(9)));
+    expect(balances.first.amount.value, (BigInt.one << 64) - BigInt.one);
+    expect(balances.first.decimals, TokenDecimals(9));
+    expect(balances.last.owner, isNull);
+    meta['preTokenBalances'] = [];
+    expect((await fetch(result))!.meta!.preTokenBalances, isEmpty);
+  });
+
   test('resolves v0 keys across tables and associates CPIs with the calling instruction', () async {
     result['version'] = 0;
     message['addressTableLookups'] = [

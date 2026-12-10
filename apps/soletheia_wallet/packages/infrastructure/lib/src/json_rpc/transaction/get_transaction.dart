@@ -10,6 +10,7 @@ import 'instruction_log_decoder.dart';
 import 'transaction_account_decoder.dart';
 import 'transaction_execution_error_decoder.dart';
 import 'transaction_instruction_decoder.dart';
+import 'transaction_token_balance_decoder.dart';
 
 class GetTransaction extends JsonRpcMethod<Transaction?> {
   const GetTransaction(this.signature) : super('getTransaction');
@@ -56,6 +57,14 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
       throw const JsonRpcInvalidResponse();
     }
     return number;
+  }
+
+  static List<Lamports>? _balances(Object? raw, int accountCount) {
+    if (raw == null) return null;
+    if (raw is! List<Object?> || raw.isNotEmpty && raw.length != accountCount) {
+      throw const JsonRpcInvalidResponse();
+    }
+    return [for (final value in raw) Lamports(_unsigned(value, 64))];
   }
 
   static TransactionConfig? _config(Object? raw) {
@@ -161,6 +170,16 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
               final units? => CostUnits(_unsigned(units, 64)),
               null => null,
             },
+            preBalances: _balances(meta['preBalances'], accounts.length),
+            postBalances: _balances(meta['postBalances'], accounts.length),
+            preTokenBalances: TransactionTokenBalanceDecoder.decode(
+              meta['preTokenBalances'],
+              accounts.length,
+            ),
+            postTokenBalances: TransactionTokenBalanceDecoder.decode(
+              meta['postTokenBalances'],
+              accounts.length,
+            ),
             logMessages: logs,
             instructionLogRanges: trace.ranges,
             instructionComputeUnits: trace.computeUnits,

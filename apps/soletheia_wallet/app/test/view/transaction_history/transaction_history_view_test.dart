@@ -16,6 +16,7 @@ import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/account_detail.dart';
 import 'package:soletheia/view/transaction_detail.dart';
+import 'package:soletheia/view/transaction_detail/transaction_account_card.dart';
 import 'package:soletheia/view/transaction_history.dart';
 import 'package:soletheia/view/transaction_instruction_detail.dart';
 import 'package:soletheia/wallet_account.dart';
@@ -33,6 +34,21 @@ class _TransactionReader implements TransactionReader {
     final request = Completer<Transaction?>();
     requests.add(request);
     return request.future;
+  }
+}
+
+class _Registry implements TokenRegistry {
+  final batches = <Set<MintAccountAddress>>[];
+  final result = Completer<Map<MintAccountAddress, TokenRegistryEntry>>();
+
+  @override
+  Future<Map<MintAccountAddress, TokenRegistryEntry>> lookupMany(
+    Cluster cluster,
+    Set<MintAccountAddress> mints,
+  ) {
+    expect(cluster, Cluster.mainnet);
+    batches.add(mints);
+    return result.future;
   }
 }
 
@@ -129,6 +145,10 @@ void main() {
   Transaction transaction(
     int id, {
     List<int?> heights = const [2],
+    List<Lamports>? preBalances,
+    List<Lamports>? postBalances,
+    List<TransactionTokenBalance>? before,
+    List<TransactionTokenBalance>? after,
     TransactionConfig? config,
     ComputeUnits? consumed,
     CostUnits? cost,
@@ -176,6 +196,10 @@ void main() {
       instructions: [call, call],
       meta: TransactionMeta(
         fee: Lamports(BigInt.from(5000)),
+        preBalances: preBalances,
+        postBalances: postBalances,
+        preTokenBalances: before,
+        postTokenBalances: after,
         computeUnitsConsumed: consumed,
         costUnits: cost,
         instructionComputeUnits: instructionUnits,
@@ -207,6 +231,7 @@ void main() {
     TransactionReader Function(RpcEndpoint)? transactionReader,
     ProgramIdlReader? idlReader,
     AccountReader? accountReader,
+    TokenRegistry? registry,
   }) async {
     final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
@@ -216,6 +241,7 @@ void main() {
     custom = _HistoryReader();
     container = await walletAccountTestContainer(
       repository: repo,
+      tokenRegistry: registry,
       transactionReader: transactionReader,
       accountReader: accountReader == null ? null : (_) => accountReader,
       programIdlReader: idlReader == null ? null : (_) => idlReader,
@@ -233,6 +259,93 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
   }
+
+  testWidgets(
+    'shows both sides of a transfer inside the corresponding account cards',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1600, 1800);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      final registry = _Registry();
+      await openHistory(
+        tester,
+        transactionReader: (_) => reader,
+        registry: registry,
+      );
+      mainnet.heads.single.add(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      TransactionTokenBalance balance(int n) {
+        return TransactionTokenBalance(
+          accountIndex: TransactionAccountIndex(n),
+          owner: n == 1 ? first : second,
+          mint: MintAccountAddress(AccountAddress(Uint8List(32)..last = 30)),
+          amount: TokenAmount(BigInt.from(123)),
+          decimals: TokenDecimals(2),
+        );
+      }
+
+      final debit = balance(1);
+      final credit = balance(2);
+      reader.requests.single.complete(
+        transaction(
+          2,
+          before: [debit],
+          after: [credit],
+          preBalances: [
+            1000000000,
+            0,
+            100,
+          ].map((n) => Lamports(BigInt.from(n))).toList(),
+          postBalances: [
+            899995000,
+            100000000,
+            100,
+          ].map((n) => Lamports(BigInt.from(n))).toList(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder accountText(int index, String text) {
+        return find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) =>
+                widget is TransactionAccountCard && widget.index.value == index,
+          ),
+          matching: find.text(text),
+        );
+      }
+
+      expect(find.text('Token balance changes'), findsNothing);
+      expect(accountText(0, '-0.100005 SOL'), findsOneWidget);
+      expect(accountText(0, '-100,005,000 lamports'), findsOneWidget);
+      expect(accountText(1, '+0.1 SOL'), findsOneWidget);
+      expect(accountText(1, '0 → 0.1 SOL'), findsOneWidget);
+      expect(accountText(2, '0 SOL'), findsNothing);
+      expect(accountText(1, '-1.23'), findsOneWidget);
+      expect(accountText(2, '+1.23'), findsOneWidget);
+      expect(accountText(2, credit.mint.value.toBase58()), findsOneWidget);
+      registry.result.complete({
+        debit.mint: const TokenRegistryEntry(
+          name: TokenName('USD Coin'),
+          symbol: TokenSymbol('USDC'),
+        ),
+      });
+      await tester.pumpAndSettle();
+      expect(accountText(1, '-1.23 USDC'), findsOneWidget);
+      expect(accountText(1, '1.23 → 0 USDC'), findsOneWidget);
+      expect(accountText(2, '+1.23 USDC'), findsOneWidget);
+      expect(accountText(2, '0 → 1.23 USDC'), findsOneWidget);
+      expect(registry.batches, [
+        {debit.mint},
+      ]);
+      expect(reader.requests, hasLength(1));
+    },
+  );
 
   for (final width in [390.0, 1600.0]) {
     testWidgets('opens transaction, instruction and CPI logs at width $width', (
@@ -528,34 +641,30 @@ void main() {
       expect(find.text('No data.'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      final payerRoles = find.text('Fee payer · Signer · Writable');
+      final payerSubtitle = find.text(
+        'Fee payer · Writable · ${first.toBase58()}',
+      );
       final payerRow = find.ancestor(
-        of: payerRoles,
+        of: payerSubtitle,
         matching: find.byType(ListTile),
       );
       final payerTile = tester.widget<ListTile>(payerRow);
-      expect(payerTile.isThreeLine, isTrue);
+      expect(payerTile.isThreeLine, isFalse);
       expect(payerTile.leading, isNotNull);
+      expect(payerTile.subtitle, tester.widget<Text>(payerSubtitle));
       expect(
         find.descendant(of: payerRow, matching: find.text('#0')),
         findsOneWidget,
       );
-      final payerAddress = find.descendant(
-        of: payerRow,
-        matching: find.text(first.toBase58()),
-      );
-      expect(
-        tester.getTopLeft(payerRoles).dy,
-        greaterThan(tester.getTopLeft(payerAddress).dy),
-      );
-      expect(find.text('Read-only'), findsOneWidget);
-      expect(find.text('Writable · Lookup table'), findsOneWidget);
+      expect(find.text('Read-only · ${second.toBase58()}'), findsOneWidget);
+      final address = transaction(1).accounts.last.pubkey.toBase58();
+      final lookupSubtitle = find.text('Writable · Lookup table · $address');
+      expect(lookupSubtitle, findsOneWidget);
       mainnet.heads.single.add(window([3, 2, 1]));
       await tester.pumpAndSettle();
       expect(reader.requests, hasLength(1));
-      final address = transaction(1).accounts.last.pubkey.toBase58();
-      await tester.ensureVisible(find.text(address));
-      await tester.tap(find.text(address));
+      await tester.ensureVisible(lookupSubtitle);
+      await tester.tap(lookupSubtitle);
       await tester.pumpAndSettle();
       expect(find.byType(AccountDetailView), findsOneWidget);
       expect(
@@ -570,6 +679,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Instructions'), findsOneWidget);
         expect(find.text('Accounts'), findsOneWidget);
+        final subtitle = tester.widget<Text>(payerSubtitle);
+        expect(subtitle.maxLines, 1);
+        expect(subtitle.overflow, TextOverflow.ellipsis);
+        if (width == 320) {
+          expect(
+            tester
+                .renderObject<RenderParagraph>(payerSubtitle)
+                .didExceedMaxLines,
+            isTrue,
+          );
+        }
         expect(tester.takeException(), isNull);
       }
       expect(reader.requests, hasLength(1));

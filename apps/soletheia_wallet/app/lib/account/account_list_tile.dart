@@ -17,8 +17,10 @@ class AccountListTile extends ConsumerWidget {
     super.key,
     required this.address,
     this.fallbackProgramName,
+    this.addressLineText,
     this.supportingText,
     this.trailing,
+    this.body,
     this.isFirst = true,
     this.isLast = true,
   });
@@ -27,8 +29,10 @@ class AccountListTile extends ConsumerWidget {
 
   final AccountAddress address;
   final ProgramName? fallbackProgramName;
+  final String? addressLineText;
   final String? supportingText;
   final Widget? trailing;
+  final Widget? body;
   final bool isFirst;
   final bool isLast;
 
@@ -45,8 +49,14 @@ class AccountListTile extends ConsumerWidget {
       null => (l10n.accountKindUnknown, Icons.tag),
     };
     final info = state.program;
-    final addressLine = Text(key, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final addressLine = Text(
+      addressLineText ?? key,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+    );
     return TokenDetailTile(
+      body: body,
       isFirst: isFirst,
       isLast: isLast,
       leading: switch (account) {

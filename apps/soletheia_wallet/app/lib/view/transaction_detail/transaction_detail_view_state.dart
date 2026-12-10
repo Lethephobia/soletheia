@@ -1,3 +1,4 @@
+import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -14,6 +15,9 @@ abstract class TransactionDetailViewState with _$TransactionDetailViewState {
     required TransactionHistoryEntry entry,
     required AsyncValue<Transaction?> transaction,
     required List<TransactionInstructionItem> instructions,
+    required Map<TransactionAccountIndex, List<TransactionTokenBalanceChange>>
+    tokenBalanceChanges,
+    required Map<MintAccountAddress, TokenSymbol> tokenSymbols,
   }) = _TransactionDetailViewState;
 
   List<TransactionInstructionItem> invocationsOf(

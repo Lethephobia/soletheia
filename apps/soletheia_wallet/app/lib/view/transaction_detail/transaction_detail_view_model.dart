@@ -1,11 +1,14 @@
 import 'package:application/account.dart';
 import 'package:application/program.dart';
+import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../account/account.dart';
 import '../../program.dart';
+import '../../token/token_registry_entries.dart';
+import '../../token/token_registry_query.dart';
 import '../../transaction/transaction_by_signature.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../wallet_account.dart';
@@ -46,8 +49,34 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
         ref.watch(accountProvider(key.toBase58()).select((_) => null));
       }
     }
+    final changes =
+        transaction?.meta?.tokenBalanceChanges ??
+        const <TransactionAccountIndex, List<TransactionTokenBalanceChange>>{};
+    final symbols = <MintAccountAddress, TokenSymbol>{};
+    if (changes.isNotEmpty) {
+      final registry = ref
+          .watch(
+            tokenRegistryEntriesProvider(
+              TokenRegistryQuery(
+                cluster: query.cluster,
+                mints: {
+                  for (final group in changes.values)
+                    for (final change in group) change.mint,
+                },
+              ),
+            ),
+          )
+          .value;
+      if (registry != null) {
+        for (final entry in registry.entries) {
+          symbols[entry.key] = entry.value.symbol;
+        }
+      }
+    }
     return AsyncData(
       TransactionDetailViewState(
+        tokenBalanceChanges: changes,
+        tokenSymbols: symbols,
         entry: entry,
         transaction: result,
         instructions: transaction == null

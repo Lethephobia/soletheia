@@ -40,4 +40,6 @@ export 'transaction/transaction_reader.dart';
 export 'transaction/transaction_reader_exception.dart';
 export 'transaction/transaction_signature.dart';
 export 'transaction/transaction_signature_exception.dart';
+export 'transaction/transaction_token_balance.dart';
+export 'transaction/transaction_token_balance_change.dart';
 export 'transaction/transaction_version.dart';
