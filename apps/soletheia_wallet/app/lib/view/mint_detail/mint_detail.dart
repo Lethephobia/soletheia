@@ -98,6 +98,7 @@ class MintDetail extends ConsumerWidget {
           copyTooltip: l10n.mintDetailCopyMintAddress,
           copiedMessage: l10n.mintDetailMintAddressCopied,
         ),
+        SolBalanceField(lamports: mint.lamports),
         MintSupplyField(
           supply: mint.supply,
           decimals: mint.decimals,

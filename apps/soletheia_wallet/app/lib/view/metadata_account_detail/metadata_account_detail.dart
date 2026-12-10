@@ -9,19 +9,15 @@ import '../../token.dart';
 import '../../token/token_metadata_view_model.dart';
 
 class MetadataAccountDetail extends ConsumerWidget {
-  const MetadataAccountDetail({
-    super.key,
-    required this.metadata,
-    required this.mint,
-  });
+  const MetadataAccountDetail({super.key, required this.account});
 
-  final TokenMetadata metadata;
-  final MintAccountAddress mint;
+  final TokenMetadataAccount account;
   static const _groupSpacing = 16.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final metadata = account.metadata;
     final uri = metadata.uri;
     final extra = uri == null
         ? null
@@ -45,6 +41,7 @@ class MetadataAccountDetail extends ConsumerWidget {
                 copyTooltip: l10n.metadataAccountDetailCopyAddress,
                 copiedMessage: l10n.metadataAccountDetailAddressCopied,
               ),
+              SolBalanceField(lamports: account.lamports),
               if (metadata.name.value.isNotEmpty)
                 TokenDetailField(
                   label: l10n.accountMetadataName,
@@ -57,7 +54,7 @@ class MetadataAccountDetail extends ConsumerWidget {
                 ),
               TokenDetailField(
                 label: l10n.tokenAccountDetailMint,
-                value: AccountListTile(address: mint.value),
+                value: AccountListTile(address: account.mint.value),
               ),
               if (uri != null) TokenMetadataUriField(uri),
               TokenAuthorityField(

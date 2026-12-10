@@ -24,10 +24,7 @@ class MetadataAccountDetailView extends StatelessWidget {
       leading: leading,
       progress: progress,
       title: AppLocalizations.of(context).metadataAccountDetailTitle,
-      body: MetadataAccountDetail(
-        metadata: account.metadata,
-        mint: account.mint,
-      ),
+      body: MetadataAccountDetail(account: account),
     );
   }
 }

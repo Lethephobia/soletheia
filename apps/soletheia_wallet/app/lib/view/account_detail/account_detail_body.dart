@@ -27,6 +27,7 @@ class AccountDetailBody extends StatelessWidget {
               copyTooltip: l10n.accountCopyAddress,
               copiedMessage: l10n.accountAddressCopied,
             ),
+            SolBalanceField(lamports: account.lamports),
             if (account case DataAccountVariant(
               value: TokenMultisigAccountVariant(:final value),
             )) ...[
@@ -54,10 +55,6 @@ class AccountDetailBody extends StatelessWidget {
                 ),
               ),
             ],
-            TokenDetailField(
-              label: l10n.accountDetailBalance,
-              value: SolAmountLabel(lamports: account.lamports),
-            ),
             TokenDetailField(
               label: l10n.accountDetailSpace,
               value: Text(l10n.accountDataBytes(account.data.space)),

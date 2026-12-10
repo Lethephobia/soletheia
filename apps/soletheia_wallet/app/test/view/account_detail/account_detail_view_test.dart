@@ -420,6 +420,8 @@ void main() {
         );
         await follow(tester, multisig, title);
         expect(find.widgetWithText(AppBar, title), findsOneWidget);
+        expect(find.text('SOL balance'), findsOneWidget);
+        expect(find.text('1 SOL'), findsOneWidget);
         expect(find.text('Required signatures'), findsOneWidget);
         expect(find.text('1 of 2'), findsOneWidget);
         expect(find.text('Signers'), findsOneWidget);
@@ -447,6 +449,7 @@ void main() {
         final firstPath = '$path/account/${system.toBase58()}';
         router.go(firstPath);
         await tester.pumpAndSettle();
+        expect(find.text('SOL balance'), findsOneWidget);
         expect(find.text('3 bytes'), findsOneWidget);
         expect(
           find.byType(TokenListView),
@@ -454,6 +457,7 @@ void main() {
         );
         await follow(tester, SystemAccount.programId, 'Program account');
         expect(find.byType(ProgramDetailView), findsOneWidget);
+        expect(find.text('1,000,000,000 lamports'), findsOneWidget);
         final appBar = find.widgetWithText(AppBar, 'Program account');
         expect(appBar, findsOneWidget);
         expect(
@@ -469,6 +473,7 @@ void main() {
         );
         expectTypeAvatar(tester, 'Data account', Icons.storage_outlined);
         await follow(tester, owner, 'Data account');
+        expect(find.text('1,000,000,000 lamports'), findsOneWidget);
         expect(find.text('Owner program'), findsOneWidget);
         const notFound = 'Account not found on this cluster.';
         expectTypeAvatar(tester, notFound, Icons.search_off);
@@ -479,6 +484,7 @@ void main() {
         );
         await follow(tester, missing, notFound);
         expect(find.text(notFound), findsOneWidget);
+        expect(find.text('SOL balance'), findsNothing);
         await tester.pageBack();
         await tester.pumpAndSettle();
         expect(find.text('Data size'), findsOneWidget);
@@ -517,7 +523,7 @@ void main() {
       );
       final token = TokenAccount(
         address: TokenAccountAddress(tokenAddress),
-        lamports: lamports,
+        lamports: Lamports(BigInt.from(2039280)),
         data: data,
         owner: system,
         program: TokenProgram.original,
@@ -530,7 +536,7 @@ void main() {
         DataAccount.mint(
           MintAccount(
             address: mintAddress,
-            lamports: lamports,
+            lamports: Lamports(BigInt.from(1461600)),
             data: data,
             program: TokenProgram.original,
             mintAuthority: tokenAddress,
@@ -545,7 +551,7 @@ void main() {
           TokenMetadataAccount(
             mint: mintAddress,
             metadata: metadata,
-            lamports: lamports,
+            lamports: Lamports(BigInt.from(5616720)),
             data: data,
           ),
         ),
@@ -567,6 +573,8 @@ void main() {
       updates.add(reader.accounts[tokenAddress]);
       await tester.pumpAndSettle();
       expect(find.text('12.5 OTHER'), findsOneWidget);
+      expect(find.text('0.00203928 SOL'), findsOneWidget);
+      expect(find.text('2,039,280 lamports'), findsOneWidget);
       updates.addError(AccountReadFailed(Exception()));
       await pumpUpdates(tester);
       expect(find.text('12.5 OTHER'), findsOneWidget);
@@ -575,16 +583,23 @@ void main() {
       updates.add(
         Account.data(
           DataAccount.token(
-            token.copyWith(amount: TokenAmount(BigInt.from(2500))),
+            token.copyWith(
+              amount: TokenAmount(BigInt.from(2500)),
+              lamports: Lamports(BigInt.from(2039281)),
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('25 OTHER'), findsOneWidget);
+      expect(find.text('0.002039281 SOL'), findsOneWidget);
+      expect(find.text('2,039,281 lamports'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expectTypeAvatar(tester, 'Mint account', Icons.token_outlined);
       await follow(tester, mintAddress.value, 'Mint account');
       expect(find.text('Supply'), findsOneWidget);
+      expect(find.text('0.0014616 SOL'), findsOneWidget);
+      expect(find.text('1,461,600 lamports'), findsOneWidget);
       expectTypeAvatar(
         tester,
         'Token account',
@@ -597,6 +612,8 @@ void main() {
       );
       await follow(tester, pda, 'Token metadata account');
       expect(find.text('Other mint'), findsOneWidget);
+      expect(find.text('0.00561672 SOL'), findsOneWidget);
+      expect(find.text('5,616,720 lamports'), findsOneWidget);
       final authorityTile = find.widgetWithText(
         AccountListTile,
         'System account',

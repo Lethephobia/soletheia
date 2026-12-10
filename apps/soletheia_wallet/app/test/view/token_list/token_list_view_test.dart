@@ -258,8 +258,11 @@ void main() {
           'Token account address',
           'Owner',
           'Mint',
-          'Balance',
+          'Token balance',
           amount,
+          'SOL balance',
+          '0 SOL',
+          '0 lamports',
         ]) {
           expect(
             find.descendant(of: page, matching: find.text(value)),
@@ -1445,9 +1448,15 @@ void main() {
         of: find.byType(MintDetailView),
         matching: find.byType(Scrollable),
       );
+      await tester.scrollUntilVisible(
+        find.text('Metaplex PDA'),
+        180,
+        scrollable: mintScrollable,
+      );
+      expect(find.text('Metaplex PDA'), findsOneWidget);
       tester.state<ScrollableState>(mintScrollable).position.jumpTo(0);
       await tester.pumpAndSettle();
-      expect(find.text('Metaplex PDA'), findsOneWidget);
+      expect(find.text('SOL balance'), findsOneWidget);
       expect(find.byType(MetadataAccountDetailView), findsNothing);
       expect(find.text('Token accounts'), findsNothing);
       final list = find.byType(TokenListView);

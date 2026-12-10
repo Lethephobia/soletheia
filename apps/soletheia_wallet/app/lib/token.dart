@@ -5,6 +5,7 @@ export 'token/metadata_uri_link.dart';
 export 'token/mint_account_reader.dart';
 export 'token/sol_amount_label.dart';
 export 'token/sol_balance.dart';
+export 'token/sol_balance_field.dart';
 export 'token/sol_balance_reader.dart';
 export 'token/token_account_reader.dart';
 export 'token/token_amount_label.dart';

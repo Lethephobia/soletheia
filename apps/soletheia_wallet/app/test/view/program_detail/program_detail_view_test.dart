@@ -360,6 +360,7 @@ void main() {
       await tester.pumpAndSettle();
       final tile = find.byType(TokenProgramTile);
       await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(TokenProgramTile, name.value), findsOneWidget);
       await tester.tap(tile);
       await tester.pumpAndSettle();

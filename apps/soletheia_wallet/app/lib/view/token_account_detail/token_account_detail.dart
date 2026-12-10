@@ -53,6 +53,7 @@ class TokenAccountDetail extends StatelessWidget {
                   ),
                 ),
               ),
+              SolBalanceField(lamports: account.lamports),
               TokenDetailField(
                 label: l10n.tokenAccountDetailOwner,
                 value: AccountListTile(address: account.owner),

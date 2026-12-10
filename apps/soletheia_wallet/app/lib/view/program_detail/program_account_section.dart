@@ -15,10 +15,7 @@ class ProgramAccountSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return TokenDetailSection(
       children: [
-        TokenDetailField(
-          label: l10n.accountDetailBalance,
-          value: SolAmountLabel(lamports: account.lamports),
-        ),
+        SolBalanceField(lamports: account.lamports),
         TokenDetailField(
           label: account is BuiltinProgramAccount
               ? l10n.programDetailOwnerProgramId
