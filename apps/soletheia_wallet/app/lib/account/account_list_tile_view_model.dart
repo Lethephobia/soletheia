@@ -17,9 +17,9 @@ AccountListTileViewState accountListTileViewModel(Ref ref, String address) {
         ? ref.watch(programDisplayInfoProvider(address))
         : null,
     isNotFound: result is AsyncData && account == null,
-    isRetrying: switch (result) {
-      AsyncError(:final error) => error is Exception,
-      AsyncLoading() || AsyncData() => false,
-    },
+    isRetrying:
+        result is AsyncError &&
+        !result.isLoading &&
+        result.error is AccountReaderException,
   );
 }

@@ -1,3 +1,4 @@
+import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +27,11 @@ class ProgramIdlTile extends ConsumerWidget {
       AsyncLoading() => null,
       AsyncError(:final value) || AsyncData(:final value) => value,
     };
-    if (idl == null && !result.hasError) return const SizedBox.shrink();
+    final isRetrying =
+        result is AsyncError &&
+        !result.isLoading &&
+        result.error is ProgramIdlReaderException;
+    if (idl == null && !isRetrying) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
     final progress = DetailProgressIndicator(
       semanticsLabel: l10n.programIdlRetrying,
@@ -38,7 +43,7 @@ class ProgramIdlTile extends ConsumerWidget {
           : TokenDetailField(
               label: l10n.programDetailIdl,
               value: TokenDetailTile(
-                leading: result.hasError
+                leading: isRetrying
                     ? SizedBox.square(
                         dimension: 2 * _avatarRadius,
                         child: progress,

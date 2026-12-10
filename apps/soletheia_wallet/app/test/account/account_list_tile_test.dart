@@ -85,6 +85,20 @@ void main() {
       expect(tester.getRect(find.byType(AccountAddressAvatar)), avatarRect);
       expect(tester.getRect(subtitle), addressRect);
     }
+    // An explicit refresh can carry both the last value and the previous error.
+    reader.accounts.addError(AccountReadFailed(Exception()));
+    await tester.pump();
+    await tester.pump();
+    expect(progress, findsOneWidget);
+    container.invalidate(accountProvider(address.toBase58()));
+    await tester.pump();
+    await tester.pump();
+    expect(progress, findsNothing);
+    expect(find.byType(AccountAddressAvatar), findsOneWidget);
+
+    reader.accounts.add(account);
+    await tester.pumpAndSettle();
+    expect(progress, findsNothing);
     reader.accounts.add(null);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.search_off), findsOneWidget);

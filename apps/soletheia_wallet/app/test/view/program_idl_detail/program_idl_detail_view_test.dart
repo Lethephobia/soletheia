@@ -714,7 +714,7 @@ void main() {
   testWidgets('keeps the IDL tile in place while retrying its lookup', (
     tester,
   ) async {
-    await start(tester, 390);
+    final container = await start(tester, 390);
     await tester.pageBack();
     await tester.pumpAndSettle();
     final tile = find.widgetWithText(TokenDetailTile, 'Canonical PMP');
@@ -734,6 +734,17 @@ void main() {
     expect(tester.getCenter(indicator), center);
     expect(tester.getRect(tile), bounds);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    container.invalidate(
+      programIdlProvider(
+        id,
+        cluster: Cluster.mainnet,
+        endpoint: Cluster.mainnet.defaultEndpoint,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(avatar, findsOneWidget);
+    expect(indicator, findsNothing);
     reader.updates.add(document);
     await tester.pumpAndSettle();
     expect(avatar, findsOneWidget);
