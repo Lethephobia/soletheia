@@ -40,6 +40,7 @@ class TransactionInstructionTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
+      titleSuffix: TransactionIndexLabel(item.displayIndex),
       subtitle: Text(
         item.programName?.value ??
             l10n.transactionDetailProgram(
@@ -48,7 +49,6 @@ class TransactionInstructionTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: TransactionIndexLabel(item.displayIndex),
       onTap: () {
         TransactionInstructionDetailRoute(
           signature: signature,

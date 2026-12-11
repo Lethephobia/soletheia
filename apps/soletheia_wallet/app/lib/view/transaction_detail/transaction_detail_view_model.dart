@@ -1,15 +1,18 @@
 import 'package:application/account.dart';
 import 'package:application/program.dart';
+import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../account/account.dart';
 import '../../program.dart';
+import '../../token/mint_display_info.dart';
 import '../../transaction/transaction_by_signature.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../wallet_account.dart';
 import '../transaction_history/transaction_history_view_model.dart';
+import 'transaction_account_item.dart';
 import 'transaction_detail_view_state.dart';
 
 part 'transaction_detail_view_model.g.dart';
@@ -38,27 +41,79 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
     if (entry == null || query == null) return const AsyncData(null);
     final result = ref.watch(transactionBySignatureProvider(query, selected));
     final transaction = result.asData?.value;
-    if (transaction != null) {
-      // Batch live accounts across all rows, including offscreen ones.
-      for (final (index, account) in transaction.accounts.indexed) {
-        final keyIndex = TransactionAccountIndex(index);
-        if (transaction.meta?.isAccountClosedAt(keyIndex) ?? false) {
-          continue;
-        }
-        ref.watch(
-          accountProvider(account.pubkey.toBase58()).select((_) => null),
-        );
-      }
-    }
     return AsyncData(
       TransactionDetailViewState(
         entry: entry,
         transaction: result,
+        accounts: transaction == null ? const [] : _accounts(transaction),
         instructions: transaction == null
             ? const []
             : _instructions(transaction, query),
       ),
     );
+  }
+
+  List<TransactionAccountItem> _accounts(Transaction transaction) {
+    final meta = transaction.meta;
+    final changes = meta?.tokenBalanceChanges;
+    final before = {
+      for (final balance
+          in meta?.preTokenBalances ?? const <TransactionTokenBalance>[])
+        balance.accountIndex: balance.mint,
+    };
+    final after = {
+      for (final balance
+          in meta?.postTokenBalances ?? const <TransactionTokenBalance>[])
+        balance.accountIndex: balance.mint,
+    };
+    final symbols = <MintAccountAddress, TokenSymbol?>{};
+    final rows = <TransactionAccountItem>[];
+    for (final (i, account) in transaction.accounts.indexed) {
+      final index = TransactionAccountIndex(i);
+      // Subscribe once per address, including offscreen rows.
+      if (!(meta?.isAccountClosedAt(index) ?? false)) {
+        ref.watch(
+          accountProvider(account.pubkey.toBase58()).select((_) => null),
+        );
+      }
+      final oldMint = before[index];
+      final newMint = after[index];
+      final replaced =
+          meta?.err == null &&
+          oldMint != null &&
+          newMint != null &&
+          oldMint != newMint;
+      final deltas = changes?[index];
+
+      TransactionAccountItem row(
+        MintAccountAddress? mint, {
+        bool previous = false,
+      }) {
+        // WSOL is backed by these same lamports. SyncNative alone moves no SOL.
+        final token = mint == null || mint.isNative
+            ? null
+            : deltas?.where((change) => change.mint == mint).firstOrNull;
+        final symbol = token == null
+            ? null
+            : symbols.putIfAbsent(token.mint, () {
+                return ref.watch(
+                  mintDisplayInfoProvider(token.mint)
+                      .select((info) => info.symbol),
+                );
+              });
+        return TransactionAccountItem(
+          index: index,
+          isPrevious: previous,
+          tokenChange: token,
+          symbol: symbol,
+          solChange: previous ? null : meta?.solBalanceChangeAt(index),
+        );
+      }
+
+      if (replaced) rows.add(row(oldMint, previous: true));
+      rows.add(row(newMint ?? oldMint));
+    }
+    return rows;
   }
 
   List<TransactionInstructionItem> _instructions(

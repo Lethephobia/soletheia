@@ -21,6 +21,7 @@ class AccountListTile extends ConsumerWidget {
     required this.address,
     this.fallbackProgramName,
     this.isClosed = false,
+    this.canOpen = true,
     this.titleSuffix,
     this.trailing,
     this.isFirst = true,
@@ -28,12 +29,12 @@ class AccountListTile extends ConsumerWidget {
   });
 
   static const _avatarRadius = 18.0;
-  static const _titleSpacing = 8.0;
 
   final AccountAddress address;
   final ProgramName? fallbackProgramName;
   final bool isClosed;
-  final String? titleSuffix;
+  final bool canOpen;
+  final Widget? titleSuffix;
   final Widget? trailing;
   final bool isFirst;
   final bool isLast;
@@ -98,39 +99,8 @@ class AccountListTile extends ConsumerWidget {
         ),
         _ => CircleAvatar(radius: _avatarRadius, child: Icon(icon)),
       },
-      title: switch (titleSuffix) {
-        final suffix? => LayoutBuilder(
-          builder: (context, constraints) {
-            // Leave one em for the name's ellipsis before truncating the roles.
-            final nameEm = MediaQuery.textScalerOf(context).scale(
-              DefaultTextStyle.of(context).style.fontSize ?? 16,
-            );
-            final suffixConstraints = constraints.loosen().deflate(
-              EdgeInsets.only(right: nameEm + _titleSpacing),
-            );
-            return Row(
-              spacing: _titleSpacing,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(child: name),
-                ConstrainedBox(
-                  constraints: suffixConstraints,
-                  child: Text(
-                    suffix,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        null => name,
-      },
+      title: name,
+      titleSuffix: titleSuffix,
       subtitle: Text(
         key,
         maxLines: 1,
@@ -138,7 +108,7 @@ class AccountListTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: trailing,
-      onTap: () => AccountDetailRoute.open(context, address),
+      onTap: canOpen ? () => AccountDetailRoute.open(context, address) : null,
     );
   }
 }

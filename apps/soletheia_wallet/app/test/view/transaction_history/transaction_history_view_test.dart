@@ -49,7 +49,13 @@ class _Registry implements TokenRegistry {
     Set<MintAccountAddress> mints,
   ) async {
     batches.add(mints);
-    return {};
+    return {
+      for (final mint in mints)
+        mint: TokenRegistryEntry(
+          name: const TokenName('Example'),
+          symbol: TokenSymbol(mint.value.bytes.last == 30 ? 'USDC' : 'USDT'),
+        ),
+    };
   }
 }
 
@@ -61,7 +67,17 @@ class _Mints implements MintAccountReader {
     Set<MintAccountAddress> addresses,
   ) {
     batches.add(addresses);
-    return Stream.value({});
+    return Stream.value({
+      for (final mint in addresses)
+        mint: MintAccount(
+          address: mint,
+          program: TokenProgram.original,
+          lamports: Lamports(BigInt.one),
+          data: AccountData(Uint8List(0)),
+          supply: TokenAmount(BigInt.one),
+          decimals: TokenDecimals(2),
+        ),
+    });
   }
 }
 
@@ -277,7 +293,7 @@ void main() {
   }
 
   testWidgets(
-    'keeps two-line account rows and fees without resolving balance changes',
+    'shows signed changes on two-line account rows and batches mint lookups',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1600, 1800);
@@ -337,7 +353,10 @@ void main() {
         expect(row.leading, isNotNull);
         expect((row.subtitle! as Text).data, account.pubkey.toBase58());
         expect(
-          find.descendant(of: tile, matching: find.text('#$index')),
+          find.descendant(
+            of: find.byWidget(row.title!),
+            matching: find.textContaining('#$index · '),
+          ),
           findsOneWidget,
         );
         final reference = tester.widget<AccountListTile>(
@@ -346,19 +365,178 @@ void main() {
         expect(reference.isFirst, index == 0);
         expect(reference.isLast, index == 2);
       }
-      expect(find.text('Fee payer · Writable'), findsOneWidget);
+      expect(find.text('#0 · Fee payer · Writable'), findsOneWidget);
       expect(find.text('0.000005 SOL'), findsOneWidget);
       expect(find.text('5,000 lamports'), findsOneWidget);
-      expect(find.text('-0.100005 SOL'), findsNothing);
-      expect(find.text('+0.1 SOL'), findsNothing);
-      expect(find.text('-1.23'), findsNothing);
-      expect(find.text('+1.23'), findsNothing);
+      expect(find.text('-0.100005 SOL'), findsOneWidget);
+      expect(find.text('+0.1 SOL'), findsOneWidget);
+      expect(find.text('-1.23 USDC'), findsOneWidget);
+      expect(find.text('+1.23 USDC'), findsOneWidget);
       expect(find.text(credit.mint.value.toBase58()), findsNothing);
-      expect(mints.batches, isEmpty);
-      expect(registry.batches, isEmpty);
+      for (final width in [320.0, 1600.0]) {
+        tester.view.physicalSize = Size(width, 1800);
+        await tester.pumpAndSettle();
+        final token = tester.getRect(find.text('-1.23 USDC'));
+        final sol = tester.getRect(find.text('+0.1 SOL'));
+        expect(token.bottom, lessThanOrEqualTo(sol.top));
+        expect(token.right, closeTo(sol.right, 0.1));
+        expect(tester.takeException(), isNull);
+      }
+      expect(mints.batches, [
+        {credit.mint},
+      ]);
+      expect(registry.batches, [
+        {credit.mint},
+      ]);
       expect(reader.requests, hasLength(1));
     },
   );
+
+  testWidgets(
+    'splits a reused address without duplicating SOL or instruction accounts',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1600, 1800);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      final mints = _Mints();
+      final registry = _Registry();
+      await openHistory(
+        tester,
+        transactionReader: (_) => reader,
+        mintReader: mints,
+        registry: registry,
+      );
+      mainnet.heads.single.add(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+
+      TransactionTokenBalance balance(int mint) {
+        return TransactionTokenBalance(
+          accountIndex: TransactionAccountIndex(2),
+          owner: first,
+          mint: MintAccountAddress(AccountAddress(Uint8List(32)..last = mint)),
+          amount: TokenAmount(BigInt.from(123456)),
+          decimals: TokenDecimals(2),
+        );
+      }
+
+      final old = balance(30);
+      final current = balance(31);
+      final funded = Lamports(BigInt.from(2000000));
+      final value = transaction(
+        2,
+        before: [old],
+        after: [current],
+        preBalances: [funded, funded, funded],
+        postBalances: [funded, funded, Lamports(BigInt.from(2100000))],
+      );
+      reader.requests.single.complete(value);
+      await tester.pumpAndSettle();
+      final address = value.accounts.last.pubkey.toBase58();
+      final rows = find.widgetWithText(ListTile, address);
+      expect(rows, findsNWidgets(2));
+      expect(find.text('#2 · Writable · Lookup table'), findsNWidgets(2));
+      expect(
+        find.descendant(of: rows.first, matching: find.text('Closed account')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows.first, matching: find.text('-1,234.56 USDC')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows.last, matching: find.text('+1,234.56 USDT')),
+        findsOneWidget,
+      );
+      expect(find.text('+0.0001 SOL'), findsOneWidget);
+      expect(
+        find.descendant(of: rows.last, matching: find.text('+0.0001 SOL')),
+        findsOneWidget,
+      );
+      expect(tester.widget<ListTile>(rows.first).onTap, isNull);
+      expect(tester.widget<ListTile>(rows.last).onTap, isNotNull);
+      expect(mints.batches, [
+        {old.mint, current.mint},
+      ]);
+      expect(registry.batches, [
+        {old.mint, current.mint},
+      ]);
+      await tester.tap(find.text('Instruction 0'));
+      await tester.pumpAndSettle();
+      expect(rows, findsOneWidget);
+      expect(find.text('Closed account'), findsNothing);
+      expect(tester.widget<ListTile>(rows).trailing, isNull);
+    },
+  );
+
+  testWidgets('uses only the actual SOL delta for both wrapped SOL mints', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1600, 1800);
+    addTearDown(tester.view.reset);
+    final reader = _TransactionReader();
+    final mints = _Mints();
+    await openHistory(
+      tester,
+      transactionReader: (_) => reader,
+      mintReader: mints,
+    );
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+
+    TransactionTokenBalance wrapped(int index, int amount) {
+      final mint = index == 2
+          ? '9pan9bMn5HatX4EJdBwg9VgCa7Uz5HL8N1m5D3NdXejP'
+          : 'So11111111111111111111111111111111111111112';
+      return TransactionTokenBalance(
+        accountIndex: TransactionAccountIndex(index),
+        owner: first,
+        mint: MintAccountAddress(AccountAddress.fromBase58(mint)),
+        amount: TokenAmount(BigInt.from(amount)),
+        decimals: TokenDecimals(9),
+      );
+    }
+
+    final funded = Lamports(BigInt.from(1002039280));
+    final zero = Lamports(BigInt.zero);
+    reader.requests.single.complete(
+      transaction(
+        2,
+        // SyncNative, a closed account and a newly funded account.
+        before: [wrapped(0, 0), wrapped(1, 1000000000)],
+        after: [wrapped(0, 1000000000), wrapped(2, 1000000000)],
+        preBalances: [funded, funded, zero],
+        postBalances: [funded, zero, funded],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tiles = find.byType(TransactionAccountTile);
+    expect(tiles, findsNWidgets(3));
+    expect(tester.widget<TransactionAccountTile>(tiles.first).trailing, isNull);
+    for (final (position, label) in [
+      (1, '-1.00203928 SOL'),
+      (2, '+1.00203928 SOL'),
+    ]) {
+      final tile = tester.widget<TransactionAccountTile>(tiles.at(position));
+      final trailing = find.byWidget(tile.trailing!);
+      expect(
+        find.descendant(of: trailing, matching: find.byType(Text)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trailing, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(mints.batches, isEmpty);
+  });
 
   testWidgets('labels only accounts closed by this transaction in both lists', (
     tester,
@@ -392,8 +570,7 @@ void main() {
       expect(closed, findsOneWidget);
       for (final text in [
         value.accounts.last.pubkey.toBase58(),
-        'Writable · Lookup table',
-        '#2',
+        '#2 · Writable · Lookup table',
       ]) {
         expect(
           find.descendant(of: closed, matching: find.text(text)),
@@ -673,7 +850,11 @@ void main() {
         final row = find.ancestor(of: label, matching: find.byType(ListTile));
         final tile = tester.widget<ListTile>(row);
         expect(tile.leading, isA<ProgramAvatar>());
-        expect(tile.title, tester.widget<Text>(label));
+        expect(
+          find.descendant(of: find.byWidget(tile.title!), matching: label),
+          findsOneWidget,
+        );
+        expect(tile.trailing, isNull);
         expect((tile.subtitle! as Text).data, 'Program #1');
       }
       expect(
@@ -693,9 +874,12 @@ void main() {
       expect(find.text('Account indices'), findsNothing);
       expect(find.text('Program'), findsOneWidget);
       final programRow = find.widgetWithText(ListTile, second.toBase58());
-      final trailing = tester.widget<ListTile>(programRow).trailing!;
+      final programTitle = tester.widget<ListTile>(programRow).title!;
       expect(
-        find.descendant(of: find.byWidget(trailing), matching: find.text('#1')),
+        find.descendant(
+          of: find.byWidget(programTitle),
+          matching: find.text('#1'),
+        ),
         findsOneWidget,
       );
       expect(
@@ -716,20 +900,14 @@ void main() {
         expect(address.data, transaction(1).accounts[index].pubkey.toBase58());
         expect(address.maxLines, 1);
         expect(address.overflow, TextOverflow.ellipsis);
-        expect(
-          find.descendant(
-            of: find.byWidget(row.trailing!),
-            matching: find.text('#$index'),
-          ),
-          findsOneWidget,
-        );
+        expect(row.trailing, isNull);
         final roles = index == 0
             ? 'Fee payer · Writable'
             : 'Writable · Lookup table';
         expect(
           find.descendant(
             of: find.byWidget(row.title!),
-            matching: find.text(roles),
+            matching: find.text('#$index · $roles'),
           ),
           findsOneWidget,
         );
@@ -771,7 +949,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       final payerSubtitle = find.text(first.toBase58());
-      final payerRoles = find.text('Fee payer · Writable');
+      final payerRoles = find.text('#0 · Fee payer · Writable');
       final payerRow = find.ancestor(
         of: payerSubtitle,
         matching: find.byType(ListTile),
@@ -787,14 +965,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: payerRow, matching: find.text('#0')),
-        findsOneWidget,
-      );
-      expect(find.text('Read-only'), findsOneWidget);
+      expect(find.text('#1 · Read-only'), findsOneWidget);
       final address = transaction(1).accounts.last.pubkey.toBase58();
       final lookupSubtitle = find.text(address);
-      expect(find.text('Writable · Lookup table'), findsOneWidget);
+      expect(find.text('#2 · Writable · Lookup table'), findsOneWidget);
       expect(lookupSubtitle, findsOneWidget);
       mainnet.heads.single.add(window([3, 2, 1]));
       await tester.pumpAndSettle();
@@ -822,11 +996,6 @@ void main() {
         expect(
           tester.getTopRight(name).dx,
           lessThan(tester.getTopLeft(payerRoles).dx),
-        );
-        final index = find.descendant(of: payerRow, matching: find.text('#0'));
-        expect(
-          tester.getTopRight(payerRoles).dx,
-          lessThan(tester.getTopLeft(index).dx),
         );
         final subtitle = tester.widget<Text>(payerSubtitle);
         expect(subtitle.maxLines, 1);
@@ -996,20 +1165,24 @@ void main() {
       expect(find.text('Example program'), findsNWidgets(3));
       expect(find.text('write'), findsNWidgets(2));
       expect(find.text('Inner instruction 0.0'), findsOneWidget);
-      final rows = find.widgetWithText(ListTile, 'Example program');
-      expect(
-        tester
-            .widgetList<ListTile>(rows)
-            .map(
-              (tile) =>
-                  ((tile.title! as Text).data, (tile.subtitle! as Text).data),
-            ),
-        [
-          ('write', 'Example program'),
-          ('Inner instruction 0.0', 'Example program'),
-          ('write', 'Example program'),
-        ],
-      );
+      for (final (index, name) in [
+        ('0', 'write'),
+        ('0.0', 'Inner instruction 0.0'),
+        ('1', 'write'),
+      ]) {
+        final tile = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, '#$index'),
+        );
+        expect(
+          find.descendant(
+            of: find.byWidget(tile.title!),
+            matching: find.text(name),
+          ),
+          findsOneWidget,
+        );
+        expect((tile.subtitle! as Text).data, 'Example program');
+        expect(tile.trailing, isNull);
+      }
       await tester.tap(find.text('write').last);
       await tester.pumpAndSettle();
       expect(

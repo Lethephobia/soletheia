@@ -11,6 +11,8 @@ import '../../token/token_field_label.dart';
 import '../../transaction/transaction_account_tile.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
+import 'transaction_account_item.dart';
+import 'transaction_balance_changes.dart';
 import 'transaction_block_field.dart';
 import 'transaction_status_field.dart';
 
@@ -20,6 +22,7 @@ class TransactionDetail extends StatelessWidget {
     required this.entry,
     required this.transaction,
     required this.instructions,
+    required this.accounts,
   });
 
   static const _padding = EdgeInsets.all(16);
@@ -31,6 +34,7 @@ class TransactionDetail extends StatelessWidget {
   final TransactionHistoryEntry entry;
   final AsyncValue<Transaction?> transaction;
   final List<TransactionInstructionItem> instructions;
+  final List<TransactionAccountItem> accounts;
 
   List<Widget> _sections(AppLocalizations l10n, Transaction value) {
     final signature = value.signature.toBase58();
@@ -54,13 +58,17 @@ class TransactionDetail extends StatelessWidget {
       ],
       const SizedBox(height: _spacing),
       TokenFieldLabel(l10n.transactionDetailAccounts),
-      for (var index = 0; index < value.accounts.length; index++) ...[
-        if (index > 0) _rowGap,
+      for (final (position, item) in accounts.indexed) ...[
+        if (position > 0) _rowGap,
         TransactionAccountTile(
           transaction: value,
-          index: TransactionAccountIndex(index),
-          isFirst: index == 0,
-          isLast: index == value.accounts.length - 1,
+          index: item.index,
+          isPrevious: item.isPrevious,
+          trailing: item.tokenChange == null && item.solChange == null
+              ? null
+              : TransactionBalanceChanges(item: item),
+          isFirst: position == 0,
+          isLast: position == accounts.length - 1,
         ),
       ],
     ];

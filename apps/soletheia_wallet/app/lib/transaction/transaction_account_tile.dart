@@ -11,12 +11,16 @@ class TransactionAccountTile extends StatelessWidget {
     super.key,
     required this.transaction,
     required this.index,
+    this.isPrevious = false,
+    this.trailing,
     this.isFirst = true,
     this.isLast = true,
   });
 
   final Transaction transaction;
   final TransactionAccountIndex index;
+  final bool isPrevious;
+  final Widget? trailing;
   final bool isFirst;
   final bool isLast;
 
@@ -25,12 +29,17 @@ class TransactionAccountTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final account = transaction.accountAt(index);
     return AccountListTile(
-      isClosed: transaction.meta?.isAccountClosedAt(index) ?? false,
+      isClosed:
+          isPrevious || (transaction.meta?.isAccountClosedAt(index) ?? false),
+      canOpen: !isPrevious,
       address: account.pubkey,
       isFirst: isFirst,
       isLast: isLast,
-      titleSuffix: TransactionHistoryLabels.accountRoles(l10n, account, index),
-      trailing: TransactionIndexLabel(index.value.toString()),
+      titleSuffix: TransactionIndexLabel(
+        index.value.toString(),
+        roles: TransactionHistoryLabels.accountRoles(l10n, account, index),
+      ),
+      trailing: trailing,
     );
   }
 }

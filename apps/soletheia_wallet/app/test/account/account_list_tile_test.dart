@@ -109,7 +109,7 @@ void main() {
               children: [
                 AccountListTile(
                   address: first.address.value,
-                  titleSuffix: 'Writable',
+                  titleSuffix: const Text('Writable'),
                   trailing: const Text('#3'),
                 ),
                 AccountListTile(address: second.address.value),
@@ -201,7 +201,7 @@ void main() {
               width: 460,
               child: AccountListTile(
                 address: address,
-                titleSuffix: roles,
+                titleSuffix: const Text(roles),
                 trailing: const Text('#3'),
               ),
             ),

@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A card that opens a related token detail page.
+/// A row in a group of related details.
 class TokenDetailTile extends StatelessWidget {
   const TokenDetailTile({
     super.key,
     this.leading,
     required this.title,
+    this.titleSuffix,
     required this.subtitle,
     this.trailing,
     required this.onTap,
@@ -14,12 +15,14 @@ class TokenDetailTile extends StatelessWidget {
   });
 
   static const _outerCorner = Radius.circular(16);
+  static const _titleSpacing = 8.0;
 
   final Widget? leading;
   final Widget title;
+  final Widget? titleSuffix;
   final Widget subtitle;
   final Widget? trailing;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool isFirst;
   final bool isLast;
 
@@ -36,7 +39,40 @@ class TokenDetailTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: leading,
-        title: title,
+        title: switch (titleSuffix) {
+          null => title,
+          final suffix => LayoutBuilder(
+            builder: (context, constraints) {
+              final theme = Theme.of(context);
+              // Preserve the index and roles while leaving room for the name.
+              final minNameWidth = (constraints.maxWidth * 0.4).clamp(
+                0.0,
+                48.0,
+              );
+              return Row(
+                spacing: _titleSpacing,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(child: title),
+                  ConstrainedBox(
+                    constraints: constraints.loosen().deflate(
+                      EdgeInsets.only(right: minNameWidth + _titleSpacing),
+                    ),
+                    child: DefaultTextStyle.merge(
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      child: suffix,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        },
         subtitle: subtitle,
         trailing: trailing,
         onTap: onTap,

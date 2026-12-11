@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../transaction/transaction_instruction_item.dart';
+import 'transaction_account_item.dart';
 
 part 'transaction_detail_view_state.freezed.dart';
 
@@ -14,6 +15,7 @@ abstract class TransactionDetailViewState with _$TransactionDetailViewState {
     required TransactionHistoryEntry entry,
     required AsyncValue<Transaction?> transaction,
     required List<TransactionInstructionItem> instructions,
+    required List<TransactionAccountItem> accounts,
   }) = _TransactionDetailViewState;
 
   List<TransactionInstructionItem> invocationsOf(
