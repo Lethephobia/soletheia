@@ -536,7 +536,7 @@ void main() {
         transaction(
           1,
           config: TransactionConfig(
-            priorityFee: Lamports(BigInt.zero),
+            priorityFee: Lamports(hasUsage ? BigInt.from(1234) : BigInt.zero),
             computeUnitLimit: ComputeUnits(BigInt.from(200000)),
             loadedAccountsDataSizeLimit: TransactionByteSize(65536),
             heapSize: TransactionByteSize(32768),
@@ -552,8 +552,39 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Priority fee'), findsOneWidget);
-      expect(find.text('0 lamports'), findsOneWidget);
+      final detail = find.byType(TransactionDetailView);
+      final fee = find.widgetWithText(TokenDetailField, 'Fee');
+      expect(find.text('Priority fee'), findsNothing);
+      expect(
+        find.descendant(
+          of: fee,
+          matching: find.text(
+            hasUsage
+                ? 'Priority fee 1,234 lamports'
+                : 'Priority fee 0 lamports',
+          ),
+        ),
+        findsOneWidget,
+      );
+      final dividers = find.descendant(
+        of: detail,
+        matching: find.byType(Divider),
+      );
+      expect(dividers, findsNWidgets(2));
+      final rows = [
+        find.text('Status'),
+        find.text('Block time'),
+        fee,
+        find.text('Memo'),
+        dividers.first,
+        find.text(hasUsage ? 'Compute units consumed' : 'Compute unit limit'),
+        find.text('Heap size'),
+        dividers.last,
+        find.text('Instructions'),
+        find.text('Accounts'),
+      ];
+      final offsets = rows.map((row) => tester.getTopLeft(row).dy).toList();
+      expect(offsets, orderedEquals([...offsets]..sort()));
       expect(find.text('65,536 bytes'), findsOneWidget);
       expect(find.text('32,768 bytes'), findsOneWidget);
       expect(
@@ -612,8 +643,21 @@ void main() {
       expect(unit.text, 'SOL');
       expect(unit.style?.color, colors.onSurfaceVariant);
       expect(find.text('5,000 lamports'), findsOneWidget);
-      expect(find.text('Transaction version'), findsOneWidget);
-      expect(find.text('v0'), findsOneWidget);
+      expect(find.text('Transaction version'), findsNothing);
+      expect(find.widgetWithText(AppBar, 'v0'), findsOneWidget);
+      final status = find.widgetWithText(TokenDetailField, 'Status');
+      for (final label in ['Failed · Finalized', 'BlockhashNotFound']) {
+        expect(
+          find.descendant(of: status, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(of: status, matching: find.byIcon(Icons.close)),
+        findsOneWidget,
+      );
+      expect(find.text('Execution error'), findsNothing);
+      expect(find.text('Confirmation status'), findsNothing);
       expect(find.text('Signature (Transaction ID)'), findsOneWidget);
       expect(find.text('Instructions'), findsOneWidget);
       expect(find.text('Accounts'), findsOneWidget);
@@ -1144,7 +1188,13 @@ void main() {
     addTearDown(tester.view.reset);
     final reader = _TransactionReader();
     await openHistory(tester, transactionReader: (_) => reader);
-    mainnet.heads.single.add(window([2]));
+    mainnet.heads.single.add(
+      window([]).copyWith(
+        entries: [
+          entry(2).copyWith(transactionIndex: TransactionIndex(1234)),
+        ],
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('memo 2'));
     await tester.pump();
@@ -1179,14 +1229,95 @@ void main() {
     expect(find.text(sample.signature.toBase58()), findsOneWidget);
     expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
     expect(find.byTooltip('Copy signature'), findsNWidgets(2));
-    expect(find.text('Legacy'), findsOneWidget);
-    expect(find.text('345,678,901'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Legacy'), findsOneWidget);
+    expect(find.text('Succeeded · Finalized'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(TokenDetailField, 'Block time'),
+        matching: find.text('Slot 345,678,901 · Transaction #1,234'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TransactionDetailView),
+        matching: find.byType(Divider),
+      ),
+      findsNothing,
+    );
     expect(find.text('Block time'), findsOneWidget);
     expect(find.text('0.000000001 SOL'), findsOneWidget);
     expect(find.text('1 lamport'), findsOneWidget);
     expect(find.text('Inner instructions are unavailable.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'keeps the slot, error and requested fee without execution metadata',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 950);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(
+        window([]).copyWith(
+          entries: [
+            entry(2).copyWith(
+              confirmationStatus: null,
+              transactionIndex: TransactionIndex(0),
+              err: TransactionExecutionError.instruction(
+                instructionIndex: InstructionIndex(1),
+                kind: 'Custom',
+                customCode: CustomProgramErrorCode(6001),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      final sample = transaction(2);
+      reader.requests.single.complete(
+        Transaction(
+          version: TransactionVersion.v1,
+          slot: sample.slot,
+          blockTime: null,
+          signatures: sample.signatures,
+          accounts: sample.accounts,
+          instructions: sample.instructions,
+          transactionConfig: TransactionConfig(
+            priorityFee: Lamports(BigInt.one),
+          ),
+          meta: null,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'v1'), findsOneWidget);
+      expect(find.text('Failed'), findsOneWidget);
+      expect(
+        find.text('Instruction #1 · Custom program error 6001'),
+        findsOneWidget,
+      );
+      expect(find.text('Block time'), findsNothing);
+      final slot = find.widgetWithText(TokenDetailField, 'Slot');
+      expect(
+        find.descendant(of: slot, matching: find.text('2')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: slot, matching: find.text('Transaction #0')),
+        findsOneWidget,
+      );
+      expect(find.text('Fee'), findsNothing);
+      expect(find.text('Priority fee'), findsOneWidget);
+      expect(find.text('1 lamport'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('distinguishes missing execution metadata from a zero fee', (
     tester,
@@ -1484,7 +1615,7 @@ void main() {
       final list = find.byType(TransactionHistoryView);
       final detail = find.byType(TransactionDetailView);
       expect(
-        find.descendant(of: detail, matching: find.text('Slot')),
+        find.descendant(of: detail, matching: find.text('Slot 1')),
         findsOneWidget,
       );
       final local = entry(1).blockTime!.value.toLocal();

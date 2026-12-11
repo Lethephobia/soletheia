@@ -29,15 +29,8 @@ class TransactionHistoryTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final signature = entry.signature.toBase58();
     final failed = entry.err != null;
-    final outcome = failed
-        ? l10n.transactionHistoryFailed
-        : l10n.transactionHistorySucceeded;
     final timestamp = entry.blockTime?.value;
     final memo = entry.memo?.value.replaceAll(_lineBreaks, ' ').trim();
-    final confirmation = TransactionHistoryLabels.confirmation(
-      l10n,
-      entry.confirmationStatus,
-    );
 
     return Material(
       color: colors.surfaceContainerLow,
@@ -67,9 +60,11 @@ class TransactionHistoryTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              confirmation == null
-                  ? outcome
-                  : l10n.transactionHistoryStatus(outcome, confirmation),
+              TransactionHistoryLabels.status(
+                l10n,
+                failed: failed,
+                confirmationStatus: entry.confirmationStatus,
+              ),
             ),
             if (memo != null && memo.isNotEmpty)
               Text(memo, maxLines: 1, overflow: TextOverflow.ellipsis),
