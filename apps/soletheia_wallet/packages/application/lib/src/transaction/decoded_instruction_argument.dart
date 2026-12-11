@@ -9,6 +9,7 @@ part 'decoded_instruction_argument.freezed.dart';
 sealed class DecodedInstructionArgument with _$DecodedInstructionArgument {
   const factory DecodedInstructionArgument({
     required String name,
+    @Default([]) List<String> docs,
     required ProgramIdlType type,
     required DecodedInstructionValue value,
   }) = _DecodedInstructionArgument;

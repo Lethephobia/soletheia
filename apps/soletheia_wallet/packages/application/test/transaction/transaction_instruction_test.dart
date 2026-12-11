@@ -34,12 +34,14 @@ void main() {
     );
     const optional = ProgramIdlInstructionAccount.codama(
       name: 'delegate',
+      docs: ['Optional delegate.'],
       isWritable: false,
       isSigner: ProgramIdlSigner.notRequired,
       isOptional: true,
     );
     const recipient = ProgramIdlInstructionAccount.codama(
       name: 'recipient',
+      docs: ['Receives the transfer.'],
       isWritable: true,
       isSigner: ProgramIdlSigner.notRequired,
     );
@@ -51,19 +53,31 @@ void main() {
         accounts: [authority, optional, recipient],
       ),
     ]);
-    List<String>? names(int count) {
+    List<DecodedInstructionAccount>? roles(int count) {
       final instruction = TransactionInstruction(
         programIdIndex: TransactionAccountIndex(0),
         accounts: List.generate(count, TransactionAccountIndex.new),
         data: InstructionData(Uint8List(1)),
       );
-      return instruction.decode(document)!.accountNames;
+      return instruction.decode(document)!.accounts;
     }
 
-    expect(names(1), isNull);
-    expect(names(2), ['authority', 'recipient']);
-    expect(names(3), ['authority', 'delegate', 'recipient']);
-    expect(names(4), ['authority', 'delegate', 'recipient']);
+    expect(roles(1), isNull);
+    expect(roles(2), const [
+      DecodedInstructionAccount(name: 'authority'),
+      DecodedInstructionAccount(
+        name: 'recipient',
+        docs: ['Receives the transfer.'],
+      ),
+    ]);
+    for (final count in [3, 4]) {
+      expect(roles(count)!.map((role) => role.name), [
+        'authority',
+        'delegate',
+        'recipient',
+      ]);
+      expect(roles(count)![1].docs, ['Optional delegate.']);
+    }
   });
 
   test('does not guess which of two optional accounts was omitted', () {
@@ -93,7 +107,7 @@ void main() {
       accounts: [TransactionAccountIndex(1)],
       data: InstructionData(Uint8List(0)),
     );
-    expect(instruction.decode(document)!.accountNames, isNull);
+    expect(instruction.decode(document)!.accounts, isNull);
   });
 
   test(
@@ -107,6 +121,7 @@ void main() {
               args: [
                 ProgramIdlField(
                   name: 'recipient',
+                  docs: ['Recipient address.'],
                   type: ProgramIdlType.primitive('pubkey'),
                 ),
                 ProgramIdlField(
@@ -175,6 +190,7 @@ void main() {
       ];
       final decoded = call(data).decode(document)!;
       expect(decoded.definition.name, 'send');
+      expect(decoded.arguments!.first.docs, ['Recipient address.']);
       expect(decoded.arguments!.map((arg) => arg.name), [
         'recipient',
         'params',
@@ -190,7 +206,7 @@ void main() {
       );
       expect(
         decoded.arguments!.first.value,
-        DecodedInstructionValue.string(program.toBase58()),
+        DecodedInstructionValue.publicKey(program),
       );
       expect(params.toJsonValue(), {
         'amount': '18446744073709551615',
@@ -208,6 +224,48 @@ void main() {
     },
   );
 
+  test('preserves optional public keys and encodes nested keys as Base58', () {
+    const key = ProgramIdlType.primitive('publicKey');
+    final document = idl(const [
+      ProgramIdlInstruction.anchor(
+        name: 'configure',
+        discriminator: ProgramIdlDiscriminator([1]),
+        args: [
+          ProgramIdlField(
+            name: 'owner',
+            type: ProgramIdlType.option(item: key),
+          ),
+          ProgramIdlField(name: 'keys', type: ProgramIdlType.vec(key)),
+          ProgramIdlField(
+            name: 'data',
+            type: ProgramIdlType.primitive('bytes'),
+          ),
+        ],
+      ),
+    ]);
+    final arguments = call([
+      1,
+      1,
+      ...program.bytes,
+      1,
+      0,
+      0,
+      0,
+      ...program.bytes,
+      2,
+      0,
+      0,
+      0,
+      0,
+      255,
+    ]).decode(document)!.arguments!;
+    expect(arguments.first.value, DecodedInstructionValue.publicKey(program));
+    expect(arguments[1].value.toJsonValue(), [program.toBase58()]);
+    expect(arguments.last.value.toJsonValue(), [0, 255]);
+    final absent = call([1, 0, ...List.filled(8, 0)]).decode(document)!;
+    expect(absent.arguments!.first.value, const DecodedInstructionValue.none());
+  });
+
   test('decodes Codama wire arguments without the tag or extra arguments', () {
     const u8 = ProgramIdlType.number(format: 'u8', endian: 'le');
     final document = idl(const [
@@ -219,11 +277,13 @@ void main() {
         arguments: [
           ProgramIdlField(
             name: 'tag',
+            docs: ['Hidden discriminator.'],
             type: u8,
             defaultValue: ProgramIdlValue.number(2),
           ),
           ProgramIdlField(
             name: 'units',
+            docs: ['Compute unit limit.'],
             type: ProgramIdlType.number(format: 'u32', endian: 'le'),
           ),
           ProgramIdlField(
@@ -242,6 +302,7 @@ void main() {
       ),
     ]);
     final result = call([2, 64, 13, 3, 0, 1, 65, 1, 2]).decode(document)!;
+    expect(result.arguments!.first.docs, ['Compute unit limit.']);
     expect(result.arguments!.map((arg) => arg.name), [
       'units',
       'name',

@@ -6,6 +6,7 @@ import '../program/program_idl_instruction.dart';
 import '../program/program_idl_instruction_account.dart';
 import '../program/program_idl_instruction_matcher.dart';
 import 'decoded_instruction.dart';
+import 'decoded_instruction_account.dart';
 import 'instruction_argument_decoder.dart';
 import 'instruction_data.dart';
 import 'instruction_stack_height.dart';
@@ -32,7 +33,7 @@ sealed class TransactionInstruction with _$TransactionInstruction {
     if (definition == null) return null;
     return DecodedInstruction(
       definition: definition,
-      accountNames: _accountNames(definition),
+      accounts: _decodeAccounts(definition),
       arguments: InstructionArgumentDecoder(
         data.bytes,
         idl.types,
@@ -40,8 +41,10 @@ sealed class TransactionInstruction with _$TransactionInstruction {
     );
   }
 
-  List<String>? _accountNames(ProgramIdlInstruction definition) {
-    final fields = definition.accounts;
+  List<DecodedInstructionAccount>? _decodeAccounts(
+    ProgramIdlInstruction definition,
+  ) {
+    var fields = definition.accounts;
     if (definition case CodamaIdlInstruction(
       optionalAccountStrategy: 'omitted',
       :final remainingAccounts,
@@ -53,28 +56,29 @@ sealed class TransactionInstruction with _$TransactionInstruction {
           )
           .toList();
       if (accounts.length == requiredFields.length) {
-        return requiredFields.map((field) => field.name).toList();
-      }
-      // Omitted accounts shift later positions. Extra accounts can mask a gap.
-      if (requiredFields.length < fields.length &&
+        fields = requiredFields;
+      } else if (requiredFields.length < fields.length &&
           (accounts.length < fields.length || remainingAccounts.isNotEmpty)) {
+        // Omitted accounts shift later positions. Extra accounts can mask a gap.
         return null;
       }
     }
-    final names = _flattenNames(fields).toList();
-    return names.length <= accounts.length ? names : null;
+    final roles = _flattenAccounts(fields).toList();
+    return roles.length <= accounts.length ? roles : null;
   }
 
-  Iterable<String> _flattenNames(
+  Iterable<DecodedInstructionAccount> _flattenAccounts(
     List<ProgramIdlInstructionAccount> fields, [
     String prefix = '',
   ]) sync* {
     for (final field in fields) {
       final name = '$prefix${field.name}';
-      if (field case AnchorIdlInstructionAccounts(:final accounts)) {
-        yield* _flattenNames(accounts, '$name.');
-      } else {
-        yield name;
+      switch (field) {
+        case AnchorIdlInstructionAccounts(:final accounts):
+          yield* _flattenAccounts(accounts, '$name.');
+        case AnchorIdlInstructionAccount(:final docs) ||
+            CodamaIdlInstructionAccount(:final docs):
+          yield DecodedInstructionAccount(name: name, docs: docs);
       }
     }
   }

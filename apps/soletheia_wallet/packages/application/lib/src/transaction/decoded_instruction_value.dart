@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../account/account_address.dart';
+
 part 'decoded_instruction_value.freezed.dart';
 
 @Freezed(copyWith: false)
@@ -17,6 +19,9 @@ sealed class DecodedInstructionValue with _$DecodedInstructionValue {
 
   const factory DecodedInstructionValue.string(String value) =
       StringInstructionValue;
+
+  const factory DecodedInstructionValue.publicKey(AccountAddress value) =
+      PublicKeyInstructionValue;
 
   const factory DecodedInstructionValue.none() = AbsentInstructionValue;
 
@@ -36,6 +41,7 @@ sealed class DecodedInstructionValue with _$DecodedInstructionValue {
       FloatingPointInstructionValue(:final value) => value,
       BooleanInstructionValue(:final value) => value,
       StringInstructionValue(:final value) => value,
+      PublicKeyInstructionValue(:final value) => value.toBase58(),
       AbsentInstructionValue() => null,
       ArrayInstructionValue(:final items) => [
         for (final item in items) item.toJsonValue(),

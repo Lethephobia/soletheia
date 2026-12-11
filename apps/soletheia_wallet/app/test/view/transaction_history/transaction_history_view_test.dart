@@ -966,10 +966,12 @@ void main() {
         instructions: const [
           ProgramIdlInstruction.anchor(
             name: 'write',
+            docs: ['Writes the count.', '', 'The count is unsigned.'],
             discriminator: ProgramIdlDiscriminator([1, 2]),
             args: [
               ProgramIdlField(
                 name: 'count',
+                docs: ['Number of items.', '', 'Must be positive.'],
                 type: ProgramIdlType.primitive('u8'),
               ),
             ],
@@ -988,13 +990,8 @@ void main() {
         '/transactions/${entry(2).signature.toBase58()}/instruction/1',
       );
       expect(find.widgetWithText(AppBar, 'write'), findsOneWidget);
-      expect(find.text('Arguments'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'count'), findsOneWidget);
-      expect(find.text('u8'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text('3')).dx,
-        greaterThanOrEqualTo(tester.getTopRight(find.text('u8')).dx),
-      );
+      expect(find.text('Arguments'), findsNothing);
+      expect(find.text('count · u8'), findsOneWidget);
       await tester.tap(find.text('Canonical PMP'));
       await tester.pumpAndSettle();
       final uri = container.read(routerProvider).state.uri;
@@ -1008,17 +1005,47 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Data (Base58)'), findsNothing);
+      final dividers = find.descendant(
+        of: find.byType(TransactionInstructionDetailView),
+        matching: find.byType(Divider),
+      );
       for (final width in [1600.0, 360.0]) {
         tester.view.physicalSize = Size(width, 1500);
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(ListTile, 'count'), findsOneWidget);
-        expect(find.text('u8'), findsOneWidget);
-        expect(
-          tester.getTopLeft(find.text('3')).dx,
-          greaterThanOrEqualTo(tester.getTopRight(find.text('u8')).dx),
+        final description = find.text(
+          'Writes the count.\n\nThe count is unsigned.',
         );
+        expect(description, findsOneWidget);
+        expect(
+          tester.getBottomLeft(description).dy,
+          lessThan(tester.getTopLeft(find.text('Program')).dy),
+        );
+        expect(dividers, findsNWidgets(2));
+        final help = find.bySemanticsLabel('Description for count');
+        final docs = find.text('Number of items.\n\nMust be positive.');
+        expect(docs, findsNothing);
+        await tester.longPress(help);
+        await tester.pumpAndSettle();
+        expect(docs, findsOneWidget);
+        final fields = [
+          find.text('IDL'),
+          dividers.first,
+          find.text('count · u8'),
+          find.text('3'),
+          dividers.last,
+          find.text('Remaining accounts'),
+        ];
+        for (var i = 1; i < fields.length; i++) {
+          expect(
+            tester.getBottomLeft(fields[i - 1]).dy,
+            lessThanOrEqualTo(tester.getTopLeft(fields[i]).dy),
+          );
+        }
         expect(find.text('Data (Base58)'), findsNothing);
         expect(find.text('Ldp'), findsNothing);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(docs, findsNothing);
         expect(tester.takeException(), isNull);
       }
       idls.documents.add(
@@ -1032,7 +1059,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No arguments.'), findsOneWidget);
+      expect(find.textContaining('Writes the count.'), findsNothing);
+      expect(find.textContaining('Number of items.'), findsNothing);
+      expect(find.text('No arguments.'), findsNothing);
+      expect(dividers, findsOneWidget);
+      expect(find.text('Remaining accounts'), findsOneWidget);
       expect(find.text('Data (Base58)'), findsNothing);
       expect(find.byTooltip('Copy instruction data'), findsNothing);
       // The tag still matches, but this layout leaves a trailing byte.
@@ -1041,12 +1072,15 @@ void main() {
           instructions: const [
             ProgramIdlInstruction.anchor(
               name: 'write',
+              docs: ['Writes a value.'],
               discriminator: ProgramIdlDiscriminator([1, 2]),
             ),
           ],
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Writes a value.'), findsOneWidget);
+      expect(dividers, findsOneWidget);
       expect(find.text('IDL'), findsOneWidget);
       expect(find.text('Arguments'), findsNothing);
       expect(find.text('Data (Base58)'), findsOneWidget);
@@ -1094,6 +1128,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Accounts'), findsOneWidget);
       expect(find.byType(TransactionAccountTile), findsNWidgets(3));
+      final dividers = find.descendant(
+        of: find.byType(TransactionInstructionDetailView),
+        matching: find.byType(Divider),
+      );
+      expect(dividers, findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('Inner instruction 0.0')).dy,
+        lessThan(tester.getTopLeft(dividers).dy),
+      );
+      expect(
+        tester.getBottomLeft(dividers).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text('Accounts')).dy),
+      );
       idls.documents.add(
         ProgramIdl(
           address: first,
@@ -1104,12 +1151,24 @@ void main() {
             ProgramIdlInstruction.anchor(
               name: 'send',
               discriminator: ProgramIdlDiscriminator([1, 2]),
+              args: [
+                ProgramIdlField(
+                  name: 'amount',
+                  type: ProgramIdlType.primitive('u8'),
+                ),
+              ],
               accounts: [
-                ProgramIdlInstructionAccount.single(name: 'source'),
+                ProgramIdlInstructionAccount.single(
+                  name: 'source',
+                  docs: ['Sends the tokens.'],
+                ),
                 ProgramIdlInstructionAccount.composite(
                   name: 'group',
                   accounts: [
-                    ProgramIdlInstructionAccount.single(name: 'destination'),
+                    ProgramIdlInstructionAccount.single(
+                      name: 'destination',
+                      docs: ['Destination account.'],
+                    ),
                     ProgramIdlInstructionAccount.single(name: 'authority'),
                   ],
                 ),
@@ -1121,8 +1180,15 @@ void main() {
               accounts: [
                 ProgramIdlInstructionAccount.codama(
                   name: 'recipient',
+                  docs: ['Receives the tokens.'],
                   isWritable: true,
                   isSigner: ProgramIdlSigner.notRequired,
+                ),
+              ],
+              remainingAccounts: [
+                ProgramIdlRemainingAccounts(
+                  value: ProgramIdlValue.argument('signers'),
+                  docs: ['Additional signers.'],
                 ),
               ],
             ),
@@ -1131,19 +1197,42 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      void expectRole(String name, int index) {
-        final field = find.widgetWithText(TokenDetailField, name);
-        final tile = tester.widget<TransactionAccountTile>(
-          find.descendant(
-            of: field,
-            matching: find.byType(TransactionAccountTile),
-          ),
-        );
+      void expectRole(
+        int position,
+        String name,
+        int index, [
+        String? docs,
+      ]) {
+        final row = find.byType(TransactionAccountTile).at(position);
+        final tile = tester.widget<TransactionAccountTile>(row);
         expect(tile.index.value, index);
         expect(tile.isFirst && tile.isLast, isTrue);
+        final heading = find.text(name);
+        final help = find.bySemanticsLabel('Description for $name');
+        if (docs != null) {
+          expect(help, findsOneWidget);
+          expect(find.byTooltip(docs), findsOneWidget);
+          expect(find.text(docs), findsNothing);
+        } else {
+          expect(help, findsNothing);
+        }
+        expect(
+          tester.getBottomLeft(heading).dy,
+          lessThan(tester.getTopLeft(row).dy),
+        );
+        if (position > 0) {
+          expect(
+            tester
+                .getBottomLeft(
+                  find.byType(TransactionAccountTile).at(position - 1),
+                )
+                .dy,
+            lessThan(tester.getTopLeft(heading).dy),
+          );
+        }
         expect(
           find.descendant(
-            of: field,
+            of: row,
             matching: find.text(value.accounts[index].pubkey.toBase58()),
           ),
           findsOneWidget,
@@ -1155,15 +1244,39 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Accounts'), findsNothing);
         expect(find.text('Remaining accounts'), findsNothing);
-        expect(find.text('Data (Base58)'), findsOneWidget);
-        expectRole('source', 0);
-        expectRole('group.destination', 2);
-        expectRole('group.authority', 0);
+        expect(find.text('Data (Base58)'), findsNothing);
+        expect(dividers, findsNWidgets(2));
+        final idl = find.widgetWithText(TokenDetailField, 'IDL');
+        final cpi = find.text('Cross-program invocations');
+        expect(tester.getTopLeft(cpi).dy - tester.getBottomLeft(idl).dy, 12);
+        final sections = [
+          cpi,
+          find.text('receive'),
+          dividers.first,
+          find.text('amount · u8'),
+          dividers.last,
+          find.text('source'),
+        ];
+        for (var i = 1; i < sections.length; i++) {
+          expect(
+            tester.getBottomLeft(sections[i - 1]).dy,
+            lessThanOrEqualTo(tester.getTopLeft(sections[i]).dy),
+          );
+        }
+        expectRole(0, 'source', 0, 'Sends the tokens.');
+        expectRole(1, 'group.destination', 2, 'Destination account.');
+        expectRole(2, 'group.authority', 0);
       }
       await tester.tap(find.text('receive'));
       await tester.pumpAndSettle();
-      expectRole('recipient', 2);
+      expectRole(0, 'recipient', 2, 'Receives the tokens.');
       expect(find.text('Remaining accounts'), findsOneWidget);
+      expect(find.text('Additional signers.'), findsNothing);
+      await tester.longPress(
+        find.bySemanticsLabel('Description for Remaining accounts'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Additional signers.'), findsOneWidget);
       final tiles = tester.widgetList<TransactionAccountTile>(
         find.byType(TransactionAccountTile),
       );

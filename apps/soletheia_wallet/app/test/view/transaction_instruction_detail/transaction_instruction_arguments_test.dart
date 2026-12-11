@@ -1,30 +1,34 @@
+import 'package:application/account.dart';
 import 'package:application/program.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/l10n.dart';
-import 'package:soletheia/view/transaction_instruction_detail/transaction_instruction_argument_tile.dart';
+import 'package:soletheia/view/transaction_instruction_detail/transaction_instruction_argument_field.dart';
 import 'package:soletheia/view/transaction_instruction_detail/transaction_instruction_arguments.dart';
 
 void main() {
   const address = 'So11111111111111111111111111111111111111112';
-  const arguments = [
-    DecodedInstructionArgument(
+  final arguments = [
+    const DecodedInstructionArgument(
       name: 'enabled',
+      docs: ['  ', ''],
       type: ProgramIdlType.primitive('bool'),
       value: DecodedInstructionValue.boolean(true),
     ),
     DecodedInstructionArgument(
       name: 'recipient',
-      type: ProgramIdlType.primitive('pubkey'),
-      value: DecodedInstructionValue.string(address),
+      type: const ProgramIdlType.primitive('pubkey'),
+      value: DecodedInstructionValue.publicKey(
+        AccountAddress.fromBase58(address),
+      ),
     ),
-    DecodedInstructionArgument(
+    const DecodedInstructionArgument(
       name: 'memo',
       type: ProgramIdlType.primitive('string'),
       value: DecodedInstructionValue.string('a\r\nb'),
     ),
-    DecodedInstructionArgument(
+    const DecodedInstructionArgument(
       name: 'params',
       type: ProgramIdlType.defined(name: 'Params'),
       value: DecodedInstructionValue.structure({
@@ -32,6 +36,23 @@ void main() {
           DecodedInstructionValue.boolean(false),
         ]),
       }),
+    ),
+    DecodedInstructionArgument(
+      name: 'data',
+      type: const ProgramIdlType.primitive('bytes'),
+      value: DecodedInstructionValue.array([
+        DecodedInstructionValue.integer(BigInt.from(255)),
+      ]),
+    ),
+    const DecodedInstructionArgument(
+      name: 'label',
+      type: ProgramIdlType.primitive('string'),
+      value: DecodedInstructionValue.string(address),
+    ),
+    const DecodedInstructionArgument(
+      name: 'authority',
+      type: ProgramIdlType.option(item: ProgramIdlType.primitive('pubkey')),
+      value: DecodedInstructionValue.none(),
     ),
   ];
 
@@ -77,16 +98,28 @@ void main() {
     expect(find.text('-12,345.678901'), findsOneWidget);
     expect(find.text('1234567'), findsOneWidget);
     expect(find.text('{"limit":1234567}'), findsOneWidget);
+    expect(find.byType(SelectionArea), findsOneWidget);
+    for (final name in ['amount · u64', 'offset · f64', 'memo · string']) {
+      final field = find.widgetWithText(
+        TransactionInstructionArgumentField,
+        name,
+      );
+      expect(field, findsOneWidget);
+      expect(
+        find.descendant(of: field, matching: find.byType(Material)),
+        findsNothing,
+      );
+    }
   });
 
   testWidgets(
-    'aligns scalar, address and structured values at the trailing edge',
+    'encloses only public keys and structured values on selectable surfaces',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 1200);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: TransactionInstructionArguments(arguments: arguments),
@@ -94,24 +127,71 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(TransactionInstructionArgumentTile), findsNWidgets(4));
-      for (final (type, value) in [
-        ('bool', find.text('true')),
-        ('pubkey', find.text(address)),
-        ('string', find.text(r'"a\r\nb"')),
-        ('Params', find.text('{"flags":[false]}')),
+      expect(
+        find.byType(TransactionInstructionArgumentField),
+        findsNWidgets(7),
+      );
+      expect(find.text('Arguments'), findsNothing);
+      expect(find.text(''), findsNothing);
+      for (final (heading, text, enclosed) in [
+        ('enabled · bool', 'true', false),
+        ('recipient · pubkey', address, true),
+        ('memo · string', r'"a\r\nb"', false),
+        ('params · Params', '{"flags":[false]}', true),
+        ('data · bytes', '[255]', true),
+        ('label · string', address, false),
+        ('authority · Option<pubkey>', 'null', false),
       ]) {
-        final label = find.text(type);
-        expect(
-          tester.getTopLeft(value).dx,
-          greaterThanOrEqualTo(tester.getTopRight(label).dx),
+        final field = find.widgetWithText(
+          TransactionInstructionArgumentField,
+          heading,
         );
-        expect(tester.getTopRight(value).dx, 320 - 24);
+        final value = find.descendant(of: field, matching: find.text(text));
+        final theme = Theme.of(tester.element(field));
+        final surface = find.descendant(
+          of: field,
+          matching: find.byType(Material),
+        );
+        expect(
+          find.descendant(of: field, matching: find.byType(SelectionArea)),
+          enclosed ? findsOneWidget : findsNothing,
+        );
+        expect(
+          tester.getBottomLeft(find.text(heading)).dy,
+          lessThan(tester.getTopLeft(value).dy),
+        );
+        if (!enclosed) {
+          expect(surface, findsNothing);
+          expect(tester.getTopLeft(value).dx, 0);
+          expect(
+            tester.widget<Text>(value).style?.fontSize,
+            theme.textTheme.bodyLarge?.fontSize,
+          );
+          continue;
+        }
+        expect(
+          tester.widget<Material>(surface).color,
+          theme.colorScheme.surfaceContainerLowest,
+        );
+        expect(tester.getSize(surface).width, 320);
+        expect(
+          tester.getBottomLeft(find.text(heading)).dy,
+          lessThan(tester.getTopLeft(surface).dy),
+        );
+        expect(tester.getTopLeft(value).dx, 16);
+        expect(tester.getTopRight(value).dx, 320 - 16);
       }
-      final addressText = tester.widget<Text>(find.text(address));
+      final key = find.descendant(
+        of: find.widgetWithText(
+          TransactionInstructionArgumentField,
+          'recipient · pubkey',
+        ),
+        matching: find.text(address),
+      );
+      final addressText = tester.widget<Text>(key);
       expect(addressText.maxLines, isNull);
       expect(
-        tester.getSize(find.text(address)).height,
+        tester.getSize(key).height,
         greaterThan(tester.getSize(find.text('true')).height),
       );
       expect(tester.takeException(), isNull);

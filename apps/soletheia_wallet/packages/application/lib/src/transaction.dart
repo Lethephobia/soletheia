@@ -5,6 +5,7 @@ export 'transaction/cost_units_exception.dart';
 export 'transaction/custom_program_error_code.dart';
 export 'transaction/custom_program_error_code_exception.dart';
 export 'transaction/decoded_instruction.dart';
+export 'transaction/decoded_instruction_account.dart';
 export 'transaction/decoded_instruction_argument.dart';
 export 'transaction/decoded_instruction_value.dart';
 export 'transaction/instruction_data.dart';

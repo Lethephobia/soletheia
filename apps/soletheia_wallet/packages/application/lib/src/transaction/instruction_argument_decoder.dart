@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:bs58/bs58.dart';
 
+import '../account/account_address.dart';
 import '../program/program_idl_count.dart';
 import '../program/program_idl_discriminator_rule.dart';
 import '../program/program_idl_field.dart';
@@ -56,6 +57,7 @@ class InstructionArgumentDecoder {
           if (!hidden.contains(field.name))
             DecodedInstructionArgument(
               name: field.name,
+              docs: field.docs,
               type: field.type,
               value: values[field.name]!,
             ),
@@ -100,7 +102,9 @@ class InstructionArgumentDecoder {
       case PrimitiveIdlType(:final name):
         switch (name) {
           case 'pubkey' || 'publicKey':
-            return DecodedInstructionValue.string(base58.encode(_take(32)));
+            return DecodedInstructionValue.publicKey(
+              AccountAddress(_take(AccountAddress.byteLength)),
+            );
           case 'bool':
             return DecodedInstructionValue.boolean(_bool(_length(_u8, depth)));
           case 'string':
@@ -186,7 +190,8 @@ class InstructionArgumentDecoder {
 
   void _skipEmpty(ProgramIdlType item) {
     final size = switch (item) {
-      PrimitiveIdlType(name: 'pubkey' || 'publicKey') => 32,
+      PrimitiveIdlType(name: 'pubkey' || 'publicKey') =>
+        AccountAddress.byteLength,
       FixedSizeIdlType(:final size) => size,
       NumberIdlType(:final format) => _width(format),
       _ => throw _invalid,
