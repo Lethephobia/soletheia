@@ -671,7 +671,10 @@ void main() {
       final inner = find.text('Inner instruction 0.0');
       for (final label in [outer, inner]) {
         final row = find.ancestor(of: label, matching: find.byType(ListTile));
-        expect(tester.widget<ListTile>(row).leading, isA<ProgramAvatar>());
+        final tile = tester.widget<ListTile>(row);
+        expect(tile.leading, isA<ProgramAvatar>());
+        expect(tile.title, tester.widget<Text>(label));
+        expect((tile.subtitle! as Text).data, 'Program #1');
       }
       expect(
         tester.getTopLeft(outer).dy,
@@ -993,6 +996,20 @@ void main() {
       expect(find.text('Example program'), findsNWidgets(3));
       expect(find.text('write'), findsNWidgets(2));
       expect(find.text('Inner instruction 0.0'), findsOneWidget);
+      final rows = find.widgetWithText(ListTile, 'Example program');
+      expect(
+        tester
+            .widgetList<ListTile>(rows)
+            .map(
+              (tile) =>
+                  ((tile.title! as Text).data, (tile.subtitle! as Text).data),
+            ),
+        [
+          ('write', 'Example program'),
+          ('Inner instruction 0.0', 'Example program'),
+          ('write', 'Example program'),
+        ],
+      );
       await tester.tap(find.text('write').last);
       await tester.pumpAndSettle();
       expect(

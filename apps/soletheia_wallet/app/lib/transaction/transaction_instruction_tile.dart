@@ -36,15 +36,15 @@ class TransactionInstructionTile extends StatelessWidget {
       isLast: isLast,
       leading: ProgramAvatar(logo: item.program.logo),
       title: Text(
-        item.programName?.value ??
-            l10n.transactionDetailProgram(
-              item.instruction.programIdIndex.value,
-            ),
+        item.instructionName ?? fallback,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        item.instructionName ?? fallback,
+        item.programName?.value ??
+            l10n.transactionDetailProgram(
+              item.instruction.programIdIndex.value,
+            ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
