@@ -467,6 +467,8 @@
   "@programIdlReturns": {"description": "Return type of an instruction."},
   "programIdlInstructionAccounts": "Accounts",
   "@programIdlInstructionAccounts": {"description": "Ordered accounts referenced by the instruction."},
+  "programIdlInstructionAccountType": "Account type",
+  "@programIdlInstructionAccountType": {"description": "Label for the link to the account definition referenced by an IDL instruction."},
   "programIdlFields": "Fields",
   "@programIdlFields": {"description": "Fields of an IDL data structure."},
   "programIdlVariants": "Variants",

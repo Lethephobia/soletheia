@@ -563,7 +563,7 @@ void main() {
     },
   );
 
-  testWidgets('uses a linked Codama account PDA in both reference views', (
+  testWidgets('follows a Codama account link and its type, retaining the PDA', (
     tester,
   ) async {
     final container = await start(tester, 1280);
@@ -574,7 +574,7 @@ void main() {
           ProgramIdlAccount.codama(
             name: 'Vault',
             pda: 'vault',
-            data: ProgramIdlType.struct([]),
+            data: ProgramIdlType.defined(name: 'MintType'),
           ),
         ],
         pdas: const {
@@ -599,10 +599,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('PDA · Writable'), findsOneWidget);
     expect(find.text('[owner]'), findsOneWidget);
-    router.go('$location/idl/accounts/Vault');
+    expect(find.text('Account type'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.text('Vault')).dy,
+      lessThan(tester.getTopLeft(find.text('Seeds')).dy),
+    );
+    final instruction = router.state.uri;
+    await tester.tap(find.text('Vault'));
     await tester.pumpAndSettle();
     expect(find.text('PDA'), findsOneWidget);
     expect(find.text('[owner]'), findsOneWidget);
+    final definition = router.state.uri;
+    expect(definition.queryParameters['account'], 'Vault');
+    await tester.tap(find.text('MintType'));
+    await tester.pumpAndSettle();
+    expect(find.text('decimals'), findsOneWidget);
+    final back = find.descendant(
+      of: find.byType(ProgramIdlDetailView),
+      matching: find.byType(BackButton),
+    );
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(router.state.uri, definition);
+    expect(find.text('PDA'), findsOneWidget);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(router.state.uri, instruction);
+    expect(find.text('PDA · Writable'), findsOneWidget);
+  });
+
+  testWidgets('only links explicit, locally resolved account definitions', (
+    tester,
+  ) async {
+    final container = await start(tester, 390);
+    final router = container.read(routerProvider);
+    reader.updates.add(
+      document.copyWith(
+        accounts: const [
+          ProgramIdlAccount.codama(
+            name: 'Vault',
+            docs: ['Stores the balance.'],
+            data: ProgramIdlType.struct([]),
+          ),
+        ],
+        instructions: [
+          ProgramIdlInstruction.codama(
+            name: 'deposit',
+            accounts: [
+              for (final (name, link) in [
+                ('source', 'Vault'),
+                ('Vault', null),
+                ('external', 'anotherProgram.Vault'),
+                ('unknown', 'Missing'),
+              ])
+                ProgramIdlInstructionAccount.codama(
+                  name: name,
+                  accountLink: link,
+                  isWritable: false,
+                  isSigner: ProgramIdlSigner.notRequired,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    router.go('$location/idl/instructions/deposit');
+    await tester.pumpAndSettle();
+    expect(find.text('Account type'), findsOneWidget);
+    expect(find.text('Seeds'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: memberSurface('source'),
+        matching: find.text('Vault'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Stores the balance.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('source'), findsOneWidget);
   });
 
   testWidgets('places notes below argument types and account flags', (

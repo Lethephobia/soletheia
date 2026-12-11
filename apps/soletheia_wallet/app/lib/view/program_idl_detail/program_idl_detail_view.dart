@@ -30,10 +30,8 @@ class ProgramIdlDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(programIdlViewModelProvider(programId));
     final l10n = AppLocalizations.of(context);
-    final category = route.types.isEmpty
-        ? route.category
-        : ProgramIdlCategory.types;
-    final id = route.types.lastOrNull ?? route.entry;
+    final category = route.currentCategory;
+    final id = route.currentEntry;
     final error = category == ProgramIdlCategory.errors
         ? result.value?.errors.where((e) => e.code.toString() == id).firstOrNull
         : null;
@@ -150,11 +148,12 @@ class ProgramIdlDetailView extends ConsumerWidget {
             ProgramIdlInstructionAccounts(
               accounts: item.accounts,
               pdas: idl.pdas,
-              accountPdas: {
-                for (final account in idl.accounts)
-                  if (account case CodamaIdlAccount(:final pda?))
-                    account.name: pda,
+              accountDefinitions: {
+                for (final account
+                    in idl.accounts.whereType<CodamaIdlAccount>())
+                  account.name: account,
               },
+              onOpenAccount: (name) => route.openAccount(context, name),
               remaining: remaining,
             ),
           );

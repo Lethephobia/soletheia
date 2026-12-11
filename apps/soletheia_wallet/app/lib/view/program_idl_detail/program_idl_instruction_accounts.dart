@@ -2,6 +2,8 @@ import 'package:application/program.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../token.dart';
+import 'program_idl_definition_link.dart';
 import 'program_idl_definition_section.dart';
 import 'program_idl_member.dart';
 import 'program_idl_member_list.dart';
@@ -12,14 +14,16 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
     super.key,
     required this.accounts,
     required this.pdas,
-    required this.accountPdas,
+    required this.accountDefinitions,
+    required this.onOpenAccount,
     this.remaining = const [],
   });
 
   final List<ProgramIdlInstructionAccount> accounts;
   final List<ProgramIdlRemainingAccounts> remaining;
   final Map<String, ProgramIdlPda> pdas;
-  final Map<String, String> accountPdas;
+  final Map<String, CodamaIdlAccount> accountDefinitions;
+  final ValueChanged<String> onOpenAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +83,8 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
         case CodamaIdlInstructionAccount():
           final value = item.defaultValue;
           final pda = value is PdaIdlValue ? value : null;
-          final target = pda?.name ?? accountPdas[item.accountLink];
+          final account = accountDefinitions[item.accountLink];
+          final target = pda?.name ?? account?.pda;
           final program = pda?.program;
           yield ProgramIdlMember(
             name: name,
@@ -95,15 +100,29 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
                 _ => l10n.programIdlPda,
               },
             ),
-            details: target == null
+            details: account == null && target == null
                 ? null
-                : ProgramIdlPdaDetails(
-                    definition:
-                        pda?.definition ??
-                        (program == null ? pdas[target] : null),
-                    name: program == null ? target : '$program.$target',
-                    seeds: pda?.seeds ?? const {},
-                    programId: pda?.programId,
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (account != null) ...[
+                        TokenFieldLabel(l10n.programIdlInstructionAccountType),
+                        ProgramIdlDefinitionLink(
+                          name: account.name,
+                          onOpen: onOpenAccount,
+                        ),
+                        if (target != null) const SizedBox(height: 8),
+                      ],
+                      if (target != null)
+                        ProgramIdlPdaDetails(
+                          definition:
+                              pda?.definition ??
+                              (program == null ? pdas[target] : null),
+                          name: program == null ? target : '$program.$target',
+                          seeds: pda?.seeds ?? const {},
+                          programId: pda?.programId,
+                        ),
+                    ],
                   ),
           );
       }

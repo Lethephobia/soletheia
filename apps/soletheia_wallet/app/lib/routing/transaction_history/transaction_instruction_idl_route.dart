@@ -5,11 +5,13 @@ class TransactionInstructionIdlRoute extends RelativeGoRouteData
   const TransactionInstructionIdlRoute({
     required this.programId,
     required this.entry,
+    this.account,
     this.types = const [],
   });
 
   final String programId;
   final String entry;
+  final String? account;
   final List<String> types;
 
   @override
@@ -17,6 +19,7 @@ class TransactionInstructionIdlRoute extends RelativeGoRouteData
     return ProgramIdlEntryRoute(
       category: ProgramIdlCategory.instructions,
       entry: entry,
+      account: account,
       types: types,
     )._buildDetail(context, state, programId);
   }

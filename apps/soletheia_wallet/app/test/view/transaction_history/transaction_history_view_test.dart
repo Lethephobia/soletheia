@@ -1191,6 +1191,13 @@ void main() {
           source: ProgramIdlSource.canonicalPmp,
           authority: null,
           json: const ProgramIdlJson('{}'),
+          accounts: const [
+            ProgramIdlAccount.codama(
+              name: 'Recipient',
+              docs: ['A recipient account.'],
+              data: ProgramIdlType.struct([]),
+            ),
+          ],
           instructions: const [
             ProgramIdlInstruction.anchor(
               name: 'send',
@@ -1224,6 +1231,7 @@ void main() {
               accounts: [
                 ProgramIdlInstructionAccount.codama(
                   name: 'recipient',
+                  accountLink: 'Recipient',
                   docs: ['Receives the tokens.'],
                   isWritable: true,
                   isSigner: ProgramIdlSigner.notRequired,
@@ -1332,6 +1340,19 @@ void main() {
           (2, false, true),
         ],
       );
+      await tester.tap(find.text('Canonical PMP'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Recipient'));
+      await tester.pumpAndSettle();
+      expect(find.text('A recipient account.'), findsOneWidget);
+      expect(find.byType(TransactionHistoryView), findsOneWidget);
+      expect(find.byType(ProgramIdlReferenceView), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Account type'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionInstructionDetailView), findsOneWidget);
       expect(idls.programs, [second]);
       expect(reader.requests, hasLength(1));
     },

@@ -2,6 +2,7 @@ import 'package:application/program.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../program/program_idl_type_formatter.dart';
+import 'program_idl_definition_link.dart';
 
 class ProgramIdlTypeLabel extends StatelessWidget {
   const ProgramIdlTypeLabel({
@@ -31,16 +32,7 @@ class ProgramIdlTypeLabel extends StatelessWidget {
               WidgetSpan(
                 alignment: PlaceholderAlignment.baseline,
                 baseline: TextBaseline.alphabetic,
-                child: InkWell(
-                  onTap: () => onOpen(text),
-                  child: Text(
-                    text,
-                    style: style?.copyWith(
-                      color: theme.colorScheme.primary,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
+                child: ProgramIdlDefinitionLink(name: text, onOpen: onOpen),
               )
             else
               TextSpan(text: text),
