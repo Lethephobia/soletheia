@@ -11,7 +11,7 @@ import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart' show ProgramAvatar;
 import 'package:soletheia/routing/router.dart';
-import 'package:soletheia/token.dart' show TokenAvatar;
+import 'package:soletheia/token.dart' show TokenAmountLabel, TokenAvatar;
 import 'package:soletheia/view.dart';
 
 import '../../support/pump_wallet_widget.dart';
@@ -510,6 +510,53 @@ void main() {
     );
   }
 
+  testWidgets('distinguishes wrapped SOL reserves and unscaled token amounts', (
+    tester,
+  ) async {
+    final address = key(6);
+    final token = TokenAccount(
+      address: TokenAccountAddress(address),
+      lamports: Lamports(BigInt.from(1002039280)),
+      data: data,
+      owner: wallet.address,
+      program: TokenProgram.original,
+      mint: MintAccountAddress(
+        AccountAddress.fromBase58(
+          'So11111111111111111111111111111111111111112',
+        ),
+      ),
+      amount: TokenAmount(BigInt.from(1000000000)),
+      isNative: Lamports(BigInt.from(2039280)),
+      delegate: system,
+      delegatedAmount: TokenAmount(BigInt.from(123456789)),
+      closeAuthority: owner,
+      isAssociated: false,
+    );
+    reader.accounts[address] = Account.data(DataAccount.token(token));
+    final container = await start(tester);
+    final router = container.read(routerProvider);
+    router.go('/tokens/account/${address.toBase58()}');
+    await tester.pumpAndSettle();
+
+    for (final text in [
+      'Amount (base units)',
+      '1,000,000,000',
+      'SOL balance',
+      '1.00203928 SOL',
+      'Is native',
+      'Yes',
+      'Rent-exempt reserve',
+      '0.00203928 SOL',
+      '2,039,280 lamports',
+      'Delegated amount (base units)',
+      '123,456,789',
+    ]) {
+      expect(find.text(text), findsOneWidget);
+    }
+    await follow(tester, owner, 'Data account');
+    expect(find.text('Data size'), findsOneWidget);
+  });
+
   testWidgets(
     'opens non-wallet token, mint and metadata accounts and retries failed lookups',
     (tester) async {
@@ -535,6 +582,8 @@ void main() {
         program: TokenProgram.original,
         mint: mintAddress,
         amount: TokenAmount(BigInt.from(1250)),
+        delegate: owner,
+        delegatedAmount: TokenAmount(BigInt.from(345)),
         isAssociated: true,
       );
       reader.accounts[tokenAddress] = Account.data(DataAccount.token(token));
@@ -579,8 +628,20 @@ void main() {
       updates.add(reader.accounts[tokenAddress]);
       await tester.pumpAndSettle();
       expect(find.text('12.5 OTHER'), findsOneWidget);
+      expect(find.text('3.45 OTHER'), findsOneWidget);
+      expect(
+        find.widgetWithText(AccountListTile, 'Data account'),
+        findsOneWidget,
+      );
       expect(find.text('0.00203928 SOL'), findsOneWidget);
       expect(find.text('2,039,280 lamports'), findsOneWidget);
+      for (final text in ['12.5 OTHER', '3.45 OTHER', '0.00203928 SOL']) {
+        final label = find.widgetWithText(TokenAmountLabel, text);
+        final theme = Theme.of(tester.element(label));
+        final style = tester.widget<TokenAmountLabel>(label).symbolStyle;
+        expect(style?.fontSize, theme.textTheme.bodyMedium?.fontSize);
+        expect(style?.color, theme.colorScheme.onSurfaceVariant);
+      }
       updates.addError(AccountReadFailed(Exception()));
       await pumpUpdates(tester);
       expect(find.text('12.5 OTHER'), findsOneWidget);

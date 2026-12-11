@@ -19,7 +19,7 @@ class TokenAccountTile extends StatelessWidget {
   final String symbol;
   final TokenImageUri? image;
 
-  static const _maxBalanceWidthFraction = 1 / 3;
+  static const _maxAmountWidthFraction = 1 / 3;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,7 @@ class TokenAccountTile extends StatelessWidget {
       account.amount.toDecimalString(decimals),
       l10n.localeName,
     );
-    final balance = symbol.isEmpty
+    final amountLabel = symbol.isEmpty
         ? amount
         : l10n.tokenAmountWithSymbol(amount, symbol);
     return LayoutBuilder(
@@ -47,13 +47,13 @@ class TokenAccountTile extends StatelessWidget {
           subtitle: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: constraints.maxWidth * _maxBalanceWidthFraction,
+              maxWidth: constraints.maxWidth * _maxAmountWidthFraction,
             ),
             child: Tooltip(
-              message: balance,
+              message: amountLabel,
               excludeFromSemantics: true,
               child: Text(
-                balance,
+                amountLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,

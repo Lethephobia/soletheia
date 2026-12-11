@@ -23,9 +23,14 @@ sealed class TokenAccount extends AccountPayload with _$TokenAccount {
     required TokenProgram program,
     required MintAccountAddress mint,
     required TokenAmount amount,
+    required TokenAmount delegatedAmount,
     required bool isAssociated,
     @Default(false) bool frozen,
     AccountAddress? delegate,
+
+    /// Rent-exempt reserve for wrapped SOL, or null for non-native tokens.
+    Lamports? isNative,
+    AccountAddress? closeAuthority,
   }) = _TokenAccount;
 
   @override

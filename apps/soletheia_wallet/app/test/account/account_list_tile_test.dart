@@ -68,6 +68,7 @@ void main() {
       program: first.program,
       mint: first.address,
       amount: TokenAmount(BigInt.one),
+      delegatedAmount: TokenAmount(BigInt.zero),
       isAssociated: false,
     );
     final chain = TestChainAccounts([]);

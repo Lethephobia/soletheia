@@ -49,6 +49,7 @@ class _Holdings implements FungibleTokenHoldingReader {
               owner: owner,
               mint: mint,
               amount: TokenAmount(BigInt.from(amount)),
+              delegatedAmount: TokenAmount(BigInt.zero),
               isAssociated: true,
             ),
           ],

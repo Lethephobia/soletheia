@@ -29,10 +29,13 @@ class TokenAccountDecoder {
       return null;
     }
     final data = ByteData.sublistView(bytes);
+    final delegateTag = data.getUint32(72, Endian.little);
+    final nativeTag = data.getUint32(109, Endian.little);
+    final closeAuthorityTag = data.getUint32(129, Endian.little);
     if ((bytes[108] != 1 && bytes[108] != 2) ||
-        data.getUint32(72, Endian.little) > 1 ||
-        data.getUint32(109, Endian.little) > 1 ||
-        data.getUint32(129, Endian.little) > 1) {
+        delegateTag > 1 ||
+        nativeTag > 1 ||
+        closeAuthorityTag > 1) {
       return null;
     }
     final owner = AccountAddress(Uint8List.sublistView(bytes, 32, 64));
@@ -50,15 +53,22 @@ class TokenAccountDecoder {
       data: account.data,
       owner: owner,
       frozen: bytes[108] == 2,
-      delegate: data.getUint32(72, Endian.little) == 1
+      delegate: delegateTag == 1
           ? AccountAddress(Uint8List.sublistView(bytes, 76, 108))
+          : null,
+      isNative: nativeTag == 1 ? Lamports(_u64(data, 113)) : null,
+      delegatedAmount: TokenAmount(_u64(data, 121)),
+      closeAuthority: closeAuthorityTag == 1
+          ? AccountAddress(Uint8List.sublistView(bytes, 133, 165))
           : null,
       program: program,
       mint: mint,
-      amount: TokenAmount(
-        BigInt.from(data.getUint64(64, Endian.little)).toUnsigned(64),
-      ),
+      amount: TokenAmount(_u64(data, 64)),
       isAssociated: account.address.toBase58() == associated,
     );
+  }
+
+  static BigInt _u64(ByteData data, int offset) {
+    return BigInt.from(data.getUint64(offset, Endian.little)).toUnsigned(64);
   }
 }

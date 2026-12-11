@@ -14,6 +14,7 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/token_avatar.dart';
+import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/token/token_detail_section.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
@@ -120,6 +121,7 @@ class _Tokens implements FungibleTokenHoldingReader {
             data: AccountData(Uint8List(0)),
             program: program,
             owner: owner,
+            delegatedAmount: TokenAmount(BigInt.zero),
             isAssociated: true,
             address: TokenAccountAddress(
               AccountAddress(Uint8List(32)..last = 128),
@@ -133,6 +135,7 @@ class _Tokens implements FungibleTokenHoldingReader {
               data: AccountData(Uint8List(0)),
               program: program,
               owner: owner,
+              delegatedAmount: TokenAmount(BigInt.zero),
               isAssociated: false,
               address: TokenAccountAddress(
                 AccountAddress(Uint8List(32)..[31] = 128 + i),
@@ -248,7 +251,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        for (final value in ['Yes', 'No']) {
+        for (final value in ['Yes', 'Rent-exempt reserve', 'Token balance']) {
           expect(
             find.descendant(of: page, matching: find.text(value)),
             findsNothing,
@@ -258,14 +261,32 @@ void main() {
           'Token account address',
           'Owner',
           'Mint',
-          'Token balance',
-          amount,
+          'Amount',
+          'Is native',
+          'No',
+          'Delegate',
+          'Delegated amount',
+          'Close authority',
           'SOL balance',
           '0 SOL',
           '0 lamports',
         ]) {
           expect(
             find.descendant(of: page, matching: find.text(value)),
+            findsOneWidget,
+          );
+        }
+        for (final (label, value) in [
+          ('Amount', amount),
+          ('Delegated amount', '0'),
+          ('Delegate', 'None'),
+          ('Close authority', 'None'),
+        ]) {
+          expect(
+            find.descendant(
+              of: find.widgetWithText(TokenDetailField, label),
+              matching: find.text(value),
+            ),
             findsOneWidget,
           );
         }
@@ -290,6 +311,24 @@ void main() {
         }
         final programTile = find.widgetWithText(ListTile, program.programId);
         await tester.ensureVisible(programTile);
+        await tester.pumpAndSettle();
+        final divider = find.descendant(
+          of: page,
+          matching: find.byType(Divider),
+        );
+        expect(divider, findsOneWidget);
+        expect(
+          tester.getBottomLeft(programTile).dy,
+          lessThan(tester.getCenter(divider).dy),
+        );
+        expect(
+          tester.getCenter(divider).dy,
+          lessThan(tester.getTopLeft(find.text('Delegate')).dy),
+        );
+        expect(
+          tester.getBottomLeft(find.text('Delegate')).dy,
+          lessThan(tester.getTopLeft(find.text('Delegated amount')).dy),
+        );
         await tester.tap(programTile);
         await tester.pumpAndSettle();
         expect(

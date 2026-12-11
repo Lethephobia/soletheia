@@ -27,6 +27,7 @@ NftStandard testToken2022NftStandard({
       program: TokenProgram.token2022,
       mint: address,
       amount: TokenAmount(BigInt.one),
+      delegatedAmount: TokenAmount(BigInt.zero),
       isAssociated: false,
     ),
   );

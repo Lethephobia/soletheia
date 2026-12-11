@@ -133,7 +133,68 @@ void main() {
         expect(payload.mint, mint);
         expect(payload.address.value, ata);
         expect(payload.amount.value, maxU64);
+        expect(payload.isNative, isNull);
+        expect(payload.delegatedAmount, TokenAmount(BigInt.zero));
+        expect(payload.closeAuthority, isNull);
         expect(payload.isAssociated, isTrue);
+      },
+    );
+
+    test(
+      'decodes the ${program.name} native reserve and authorities',
+      () async {
+        final delegate = AccountAddress(Uint8List(32)..last = 3);
+        final closeAuthority = AccountAddress(
+          Uint8List.fromList(List.generate(32, (i) => i + 1)),
+        );
+        final extended = program == TokenProgram.token2022;
+        final bytes = Uint8List(extended ? 170 : 165)
+          ..setAll(0, mint.value.bytes)
+          ..setAll(32, owner.bytes)
+          ..[72] = 1
+          ..setAll(76, delegate.bytes)
+          ..[108] = 1
+          ..[109] = 1
+          ..fillRange(121, 129, 0xff)
+          ..[129] = 1
+          ..setAll(133, closeAuthority.bytes);
+        ByteData.sublistView(bytes).setUint64(113, 2039280, Endian.little);
+        if (extended) {
+          bytes[165] = 2;
+          bytes[166] = 7;
+        }
+        final account = await AccountDecoder.read(
+          info(program.programId, bytes),
+        ) as DataAccountVariant;
+        final payload = (account.value as TokenAccountVariant).value;
+        expect(payload.isNative, Lamports(BigInt.from(2039280)));
+        expect(payload.delegatedAmount, TokenAmount(maxU64));
+        expect(payload.delegate, delegate);
+        expect(payload.closeAuthority, closeAuthority);
+      },
+    );
+
+    test(
+      'honors ${program.name} option tags even with stale payloads',
+      () async {
+        final bytes = Uint8List(165)
+          ..[108] = 1
+          ..fillRange(113, 121, 0xff)
+          ..fillRange(133, 165, 0xff);
+        final account = await AccountDecoder.read(
+          info(program.programId, bytes),
+        ) as DataAccountVariant;
+        final payload = (account.value as TokenAccountVariant).value;
+        expect(payload.isNative, isNull);
+        expect(payload.closeAuthority, isNull);
+
+        for (final offset in [109, 129]) {
+          final invalid = Uint8List.fromList(bytes)..[offset + 1] = 1;
+          final result = await AccountDecoder.read(
+            info(program.programId, invalid),
+          ) as DataAccountVariant;
+          expect(result.value, isA<OtherDataAccountVariant>());
+        }
       },
     );
   }

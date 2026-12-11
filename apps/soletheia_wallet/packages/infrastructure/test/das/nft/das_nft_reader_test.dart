@@ -507,6 +507,7 @@ void main() {
           program: TokenProgram.original,
           mint: MintAccountAddress(address(2)),
           amount: TokenAmount(BigInt.one),
+          delegatedAmount: TokenAmount(BigInt.zero),
           isAssociated: true,
         );
         final snapshots = <List<Nft>>[];
@@ -1002,6 +1003,7 @@ void main() {
         mint: mint.address,
         program: mint.program,
         amount: TokenAmount(BigInt.one),
+        delegatedAmount: TokenAmount(BigInt.zero),
         isAssociated: true,
       );
       var done = false;
@@ -1087,6 +1089,7 @@ void main() {
         program: mint.program,
         mint: mint.address,
         amount: TokenAmount(BigInt.one),
+        delegatedAmount: TokenAmount(BigInt.zero),
         isAssociated: false,
       );
       final empty = account.copyWith(

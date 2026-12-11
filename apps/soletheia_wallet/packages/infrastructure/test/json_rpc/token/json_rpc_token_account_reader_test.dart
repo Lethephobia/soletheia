@@ -185,12 +185,16 @@ void main() {
     balances = StreamIterator(reader.watchByOwner(owner));
   }
 
-  test('reads the frozen state and delegate from SPL accounts', () async {
+  test('reads frozen state, delegation and close authority by owner', () async {
     final delegate = AccountAddress(Uint8List(32)..last = 77);
+    final closeAuthority = AccountAddress(Uint8List(32)..last = 78);
     final bytes = tokenBytes(ownerText, '1')
       ..[72] = 1
       ..setAll(76, delegate.bytes)
-      ..[108] = 2;
+      ..[108] = 2
+      ..[129] = 1
+      ..setAll(133, closeAuthority.bytes);
+    ByteData.sublistView(bytes).setUint64(121, 123456, Endian.little);
     final entry = token(ownerText, '1');
     (entry['account']! as Map<String, Object>)['data'] = [
       base64Encode(bytes),
@@ -202,6 +206,12 @@ void main() {
     await subscribed.future;
     expect(balances.current.single.frozen, isTrue);
     expect(balances.current.single.delegate, delegate);
+    expect(
+      balances.current.single.delegatedAmount,
+      TokenAmount(BigInt.from(123456)),
+    );
+    expect(balances.current.single.closeAuthority, closeAuthority);
+    expect(balances.current.single.isNative, isNull);
   });
 
   test('identifies the associated address for each token program', () async {
@@ -268,6 +278,7 @@ void main() {
             data: AccountData(tokenBytes(ownerText, raw)),
             program: TokenProgram.original,
             owner: owner,
+            delegatedAmount: TokenAmount(BigInt.zero),
             isAssociated: false,
             address: TokenAccountAddress(
               AccountAddress(Uint8List(32)..last = key),

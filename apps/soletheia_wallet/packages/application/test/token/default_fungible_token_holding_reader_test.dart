@@ -43,6 +43,7 @@ void main() {
       data: AccountData(Uint8List(0)),
       program: TokenProgram.original,
       owner: owner,
+      delegatedAmount: TokenAmount(BigInt.zero),
       isAssociated: false,
       address: TokenAccountAddress(owner),
       mint: mint,
