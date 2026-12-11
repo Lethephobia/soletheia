@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
@@ -8,6 +11,117 @@ import 'package:test/test.dart';
 
 void main() {
   final endpoint = Uri.parse('https://rpc.example');
+  final rateLimited = throwsA(
+    isA<JsonRpcHttpError>().having(
+      (error) => error.statusCode,
+      'statusCode',
+      429,
+    ),
+  );
+
+  test('shares Retry-After across methods but not other RPC clients', () {
+    fakeAsync((time) {
+      final calls = <String>[];
+      final transport = MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        calls.add(body['method'] as String);
+        if (calls.length == 1) {
+          return http.Response('', 429, headers: {'Retry-After': '10'});
+        }
+        return http.Response(
+          jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': 42}),
+          200,
+        );
+      });
+      addTearDown(transport.close);
+      final rpc = JsonRpcClient(endpoint, client: transport);
+      final other = JsonRpcClient(
+        Uri.parse('https://other.example'),
+        client: transport,
+      );
+      unawaited(expectLater(rpc.call(const _Echo('first')), rateLimited));
+      time.flushMicrotasks();
+      unawaited(expectLater(rpc.call(const _Echo('second')), completes));
+      unawaited(expectLater(other.call(const _Echo('other')), completes));
+      time.elapse(const Duration(seconds: 7));
+      unawaited(expectLater(rpc.call(const _Echo('third')), completes));
+      time.elapse(const Duration(milliseconds: 2999));
+      expect(calls, ['first', 'other']);
+      time.elapse(const Duration(milliseconds: 1));
+      expect(calls, ['first', 'other', 'second', 'third']);
+    });
+  });
+
+  test('overlapping 429s can extend but never shorten an existing wait', () {
+    final start = DateTime.utc(2026, 1, 1);
+    fakeAsync((time) {
+      var calls = 0;
+      final later = Completer<http.Response>();
+      final shorter = Completer<http.Response>();
+      final transport = MockClient((request) async {
+        return switch (++calls) {
+          1 => http.Response('', 429, headers: {'retry-after': '2'}),
+          2 => later.future,
+          3 => shorter.future,
+          _ => http.Response('', 429),
+        };
+      });
+      addTearDown(transport.close);
+      final rpc = JsonRpcClient(endpoint, client: transport);
+      for (var i = 0; i < 3; i++) {
+        unawaited(expectLater(rpc.call(const _Echo('parallel')), rateLimited));
+      }
+      time.flushMicrotasks();
+      expect(calls, 3);
+      unawaited(expectLater(rpc.call(const _Echo('waiting')), rateLimited));
+      time.elapse(const Duration(seconds: 1));
+      later.complete(
+        http.Response(
+          '',
+          429,
+          headers: {
+            'retry-after': HttpDate.format(
+              start.add(const Duration(seconds: 6)),
+            ),
+          },
+        ),
+      );
+      time.flushMicrotasks();
+      shorter.complete(http.Response('', 429, headers: {'retry-after': '2'}));
+      time.elapse(const Duration(seconds: 4));
+      expect(calls, 3);
+      time.elapse(const Duration(seconds: 1));
+      expect(calls, 4);
+    }, initialTime: start);
+  });
+
+  test(
+    'invalid, absent or expired Retry-After leaves retries to the caller',
+    () {
+      fakeAsync((time) {
+        final values = [
+          null,
+          'invalid',
+          '-2',
+          '0',
+          'Sun, 06 Nov 1994 08:49:37 GMT',
+        ];
+        var calls = 0;
+        final transport = MockClient((request) async {
+          final value = values[calls++];
+          return http.Response('', 429, headers: {'retry-after': ?value});
+        });
+        addTearDown(transport.close);
+        final rpc = JsonRpcClient(endpoint, client: transport);
+        for (var i = 0; i < values.length; i++) {
+          unawaited(expectLater(rpc.call(const _Echo('read')), rateLimited));
+          time.flushMicrotasks();
+          expect(calls, i + 1);
+        }
+      }, initialTime: DateTime.utc(2026));
+    },
+  );
+
   test('correlates parallel calls and accepts a null result', () async {
     final ids = <String>{};
     final transport = MockClient((request) async {

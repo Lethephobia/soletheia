@@ -242,7 +242,7 @@ void main() {
     );
   });
 
-  testWidgets('replaces only the leading avatar during account retries', (
+  testWidgets('shows retry progress only before the first account result', (
     tester,
   ) async {
     final reader = _AccountReader();
@@ -276,36 +276,39 @@ void main() {
         data: AccountData(Uint8List(0)),
       ),
     );
-    for (final hasPrevious in [false, true]) {
-      reader.accounts.addError(AccountReadFailed(Exception()));
-      await tester.pump();
-      await tester.pump();
-      expect(avatar, findsNothing);
-      expect(tester.getCenter(progress), avatarRect.center);
-      expect(tester.getRect(subtitle), addressRect);
-      expect(
-        find.text(hasPrevious ? 'System account' : 'Account'),
-        findsOneWidget,
-      );
-      expect(
-        tester.widget<CircularProgressIndicator>(progress).semanticsLabel,
-        'Retrying account lookup',
-      );
-      await tester.pump(const Duration(seconds: 1));
-      expect(reader.attempts, hasPrevious ? 3 : 2);
-      expect(progress, findsOneWidget);
-
-      reader.accounts.add(account);
-      await tester.pumpAndSettle();
-      expect(progress, findsNothing);
-      expect(tester.getRect(find.byType(AccountAddressAvatar)), avatarRect);
-      expect(tester.getRect(subtitle), addressRect);
-    }
-    // An explicit refresh can carry both the last value and the previous error.
     reader.accounts.addError(AccountReadFailed(Exception()));
     await tester.pump();
     await tester.pump();
+    expect(avatar, findsNothing);
+    expect(tester.getCenter(progress), avatarRect.center);
+    expect(tester.getRect(subtitle), addressRect);
+    expect(find.text('Account'), findsOneWidget);
+    expect(
+      tester.widget<CircularProgressIndicator>(progress).semanticsLabel,
+      'Retrying account lookup',
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(reader.attempts, 2);
     expect(progress, findsOneWidget);
+
+    reader.accounts.add(account);
+    await tester.pumpAndSettle();
+    expect(progress, findsNothing);
+    expect(tester.getRect(find.byType(AccountAddressAvatar)), avatarRect);
+    expect(tester.getRect(subtitle), addressRect);
+
+    reader.accounts.addError(AccountReadFailed(Exception()));
+    await tester.pump();
+    await tester.pump();
+    expect(progress, findsNothing);
+    expect(find.text('System account'), findsOneWidget);
+    expect(tester.getRect(find.byType(AccountAddressAvatar)), avatarRect);
+    await tester.pump(const Duration(seconds: 1));
+    expect(reader.attempts, 3);
+    expect(progress, findsNothing);
+    expect(find.byType(AccountAddressAvatar), findsOneWidget);
+
+    // An explicit refresh can carry both the last value and the previous error.
     container.invalidate(accountProvider(address.toBase58()));
     await tester.pump();
     await tester.pump();
@@ -319,5 +322,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.search_off), findsOneWidget);
     expect(progress, findsNothing);
+
+    reader.accounts.addError(AccountReadFailed(Exception()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byIcon(Icons.search_off), findsOneWidget);
+    expect(progress, findsNothing);
+    reader.accounts.add(account);
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountAddressAvatar), findsOneWidget);
   });
 }

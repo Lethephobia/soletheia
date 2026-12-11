@@ -26,8 +26,9 @@ AccountListTileViewState accountListTileViewModel(Ref ref, String address) {
       ),
       _ => null,
     },
-    isNotFound: result is AsyncData && account == null,
+    isNotFound: result.hasValue && !result.isReloading && account == null,
     isRetrying:
+        !result.hasValue &&
         result is AsyncError &&
         !result.isLoading &&
         result.error is AccountReaderException,
