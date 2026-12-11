@@ -17,6 +17,8 @@ import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/transaction/transaction_account_tile.dart';
 import 'package:soletheia/view/account_detail.dart';
+import 'package:soletheia/view/program_idl_detail.dart';
+import 'package:soletheia/view/program_idl_reference.dart';
 import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_history.dart';
 import 'package:soletheia/view/transaction_instruction_detail.dart';
@@ -963,11 +965,19 @@ void main() {
         authority: null,
         json: const ProgramIdlJson('{}'),
         name: const ProgramName('Example program'),
+        types: const [
+          ProgramIdlTypeDef(
+            name: 'WriteResult',
+            docs: ['Result of writing the count.'],
+            type: ProgramIdlType.primitive('u8'),
+          ),
+        ],
         instructions: const [
           ProgramIdlInstruction.anchor(
             name: 'write',
             docs: ['Writes the count.', '', 'The count is unsigned.'],
             discriminator: ProgramIdlDiscriminator([1, 2]),
+            returns: ProgramIdlType.defined(name: 'WriteResult'),
             args: [
               ProgramIdlField(
                 name: 'count',
@@ -992,18 +1002,52 @@ void main() {
       expect(find.widgetWithText(AppBar, 'write'), findsOneWidget);
       expect(find.text('Arguments'), findsNothing);
       expect(find.text('count · u8'), findsOneWidget);
-      await tester.tap(find.text('Canonical PMP'));
-      await tester.pumpAndSettle();
-      final uri = container.read(routerProvider).state.uri;
-      expect(uri.path, endsWith('/idl/instructions/write'));
-      expect(uri.queryParameters['programId'], second.toBase58());
-      expect(find.text('Arguments'), findsOneWidget);
-      expect(find.text('count'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('IDL reference'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      final router = container.read(routerProvider);
+      final instruction = router.state.uri;
+      for (final width in [360.0, 1600.0]) {
+        tester.view.physicalSize = Size(width, 1500);
+        await tester.pumpAndSettle();
+        final list = find.byType(TransactionHistoryView);
+        final previousList = width == 1600 ? tester.element(list) : null;
+        await tester.tap(find.text('Canonical PMP'));
+        await tester.pumpAndSettle();
+        final uri = router.state.uri;
+        expect(
+          uri.path,
+          '${instruction.path}/program/${second.toBase58()}/idl/instructions/write',
+        );
+        expect(find.byType(ProgramIdlReferenceView), findsNothing);
+        expect(find.byType(ProgramIdlDetailView), findsOneWidget);
+        expect(find.text('Arguments'), findsOneWidget);
+        expect(find.text('count'), findsOneWidget);
+        expect(find.byTooltip('View JSON'), findsOneWidget);
+        if (previousList != null) {
+          expect(tester.element(list), same(previousList));
+          expect(
+            tester.widget<TransactionHistoryView>(list).selectedSignature,
+            entry(2).signature.toBase58(),
+          );
+          expect(
+            tester.getTopRight(list).dx,
+            lessThanOrEqualTo(
+              tester.getTopLeft(find.byType(ProgramIdlDetailView)).dx,
+            ),
+          );
+        } else {
+          expect(list, findsNothing);
+        }
+        await tester.tap(find.text('WriteResult'));
+        await tester.pumpAndSettle();
+        expect(find.text('Result of writing the count.'), findsOneWidget);
+        expect(router.state.uri.path, uri.path);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, uri);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, instruction);
+        expect(find.byType(TransactionInstructionDetailView), findsOneWidget);
+      }
       expect(find.text('Data (Base58)'), findsNothing);
       final dividers = find.descendant(
         of: find.byType(TransactionInstructionDetailView),

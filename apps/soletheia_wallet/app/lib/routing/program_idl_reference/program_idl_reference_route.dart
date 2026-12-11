@@ -5,29 +5,8 @@ class ProgramIdlReferenceRoute extends RelativeGoRouteData
   const ProgramIdlReferenceRoute();
 
   static String programIdOf(GoRouterState state) {
-    return state.pathParameters['addressPath']?.split(',').last ??
-        state.uri.queryParameters['programId'] ??
-        '';
-  }
-
-  static void openInstruction(
-    BuildContext context,
-    AccountAddress programId,
-    String name,
-  ) {
-    final router = GoRouter.of(context);
-    final entry = ProgramIdlEntryRoute(
-      category: ProgramIdlCategory.instructions,
-      entry: name,
-    );
-    final uri = Uri.parse(
-      '${router.state.uri.path}/${const ProgramIdlReferenceRoute().subLocation}/${entry.subLocation}',
-    );
-    router.go(
-      uri
-          .replace(queryParameters: {'programId': programId.toBase58()})
-          .toString(),
-    );
+    return state.pathParameters['programId'] ??
+        state.pathParameters['addressPath']!.split(',').last;
   }
 
   // Overview and definitions are siblings, even when a nested type is open.
@@ -36,18 +15,7 @@ class ProgramIdlReferenceRoute extends RelativeGoRouteData
     final segments = router.state.uri.pathSegments;
     final root = segments.indexOf(const ProgramIdlReferenceRoute().subLocation);
     final base = Uri(pathSegments: ['', ...segments.take(root + 1)]);
-    final target = Uri.parse('$base/${detail.subLocation}');
-    final programId = router.state.uri.queryParameters['programId'];
-    router.go(
-      target
-          .replace(
-            queryParameters: {
-              ...target.queryParametersAll,
-              if (programId != null) 'programId': [programId],
-            },
-          )
-          .toString(),
-    );
+    router.go('$base/${detail.subLocation}');
   }
 
   @override

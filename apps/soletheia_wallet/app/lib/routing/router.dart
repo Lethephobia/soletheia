@@ -69,6 +69,7 @@ part 'transaction_history/transaction_detail_route.dart';
 part 'transaction_history/transaction_history_route.dart';
 part 'transaction_history/transaction_history_shell_route.dart';
 part 'transaction_history/transaction_instruction_detail_route.dart';
+part 'transaction_history/transaction_instruction_idl_route.dart';
 part 'transaction_history/transaction_logs_route.dart';
 part 'wallet_account/token_branch.dart';
 part 'wallet_account/trade_branch.dart';

@@ -35,7 +35,7 @@ const _transactionHistoryShellRoute =
                   path: 'instruction/:position',
                   routes: [
                     _transactionLogsRoute,
-                    _programIdlReferenceShellRoute,
+                    _transactionInstructionIdlRoute,
                     _accountDetailRoute,
                     _clusterSwitchRoute,
                     _settingsRoute,

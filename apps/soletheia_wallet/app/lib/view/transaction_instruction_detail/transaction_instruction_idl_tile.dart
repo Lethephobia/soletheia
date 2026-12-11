@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../program.dart';
-import '../../routing/program_idl_reference.dart';
+import '../../routing/transaction_history.dart';
 import '../../token/token_detail_tile.dart';
 
 class TransactionInstructionIdlTile extends StatelessWidget {
@@ -39,11 +39,10 @@ class TransactionInstructionIdlTile extends StatelessWidget {
       ),
       subtitle: Text(programIdlSourceLabel(l10n, source)),
       onTap: () {
-        ProgramIdlReferenceRoute.openInstruction(
-          context,
-          programId,
-          definition.name,
-        );
+        TransactionInstructionIdlRoute(
+          programId: programId.toBase58(),
+          entry: definition.name,
+        ).goRelative(context);
       },
     );
   }

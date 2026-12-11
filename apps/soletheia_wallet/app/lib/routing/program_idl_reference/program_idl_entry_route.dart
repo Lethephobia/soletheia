@@ -31,7 +31,18 @@ class ProgramIdlEntryRoute extends RelativeGoRouteData
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    final programId = ProgramIdlReferenceRoute.programIdOf(state);
+    return _buildDetail(
+      context,
+      state,
+      ProgramIdlReferenceRoute.programIdOf(state),
+    );
+  }
+
+  Widget _buildDetail(
+    BuildContext context,
+    GoRouterState state,
+    String programId,
+  ) {
     void back() {
       ProgramIdlEntryRoute(
         category: category,

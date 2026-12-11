@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/program_idl_reference.dart';
+import '../../shell/program_idl_reference.dart';
 
 class ProgramIdlScaffold extends StatelessWidget {
   const ProgramIdlScaffold({
@@ -23,6 +24,8 @@ class ProgramIdlScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
+    final reference = context
+        .findAncestorWidgetOfExactType<ProgramIdlReferenceShell>();
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
     final scaffold = Scaffold(
@@ -47,7 +50,7 @@ class ProgramIdlScaffold extends StatelessWidget {
           ],
         ),
         actions: [
-          if (!wide)
+          if (!wide || reference == null)
             IconButton(
               tooltip: AppLocalizations.of(context).programIdlViewJson,
               onPressed: () => ProgramIdlJsonRoute.open(context),

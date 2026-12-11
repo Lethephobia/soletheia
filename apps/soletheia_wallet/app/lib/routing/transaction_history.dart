@@ -4,4 +4,5 @@ export 'router.dart'
         TransactionHistoryRoute,
         TransactionDetailRoute,
         TransactionInstructionDetailRoute,
+        TransactionInstructionIdlRoute,
         TransactionLogsRoute;
