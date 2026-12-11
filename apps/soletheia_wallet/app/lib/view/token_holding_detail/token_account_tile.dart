@@ -10,14 +10,12 @@ class TokenAccountTile extends StatelessWidget {
     super.key,
     required this.account,
     required this.decimals,
-    required this.symbol,
-    required this.image,
+    required this.info,
   });
 
   final TokenAccount account;
   final TokenDecimals decimals;
-  final String symbol;
-  final TokenImageUri? image;
+  final TokenDisplayInfo info;
 
   static const _maxAmountWidthFraction = 1 / 3;
 
@@ -29,6 +27,7 @@ class TokenAccountTile extends StatelessWidget {
       account.amount.toDecimalString(decimals),
       l10n.localeName,
     );
+    final symbol = info.symbol?.value.trim() ?? '';
     final amountLabel = symbol.isEmpty
         ? amount
         : l10n.tokenAmountWithSymbol(amount, symbol);
@@ -36,7 +35,7 @@ class TokenAccountTile extends StatelessWidget {
       builder: (context, constraints) {
         return TokenDetailTile(
           onTap: () => AccountDetailRoute.open(context, account.address.value),
-          leading: TokenAccountAvatar(image: image),
+          leading: TokenAccountAvatar(owner: account.owner, info: info),
           title: Text(
             account.isAssociated
                 ? l10n.tokenAccountTileAssociatedTitle

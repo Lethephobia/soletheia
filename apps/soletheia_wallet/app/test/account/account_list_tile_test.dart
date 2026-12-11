@@ -124,7 +124,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mint account'), findsNWidgets(3));
     final tokenAvatar = find.byType(TokenAccountAvatar);
-    expect(tester.widget<TokenAccountAvatar>(tokenAvatar).image, isNull);
+    expect(tester.widget<TokenAccountAvatar>(tokenAvatar).owner, token.owner);
+    expect(tester.widget<TokenAccountAvatar>(tokenAvatar).info.image, isNull);
     final keys = {first.address, second.address};
     expect(batches, [keys]);
     final metadata = TokenMetadata(
@@ -151,9 +152,17 @@ void main() {
     expect(find.text('Writable'), findsOneWidget);
     expect(find.text('#3'), findsOneWidget);
     final avatars = tester.widgetList<TokenAvatar>(find.byType(TokenAvatar));
-    expect(avatars.map((avatar) => avatar.info.image), [image, null, image]);
+    expect(avatars.map((avatar) => avatar.info.image), [
+      image,
+      null,
+      image,
+      image,
+    ]);
     expect(avatars.first.info.symbol, metadata.symbol);
-    expect(tester.widget<TokenAccountAvatar>(tokenAvatar).image, image);
+    expect(
+      tester.widget<TokenAccountAvatar>(tokenAvatar).info,
+      avatars.first.info,
+    );
     expect(find.text('Token account'), findsOneWidget);
     expect(find.text(token.address.value.toBase58()), findsOneWidget);
     updates.add({

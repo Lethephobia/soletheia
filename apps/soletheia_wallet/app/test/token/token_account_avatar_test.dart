@@ -1,18 +1,43 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:soletheia/token/token_account_avatar.dart';
+import 'package:soletheia/account.dart' show AccountAddressAvatar;
+import 'package:soletheia/token.dart' show TokenAccountAvatar, TokenAvatar;
 import 'package:soletheia/token/token_avatar_view_model.dart';
 
 void main() {
+  final owner = AccountAddress(Uint8List(32)..last = 42);
   final uri = TokenImageUri(Uri.https('example.test', '/token.png'));
   final avatar = find.byType(TokenAccountAvatar);
-  final wallet = find.byIcon(Icons.account_balance_wallet_outlined);
+  final ownerAvatar = find.byType(AccountAddressAvatar);
+  final mintAvatar = find.byType(TokenAvatar);
 
-  testWidgets('marks a loaded mint logo inside the bottom right corner', (
+  Future<void> pumpAvatar(
+    WidgetTester tester,
+    TokenDisplayInfo info, {
+    ImageProvider? logo,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tokenAvatarViewModelProvider.overrideWith((ref, _) => logo),
+        ],
+        child: MaterialApp(
+          home: Center(
+            child: TokenAccountAvatar(owner: owner, info: info),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('overlaps the owner and mint within a single avatar slot', (
     tester,
   ) async {
     final logo = MemoryImage(
@@ -21,45 +46,45 @@ void main() {
         '/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
       ),
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          tokenAvatarViewModelProvider.overrideWith((ref, _) => logo),
-        ],
-        child: MaterialApp(
-          home: Center(child: TokenAccountAvatar(image: uri)),
-        ),
-      ),
+    await pumpAvatar(tester, TokenDisplayInfo(image: uri), logo: logo);
+    final bounds = tester.getRect(avatar);
+    expect(bounds.size, const Size.square(36));
+    expect(tester.widget<AccountAddressAvatar>(ownerAvatar).address, owner);
+    expect(tester.getRect(ownerAvatar), bounds.topLeft & const Size.square(30));
+    final mint = tester.getRect(mintAvatar);
+    expect(mint.size, const Size.square(20));
+    expect(mint.bottomRight, bounds.bottomRight);
+    final circle = find.descendant(
+      of: mintAvatar,
+      matching: find.byType(CircleAvatar),
     );
-    await tester.runAsync(() => precacheImage(logo, tester.element(avatar)));
-    await tester.pumpAndSettle();
-    final mark = find.ancestor(of: wallet, matching: find.byType(CircleAvatar));
-    expect(tester.getSize(avatar), const Size.square(36));
-    expect(tester.getSize(mark), const Size.square(16));
-    expect(tester.getBottomRight(mark), tester.getBottomRight(avatar));
-    expect(tester.widget<Icon>(wallet).size, 12);
-    final colors = Theme.of(tester.element(avatar)).colorScheme;
+    expect(tester.widget<CircleAvatar>(circle).foregroundImage, logo);
+    final ring = find.ancestor(
+      of: mintAvatar,
+      matching: find.byType(Container),
+    );
+    final decoration =
+        tester.widget<Container>(ring).decoration! as BoxDecoration;
+    final border = decoration.border! as Border;
+    expect(border.top.width, 2);
     expect(
-      tester.widget<CircleAvatar>(mark).backgroundColor,
-      colors.secondaryContainer,
+      border.top.color,
+      Theme.of(tester.element(avatar)).colorScheme.surfaceContainerLow,
     );
   });
 
-  testWidgets('uses the plain wallet for absent and unavailable images', (
+  testWidgets('keeps the owner when the mint logo is unavailable', (
     tester,
   ) async {
-    for (final image in [null, uri]) {
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            home: Center(child: TokenAccountAvatar(image: image)),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(wallet, findsOneWidget);
-      expect(tester.getSize(find.byType(CircleAvatar)), const Size.square(36));
-      expect(find.byType(RawImage), findsNothing);
-    }
+    await pumpAvatar(
+      tester,
+      TokenDisplayInfo(image: uri, symbol: const TokenSymbol('USDC')),
+    );
+    expect(find.text('U'), findsOneWidget);
+    expect(tester.widget<AccountAddressAvatar>(ownerAvatar).address, owner);
+    await pumpAvatar(tester, const TokenDisplayInfo());
+    expect(find.byIcon(Icons.token_outlined), findsOneWidget);
+    expect(tester.getSize(avatar), const Size.square(36));
+    expect(tester.getRect(mintAvatar).size, const Size.square(20));
   });
 }

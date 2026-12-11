@@ -1,5 +1,6 @@
 import 'package:application/account.dart';
 import 'package:application/program.dart';
+import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,9 +85,11 @@ class AccountListTile extends ConsumerWidget {
         ProgramAccountVariant() => ProgramAvatar(logo: state?.program?.logo),
         DataAccountVariant(value: MintAccountVariant()) when token != null =>
           TokenAvatar(token),
-        DataAccountVariant(value: TokenAccountVariant()) => TokenAccountAvatar(
-          image: token?.image,
-        ),
+        DataAccountVariant(value: TokenAccountVariant(:final value)) =>
+          TokenAccountAvatar(
+            owner: value.owner,
+            info: token ?? const TokenDisplayInfo(),
+          ),
         null => CircleAvatar(
           radius: _avatarRadius,
           backgroundColor: colors.surfaceContainerLowest,

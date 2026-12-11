@@ -13,6 +13,7 @@ import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/token/token_account_avatar.dart';
 import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/token/token_detail_section.dart';
@@ -218,14 +219,12 @@ void main() {
         );
         final avatar = find.descendant(
           of: row,
-          matching: find.byType(CircleAvatar),
+          matching: find.byType(TokenAccountAvatar),
         );
         expect(tester.getSize(avatar), const Size.square(36));
+        expect(tester.widget<TokenAccountAvatar>(avatar).owner, owner);
         expect(
-          find.descendant(
-            of: avatar,
-            matching: find.byIcon(Icons.account_balance_wallet_outlined),
-          ),
+          find.descendant(of: avatar, matching: find.byType(TokenAvatar)),
           findsOneWidget,
         );
         expect((tile.title! as Text).data, title);

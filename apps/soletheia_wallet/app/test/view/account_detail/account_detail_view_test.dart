@@ -11,7 +11,8 @@ import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart' show ProgramAvatar;
 import 'package:soletheia/routing/router.dart';
-import 'package:soletheia/token.dart' show TokenAmountLabel, TokenAvatar;
+import 'package:soletheia/token.dart'
+    show TokenAccountAvatar, TokenAmountLabel, TokenAvatar;
 import 'package:soletheia/view.dart';
 
 import '../../support/pump_wallet_widget.dart';
@@ -675,11 +676,12 @@ void main() {
       expect(find.text('Supply'), findsOneWidget);
       expect(find.text('0.0014616 SOL'), findsOneWidget);
       expect(find.text('1,461,600 lamports'), findsOneWidget);
-      expectTypeAvatar(
-        tester,
-        'Token account',
-        Icons.account_balance_wallet_outlined,
+      final tokenAvatar = find.descendant(
+        of: find.widgetWithText(AccountListTile, 'Token account'),
+        matching: find.byType(TokenAccountAvatar),
       );
+      expect(tester.widget<TokenAccountAvatar>(tokenAvatar).owner, token.owner);
+      expect(tester.getSize(tokenAvatar), const Size.square(36));
       expectTypeAvatar(
         tester,
         'Token metadata account',

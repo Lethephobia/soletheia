@@ -260,11 +260,7 @@ void main() {
       tester
           .widgetList<TokenAvatar>(find.byType(TokenAvatar))
           .map((avatar) => avatar.info.image),
-      [logo, logo],
-    );
-    expect(
-      tester.widget<TokenAccountAvatar>(find.byType(TokenAccountAvatar)).image,
-      logo,
+      [logo, logo, logo],
     );
 
     holdings.changes.addError(const MintAccountReadFailed(FormatException()));
