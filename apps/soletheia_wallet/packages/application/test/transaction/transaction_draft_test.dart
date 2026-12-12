@@ -1,0 +1,84 @@
+import 'dart:typed_data';
+
+import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:application/transaction.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  AccountAddress address(int value) {
+    return AccountAddress(Uint8List(32)..last = value);
+  }
+
+  final feePayer = address(1);
+  final sender = address(2);
+  final recipient = address(3);
+  final solTransfer = InstructionDraft.systemTransfer(
+    from: sender,
+    to: recipient,
+    lamports: Lamports(BigInt.from(123)),
+  );
+
+  test(
+    'can start empty and edit the ordered list without mutating a draft',
+    () {
+      final empty = TransactionDraft(feePayer: feePayer);
+      expect(empty.instructions, isEmpty);
+
+      final input = [solTransfer, solTransfer];
+      final draft = TransactionDraft(feePayer: feePayer, instructions: input);
+      input.clear();
+      expect(draft.instructions, [solTransfer, solTransfer]);
+      expect(draft.instructions.clear, throwsUnsupportedError);
+
+      final edited = draft.copyWith(instructions: input);
+      input.add(solTransfer);
+      expect(edited, empty);
+      expect(draft.instructions, [solTransfer, solTransfer]);
+    },
+  );
+
+  for (final program in TokenProgram.values) {
+    test(
+      'preserves ATA creation before a checked transfer for ${program.name}',
+      () {
+        final mint = MintAccountAddress(address(4));
+        final source = TokenAccountAddress(address(5));
+        final destination = TokenAccountAddress(address(6));
+        final create = InstructionDraft.createAssociatedTokenAccount(
+          payer: feePayer,
+          owner: recipient,
+          tokenProgram: program,
+          mint: mint,
+        );
+        final transfer = InstructionDraft.tokenTransferChecked(
+          tokenProgram: program,
+          source: source,
+          mint: mint,
+          destination: destination,
+          authority: sender,
+          amount: TokenAmount(BigInt.from(1250000)),
+          decimals: TokenDecimals(6),
+        );
+        final draft = TransactionDraft(
+          feePayer: feePayer,
+          instructions: [create, transfer, solTransfer],
+        );
+        expect(draft.feePayer, feePayer);
+        expect(draft.instructions, [create, transfer, solTransfer]);
+        final checked =
+            draft.instructions[1] as TokenTransferCheckedInstructionDraft;
+        expect(checked.tokenProgram, program);
+        expect(checked.authority, sender);
+        expect(checked.amount.toDecimalString(checked.decimals), '1.25');
+
+        final revised = checked.copyWith(amount: TokenAmount(BigInt.one));
+        final reordered = draft.copyWith(
+          instructions: [solTransfer, create, revised],
+        );
+        expect(reordered.instructions, [solTransfer, create, revised]);
+        expect(draft.instructions, [create, transfer, solTransfer]);
+      },
+    );
+  }
+}
