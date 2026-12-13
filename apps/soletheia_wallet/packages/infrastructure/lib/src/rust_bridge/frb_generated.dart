@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/transaction/build_transaction.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
 import 'api/wallet_account/create_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/delete_wallet_account_keys.dart';
@@ -29,6 +30,20 @@ import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
+import 'application/token/lamports.dart';
+import 'application/token/mint_account_address.dart';
+import 'application/token/token_account_address.dart';
+import 'application/token/token_amount.dart';
+import 'application/token/token_decimals.dart';
+import 'application/token/token_program.dart';
+import 'application/transaction/compute_units.dart';
+import 'application/transaction/instruction_draft.dart';
+import 'application/transaction/recent_blockhash.dart';
+import 'application/transaction/transaction_builder_error.dart';
+import 'application/transaction/transaction_byte_size.dart';
+import 'application/transaction/transaction_config.dart';
+import 'application/transaction/transaction_draft.dart';
+import 'application/transaction/unsigned_transaction.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
@@ -75,8 +90,12 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
   /// Initialize flutter_rust_bridge in mock mode.
   /// No libraries for FFI are loaded.
-  static void initMock({required RustLibApi api}) {
-    instance.initMockImpl(api: api);
+  static void initMock({
+    required RustLibApi api,
+  }) {
+    instance.initMockImpl(
+      api: api,
+    );
   }
 
   /// Dispose flutter_rust_bridge
@@ -106,7 +125,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -673076552;
+  int get rustContentHash => -2013469676;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -154,6 +173,13 @@ abstract class RustLibApi extends BaseApi {
 
   VanitySearchControl
   crateApplicationVanityVanitySearchControlVanitySearchControlNew();
+
+  Future<UnsignedTransaction>
+  crateApiTransactionBuildTransactionBuildTransaction({
+    required TransactionDraft draft,
+    required RecentBlockhash recentBlockhash,
+    required TransactionConfig config,
+  });
 
   Future<MnemonicWalletAccount>
   crateApiWalletAccountCreateMnemonicWalletAccountKeysCreateMnemonicWalletAccountKeys({
@@ -208,6 +234,14 @@ abstract class RustLibApi extends BaseApi {
 
   Future<double?>
   crateApiVanityMeasureVanitySearchRateMeasureVanitySearchRate();
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_BoxError;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_BoxError;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_BoxErrorPtr;
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_DerivationPath;
@@ -550,7 +584,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta
   get kCrateApplicationVanityVanitySearchControlVanitySearchControlNewConstMeta =>
-      const TaskConstMeta(debugName: "VanitySearchControl_new", argNames: []);
+      const TaskConstMeta(
+        debugName: "VanitySearchControl_new",
+        argNames: [],
+      );
+
+  @override
+  Future<UnsignedTransaction>
+  crateApiTransactionBuildTransactionBuildTransaction({
+    required TransactionDraft draft,
+    required RecentBlockhash recentBlockhash,
+    required TransactionConfig config,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_transaction_draft(draft, serializer);
+          sse_encode_box_autoadd_recent_blockhash(recentBlockhash, serializer);
+          sse_encode_box_autoadd_transaction_config(config, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unsigned_transaction,
+          decodeErrorData: sse_decode_transaction_builder_error,
+        ),
+        constMeta:
+            kCrateApiTransactionBuildTransactionBuildTransactionConstMeta,
+        argValues: [draft, recentBlockhash, config],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiTransactionBuildTransactionBuildTransactionConstMeta =>
+      const TaskConstMeta(
+        debugName: "build_transaction",
+        argNames: ["draft", "recentBlockhash", "config"],
+      );
 
   @override
   Future<MnemonicWalletAccount>
@@ -585,7 +662,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -629,7 +706,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -682,7 +759,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -728,7 +805,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_account_address(address, serializer);
           sse_encode_String(base58, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -761,7 +838,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -778,7 +855,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta
   get kCrateApiWalletAccountExportMnemonicExportMnemonicConstMeta =>
-      const TaskConstMeta(debugName: "export_mnemonic", argNames: ["id"]);
+      const TaskConstMeta(
+        debugName: "export_mnemonic",
+        argNames: ["id"],
+      );
 
   @override
   Future<String> crateApiWalletAccountExportPrivateKeyExportPrivateKey({
@@ -792,7 +872,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -838,7 +918,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -875,7 +955,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -908,7 +988,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -923,8 +1003,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
   }
 
-  TaskConstMeta get kCrateApiInitInitConstMeta =>
-      const TaskConstMeta(debugName: "init", argNames: []);
+  TaskConstMeta get kCrateApiInitInitConstMeta => const TaskConstMeta(
+    debugName: "init",
+    argNames: [],
+  );
 
   @override
   Future<double?>
@@ -936,7 +1018,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -958,6 +1040,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "measure_vanity_search_rate",
         argNames: [],
       );
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_BoxError => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_BoxError => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync;
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_DerivationPath => wire
@@ -998,6 +1088,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RustArcDecrementStrongCountFnType
   get rust_arc_decrement_strong_count_VanitySearchControl => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl;
+
+  @protected
+  BoxError
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return BoxErrorImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
 
   @protected
   DerivationPath
@@ -1051,6 +1150,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return VanitySearchControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  BoxError
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return BoxErrorImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -1110,7 +1218,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     final arr = raw as List<dynamic>;
     if (arr.length != 1)
       throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return AccountAddress(value: dco_decode_u_8_array_32(arr[0]));
+    return AccountAddress(
+      value: dco_decode_u_8_array_32(arr[0]),
+    );
   }
 
   @protected
@@ -1129,6 +1239,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   KeypairStoreError dco_decode_box_autoadd_keypair_store_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_keypair_store_error(raw);
+  }
+
+  @protected
+  Lamports dco_decode_box_autoadd_lamports(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_lamports(raw);
+  }
+
+  @protected
+  MintAccountAddress dco_decode_box_autoadd_mint_account_address(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mint_account_address(raw);
   }
 
   @protected
@@ -1182,9 +1304,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RecentBlockhash dco_decode_box_autoadd_recent_blockhash(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_recent_blockhash(raw);
+  }
+
+  @protected
+  TokenAccountAddress dco_decode_box_autoadd_token_account_address(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_token_account_address(raw);
+  }
+
+  @protected
+  TokenAmount dco_decode_box_autoadd_token_amount(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_token_amount(raw);
+  }
+
+  @protected
+  TokenDecimals dco_decode_box_autoadd_token_decimals(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_token_decimals(raw);
+  }
+
+  @protected
+  TransactionByteSize dco_decode_box_autoadd_transaction_byte_size(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_transaction_byte_size(raw);
+  }
+
+  @protected
+  TransactionConfig dco_decode_box_autoadd_transaction_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_transaction_config(raw);
+  }
+
+  @protected
+  TransactionDraft dco_decode_box_autoadd_transaction_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_transaction_draft(raw);
+  }
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
+  }
+
+  @protected
+  ComputeUnits dco_decode_compute_units(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return ComputeUnits(
+      value: dco_decode_u_32(arr[0]),
+    );
   }
 
   @protected
@@ -1197,6 +1376,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  InstructionDraft dco_decode_instruction_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return InstructionDraft_SystemTransfer(
+          from: dco_decode_box_autoadd_account_address(raw[1]),
+          to: dco_decode_box_autoadd_account_address(raw[2]),
+          lamports: dco_decode_box_autoadd_lamports(raw[3]),
+        );
+      case 1:
+        return InstructionDraft_TokenTransferChecked(
+          tokenProgram: dco_decode_token_program(raw[1]),
+          source: dco_decode_box_autoadd_token_account_address(raw[2]),
+          mint: dco_decode_box_autoadd_mint_account_address(raw[3]),
+          destination: dco_decode_box_autoadd_token_account_address(raw[4]),
+          authority: dco_decode_box_autoadd_account_address(raw[5]),
+          amount: dco_decode_box_autoadd_token_amount(raw[6]),
+          decimals: dco_decode_box_autoadd_token_decimals(raw[7]),
+        );
+      case 2:
+        return InstructionDraft_CreateAssociatedTokenAccount(
+          payer: dco_decode_box_autoadd_account_address(raw[1]),
+          owner: dco_decode_box_autoadd_account_address(raw[2]),
+          tokenProgram: dco_decode_token_program(raw[3]),
+          mint: dco_decode_box_autoadd_mint_account_address(raw[4]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -1218,16 +1429,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return KeypairStoreError_AlreadyExists();
       case 1:
-        return KeypairStoreError_Keychain(dco_decode_i_32(raw[1]));
+        return KeypairStoreError_Keychain(
+          dco_decode_i_32(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
   }
 
   @protected
+  Lamports dco_decode_lamports(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return Lamports(
+      value: dco_decode_u_64(arr[0]),
+    );
+  }
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<InstructionDraft> dco_decode_list_instruction_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_instruction_draft).toList();
   }
 
   @protected
@@ -1240,6 +1470,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  MintAccountAddress dco_decode_mint_account_address(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return MintAccountAddress(
+      value: dco_decode_account_address(arr[0]),
+    );
   }
 
   @protected
@@ -1261,7 +1502,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return MnemonicExporterError_InvalidRecord();
       case 3:
-        return MnemonicExporterError_Keychain(dco_decode_i_32(raw[1]));
+        return MnemonicExporterError_Keychain(
+          dco_decode_i_32(raw[1]),
+        );
       case 4:
         return MnemonicExporterError_UnsupportedPlatform();
       default:
@@ -1275,7 +1518,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     final arr = raw as List<dynamic>;
     if (arr.length != 1)
       throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return MnemonicGeneratorError(actualBytes: dco_decode_usize(arr[0]));
+    return MnemonicGeneratorError(
+      actualBytes: dco_decode_usize(arr[0]),
+    );
   }
 
   @protected
@@ -1284,7 +1529,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     final arr = raw as List<dynamic>;
     if (arr.length != 1)
       throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return MnemonicId(value: dco_decode_u_8_array_16(arr[0]));
+    return MnemonicId(
+      value: dco_decode_u_8_array_16(arr[0]),
+    );
   }
 
   @protected
@@ -1311,7 +1558,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return MnemonicStoreError_AlreadyExists();
       case 1:
-        return MnemonicStoreError_Keychain(dco_decode_i_32(raw[1]));
+        return MnemonicStoreError_Keychain(
+          dco_decode_i_32(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -1328,7 +1577,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return MnemonicStoreLoadError_InvalidRecord();
       case 3:
-        return MnemonicStoreLoadError_Keychain(dco_decode_i_32(raw[1]));
+        return MnemonicStoreLoadError_Keychain(
+          dco_decode_i_32(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -1509,9 +1760,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Lamports? dco_decode_opt_box_autoadd_lamports(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_lamports(raw);
+  }
+
+  @protected
   MnemonicId? dco_decode_opt_box_autoadd_mnemonic_id(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_mnemonic_id(raw);
+  }
+
+  @protected
+  TransactionByteSize? dco_decode_opt_box_autoadd_transaction_byte_size(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_transaction_byte_size(raw);
   }
 
   @protected
@@ -1531,7 +1798,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return PrivateKeyExporterError_InvalidRecord();
       case 3:
-        return PrivateKeyExporterError_Keychain(dco_decode_i_32(raw[1]));
+        return PrivateKeyExporterError_Keychain(
+          dco_decode_i_32(raw[1]),
+        );
       case 4:
         return PrivateKeyExporterError_UnsupportedPlatform();
       default:
@@ -1555,6 +1824,125 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  RecentBlockhash dco_decode_recent_blockhash(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return RecentBlockhash(
+      value: dco_decode_u_8_array_32(arr[0]),
+    );
+  }
+
+  @protected
+  TokenAccountAddress dco_decode_token_account_address(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return TokenAccountAddress(
+      value: dco_decode_account_address(arr[0]),
+    );
+  }
+
+  @protected
+  TokenAmount dco_decode_token_amount(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return TokenAmount(
+      value: dco_decode_u_64(arr[0]),
+    );
+  }
+
+  @protected
+  TokenDecimals dco_decode_token_decimals(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return TokenDecimals(
+      value: dco_decode_u_8(arr[0]),
+    );
+  }
+
+  @protected
+  TokenProgram dco_decode_token_program(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TokenProgram.values[raw as int];
+  }
+
+  @protected
+  TransactionBuilderError dco_decode_transaction_builder_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TransactionBuilderError_NoInstructions();
+      case 1:
+        return TransactionBuilderError_InvalidComputeUnitLimit();
+      case 2:
+        return TransactionBuilderError_InvalidLoadedAccountsDataSizeLimit();
+      case 3:
+        return TransactionBuilderError_BuildFailed(
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+            raw[1],
+          ),
+        );
+      case 4:
+        return TransactionBuilderError_TransactionTooLarge(
+          size: dco_decode_usize(raw[1]),
+          maximum: dco_decode_usize(raw[2]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  TransactionByteSize dco_decode_transaction_byte_size(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return TransactionByteSize(
+      value: dco_decode_u_32(arr[0]),
+    );
+  }
+
+  @protected
+  TransactionConfig dco_decode_transaction_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TransactionConfig(
+      computeUnitLimit: dco_decode_compute_units(arr[0]),
+      loadedAccountsDataSizeLimit: dco_decode_transaction_byte_size(arr[1]),
+      heapSize: dco_decode_opt_box_autoadd_transaction_byte_size(arr[2]),
+      priorityFee: dco_decode_opt_box_autoadd_lamports(arr[3]),
+    );
+  }
+
+  @protected
+  TransactionDraft dco_decode_transaction_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return TransactionDraft(
+      feePayer: dco_decode_account_address(arr[0]),
+      instructions: dco_decode_list_instruction_draft(arr[1]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -1585,6 +1973,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
+  }
+
+  @protected
+  UnsignedTransaction dco_decode_unsigned_transaction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return UnsignedTransaction(
+      value: dco_decode_list_prim_u_8_strict(arr[0]),
+    );
   }
 
   @protected
@@ -1620,6 +2019,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  BoxError
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return BoxErrorImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
   }
 
   @protected
@@ -1689,6 +2100,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return VanitySearchControlImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  BoxError
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return BoxErrorImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1791,6 +2214,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Lamports sse_decode_box_autoadd_lamports(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_lamports(deserializer));
+  }
+
+  @protected
+  MintAccountAddress sse_decode_box_autoadd_mint_account_address(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mint_account_address(deserializer));
+  }
+
+  @protected
   MnemonicGeneratorError sse_decode_box_autoadd_mnemonic_generator_error(
     SseDeserializer deserializer,
   ) {
@@ -1847,9 +2284,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RecentBlockhash sse_decode_box_autoadd_recent_blockhash(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_recent_blockhash(deserializer));
+  }
+
+  @protected
+  TokenAccountAddress sse_decode_box_autoadd_token_account_address(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_token_account_address(deserializer));
+  }
+
+  @protected
+  TokenAmount sse_decode_box_autoadd_token_amount(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_token_amount(deserializer));
+  }
+
+  @protected
+  TokenDecimals sse_decode_box_autoadd_token_decimals(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_token_decimals(deserializer));
+  }
+
+  @protected
+  TransactionByteSize sse_decode_box_autoadd_transaction_byte_size(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_transaction_byte_size(deserializer));
+  }
+
+  @protected
+  TransactionConfig sse_decode_box_autoadd_transaction_config(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_transaction_config(deserializer));
+  }
+
+  @protected
+  TransactionDraft sse_decode_box_autoadd_transaction_draft(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_transaction_draft(deserializer));
+  }
+
+  @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  ComputeUnits sse_decode_compute_units(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_32(deserializer);
+    return ComputeUnits(value: var_value);
   }
 
   @protected
@@ -1862,6 +2362,64 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  InstructionDraft sse_decode_instruction_draft(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_from = sse_decode_box_autoadd_account_address(deserializer);
+        var var_to = sse_decode_box_autoadd_account_address(deserializer);
+        var var_lamports = sse_decode_box_autoadd_lamports(deserializer);
+        return InstructionDraft_SystemTransfer(
+          from: var_from,
+          to: var_to,
+          lamports: var_lamports,
+        );
+      case 1:
+        var var_tokenProgram = sse_decode_token_program(deserializer);
+        var var_source = sse_decode_box_autoadd_token_account_address(
+          deserializer,
+        );
+        var var_mint = sse_decode_box_autoadd_mint_account_address(
+          deserializer,
+        );
+        var var_destination = sse_decode_box_autoadd_token_account_address(
+          deserializer,
+        );
+        var var_authority = sse_decode_box_autoadd_account_address(
+          deserializer,
+        );
+        var var_amount = sse_decode_box_autoadd_token_amount(deserializer);
+        var var_decimals = sse_decode_box_autoadd_token_decimals(deserializer);
+        return InstructionDraft_TokenTransferChecked(
+          tokenProgram: var_tokenProgram,
+          source: var_source,
+          mint: var_mint,
+          destination: var_destination,
+          authority: var_authority,
+          amount: var_amount,
+          decimals: var_decimals,
+        );
+      case 2:
+        var var_payer = sse_decode_box_autoadd_account_address(deserializer);
+        var var_owner = sse_decode_box_autoadd_account_address(deserializer);
+        var var_tokenProgram = sse_decode_token_program(deserializer);
+        var var_mint = sse_decode_box_autoadd_mint_account_address(
+          deserializer,
+        );
+        return InstructionDraft_CreateAssociatedTokenAccount(
+          payer: var_payer,
+          owner: var_owner,
+          tokenProgram: var_tokenProgram,
+          mint: var_mint,
+        );
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -1901,6 +2459,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Lamports sse_decode_lamports(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_64(deserializer);
+    return Lamports(value: var_value);
+  }
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1908,6 +2473,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<InstructionDraft> sse_decode_list_instruction_draft(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <InstructionDraft>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_instruction_draft(deserializer));
     }
     return ans_;
   }
@@ -1924,6 +2503,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  MintAccountAddress sse_decode_mint_account_address(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_account_address(deserializer);
+    return MintAccountAddress(value: var_value);
   }
 
   @protected
@@ -2271,6 +2859,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Lamports? sse_decode_opt_box_autoadd_lamports(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_lamports(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   MnemonicId? sse_decode_opt_box_autoadd_mnemonic_id(
     SseDeserializer deserializer,
   ) {
@@ -2278,6 +2877,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_mnemonic_id(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TransactionByteSize? sse_decode_opt_box_autoadd_transaction_byte_size(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_transaction_byte_size(deserializer));
     } else {
       return null;
     }
@@ -2342,6 +2954,122 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RecentBlockhash sse_decode_recent_blockhash(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_8_array_32(deserializer);
+    return RecentBlockhash(value: var_value);
+  }
+
+  @protected
+  TokenAccountAddress sse_decode_token_account_address(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_account_address(deserializer);
+    return TokenAccountAddress(value: var_value);
+  }
+
+  @protected
+  TokenAmount sse_decode_token_amount(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_64(deserializer);
+    return TokenAmount(value: var_value);
+  }
+
+  @protected
+  TokenDecimals sse_decode_token_decimals(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_8(deserializer);
+    return TokenDecimals(value: var_value);
+  }
+
+  @protected
+  TokenProgram sse_decode_token_program(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TokenProgram.values[inner];
+  }
+
+  @protected
+  TransactionBuilderError sse_decode_transaction_builder_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return TransactionBuilderError_NoInstructions();
+      case 1:
+        return TransactionBuilderError_InvalidComputeUnitLimit();
+      case 2:
+        return TransactionBuilderError_InvalidLoadedAccountsDataSizeLimit();
+      case 3:
+        var var_field0 =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+              deserializer,
+            );
+        return TransactionBuilderError_BuildFailed(var_field0);
+      case 4:
+        var var_size = sse_decode_usize(deserializer);
+        var var_maximum = sse_decode_usize(deserializer);
+        return TransactionBuilderError_TransactionTooLarge(
+          size: var_size,
+          maximum: var_maximum,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  TransactionByteSize sse_decode_transaction_byte_size(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_32(deserializer);
+    return TransactionByteSize(value: var_value);
+  }
+
+  @protected
+  TransactionConfig sse_decode_transaction_config(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_computeUnitLimit = sse_decode_compute_units(deserializer);
+    var var_loadedAccountsDataSizeLimit = sse_decode_transaction_byte_size(
+      deserializer,
+    );
+    var var_heapSize = sse_decode_opt_box_autoadd_transaction_byte_size(
+      deserializer,
+    );
+    var var_priorityFee = sse_decode_opt_box_autoadd_lamports(deserializer);
+    return TransactionConfig(
+      computeUnitLimit: var_computeUnitLimit,
+      loadedAccountsDataSizeLimit: var_loadedAccountsDataSizeLimit,
+      heapSize: var_heapSize,
+      priorityFee: var_priorityFee,
+    );
+  }
+
+  @protected
+  TransactionDraft sse_decode_transaction_draft(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_feePayer = sse_decode_account_address(deserializer);
+    var var_instructions = sse_decode_list_instruction_draft(deserializer);
+    return TransactionDraft(
+      feePayer: var_feePayer,
+      instructions: var_instructions,
+    );
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
+  }
+
+  @protected
   BigInt sse_decode_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
@@ -2370,6 +3098,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_decode_unit(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  UnsignedTransaction sse_decode_unsigned_transaction(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_list_prim_u_8_strict(deserializer);
+    return UnsignedTransaction(value: var_value);
   }
 
   @protected
@@ -2416,6 +3153,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    BoxError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as BoxErrorImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
   }
 
   @protected
@@ -2492,6 +3242,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
       (self as VanitySearchControlImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    BoxError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as BoxErrorImpl).frbInternalSseEncode(move: null),
       serializer,
     );
   }
@@ -2601,6 +3364,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_lamports(
+    Lamports self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lamports(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_mint_account_address(
+    MintAccountAddress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mint_account_address(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_mnemonic_generator_error(
     MnemonicGeneratorError self,
     SseSerializer serializer,
@@ -2664,9 +3445,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_recent_blockhash(
+    RecentBlockhash self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_recent_blockhash(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_token_account_address(
+    TokenAccountAddress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_token_account_address(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_token_amount(
+    TokenAmount self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_token_amount(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_token_decimals(
+    TokenDecimals self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_token_decimals(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_transaction_byte_size(
+    TransactionByteSize self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_transaction_byte_size(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_transaction_config(
+    TransactionConfig self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_transaction_config(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_transaction_draft(
+    TransactionDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_transaction_draft(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_compute_units(ComputeUnits self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.value, serializer);
   }
 
   @protected
@@ -2679,6 +3529,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_instruction_draft(
+    InstructionDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case InstructionDraft_SystemTransfer(
+        from: final from,
+        to: final to,
+        lamports: final lamports,
+      ):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_account_address(from, serializer);
+        sse_encode_box_autoadd_account_address(to, serializer);
+        sse_encode_box_autoadd_lamports(lamports, serializer);
+      case InstructionDraft_TokenTransferChecked(
+        tokenProgram: final tokenProgram,
+        source: final source,
+        mint: final mint,
+        destination: final destination,
+        authority: final authority,
+        amount: final amount,
+        decimals: final decimals,
+      ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_token_program(tokenProgram, serializer);
+        sse_encode_box_autoadd_token_account_address(source, serializer);
+        sse_encode_box_autoadd_mint_account_address(mint, serializer);
+        sse_encode_box_autoadd_token_account_address(destination, serializer);
+        sse_encode_box_autoadd_account_address(authority, serializer);
+        sse_encode_box_autoadd_token_amount(amount, serializer);
+        sse_encode_box_autoadd_token_decimals(decimals, serializer);
+      case InstructionDraft_CreateAssociatedTokenAccount(
+        payer: final payer,
+        owner: final owner,
+        tokenProgram: final tokenProgram,
+        mint: final mint,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_account_address(payer, serializer);
+        sse_encode_box_autoadd_account_address(owner, serializer);
+        sse_encode_token_program(tokenProgram, serializer);
+        sse_encode_box_autoadd_mint_account_address(mint, serializer);
+    }
   }
 
   @protected
@@ -2715,11 +3612,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_lamports(Lamports self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.value, serializer);
+  }
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_instruction_draft(
+    List<InstructionDraft> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_instruction_draft(item, serializer);
     }
   }
 
@@ -2743,6 +3658,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_mint_account_address(
+    MintAccountAddress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_account_address(self.value, serializer);
   }
 
   @protected
@@ -3045,6 +3969,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_lamports(
+    Lamports? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_lamports(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_mnemonic_id(
     MnemonicId? self,
     SseSerializer serializer,
@@ -3054,6 +3991,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_mnemonic_id(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_transaction_byte_size(
+    TransactionByteSize? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_transaction_byte_size(self, serializer);
     }
   }
 
@@ -3106,6 +4056,111 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_recent_blockhash(
+    RecentBlockhash self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8_array_32(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_token_account_address(
+    TokenAccountAddress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_account_address(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_token_amount(TokenAmount self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_token_decimals(TokenDecimals self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_token_program(TokenProgram self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_transaction_builder_error(
+    TransactionBuilderError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TransactionBuilderError_NoInstructions():
+        sse_encode_i_32(0, serializer);
+      case TransactionBuilderError_InvalidComputeUnitLimit():
+        sse_encode_i_32(1, serializer);
+      case TransactionBuilderError_InvalidLoadedAccountsDataSizeLimit():
+        sse_encode_i_32(2, serializer);
+      case TransactionBuilderError_BuildFailed(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+          field0,
+          serializer,
+        );
+      case TransactionBuilderError_TransactionTooLarge(
+        size: final size,
+        maximum: final maximum,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_usize(size, serializer);
+        sse_encode_usize(maximum, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_transaction_byte_size(
+    TransactionByteSize self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_transaction_config(
+    TransactionConfig self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_compute_units(self.computeUnitLimit, serializer);
+    sse_encode_transaction_byte_size(
+      self.loadedAccountsDataSizeLimit,
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_transaction_byte_size(self.heapSize, serializer);
+    sse_encode_opt_box_autoadd_lamports(self.priorityFee, serializer);
+  }
+
+  @protected
+  void sse_encode_transaction_draft(
+    TransactionDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_account_address(self.feePayer, serializer);
+    sse_encode_list_instruction_draft(self.instructions, serializer);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
+  }
+
+  @protected
   void sse_encode_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
@@ -3132,6 +4187,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_unsigned_transaction(
+    UnsignedTransaction self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.value, serializer);
   }
 
   @protected
@@ -3172,6 +4236,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
   }
+}
+
+@sealed
+class BoxErrorImpl extends RustOpaque implements BoxError {
+  // Not to be used by end users
+  BoxErrorImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  BoxErrorImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_BoxError,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_BoxError,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_BoxErrorPtr,
+  );
 }
 
 @sealed

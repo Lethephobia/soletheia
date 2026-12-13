@@ -1,5 +1,6 @@
 export 'rust/initialize_rust.dart';
 export 'rust/mnemonic.dart';
+export 'rust/transaction.dart';
 export 'rust/wallet_account.dart';
 export 'rust_bridge/api/vanity/measure_vanity_search_rate.dart'
     show measureVanitySearchRate;

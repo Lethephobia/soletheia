@@ -1,12 +1,14 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TokenAmount(u64);
+pub struct TokenAmount {
+    pub value: u64,
+}
 
 impl TokenAmount {
     pub fn new(value: u64) -> Self {
-        Self(value)
+        Self { value }
     }
 
     pub fn value(&self) -> u64 {
-        self.0
+        self.value
     }
 }

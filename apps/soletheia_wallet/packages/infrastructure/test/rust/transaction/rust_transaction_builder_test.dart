@@ -1,0 +1,233 @@
+import 'dart:typed_data';
+
+import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:application/transaction.dart';
+import 'package:infrastructure/rust.dart';
+import 'package:test/test.dart';
+
+void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
+  const TransactionBuilder builder = RustTransactionBuilder();
+  final payer = AccountAddress(Uint8List(32)..last = 1);
+  final recipient = AccountAddress(Uint8List(32)..last = 2);
+  final mint = MintAccountAddress(AccountAddress(Uint8List(32)..last = 3));
+  final source = TokenAccountAddress(AccountAddress(Uint8List(32)..last = 4));
+  final destination = TokenAccountAddress(
+    AccountAddress(Uint8List(32)..last = 5),
+  );
+  final blockhash = RecentBlockhash(Uint8List(32)..first = 9);
+  final maxAmount = (BigInt.one << 64) - BigInt.one;
+
+  InstructionDraft transfer(BigInt amount) {
+    return InstructionDraft.systemTransfer(
+      from: payer,
+      to: recipient,
+      lamports: Lamports(amount),
+    );
+  }
+
+  InstructionDraft checked(TokenProgram program, BigInt amount) {
+    return InstructionDraft.tokenTransferChecked(
+      tokenProgram: program,
+      source: source,
+      mint: mint,
+      destination: destination,
+      authority: payer,
+      amount: TokenAmount(amount),
+      decimals: TokenDecimals(6),
+    );
+  }
+
+  Future<UnsignedTransaction> build(
+    List<InstructionDraft> instructions, {
+    TransactionConfig? config,
+  }) {
+    return builder.build(
+      draft: TransactionDraft(feePayer: payer, instructions: instructions),
+      recentBlockhash: blockhash,
+      config: config ?? TransactionConfig.forSimulation(),
+    );
+  }
+
+  test('encodes a v1 SOL transfer with all four config fields', () async {
+    final transaction = await build(
+      [transfer(maxAmount)],
+      config: TransactionConfig(
+        computeUnitLimit: ComputeUnits(BigInt.from(65536)),
+        loadedAccountsDataSizeLimit: TransactionByteSize(128 * 1024),
+        heapSize: TransactionByteSize(64 * 1024),
+        priorityFee: Lamports(BigInt.from(500)),
+      ),
+    );
+    final bytes = transaction.bytes;
+    final data = ByteData.sublistView(bytes);
+    // Version, header, config mask, blockhash, instruction and address counts.
+    expect(bytes.sublist(0, 8), [0x81, 1, 0, 1, 31, 0, 0, 0]);
+    expect(bytes.sublist(8, 40), blockhash.bytes);
+    expect(bytes.sublist(40, 42), [1, 3]);
+    expect(bytes.sublist(42, 138), [
+      ...payer.bytes,
+      ...recipient.bytes,
+      ...Uint8List(32), // System Program.
+    ]);
+    const configOffset = 42 + 3 * 32;
+    expect(data.getUint64(configOffset, Endian.little), 500);
+    expect(data.getUint32(configOffset + 8, Endian.little), 65536);
+    expect(data.getUint32(configOffset + 12, Endian.little), 128 * 1024);
+    expect(data.getUint32(configOffset + 16, Endian.little), 64 * 1024);
+    const instructionOffset = configOffset + 20;
+    // Program index, account count, data length, sender and recipient indices.
+    expect(bytes.sublist(instructionOffset, instructionOffset + 6), [
+      2,
+      2,
+      12,
+      0,
+      0,
+      1,
+    ]);
+    expect(data.getUint32(instructionOffset + 6, Endian.little), 2);
+    expect(bytes.sublist(instructionOffset + 10), [
+      ...List.filled(8, 255),
+      ...Uint8List(64), // Empty signature.
+    ]);
+  });
+
+  for (final program in TokenProgram.values) {
+    test(
+      'builds ATA creation and checked transfer for ${program.name}',
+      () async {
+        final transaction = await build([
+          InstructionDraft.createAssociatedTokenAccount(
+            payer: payer,
+            owner: recipient,
+            tokenProgram: program,
+            mint: mint,
+          ),
+          checked(program, maxAmount),
+        ]);
+        final bytes = transaction.bytes;
+        expect(bytes[0], 0x81);
+        expect(bytes[40], 2);
+        final addressCount = bytes[41];
+        final addresses = [
+          for (var i = 0; i < addressCount; i++)
+            AccountAddress(bytes.sublist(42 + 32 * i, 42 + 32 * (i + 1))),
+        ];
+        final configOffset = 42 + 32 * addressCount;
+        final data = ByteData.sublistView(bytes);
+        expect(data.getUint32(configOffset, Endian.little), 1400000);
+        expect(
+          data.getUint32(configOffset + 4, Endian.little),
+          64 * 1024 * 1024,
+        );
+        final headers = configOffset + 8;
+        expect(
+          addresses[bytes[headers]],
+          AccountAddress.fromBase58(
+            'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+          ),
+        );
+        expect(addresses[bytes[headers + 4]], program.address);
+        final payload = headers + 8;
+        expect(addresses[bytes[payload + 5]], program.address);
+        expect(bytes[payload + 6], 1); // CreateIdempotent.
+        final checkedAccounts = payload + 7;
+        expect(
+          [
+            for (final index in bytes.sublist(
+              checkedAccounts,
+              checkedAccounts + 4,
+            ))
+              addresses[index],
+          ],
+          [source.value, mint.value, destination.value, payer],
+        );
+        expect(bytes.sublist(checkedAccounts + 4), [
+          12,
+          ...List.filled(8, 255),
+          6,
+          ...Uint8List(64),
+        ]);
+      },
+    );
+  }
+
+  test('maps Rust validation failures to application exceptions', () async {
+    await expectLater(build([]), throwsA(isA<NoTransactionInstructions>()));
+    final instructions = [transfer(BigInt.one)];
+    await expectLater(
+      build(
+        instructions,
+        config: TransactionConfig(
+          computeUnitLimit: ComputeUnits(BigInt.from(1400001)),
+          loadedAccountsDataSizeLimit: TransactionByteSize(1024),
+        ),
+      ),
+      throwsA(isA<InvalidComputeUnitLimit>()),
+    );
+    await expectLater(
+      build(
+        instructions,
+        config: TransactionConfig(
+          computeUnitLimit: ComputeUnits(BigInt.one),
+          loadedAccountsDataSizeLimit: TransactionByteSize(0),
+        ),
+      ),
+      throwsA(isA<InvalidLoadedAccountsDataSizeLimit>()),
+    );
+    await expectLater(
+      build(List.filled(65, instructions.single)),
+      throwsA(isA<TransactionBuildFailed>()),
+    );
+  });
+
+  test('rejects missing resource limits and integer truncation', () async {
+    final instructions = [transfer(BigInt.one)];
+    await expectLater(
+      build(instructions, config: const TransactionConfig()),
+      throwsA(isA<InvalidComputeUnitLimit>()),
+    );
+    await expectLater(
+      build(
+        instructions,
+        config: TransactionConfig(
+          computeUnitLimit: ComputeUnits(BigInt.one),
+        ),
+      ),
+      throwsA(isA<InvalidLoadedAccountsDataSizeLimit>()),
+    );
+    await expectLater(
+      build(
+        instructions,
+        config: TransactionConfig(
+          computeUnitLimit: ComputeUnits((BigInt.one << 32) + BigInt.one),
+          loadedAccountsDataSizeLimit: TransactionByteSize(1024),
+        ),
+      ),
+      throwsA(isA<InvalidComputeUnitLimit>()),
+    );
+    final overflow = maxAmount + BigInt.one;
+    await expectLater(
+      build([transfer(overflow)]),
+      throwsA(isA<TransactionLamportsOutOfRange>()),
+    );
+    await expectLater(
+      build([checked(TokenProgram.original, overflow)]),
+      throwsA(isA<TransactionTokenAmountOutOfRange>()),
+    );
+    await expectLater(
+      build(
+        instructions,
+        config: TransactionConfig(
+          computeUnitLimit: ComputeUnits(BigInt.one),
+          loadedAccountsDataSizeLimit: TransactionByteSize(1024),
+          priorityFee: Lamports(overflow),
+        ),
+      ),
+      throwsA(isA<TransactionLamportsOutOfRange>()),
+    );
+  });
+}

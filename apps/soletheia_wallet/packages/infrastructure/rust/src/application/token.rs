@@ -1,9 +1,9 @@
-mod lamports;
-mod mint_account_address;
-mod token_account_address;
-mod token_amount;
-mod token_decimals;
-mod token_program;
+pub(crate) mod lamports;
+pub(crate) mod mint_account_address;
+pub(crate) mod token_account_address;
+pub(crate) mod token_amount;
+pub(crate) mod token_decimals;
+pub(crate) mod token_program;
 
 pub use lamports::Lamports;
 pub use mint_account_address::MintAccountAddress;

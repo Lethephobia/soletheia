@@ -1,12 +1,12 @@
-mod compute_units;
-mod instruction_draft;
-mod recent_blockhash;
+pub(crate) mod compute_units;
+pub(crate) mod instruction_draft;
+pub(crate) mod recent_blockhash;
 mod transaction_builder;
-mod transaction_builder_error;
-mod transaction_byte_size;
-mod transaction_config;
-mod transaction_draft;
-mod unsigned_transaction;
+pub(crate) mod transaction_builder_error;
+pub(crate) mod transaction_byte_size;
+pub(crate) mod transaction_config;
+pub(crate) mod transaction_draft;
+pub(crate) mod unsigned_transaction;
 
 pub use compute_units::ComputeUnits;
 pub use instruction_draft::InstructionDraft;

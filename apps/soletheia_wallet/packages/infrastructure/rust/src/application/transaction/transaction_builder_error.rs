@@ -1,6 +1,7 @@
-use thiserror::Error;
+use std::error::Error;
 
-#[derive(Debug, Error)]
+#[derive(Debug, thiserror::Error)]
+#[flutter_rust_bridge::frb(non_opaque)]
 pub enum TransactionBuilderError {
     #[error("a transaction requires at least one instruction")]
     NoInstructions,
@@ -12,7 +13,7 @@ pub enum TransactionBuilderError {
     InvalidLoadedAccountsDataSizeLimit,
 
     #[error("could not build the transaction")]
-    BuildFailed(#[source] Box<dyn std::error::Error + Send + Sync>),
+    BuildFailed(#[source] Box<dyn Error + Send + Sync>),
 
     #[error("transaction size {size} exceeds the maximum of {maximum} bytes")]
     TransactionTooLarge { size: usize, maximum: usize },

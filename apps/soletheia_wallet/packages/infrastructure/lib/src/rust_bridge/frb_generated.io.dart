@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/transaction/build_transaction.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
 import 'api/wallet_account/create_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/delete_wallet_account_keys.dart';
@@ -29,6 +30,20 @@ import 'application/storage/keypair_store_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
+import 'application/token/lamports.dart';
+import 'application/token/mint_account_address.dart';
+import 'application/token/token_account_address.dart';
+import 'application/token/token_amount.dart';
+import 'application/token/token_decimals.dart';
+import 'application/token/token_program.dart';
+import 'application/transaction/compute_units.dart';
+import 'application/transaction/instruction_draft.dart';
+import 'application/transaction/recent_blockhash.dart';
+import 'application/transaction/transaction_builder_error.dart';
+import 'application/transaction/transaction_byte_size.dart';
+import 'application/transaction/transaction_config.dart';
+import 'application/transaction/transaction_draft.dart';
+import 'application/transaction/unsigned_transaction.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
@@ -59,6 +74,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   });
 
   CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_BoxErrorPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSyncPtr;
+
+  CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_DerivationPathPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPathPtr;
 
@@ -77,6 +96,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_VanitySearchControlPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControlPtr;
+
+  @protected
+  BoxError
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    dynamic raw,
+  );
 
   @protected
   DerivationPath
@@ -111,6 +136,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   VanitySearchControl
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    dynamic raw,
+  );
+
+  @protected
+  BoxError
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
     dynamic raw,
   );
 
@@ -160,6 +191,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   KeypairStoreError dco_decode_box_autoadd_keypair_store_error(dynamic raw);
 
   @protected
+  Lamports dco_decode_box_autoadd_lamports(dynamic raw);
+
+  @protected
+  MintAccountAddress dco_decode_box_autoadd_mint_account_address(dynamic raw);
+
+  @protected
   MnemonicGeneratorError dco_decode_box_autoadd_mnemonic_generator_error(
     dynamic raw,
   );
@@ -187,13 +224,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw);
 
   @protected
+  RecentBlockhash dco_decode_box_autoadd_recent_blockhash(dynamic raw);
+
+  @protected
+  TokenAccountAddress dco_decode_box_autoadd_token_account_address(dynamic raw);
+
+  @protected
+  TokenAmount dco_decode_box_autoadd_token_amount(dynamic raw);
+
+  @protected
+  TokenDecimals dco_decode_box_autoadd_token_decimals(dynamic raw);
+
+  @protected
+  TransactionByteSize dco_decode_box_autoadd_transaction_byte_size(dynamic raw);
+
+  @protected
+  TransactionConfig dco_decode_box_autoadd_transaction_config(dynamic raw);
+
+  @protected
+  TransactionDraft dco_decode_box_autoadd_transaction_draft(dynamic raw);
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  ComputeUnits dco_decode_compute_units(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  InstructionDraft dco_decode_instruction_draft(dynamic raw);
 
   @protected
   KeypairDeriverError dco_decode_keypair_deriver_error(dynamic raw);
@@ -205,13 +269,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   KeypairStoreError dco_decode_keypair_store_error(dynamic raw);
 
   @protected
+  Lamports dco_decode_lamports(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<InstructionDraft> dco_decode_list_instruction_draft(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  MintAccountAddress dco_decode_mint_account_address(dynamic raw);
 
   @protected
   MnemonicEntropyGeneratorError dco_decode_mnemonic_entropy_generator_error(
@@ -269,7 +342,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
+  Lamports? dco_decode_opt_box_autoadd_lamports(dynamic raw);
+
+  @protected
   MnemonicId? dco_decode_opt_box_autoadd_mnemonic_id(dynamic raw);
+
+  @protected
+  TransactionByteSize? dco_decode_opt_box_autoadd_transaction_byte_size(
+    dynamic raw,
+  );
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
@@ -280,6 +361,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PrivateKeyWalletAccountKeyImporterError
   dco_decode_private_key_wallet_account_key_importer_error(dynamic raw);
+
+  @protected
+  RecentBlockhash dco_decode_recent_blockhash(dynamic raw);
+
+  @protected
+  TokenAccountAddress dco_decode_token_account_address(dynamic raw);
+
+  @protected
+  TokenAmount dco_decode_token_amount(dynamic raw);
+
+  @protected
+  TokenDecimals dco_decode_token_decimals(dynamic raw);
+
+  @protected
+  TokenProgram dco_decode_token_program(dynamic raw);
+
+  @protected
+  TransactionBuilderError dco_decode_transaction_builder_error(dynamic raw);
+
+  @protected
+  TransactionByteSize dco_decode_transaction_byte_size(dynamic raw);
+
+  @protected
+  TransactionConfig dco_decode_transaction_config(dynamic raw);
+
+  @protected
+  TransactionDraft dco_decode_transaction_draft(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
   @protected
   BigInt dco_decode_u_64(dynamic raw);
@@ -297,6 +408,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UnsignedTransaction dco_decode_unsigned_transaction(dynamic raw);
+
+  @protected
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
@@ -307,6 +421,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   WalletAccountKeyDeleterError dco_decode_wallet_account_key_deleter_error(
     dynamic raw,
+  );
+
+  @protected
+  BoxError
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    SseDeserializer deserializer,
   );
 
   @protected
@@ -342,6 +462,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   VanitySearchControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BoxError
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
     SseDeserializer deserializer,
   );
 
@@ -395,6 +521,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Lamports sse_decode_box_autoadd_lamports(SseDeserializer deserializer);
+
+  @protected
+  MintAccountAddress sse_decode_box_autoadd_mint_account_address(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MnemonicGeneratorError sse_decode_box_autoadd_mnemonic_generator_error(
     SseDeserializer deserializer,
   );
@@ -430,13 +564,52 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RecentBlockhash sse_decode_box_autoadd_recent_blockhash(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TokenAccountAddress sse_decode_box_autoadd_token_account_address(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TokenAmount sse_decode_box_autoadd_token_amount(SseDeserializer deserializer);
+
+  @protected
+  TokenDecimals sse_decode_box_autoadd_token_decimals(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionByteSize sse_decode_box_autoadd_transaction_byte_size(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionConfig sse_decode_box_autoadd_transaction_config(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionDraft sse_decode_box_autoadd_transaction_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  ComputeUnits sse_decode_compute_units(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  InstructionDraft sse_decode_instruction_draft(SseDeserializer deserializer);
 
   @protected
   KeypairDeriverError sse_decode_keypair_deriver_error(
@@ -454,13 +627,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Lamports sse_decode_lamports(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<InstructionDraft> sse_decode_list_instruction_draft(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  MintAccountAddress sse_decode_mint_account_address(
+    SseDeserializer deserializer,
+  );
 
   @protected
   MnemonicEntropyGeneratorError sse_decode_mnemonic_entropy_generator_error(
@@ -542,7 +728,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  Lamports? sse_decode_opt_box_autoadd_lamports(SseDeserializer deserializer);
+
+  @protected
   MnemonicId? sse_decode_opt_box_autoadd_mnemonic_id(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionByteSize? sse_decode_opt_box_autoadd_transaction_byte_size(
     SseDeserializer deserializer,
   );
 
@@ -561,6 +755,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RecentBlockhash sse_decode_recent_blockhash(SseDeserializer deserializer);
+
+  @protected
+  TokenAccountAddress sse_decode_token_account_address(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TokenAmount sse_decode_token_amount(SseDeserializer deserializer);
+
+  @protected
+  TokenDecimals sse_decode_token_decimals(SseDeserializer deserializer);
+
+  @protected
+  TokenProgram sse_decode_token_program(SseDeserializer deserializer);
+
+  @protected
+  TransactionBuilderError sse_decode_transaction_builder_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionByteSize sse_decode_transaction_byte_size(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionConfig sse_decode_transaction_config(SseDeserializer deserializer);
+
+  @protected
+  TransactionDraft sse_decode_transaction_draft(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
   BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
@@ -574,6 +804,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  UnsignedTransaction sse_decode_unsigned_transaction(
+    SseDeserializer deserializer,
+  );
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -590,6 +825,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    BoxError self,
+    SseSerializer serializer,
+  );
 
   @protected
   void
@@ -630,6 +872,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
     VanitySearchControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    BoxError self,
     SseSerializer serializer,
   );
 
@@ -693,6 +942,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_lamports(Lamports self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_mint_account_address(
+    MintAccountAddress self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_mnemonic_generator_error(
     MnemonicGeneratorError self,
     SseSerializer serializer,
@@ -735,13 +993,64 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_recent_blockhash(
+    RecentBlockhash self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_token_account_address(
+    TokenAccountAddress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_token_amount(
+    TokenAmount self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_token_decimals(
+    TokenDecimals self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transaction_byte_size(
+    TransactionByteSize self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transaction_config(
+    TransactionConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transaction_draft(
+    TransactionDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_compute_units(ComputeUnits self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_instruction_draft(
+    InstructionDraft self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_keypair_deriver_error(
@@ -762,7 +1071,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_lamports(Lamports self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_instruction_draft(
+    List<InstructionDraft> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
@@ -770,6 +1088,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mint_account_address(
+    MintAccountAddress self,
     SseSerializer serializer,
   );
 
@@ -864,8 +1188,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_lamports(
+    Lamports? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_mnemonic_id(
     MnemonicId? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_transaction_byte_size(
+    TransactionByteSize? self,
     SseSerializer serializer,
   );
 
@@ -885,6 +1221,54 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_recent_blockhash(
+    RecentBlockhash self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_token_account_address(
+    TokenAccountAddress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_token_amount(TokenAmount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_token_decimals(TokenDecimals self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_token_program(TokenProgram self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transaction_builder_error(
+    TransactionBuilderError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transaction_byte_size(
+    TransactionByteSize self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transaction_config(
+    TransactionConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transaction_draft(
+    TransactionDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
@@ -898,6 +1282,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unsigned_transaction(
+    UnsignedTransaction self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
@@ -931,6 +1321,40 @@ class RustLibWire implements BaseWire {
   /// The symbols are looked up in [dynamicLibrary].
   RustLibWire(ffi.DynamicLibrary dynamicLibrary)
     : _lookup = dynamicLibrary.lookup;
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSyncPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_infrastructure_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSyncPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSyncPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_infrastructure_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSyncPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDerivationPath(

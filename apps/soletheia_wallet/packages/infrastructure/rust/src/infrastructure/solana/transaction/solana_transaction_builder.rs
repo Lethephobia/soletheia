@@ -1,5 +1,4 @@
 use crate::application::{
-    account::AccountAddress,
     token::TokenProgram,
     transaction::{
         InstructionDraft, RecentBlockhash, TransactionBuilder, TransactionBuilderError,
@@ -38,21 +37,11 @@ impl SolanaTransactionBuilder {
         })
     }
 
-    fn address(address: AccountAddress) -> Address {
-        Address::new_from_array(*address.value())
-    }
-
-    fn build_error(
-        error: impl std::error::Error + Send + Sync + 'static,
-    ) -> TransactionBuilderError {
-        TransactionBuilderError::BuildFailed(Box::new(error))
-    }
-
     fn instruction(draft: &InstructionDraft) -> Result<Instruction, TransactionBuilderError> {
         match *draft {
             InstructionDraft::SystemTransfer { from, to, lamports } => Ok(transfer(
-                &Self::address(from),
-                &Self::address(to),
+                &Address::from(*from.value()),
+                &Address::from(*to.value()),
                 lamports.value(),
             )),
             InstructionDraft::TokenTransferChecked {
@@ -66,17 +55,17 @@ impl SolanaTransactionBuilder {
             } => {
                 // The SPL helper checks the original ID. Both programs share this layout.
                 let mut instruction = transfer_checked(
-                    &Self::address(TokenProgram::Original.address()),
-                    &Self::address(source.value()),
-                    &Self::address(mint.value()),
-                    &Self::address(destination.value()),
-                    &Self::address(authority),
+                    &Address::from(*TokenProgram::Original.address().value()),
+                    &Address::from(*source.value().value()),
+                    &Address::from(*mint.value().value()),
+                    &Address::from(*destination.value().value()),
+                    &Address::from(*authority.value()),
                     &[],
                     amount.value(),
                     decimals.value(),
                 )
-                .map_err(Self::build_error)?;
-                instruction.program_id = Self::address(token_program.address());
+                .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
+                instruction.program_id = Address::from(*token_program.address().value());
                 Ok(instruction)
             }
             InstructionDraft::CreateAssociatedTokenAccount {
@@ -85,10 +74,10 @@ impl SolanaTransactionBuilder {
                 token_program,
                 mint,
             } => Ok(create_associated_token_account_idempotent(
-                &Self::address(payer),
-                &Self::address(owner),
-                &Self::address(mint.value()),
-                &Self::address(token_program.address()),
+                &Address::from(*payer.value()),
+                &Address::from(*owner.value()),
+                &Address::from(*mint.value().value()),
+                &Address::from(*token_program.address().value()),
             )),
         }
     }
@@ -99,8 +88,11 @@ impl SolanaTransactionBuilder {
             signatures: vec![Default::default(); signature_count],
             message: VersionedMessage::V1(message),
         };
-        transaction.sanitize().map_err(Self::build_error)?;
-        let bytes = wincode::serialize(&transaction).map_err(Self::build_error)?;
+        transaction
+            .sanitize()
+            .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
+        let bytes = wincode::serialize(&transaction)
+            .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
         if bytes.len() > v1::MAX_TRANSACTION_SIZE {
             return Err(TransactionBuilderError::TransactionTooLarge {
                 size: bytes.len(),
@@ -128,12 +120,12 @@ impl TransactionBuilder for SolanaTransactionBuilder {
             .map(Self::instruction)
             .collect::<Result<Vec<_>, _>>()?;
         let message = v1::Message::try_compile_with_config(
-            &Self::address(draft.fee_payer),
+            &Address::from(*draft.fee_payer.value()),
             &instructions,
             Hash::new_from_array(recent_blockhash.value()),
             config,
         )
-        .map_err(Self::build_error)?;
+        .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
         Self::serialize(message)
     }
 }
@@ -141,6 +133,7 @@ impl TransactionBuilder for SolanaTransactionBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::application::account::AccountAddress;
     use crate::application::token::{
         Lamports, MintAccountAddress, TokenAccountAddress, TokenAmount, TokenDecimals,
     };
@@ -151,22 +144,14 @@ mod tests {
     };
     use spl_token_interface::instruction::TokenInstruction;
 
-    fn account(byte: u8) -> AccountAddress {
-        AccountAddress::new([byte; 32])
-    }
-
-    fn address(account: AccountAddress) -> Address {
-        Address::new_from_array(*account.value())
-    }
-
     #[test]
     fn compiles_ordered_transfers_and_idempotent_ata_creation_for_both_token_programs() {
-        let fee_payer = account(1);
-        let from = account(2);
-        let authority = account(3);
-        let owner = account(4);
-        let mint = account(5);
-        let source = account(6);
+        let fee_payer = AccountAddress::new([1; 32]);
+        let from = AccountAddress::new([2; 32]);
+        let authority = AccountAddress::new([3; 32]);
+        let owner = AccountAddress::new([4; 32]);
+        let mint = AccountAddress::new([5; 32]);
+        let source = AccountAddress::new([6; 32]);
         let blockhash = [9; 32];
         let token_amount = 9_007_199_254_740_993;
         let lamports = 1_000_000_007;
@@ -182,8 +167,8 @@ mod tests {
         ] {
             let program_id: Address = program_id.parse().unwrap();
             let destination = get_associated_token_address_with_program_id(
-                &address(owner),
-                &address(mint),
+                &Address::from(*owner.value()),
+                &Address::from(*mint.value()),
                 &program_id,
             );
             let draft = TransactionDraft {
@@ -234,12 +219,12 @@ mod tests {
             );
             assert_eq!(message.config.priority_fee, None);
             assert_eq!(message.config.heap_size, None);
-            assert_eq!(message.account_keys[0], address(fee_payer));
+            assert_eq!(message.account_keys[0], Address::from(*fee_payer.value()));
             // Fee payer and SOL sender must be writable, token authority only signs.
             assert_eq!(message.header.num_required_signatures, 3);
             assert_eq!(message.header.num_readonly_signed_accounts, 1);
-            assert_eq!(message.account_keys[1], address(from));
-            assert_eq!(message.account_keys[2], address(authority));
+            assert_eq!(message.account_keys[1], Address::from(*from.value()));
+            assert_eq!(message.account_keys[2], Address::from(*authority.value()));
             assert_eq!(transaction.signatures.len(), 3);
             assert!(transaction
                 .signatures
@@ -262,10 +247,10 @@ mod tests {
             assert_eq!(
                 keys(&create.accounts),
                 [
-                    address(fee_payer),
+                    Address::from(*fee_payer.value()),
                     destination,
-                    address(owner),
-                    address(mint),
+                    Address::from(*owner.value()),
+                    Address::from(*mint.value()),
                     system_program::ID,
                     program_id
                 ]
@@ -274,10 +259,10 @@ mod tests {
             assert_eq!(
                 keys(&checked.accounts),
                 [
-                    address(source),
-                    address(mint),
+                    Address::from(*source.value()),
+                    Address::from(*mint.value()),
                     destination,
-                    address(authority)
+                    Address::from(*authority.value())
                 ]
             );
             assert_eq!(
@@ -291,7 +276,10 @@ mod tests {
                 system.program_id(&message.account_keys),
                 &system_program::ID
             );
-            assert_eq!(keys(&system.accounts), [address(from), address(owner)]);
+            assert_eq!(
+                keys(&system.accounts),
+                [Address::from(*from.value()), Address::from(*owner.value())]
+            );
             assert_eq!(
                 wincode::deserialize::<SystemInstruction>(&system.data).unwrap(),
                 SystemInstruction::Transfer { lamports }
@@ -301,10 +289,10 @@ mod tests {
 
     fn transfer_draft() -> TransactionDraft {
         TransactionDraft {
-            fee_payer: account(1),
+            fee_payer: AccountAddress::new([1; 32]),
             instructions: vec![InstructionDraft::SystemTransfer {
-                from: account(1),
-                to: account(2),
+                from: AccountAddress::new([1; 32]),
+                to: AccountAddress::new([2; 32]),
                 lamports: Lamports::new(1),
             }],
         }
@@ -391,7 +379,7 @@ mod tests {
     #[test]
     fn rejects_an_empty_draft() {
         let draft = TransactionDraft {
-            fee_payer: account(1),
+            fee_payer: AccountAddress::new([1; 32]),
             instructions: vec![],
         };
         assert!(matches!(
@@ -406,13 +394,13 @@ mod tests {
 
     #[test]
     fn builds_a_v1_transaction_larger_than_the_v0_limit() {
-        let payer = account(1);
+        let payer = AccountAddress::new([1; 32]);
         let draft = TransactionDraft {
             fee_payer: payer,
             instructions: (2..=32)
                 .map(|recipient| InstructionDraft::SystemTransfer {
                     from: payer,
-                    to: account(recipient),
+                    to: AccountAddress::new([recipient; 32]),
                     lamports: Lamports::new(1),
                 })
                 .collect(),
@@ -432,11 +420,11 @@ mod tests {
 
     #[test]
     fn checks_the_v1_size_limit_including_signature_slots() {
-        let payer = address(account(1));
+        let payer = Address::from([1; 32]);
         let mut message = v1::Message::try_compile_with_config(
             &payer,
             &[Instruction::new_with_bytes(
-                address(account(2)),
+                Address::from([2; 32]),
                 &[],
                 vec![],
             )],
@@ -468,12 +456,12 @@ mod tests {
     #[test]
     fn rejects_more_instructions_than_v1_allows() {
         let instruction = InstructionDraft::SystemTransfer {
-            from: account(1),
-            to: account(2),
+            from: AccountAddress::new([1; 32]),
+            to: AccountAddress::new([2; 32]),
             lamports: Lamports::new(1),
         };
         let draft = TransactionDraft {
-            fee_payer: account(1),
+            fee_payer: AccountAddress::new([1; 32]),
             instructions: vec![instruction; usize::from(v1::MAX_INSTRUCTIONS) + 1],
         };
         assert!(matches!(
@@ -488,7 +476,7 @@ mod tests {
 
     #[test]
     fn returns_an_error_if_the_message_cannot_index_all_account_keys() {
-        let payer = account(1);
+        let payer = AccountAddress::new([1; 32]);
         let instructions = (0u16..256)
             .map(|index| {
                 let mut bytes = [7; 32];
