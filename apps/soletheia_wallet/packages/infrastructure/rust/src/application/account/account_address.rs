@@ -5,7 +5,7 @@ pub struct AccountAddress {
 
 impl AccountAddress {
     #[flutter_rust_bridge::frb(ignore)]
-    pub fn new(bytes: [u8; 32]) -> Self {
+    pub const fn new(bytes: [u8; 32]) -> Self {
         Self { value: bytes }
     }
 

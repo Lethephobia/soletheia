@@ -1,0 +1,516 @@
+use crate::application::{
+    account::AccountAddress,
+    token::TokenProgram,
+    transaction::{
+        InstructionDraft, RecentBlockhash, TransactionBuilder, TransactionBuilderError,
+        TransactionConfig, TransactionDraft, UnsignedTransaction,
+    },
+};
+use solana_address::Address;
+use solana_hash::Hash;
+use solana_instruction::Instruction;
+use solana_message::{v1, VersionedMessage};
+use solana_system_interface::instruction::transfer;
+use solana_transaction::versioned::VersionedTransaction;
+use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
+use spl_token_interface::instruction::transfer_checked;
+
+pub struct SolanaTransactionBuilder;
+
+impl SolanaTransactionBuilder {
+    fn config(config: TransactionConfig) -> Result<v1::TransactionConfig, TransactionBuilderError> {
+        let compute_unit_limit = config.compute_unit_limit.value();
+        let loaded_accounts_data_size_limit = config.loaded_accounts_data_size_limit.value();
+        if !(1..=TransactionConfig::MAX_COMPUTE_UNIT_LIMIT.value()).contains(&compute_unit_limit) {
+            return Err(TransactionBuilderError::InvalidComputeUnitLimit);
+        }
+        if !(1..=TransactionConfig::MAX_LOADED_ACCOUNTS_DATA_SIZE_LIMIT.value())
+            .contains(&loaded_accounts_data_size_limit)
+        {
+            return Err(TransactionBuilderError::InvalidLoadedAccountsDataSizeLimit);
+        }
+
+        Ok(v1::TransactionConfig {
+            compute_unit_limit: Some(compute_unit_limit),
+            loaded_accounts_data_size_limit: Some(loaded_accounts_data_size_limit),
+            heap_size: config.heap_size.map(|size| size.value()),
+            priority_fee: config.priority_fee.map(|fee| fee.value()),
+        })
+    }
+
+    fn address(address: AccountAddress) -> Address {
+        Address::new_from_array(*address.value())
+    }
+
+    fn build_error(
+        error: impl std::error::Error + Send + Sync + 'static,
+    ) -> TransactionBuilderError {
+        TransactionBuilderError::BuildFailed(Box::new(error))
+    }
+
+    fn instruction(draft: &InstructionDraft) -> Result<Instruction, TransactionBuilderError> {
+        match *draft {
+            InstructionDraft::SystemTransfer { from, to, lamports } => Ok(transfer(
+                &Self::address(from),
+                &Self::address(to),
+                lamports.value(),
+            )),
+            InstructionDraft::TokenTransferChecked {
+                token_program,
+                source,
+                mint,
+                destination,
+                authority,
+                amount,
+                decimals,
+            } => {
+                // The SPL helper checks the original ID. Both programs share this layout.
+                let mut instruction = transfer_checked(
+                    &Self::address(TokenProgram::Original.address()),
+                    &Self::address(source.value()),
+                    &Self::address(mint.value()),
+                    &Self::address(destination.value()),
+                    &Self::address(authority),
+                    &[],
+                    amount.value(),
+                    decimals.value(),
+                )
+                .map_err(Self::build_error)?;
+                instruction.program_id = Self::address(token_program.address());
+                Ok(instruction)
+            }
+            InstructionDraft::CreateAssociatedTokenAccount {
+                payer,
+                owner,
+                token_program,
+                mint,
+            } => Ok(create_associated_token_account_idempotent(
+                &Self::address(payer),
+                &Self::address(owner),
+                &Self::address(mint.value()),
+                &Self::address(token_program.address()),
+            )),
+        }
+    }
+
+    fn serialize(message: v1::Message) -> Result<UnsignedTransaction, TransactionBuilderError> {
+        let signature_count = usize::from(message.header.num_required_signatures);
+        let transaction = VersionedTransaction {
+            signatures: vec![Default::default(); signature_count],
+            message: VersionedMessage::V1(message),
+        };
+        transaction.sanitize().map_err(Self::build_error)?;
+        let bytes = wincode::serialize(&transaction).map_err(Self::build_error)?;
+        if bytes.len() > v1::MAX_TRANSACTION_SIZE {
+            return Err(TransactionBuilderError::TransactionTooLarge {
+                size: bytes.len(),
+                maximum: v1::MAX_TRANSACTION_SIZE,
+            });
+        }
+        Ok(UnsignedTransaction::new(bytes))
+    }
+}
+
+impl TransactionBuilder for SolanaTransactionBuilder {
+    fn build(
+        &self,
+        draft: &TransactionDraft,
+        recent_blockhash: RecentBlockhash,
+        config: TransactionConfig,
+    ) -> Result<UnsignedTransaction, TransactionBuilderError> {
+        if draft.instructions.is_empty() {
+            return Err(TransactionBuilderError::NoInstructions);
+        }
+        let config = Self::config(config)?;
+        let instructions = draft
+            .instructions
+            .iter()
+            .map(Self::instruction)
+            .collect::<Result<Vec<_>, _>>()?;
+        let message = v1::Message::try_compile_with_config(
+            &Self::address(draft.fee_payer),
+            &instructions,
+            Hash::new_from_array(recent_blockhash.value()),
+            config,
+        )
+        .map_err(Self::build_error)?;
+        Self::serialize(message)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::application::token::{
+        Lamports, MintAccountAddress, TokenAccountAddress, TokenAmount, TokenDecimals,
+    };
+    use crate::application::transaction::{ComputeUnits, TransactionByteSize};
+    use solana_system_interface::{instruction::SystemInstruction, program as system_program};
+    use spl_associated_token_account_interface::{
+        address::get_associated_token_address_with_program_id, program as associated_token_program,
+    };
+    use spl_token_interface::instruction::TokenInstruction;
+
+    fn account(byte: u8) -> AccountAddress {
+        AccountAddress::new([byte; 32])
+    }
+
+    fn address(account: AccountAddress) -> Address {
+        Address::new_from_array(*account.value())
+    }
+
+    #[test]
+    fn compiles_ordered_transfers_and_idempotent_ata_creation_for_both_token_programs() {
+        let fee_payer = account(1);
+        let from = account(2);
+        let authority = account(3);
+        let owner = account(4);
+        let mint = account(5);
+        let source = account(6);
+        let blockhash = [9; 32];
+        let token_amount = 9_007_199_254_740_993;
+        let lamports = 1_000_000_007;
+        for (token_program, program_id) in [
+            (
+                TokenProgram::Original,
+                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            ),
+            (
+                TokenProgram::Token2022,
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            ),
+        ] {
+            let program_id: Address = program_id.parse().unwrap();
+            let destination = get_associated_token_address_with_program_id(
+                &address(owner),
+                &address(mint),
+                &program_id,
+            );
+            let draft = TransactionDraft {
+                fee_payer,
+                instructions: vec![
+                    InstructionDraft::CreateAssociatedTokenAccount {
+                        payer: fee_payer,
+                        owner,
+                        token_program,
+                        mint: MintAccountAddress::new(mint),
+                    },
+                    InstructionDraft::TokenTransferChecked {
+                        token_program,
+                        source: TokenAccountAddress::new(source),
+                        mint: MintAccountAddress::new(mint),
+                        destination: TokenAccountAddress::new(AccountAddress::new(
+                            destination.to_bytes(),
+                        )),
+                        authority,
+                        amount: TokenAmount::new(token_amount),
+                        decimals: TokenDecimals::new(6),
+                    },
+                    InstructionDraft::SystemTransfer {
+                        from,
+                        to: owner,
+                        lamports: Lamports::new(lamports),
+                    },
+                ],
+            };
+            let unsigned = SolanaTransactionBuilder
+                .build(
+                    &draft,
+                    RecentBlockhash::new(blockhash),
+                    TransactionConfig::for_simulation(),
+                )
+                .unwrap();
+            assert_eq!(unsigned.value()[0], v1::V1_PREFIX);
+            let transaction: VersionedTransaction = wincode::deserialize(unsigned.value()).unwrap();
+            transaction.sanitize().unwrap();
+            let VersionedMessage::V1(message) = transaction.message else {
+                panic!("expected a v1 message");
+            };
+            assert_eq!(message.lifetime_specifier.to_bytes(), blockhash);
+            assert_eq!(message.config.compute_unit_limit, Some(1_400_000));
+            assert_eq!(
+                message.config.loaded_accounts_data_size_limit,
+                Some(64 * 1024 * 1024)
+            );
+            assert_eq!(message.config.priority_fee, None);
+            assert_eq!(message.config.heap_size, None);
+            assert_eq!(message.account_keys[0], address(fee_payer));
+            // Fee payer and SOL sender must be writable, token authority only signs.
+            assert_eq!(message.header.num_required_signatures, 3);
+            assert_eq!(message.header.num_readonly_signed_accounts, 1);
+            assert_eq!(message.account_keys[1], address(from));
+            assert_eq!(message.account_keys[2], address(authority));
+            assert_eq!(transaction.signatures.len(), 3);
+            assert!(transaction
+                .signatures
+                .iter()
+                .all(|signature| signature.as_ref() == [0; 64]));
+            let [create, checked, system] = message.instructions.as_slice() else {
+                panic!("expected three instructions");
+            };
+            let keys = |indices: &[u8]| {
+                indices
+                    .iter()
+                    .map(|&i| message.account_keys[usize::from(i)])
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(
+                create.program_id(&message.account_keys),
+                &associated_token_program::ID
+            );
+            assert_eq!(create.data, [1]); // CreateIdempotent
+            assert_eq!(
+                keys(&create.accounts),
+                [
+                    address(fee_payer),
+                    destination,
+                    address(owner),
+                    address(mint),
+                    system_program::ID,
+                    program_id
+                ]
+            );
+            assert_eq!(checked.program_id(&message.account_keys), &program_id);
+            assert_eq!(
+                keys(&checked.accounts),
+                [
+                    address(source),
+                    address(mint),
+                    destination,
+                    address(authority)
+                ]
+            );
+            assert_eq!(
+                TokenInstruction::unpack(&checked.data).unwrap(),
+                TokenInstruction::TransferChecked {
+                    amount: token_amount,
+                    decimals: 6
+                }
+            );
+            assert_eq!(
+                system.program_id(&message.account_keys),
+                &system_program::ID
+            );
+            assert_eq!(keys(&system.accounts), [address(from), address(owner)]);
+            assert_eq!(
+                wincode::deserialize::<SystemInstruction>(&system.data).unwrap(),
+                SystemInstruction::Transfer { lamports }
+            );
+        }
+    }
+
+    fn transfer_draft() -> TransactionDraft {
+        TransactionDraft {
+            fee_payer: account(1),
+            instructions: vec![InstructionDraft::SystemTransfer {
+                from: account(1),
+                to: account(2),
+                lamports: Lamports::new(1),
+            }],
+        }
+    }
+
+    #[test]
+    fn rebuilds_the_same_draft_with_the_requested_v1_config() {
+        let draft = transfer_draft();
+        let blockhash = RecentBlockhash::new([9; 32]);
+        let config = TransactionConfig {
+            compute_unit_limit: ComputeUnits::new(110_000),
+            loaded_accounts_data_size_limit: TransactionByteSize::new(96 * 1024),
+            heap_size: Some(TransactionByteSize::new(64 * 1024)),
+            priority_fee: Some(Lamports::new(5_000)),
+        };
+        let build_message = |config| {
+            let unsigned = SolanaTransactionBuilder
+                .build(&draft, blockhash, config)
+                .unwrap();
+            let transaction: VersionedTransaction = wincode::deserialize(unsigned.value()).unwrap();
+            let VersionedMessage::V1(message) = transaction.message else {
+                panic!("expected a v1 message");
+            };
+            message
+        };
+
+        let initial = build_message(TransactionConfig::for_simulation());
+        let rebuilt = build_message(config);
+        assert_eq!(rebuilt.config.compute_unit_limit, Some(110_000));
+        assert_eq!(
+            rebuilt.config.loaded_accounts_data_size_limit,
+            Some(96 * 1024)
+        );
+        assert_eq!(rebuilt.config.heap_size, Some(64 * 1024));
+        assert_eq!(rebuilt.config.priority_fee, Some(5_000));
+        assert_eq!(rebuilt.instructions, initial.instructions);
+        assert_eq!(rebuilt.account_keys, initial.account_keys);
+        assert_eq!(rebuilt.header, initial.header);
+        assert_eq!(rebuilt.lifetime_specifier, initial.lifetime_specifier);
+    }
+
+    #[test]
+    fn rejects_invalid_resource_limits() {
+        let draft = transfer_draft();
+        let blockhash = RecentBlockhash::new([9; 32]);
+        for limit in [0, 1_400_001] {
+            let config = TransactionConfig {
+                compute_unit_limit: ComputeUnits::new(limit),
+                ..TransactionConfig::for_simulation()
+            };
+            assert!(matches!(
+                SolanaTransactionBuilder.build(&draft, blockhash, config),
+                Err(TransactionBuilderError::InvalidComputeUnitLimit)
+            ));
+        }
+        for limit in [0, 64 * 1024 * 1024 + 1] {
+            let config = TransactionConfig {
+                loaded_accounts_data_size_limit: TransactionByteSize::new(limit),
+                ..TransactionConfig::for_simulation()
+            };
+            assert!(matches!(
+                SolanaTransactionBuilder.build(&draft, blockhash, config),
+                Err(TransactionBuilderError::InvalidLoadedAccountsDataSizeLimit)
+            ));
+        }
+    }
+
+    #[test]
+    fn rejects_an_unaligned_heap_size() {
+        let config = TransactionConfig {
+            heap_size: Some(TransactionByteSize::new(32 * 1024 + 1)),
+            ..TransactionConfig::for_simulation()
+        };
+        assert!(matches!(
+            SolanaTransactionBuilder.build(
+                &transfer_draft(),
+                RecentBlockhash::new([9; 32]),
+                config
+            ),
+            Err(TransactionBuilderError::BuildFailed(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_an_empty_draft() {
+        let draft = TransactionDraft {
+            fee_payer: account(1),
+            instructions: vec![],
+        };
+        assert!(matches!(
+            SolanaTransactionBuilder.build(
+                &draft,
+                RecentBlockhash::new([9; 32]),
+                TransactionConfig::for_simulation()
+            ),
+            Err(TransactionBuilderError::NoInstructions)
+        ));
+    }
+
+    #[test]
+    fn builds_a_v1_transaction_larger_than_the_v0_limit() {
+        let payer = account(1);
+        let draft = TransactionDraft {
+            fee_payer: payer,
+            instructions: (2..=32)
+                .map(|recipient| InstructionDraft::SystemTransfer {
+                    from: payer,
+                    to: account(recipient),
+                    lamports: Lamports::new(1),
+                })
+                .collect(),
+        };
+        let unsigned = SolanaTransactionBuilder
+            .build(
+                &draft,
+                RecentBlockhash::new([9; 32]),
+                TransactionConfig::for_simulation(),
+            )
+            .unwrap();
+        assert!(unsigned.value().len() > 1232);
+        let transaction: VersionedTransaction = wincode::deserialize(unsigned.value()).unwrap();
+        assert_eq!(transaction.message.instructions().len(), 31);
+        assert_eq!(transaction.signatures.len(), 1);
+    }
+
+    #[test]
+    fn checks_the_v1_size_limit_including_signature_slots() {
+        let payer = address(account(1));
+        let mut message = v1::Message::try_compile_with_config(
+            &payer,
+            &[Instruction::new_with_bytes(
+                address(account(2)),
+                &[],
+                vec![],
+            )],
+            Hash::new_from_array([9; 32]),
+            SolanaTransactionBuilder::config(TransactionConfig::for_simulation()).unwrap(),
+        )
+        .unwrap();
+        let overhead = SolanaTransactionBuilder::serialize(message.clone())
+            .unwrap()
+            .value()
+            .len();
+        message.instructions[0]
+            .data
+            .resize(v1::MAX_TRANSACTION_SIZE - overhead, 1);
+        let unsigned = SolanaTransactionBuilder::serialize(message.clone()).unwrap();
+        assert_eq!(unsigned.value().len(), 4096);
+        assert!(unsigned.value().ends_with(&[0; v1::SIGNATURE_SIZE]));
+
+        message.instructions[0].data.push(1);
+        assert!(matches!(
+            SolanaTransactionBuilder::serialize(message),
+            Err(TransactionBuilderError::TransactionTooLarge {
+                size: 4097,
+                maximum: 4096
+            })
+        ));
+    }
+
+    #[test]
+    fn rejects_more_instructions_than_v1_allows() {
+        let instruction = InstructionDraft::SystemTransfer {
+            from: account(1),
+            to: account(2),
+            lamports: Lamports::new(1),
+        };
+        let draft = TransactionDraft {
+            fee_payer: account(1),
+            instructions: vec![instruction; usize::from(v1::MAX_INSTRUCTIONS) + 1],
+        };
+        assert!(matches!(
+            SolanaTransactionBuilder.build(
+                &draft,
+                RecentBlockhash::new([9; 32]),
+                TransactionConfig::for_simulation()
+            ),
+            Err(TransactionBuilderError::BuildFailed(_))
+        ));
+    }
+
+    #[test]
+    fn returns_an_error_if_the_message_cannot_index_all_account_keys() {
+        let payer = account(1);
+        let instructions = (0u16..256)
+            .map(|index| {
+                let mut bytes = [7; 32];
+                bytes[..2].copy_from_slice(&index.to_le_bytes());
+                InstructionDraft::SystemTransfer {
+                    from: payer,
+                    to: AccountAddress::new(bytes),
+                    lamports: Lamports::new(1),
+                }
+            })
+            .collect();
+        let draft = TransactionDraft {
+            fee_payer: payer,
+            instructions,
+        };
+        assert!(matches!(
+            SolanaTransactionBuilder.build(
+                &draft,
+                RecentBlockhash::new([9; 32]),
+                TransactionConfig::for_simulation()
+            ),
+            Err(TransactionBuilderError::BuildFailed(_))
+        ));
+    }
+}

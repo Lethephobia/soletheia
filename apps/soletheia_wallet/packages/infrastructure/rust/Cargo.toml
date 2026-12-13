@@ -12,10 +12,19 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 flutter_rust_bridge = "=2.13.0"
 bip39 = { version = "3.0.0", features = ["all-languages", "zeroize"] }
 getrandom = { version = "0.4", features = ["std"] }
+solana-address = "2.9.1"
 solana-derivation-path = "3.0.0"
 solana-keypair = { version = "4.0.0", features = ["seed-derivable"] }
+solana-hash = "4"
+solana-instruction = "3"
+solana-message = "4.6"
+solana-system-interface = { version = "3", features = ["wincode"] }
+solana-transaction = { version = "4.3", features = ["wincode"] }
+spl-associated-token-account-interface = "2"
+spl-token-interface = "3"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
+wincode = "0.6"
 zeroize = "1"
 
 [target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]

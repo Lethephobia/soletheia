@@ -19,6 +19,7 @@ allow = [
 
 # Agave's BIP-39 dependency and its hash dependencies use CC0-1.0.
 exceptions = [
+    { name = "arrayref", allow = ["BSD-2-Clause"] },
     { name = "bip39", allow = ["CC0-1.0"] },
     { name = "bitcoin_hashes", allow = ["CC0-1.0"] },
     { name = "hex-conservative", allow = ["CC0-1.0"] },
