@@ -2,6 +2,7 @@ use crate::application::storage::KeypairStoreLoadError;
 use std::error::Error;
 
 #[derive(Debug, thiserror::Error)]
+#[flutter_rust_bridge::frb(non_opaque)]
 pub enum TransactionSignerError {
     #[error("expected a valid v1 transaction")]
     InvalidTransaction,
@@ -23,4 +24,7 @@ pub enum TransactionSignerError {
 
     #[error("could not sign the transaction")]
     SigningFailed(#[source] Box<dyn Error + Send + Sync>),
+
+    #[error("signing is not supported on this platform")]
+    UnsupportedPlatform,
 }

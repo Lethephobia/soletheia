@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/transaction/build_transaction.dart';
+import 'api/transaction/sign_transaction.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
 import 'api/wallet_account/create_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/delete_wallet_account_keys.dart';
@@ -27,6 +28,7 @@ import 'application/mnemonic/mnemonic_passphrase.dart';
 import 'application/mnemonic/mnemonic_word_count.dart';
 import 'application/mnemonic/mnemonic_wordlist.dart';
 import 'application/storage/keypair_store_error.dart';
+import 'application/storage/keypair_store_load_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
@@ -40,10 +42,13 @@ import 'application/transaction/blockhash.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
 import 'application/transaction/signable_transaction.dart';
+import 'application/transaction/signed_transaction.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
 import 'application/transaction/transaction_draft.dart';
+import 'application/transaction/transaction_signer_error.dart';
+import 'application/transaction/transaction_signing_result.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
@@ -197,6 +202,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   KeypairStoreError dco_decode_box_autoadd_keypair_store_error(dynamic raw);
 
   @protected
+  KeypairStoreLoadError dco_decode_box_autoadd_keypair_store_load_error(
+    dynamic raw,
+  );
+
+  @protected
   Lamports dco_decode_box_autoadd_lamports(dynamic raw);
 
   @protected
@@ -228,6 +238,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   MnemonicWalletAccountKeyWriterError
   dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw);
+
+  @protected
+  SignableTransaction dco_decode_box_autoadd_signable_transaction(dynamic raw);
+
+  @protected
+  SignedTransaction dco_decode_box_autoadd_signed_transaction(dynamic raw);
 
   @protected
   TokenAccountAddress dco_decode_box_autoadd_token_account_address(dynamic raw);
@@ -272,10 +288,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   KeypairStoreError dco_decode_keypair_store_error(dynamic raw);
 
   @protected
+  KeypairStoreLoadError dco_decode_keypair_store_load_error(dynamic raw);
+
+  @protected
   Lamports dco_decode_lamports(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AccountAddress> dco_decode_list_account_address(dynamic raw);
 
   @protected
   List<InstructionDraft> dco_decode_list_instruction_draft(dynamic raw);
@@ -369,6 +391,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SignableTransaction dco_decode_signable_transaction(dynamic raw);
 
   @protected
+  SignedTransaction dco_decode_signed_transaction(dynamic raw);
+
+  @protected
   TokenAccountAddress dco_decode_token_account_address(dynamic raw);
 
   @protected
@@ -391,6 +416,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TransactionDraft dco_decode_transaction_draft(dynamic raw);
+
+  @protected
+  TransactionSignerError dco_decode_transaction_signer_error(dynamic raw);
+
+  @protected
+  TransactionSigningResult dco_decode_transaction_signing_result(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -527,6 +558,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  KeypairStoreLoadError sse_decode_box_autoadd_keypair_store_load_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Lamports sse_decode_box_autoadd_lamports(SseDeserializer deserializer);
 
   @protected
@@ -566,6 +602,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   MnemonicWalletAccountKeyWriterError
   sse_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SignableTransaction sse_decode_box_autoadd_signable_transaction(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SignedTransaction sse_decode_box_autoadd_signed_transaction(
     SseDeserializer deserializer,
   );
 
@@ -628,10 +674,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  KeypairStoreLoadError sse_decode_keypair_store_load_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Lamports sse_decode_lamports(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AccountAddress> sse_decode_list_account_address(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<InstructionDraft> sse_decode_list_instruction_draft(
@@ -761,6 +817,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SignedTransaction sse_decode_signed_transaction(SseDeserializer deserializer);
+
+  @protected
   TokenAccountAddress sse_decode_token_account_address(
     SseDeserializer deserializer,
   );
@@ -789,6 +848,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TransactionDraft sse_decode_transaction_draft(SseDeserializer deserializer);
+
+  @protected
+  TransactionSignerError sse_decode_transaction_signer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionSigningResult sse_decode_transaction_signing_result(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -949,6 +1018,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_keypair_store_load_error(
+    KeypairStoreLoadError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_lamports(Lamports self, SseSerializer serializer);
 
   @protected
@@ -996,6 +1071,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_mnemonic_wallet_account_key_writer_error(
     MnemonicWalletAccountKeyWriterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_signable_transaction(
+    SignableTransaction self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_signed_transaction(
+    SignedTransaction self,
     SseSerializer serializer,
   );
 
@@ -1072,10 +1159,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_keypair_store_load_error(
+    KeypairStoreLoadError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_lamports(Lamports self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_account_address(
+    List<AccountAddress> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_instruction_draft(
@@ -1228,6 +1327,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_signed_transaction(
+    SignedTransaction self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_token_account_address(
     TokenAccountAddress self,
     SseSerializer serializer,
@@ -1263,6 +1368,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_transaction_draft(
     TransactionDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transaction_signer_error(
+    TransactionSignerError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transaction_signing_result(
+    TransactionSigningResult self,
     SseSerializer serializer,
   );
 

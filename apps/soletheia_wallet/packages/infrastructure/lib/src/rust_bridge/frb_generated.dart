@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/transaction/build_transaction.dart';
+import 'api/transaction/sign_transaction.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
 import 'api/wallet_account/create_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/delete_wallet_account_keys.dart';
@@ -27,6 +28,7 @@ import 'application/mnemonic/mnemonic_passphrase.dart';
 import 'application/mnemonic/mnemonic_word_count.dart';
 import 'application/mnemonic/mnemonic_wordlist.dart';
 import 'application/storage/keypair_store_error.dart';
+import 'application/storage/keypair_store_load_error.dart';
 import 'application/storage/mnemonic_id.dart';
 import 'application/storage/mnemonic_store_error.dart';
 import 'application/storage/mnemonic_store_load_error.dart';
@@ -40,10 +42,13 @@ import 'application/transaction/blockhash.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
 import 'application/transaction/signable_transaction.dart';
+import 'application/transaction/signed_transaction.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
 import 'application/transaction/transaction_draft.dart';
+import 'application/transaction/transaction_signer_error.dart';
+import 'application/transaction/transaction_signing_result.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
@@ -125,7 +130,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2013469676;
+  int get rustContentHash => 2010095788;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -234,6 +239,12 @@ abstract class RustLibApi extends BaseApi {
 
   Future<double?>
   crateApiVanityMeasureVanitySearchRateMeasureVanitySearchRate();
+
+  Future<TransactionSigningResult>
+  crateApiTransactionSignTransactionSignTransaction({
+    required SignableTransaction transaction,
+    required List<AccountAddress> signers,
+  });
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_BoxError;
@@ -1041,6 +1052,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: [],
       );
 
+  @override
+  Future<TransactionSigningResult>
+  crateApiTransactionSignTransactionSignTransaction({
+    required SignableTransaction transaction,
+    required List<AccountAddress> signers,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_signable_transaction(transaction, serializer);
+          sse_encode_list_account_address(signers, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_transaction_signing_result,
+          decodeErrorData: sse_decode_transaction_signer_error,
+        ),
+        constMeta: kCrateApiTransactionSignTransactionSignTransactionConstMeta,
+        argValues: [transaction, signers],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiTransactionSignTransactionSignTransactionConstMeta =>
+      const TaskConstMeta(
+        debugName: "sign_transaction",
+        argNames: ["transaction", "signers"],
+      );
+
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_BoxError => wire
       .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync;
@@ -1259,6 +1307,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  KeypairStoreLoadError dco_decode_box_autoadd_keypair_store_load_error(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_keypair_store_load_error(raw);
+  }
+
+  @protected
   Lamports dco_decode_box_autoadd_lamports(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_lamports(raw);
@@ -1318,6 +1374,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mnemonic_wallet_account_key_writer_error(raw);
+  }
+
+  @protected
+  SignableTransaction dco_decode_box_autoadd_signable_transaction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_signable_transaction(raw);
+  }
+
+  @protected
+  SignedTransaction dco_decode_box_autoadd_signed_transaction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_signed_transaction(raw);
   }
 
   @protected
@@ -1449,6 +1517,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  KeypairStoreLoadError dco_decode_keypair_store_load_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return KeypairStoreLoadError_Canceled();
+      case 1:
+        return KeypairStoreLoadError_NotFound();
+      case 2:
+        return KeypairStoreLoadError_InvalidRecord();
+      case 3:
+        return KeypairStoreLoadError_Keychain(
+          dco_decode_i_32(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   Lamports dco_decode_lamports(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1463,6 +1550,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<AccountAddress> dco_decode_list_account_address(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_account_address).toList();
   }
 
   @protected
@@ -1849,6 +1942,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SignedTransaction dco_decode_signed_transaction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return SignedTransaction(
+      value: dco_decode_list_prim_u_8_strict(arr[0]),
+    );
+  }
+
+  @protected
   TokenAccountAddress dco_decode_token_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1948,6 +2052,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       feePayer: dco_decode_account_address(arr[0]),
       instructions: dco_decode_list_instruction_draft(arr[1]),
     );
+  }
+
+  @protected
+  TransactionSignerError dco_decode_transaction_signer_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TransactionSignerError_InvalidTransaction();
+      case 1:
+        return TransactionSignerError_InvalidSignature();
+      case 2:
+        return TransactionSignerError_AlreadySigned();
+      case 3:
+        return TransactionSignerError_SignerMismatch();
+      case 4:
+        return TransactionSignerError_KeypairLoad(
+          dco_decode_box_autoadd_keypair_store_load_error(raw[1]),
+        );
+      case 5:
+        return TransactionSignerError_KeypairMismatch();
+      case 6:
+        return TransactionSignerError_SigningFailed(
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+            raw[1],
+          ),
+        );
+      case 7:
+        return TransactionSignerError_UnsupportedPlatform();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  TransactionSigningResult dco_decode_transaction_signing_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TransactionSigningResult_Signable(
+          dco_decode_box_autoadd_signable_transaction(raw[1]),
+        );
+      case 1:
+        return TransactionSigningResult_Signed(
+          dco_decode_box_autoadd_signed_transaction(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -2227,6 +2379,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  KeypairStoreLoadError sse_decode_box_autoadd_keypair_store_load_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_keypair_store_load_error(deserializer));
+  }
+
+  @protected
   Lamports sse_decode_box_autoadd_lamports(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_lamports(deserializer));
@@ -2294,6 +2454,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mnemonic_wallet_account_key_writer_error(deserializer));
+  }
+
+  @protected
+  SignableTransaction sse_decode_box_autoadd_signable_transaction(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_signable_transaction(deserializer));
+  }
+
+  @protected
+  SignedTransaction sse_decode_box_autoadd_signed_transaction(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_signed_transaction(deserializer));
   }
 
   @protected
@@ -2464,6 +2640,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  KeypairStoreLoadError sse_decode_keypair_store_load_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return KeypairStoreLoadError_Canceled();
+      case 1:
+        return KeypairStoreLoadError_NotFound();
+      case 2:
+        return KeypairStoreLoadError_InvalidRecord();
+      case 3:
+        var var_field0 = sse_decode_i_32(deserializer);
+        return KeypairStoreLoadError_Keychain(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   Lamports sse_decode_lamports(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_value = sse_decode_u_64(deserializer);
@@ -2478,6 +2676,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AccountAddress> sse_decode_list_account_address(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AccountAddress>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_account_address(deserializer));
     }
     return ans_;
   }
@@ -2968,6 +3180,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SignedTransaction sse_decode_signed_transaction(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_list_prim_u_8_strict(deserializer);
+    return SignedTransaction(value: var_value);
+  }
+
+  @protected
   TokenAccountAddress sse_decode_token_account_address(
     SseDeserializer deserializer,
   ) {
@@ -3068,6 +3289,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       feePayer: var_feePayer,
       instructions: var_instructions,
     );
+  }
+
+  @protected
+  TransactionSignerError sse_decode_transaction_signer_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return TransactionSignerError_InvalidTransaction();
+      case 1:
+        return TransactionSignerError_InvalidSignature();
+      case 2:
+        return TransactionSignerError_AlreadySigned();
+      case 3:
+        return TransactionSignerError_SignerMismatch();
+      case 4:
+        var var_field0 = sse_decode_box_autoadd_keypair_store_load_error(
+          deserializer,
+        );
+        return TransactionSignerError_KeypairLoad(var_field0);
+      case 5:
+        return TransactionSignerError_KeypairMismatch();
+      case 6:
+        var var_field0 =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+              deserializer,
+            );
+        return TransactionSignerError_SigningFailed(var_field0);
+      case 7:
+        return TransactionSignerError_UnsupportedPlatform();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  TransactionSigningResult sse_decode_transaction_signing_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_signable_transaction(
+          deserializer,
+        );
+        return TransactionSigningResult_Signable(var_field0);
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_signed_transaction(
+          deserializer,
+        );
+        return TransactionSigningResult_Signed(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -3377,6 +3657,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_keypair_store_load_error(
+    KeypairStoreLoadError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_keypair_store_load_error(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_lamports(
     Lamports self,
     SseSerializer serializer,
@@ -3455,6 +3744,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_mnemonic_wallet_account_key_writer_error(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_signable_transaction(
+    SignableTransaction self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_signable_transaction(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_signed_transaction(
+    SignedTransaction self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_signed_transaction(self, serializer);
   }
 
   @protected
@@ -3616,6 +3923,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_keypair_store_load_error(
+    KeypairStoreLoadError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case KeypairStoreLoadError_Canceled():
+        sse_encode_i_32(0, serializer);
+      case KeypairStoreLoadError_NotFound():
+        sse_encode_i_32(1, serializer);
+      case KeypairStoreLoadError_InvalidRecord():
+        sse_encode_i_32(2, serializer);
+      case KeypairStoreLoadError_Keychain(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(field0, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_lamports(Lamports self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self.value, serializer);
@@ -3627,6 +3953,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_account_address(
+    List<AccountAddress> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_account_address(item, serializer);
     }
   }
 
@@ -4069,6 +4407,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_signed_transaction(
+    SignedTransaction self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.value, serializer);
+  }
+
+  @protected
   void sse_encode_token_account_address(
     TokenAccountAddress self,
     SseSerializer serializer,
@@ -4156,6 +4503,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_account_address(self.feePayer, serializer);
     sse_encode_list_instruction_draft(self.instructions, serializer);
+  }
+
+  @protected
+  void sse_encode_transaction_signer_error(
+    TransactionSignerError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TransactionSignerError_InvalidTransaction():
+        sse_encode_i_32(0, serializer);
+      case TransactionSignerError_InvalidSignature():
+        sse_encode_i_32(1, serializer);
+      case TransactionSignerError_AlreadySigned():
+        sse_encode_i_32(2, serializer);
+      case TransactionSignerError_SignerMismatch():
+        sse_encode_i_32(3, serializer);
+      case TransactionSignerError_KeypairLoad(field0: final field0):
+        sse_encode_i_32(4, serializer);
+        sse_encode_box_autoadd_keypair_store_load_error(field0, serializer);
+      case TransactionSignerError_KeypairMismatch():
+        sse_encode_i_32(5, serializer);
+      case TransactionSignerError_SigningFailed(field0: final field0):
+        sse_encode_i_32(6, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
+          field0,
+          serializer,
+        );
+      case TransactionSignerError_UnsupportedPlatform():
+        sse_encode_i_32(7, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_transaction_signing_result(
+    TransactionSigningResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TransactionSigningResult_Signable(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_signable_transaction(field0, serializer);
+      case TransactionSigningResult_Signed(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_signed_transaction(field0, serializer);
+    }
   }
 
   @protected

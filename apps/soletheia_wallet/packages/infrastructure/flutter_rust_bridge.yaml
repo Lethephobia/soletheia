@@ -1,6 +1,7 @@
 rust_input: >-
   crate::api::init,
   crate::api::transaction::build_transaction,
+  crate::api::transaction::sign_transaction,
   crate::api::vanity::measure_vanity_search_rate,
   crate::api::wallet_account::derive_mnemonic_wallet_account_keys,
   crate::api::wallet_account::export_mnemonic,

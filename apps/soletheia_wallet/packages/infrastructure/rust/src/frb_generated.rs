@@ -47,7 +47,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2013469676;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2010095788;
 
 // Section: executor
 
@@ -605,6 +605,22 @@ fn wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_r
         },
     )
 }
+fn wire__crate__api__transaction__sign_transaction__sign_transaction_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "sign_transaction", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_transaction = <crate::application::transaction::signable_transaction::SignableTransaction>::sse_decode(&mut deserializer);
+let api_signers = <Vec<crate::application::account::account_address::AccountAddress>>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, crate::application::transaction::transaction_signer_error::TransactionSignerError>((move ||  {
+                         let output_ok = crate::api::transaction::sign_transaction::sign_transaction(api_transaction, api_signers)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
+}
 
 // Section: related_funcs
 
@@ -906,6 +922,31 @@ impl SseDecode for crate::application::storage::keypair_store_error::KeypairStor
     }
 }
 
+impl SseDecode for crate::application::storage::keypair_store_load_error::KeypairStoreLoadError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::Canceled;
+            }
+            1 => {
+                return crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::NotFound;
+            }
+            2 => {
+                return crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::InvalidRecord;
+            }
+            3 => {
+                let mut var_field0 = <i32>::sse_decode(deserializer);
+                return crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::Keychain(var_field0);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::application::token::lamports::Lamports {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -921,6 +962,22 @@ impl SseDecode for Vec<String> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::application::account::account_address::AccountAddress> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(
+                <crate::application::account::account_address::AccountAddress>::sse_decode(
+                    deserializer,
+                ),
+            );
         }
         return ans_;
     }
@@ -1325,6 +1382,16 @@ impl SseDecode for crate::application::transaction::signable_transaction::Signab
     }
 }
 
+impl SseDecode for crate::application::transaction::signed_transaction::SignedTransaction {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_value = <Vec<u8>>::sse_decode(deserializer);
+        return crate::application::transaction::signed_transaction::SignedTransaction {
+            value: var_value,
+        };
+    }
+}
+
 impl SseDecode for crate::application::token::token_account_address::TokenAccountAddress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1447,6 +1514,68 @@ impl SseDecode for crate::application::transaction::transaction_draft::Transacti
     }
 }
 
+impl SseDecode
+    for crate::application::transaction::transaction_signer_error::TransactionSignerError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::InvalidTransaction;
+            }
+            1 => {
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::InvalidSignature;
+            }
+            2 => {
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::AlreadySigned;
+            }
+            3 => {
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::SignerMismatch;
+            }
+            4 => {
+                let mut var_field0 = <crate::application::storage::keypair_store_load_error::KeypairStoreLoadError>::sse_decode(deserializer);
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::KeypairLoad(var_field0);
+            }
+            5 => {
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::KeypairMismatch;
+            }
+            6 => {
+                let mut var_field0 = <Box<dyn Error + Send + Sync>>::sse_decode(deserializer);
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::SigningFailed(var_field0);
+            }
+            7 => {
+                return crate::application::transaction::transaction_signer_error::TransactionSignerError::UnsupportedPlatform;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode
+    for crate::application::transaction::transaction_signing_result::TransactionSigningResult
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_field0 = <crate::application::transaction::signable_transaction::SignableTransaction>::sse_decode(deserializer);
+                return crate::application::transaction::transaction_signing_result::TransactionSigningResult::Signable(var_field0);
+            }
+            1 => {
+                let mut var_field0 = <crate::application::transaction::signed_transaction::SignedTransaction>::sse_decode(deserializer);
+                return crate::application::transaction::transaction_signing_result::TransactionSigningResult::Signed(var_field0);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1550,6 +1679,7 @@ fn pde_ffi_dispatcher_primary_impl(
 18 => wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
 19 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
 20 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
+21 => wire__crate__api__transaction__sign_transaction__sign_transaction_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1858,6 +1988,34 @@ impl
     > for crate::application::storage::keypair_store_error::KeypairStoreError
 {
     fn into_into_dart(self) -> crate::application::storage::keypair_store_error::KeypairStoreError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::storage::keypair_store_load_error::KeypairStoreLoadError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::Canceled => { [0.into_dart()].into_dart() }
+crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::NotFound => { [1.into_dart()].into_dart() }
+crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::InvalidRecord => { [2.into_dart()].into_dart() }
+crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::Keychain(field0) => { [3.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::storage::keypair_store_load_error::KeypairStoreLoadError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::storage::keypair_store_load_error::KeypairStoreLoadError,
+    > for crate::application::storage::keypair_store_load_error::KeypairStoreLoadError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::storage::keypair_store_load_error::KeypairStoreLoadError {
         self
     }
 }
@@ -2330,6 +2488,29 @@ impl
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
+    for crate::application::transaction::signed_transaction::SignedTransaction
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.value.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::transaction::signed_transaction::SignedTransaction
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::transaction::signed_transaction::SignedTransaction,
+    > for crate::application::transaction::signed_transaction::SignedTransaction
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::transaction::signed_transaction::SignedTransaction {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
     for crate::application::token::token_account_address::TokenAccountAddress
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -2515,6 +2696,66 @@ impl
     fn into_into_dart(
         self,
     ) -> crate::application::transaction::transaction_draft::TransactionDraft {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::transaction::transaction_signer_error::TransactionSignerError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {crate::application::transaction::transaction_signer_error::TransactionSignerError::InvalidTransaction => { [0.into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::InvalidSignature => { [1.into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::AlreadySigned => { [2.into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::SignerMismatch => { [3.into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::KeypairLoad(field0) => { [4.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::KeypairMismatch => { [5.into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::SigningFailed(field0) => { [6.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::UnsupportedPlatform => { [7.into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::transaction::transaction_signer_error::TransactionSignerError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::transaction::transaction_signer_error::TransactionSignerError,
+    > for crate::application::transaction::transaction_signer_error::TransactionSignerError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::transaction::transaction_signer_error::TransactionSignerError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::transaction::transaction_signing_result::TransactionSigningResult
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {crate::application::transaction::transaction_signing_result::TransactionSigningResult::Signable(field0) => { [0.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::transaction_signing_result::TransactionSigningResult::Signed(field0) => { [1.into_dart(),
+field0.into_into_dart().into_dart()].into_dart() }
+ _ => { unimplemented!(""); }}
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::transaction::transaction_signing_result::TransactionSigningResult
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::transaction::transaction_signing_result::TransactionSigningResult,
+    > for crate::application::transaction::transaction_signing_result::TransactionSigningResult
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::transaction::transaction_signing_result::TransactionSigningResult {
         self
     }
 }
@@ -2791,6 +3032,18 @@ impl SseEncode for crate::application::storage::keypair_store_error::KeypairStor
     }
 }
 
+impl SseEncode for crate::application::storage::keypair_store_load_error::KeypairStoreLoadError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::Canceled => { <i32>::sse_encode(0, serializer);  }
+crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::NotFound => { <i32>::sse_encode(1, serializer);  }
+crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::InvalidRecord => { <i32>::sse_encode(2, serializer);  }
+crate::application::storage::keypair_store_load_error::KeypairStoreLoadError::Keychain(field0) => { <i32>::sse_encode(3, serializer); <i32>::sse_encode(field0, serializer);
+ }
+ _ => { unimplemented!(""); }}
+    }
+}
+
 impl SseEncode for crate::application::token::lamports::Lamports {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2804,6 +3057,18 @@ impl SseEncode for Vec<String> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <String>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::application::account::account_address::AccountAddress> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::application::account::account_address::AccountAddress>::sse_encode(
+                item, serializer,
+            );
         }
     }
 }
@@ -3111,6 +3376,13 @@ impl SseEncode for crate::application::transaction::signable_transaction::Signab
     }
 }
 
+impl SseEncode for crate::application::transaction::signed_transaction::SignedTransaction {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u8>>::sse_encode(self.value, serializer);
+    }
+}
+
 impl SseEncode for crate::application::token::token_account_address::TokenAccountAddress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3204,6 +3476,38 @@ impl SseEncode for crate::application::transaction::transaction_draft::Transacti
             self.instructions,
             serializer,
         );
+    }
+}
+
+impl SseEncode
+    for crate::application::transaction::transaction_signer_error::TransactionSignerError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {crate::application::transaction::transaction_signer_error::TransactionSignerError::InvalidTransaction => { <i32>::sse_encode(0, serializer);  }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::InvalidSignature => { <i32>::sse_encode(1, serializer);  }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::AlreadySigned => { <i32>::sse_encode(2, serializer);  }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::SignerMismatch => { <i32>::sse_encode(3, serializer);  }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::KeypairLoad(field0) => { <i32>::sse_encode(4, serializer); <crate::application::storage::keypair_store_load_error::KeypairStoreLoadError>::sse_encode(field0, serializer);
+ }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::KeypairMismatch => { <i32>::sse_encode(5, serializer);  }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::SigningFailed(field0) => { <i32>::sse_encode(6, serializer); <Box < dyn Error + Send + Sync >>::sse_encode(field0, serializer);
+ }
+crate::application::transaction::transaction_signer_error::TransactionSignerError::UnsupportedPlatform => { <i32>::sse_encode(7, serializer);  }
+ _ => { unimplemented!(""); }}
+    }
+}
+
+impl SseEncode
+    for crate::application::transaction::transaction_signing_result::TransactionSigningResult
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {crate::application::transaction::transaction_signing_result::TransactionSigningResult::Signable(field0) => { <i32>::sse_encode(0, serializer); <crate::application::transaction::signable_transaction::SignableTransaction>::sse_encode(field0, serializer);
+ }
+crate::application::transaction::transaction_signing_result::TransactionSigningResult::Signed(field0) => { <i32>::sse_encode(1, serializer); <crate::application::transaction::signed_transaction::SignedTransaction>::sse_encode(field0, serializer);
+ }
+ _ => { unimplemented!(""); }}
     }
 }
 
