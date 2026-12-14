@@ -1,8 +1,6 @@
 import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
-    show parseJsonWithBigInts;
 
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
@@ -10,6 +8,7 @@ import 'instruction_log_decoder.dart';
 import 'transaction_account_decoder.dart';
 import 'transaction_execution_error_decoder.dart';
 import 'transaction_instruction_decoder.dart';
+import 'transaction_rpc_decoder.dart';
 import 'transaction_token_balance_decoder.dart';
 
 class GetTransaction extends JsonRpcMethod<Transaction?> {
@@ -31,40 +30,7 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
 
   @override
   Object? decodeEnvelope(String source) {
-    return _nativeInts(parseJsonWithBigInts(source));
-  }
-
-  // Keep ordinary indices compatible with the compiled-message decoders while
-  // preserving large u64 amounts that Dart's default JSON decoder rounds.
-  static Object? _nativeInts(Object? value) {
-    return switch (value) {
-      final BigInt number when number.isValidInt => number.toInt(),
-      final List<Object?> values => values.map(_nativeInts).toList(),
-      final Map<String, Object?> fields => fields.map(
-        (key, value) => MapEntry(key, _nativeInts(value)),
-      ),
-      _ => value,
-    };
-  }
-
-  static BigInt _unsigned(Object? value, int bits) {
-    final number = switch (value) {
-      final int number => BigInt.from(number),
-      final BigInt number => number,
-      _ => throw const JsonRpcInvalidResponse(),
-    };
-    if (number.isNegative || number.bitLength > bits) {
-      throw const JsonRpcInvalidResponse();
-    }
-    return number;
-  }
-
-  static List<Lamports>? _balances(Object? raw, int accountCount) {
-    if (raw == null) return null;
-    if (raw is! List<Object?> || raw.isNotEmpty && raw.length != accountCount) {
-      throw const JsonRpcInvalidResponse();
-    }
-    return [for (final value in raw) Lamports(_unsigned(value, 64))];
+    return TransactionRpcDecoder.decodeEnvelope(source);
   }
 
   static TransactionConfig? _config(Object? raw) {
@@ -77,14 +43,20 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
     return TransactionConfig(
       computeUnitLimit: limit == null
           ? null
-          : ComputeUnits(_unsigned(limit, 32)),
+          : ComputeUnits(TransactionRpcDecoder.unsigned(limit, 32)),
       loadedAccountsDataSizeLimit: loaded == null
           ? null
-          : TransactionByteSize(_unsigned(loaded, 32).toInt()),
+          : TransactionByteSize(
+              TransactionRpcDecoder.unsigned(loaded, 32).toInt(),
+            ),
       heapSize: heap == null
           ? null
-          : TransactionByteSize(_unsigned(heap, 32).toInt()),
-      priorityFee: fee == null ? null : Lamports(_unsigned(fee, 64)),
+          : TransactionByteSize(
+              TransactionRpcDecoder.unsigned(heap, 32).toInt(),
+            ),
+      priorityFee: fee == null
+          ? null
+          : Lamports(TransactionRpcDecoder.unsigned(fee, 64)),
     );
   }
 
@@ -161,17 +133,27 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
         meta: switch (meta) {
           null => null,
           {'fee': final fee, 'err': final err} => TransactionMeta(
-            fee: Lamports(_unsigned(fee, 64)),
+            fee: Lamports(TransactionRpcDecoder.unsigned(fee, 64)),
             computeUnitsConsumed: switch (meta['computeUnitsConsumed']) {
-              final units? => ComputeUnits(_unsigned(units, 64)),
+              final units? => ComputeUnits(
+                TransactionRpcDecoder.unsigned(units, 64),
+              ),
               null => null,
             },
             costUnits: switch (meta['costUnits']) {
-              final units? => CostUnits(_unsigned(units, 64)),
+              final units? => CostUnits(
+                TransactionRpcDecoder.unsigned(units, 64),
+              ),
               null => null,
             },
-            preBalances: _balances(meta['preBalances'], accounts.length),
-            postBalances: _balances(meta['postBalances'], accounts.length),
+            preBalances: TransactionRpcDecoder.balances(
+              meta['preBalances'],
+              accountCount: accounts.length,
+            ),
+            postBalances: TransactionRpcDecoder.balances(
+              meta['postBalances'],
+              accountCount: accounts.length,
+            ),
             preTokenBalances: TransactionTokenBalanceDecoder.decode(
               meta['preTokenBalances'],
               accounts.length,

@@ -29,17 +29,25 @@ void main() {
     await container.listen(currentRpcEndpointProvider.future, (_, _) {}).read();
   });
 
-  test('readers share clients and follow only the active endpoint', () async {
+  test('services share clients and follow the active endpoint', () async {
     final history = container.listen(
       transactionHistoryReaderProvider,
       (_, _) {},
     );
     final blockhash = container.listen(blockhashReaderProvider, (_, _) {});
+    final simulator = container.listen(
+      transactionSimulatorProvider,
+      (_, _) {},
+    );
     final first = history.read() as JsonRpcTransactionHistoryReader;
     expect(first.client.endpoint, Cluster.mainnet.defaultEndpoint.value);
     expect(
       first.client,
       same((blockhash.read() as JsonRpcBlockhashReader).client),
+    );
+    expect(
+      first.client,
+      same((simulator.read() as JsonRpcTransactionSimulator).client),
     );
     expect(
       first.webSocketClient,
@@ -65,6 +73,10 @@ void main() {
       second.client,
       same((blockhash.read() as JsonRpcBlockhashReader).client),
     );
+    expect(
+      second.client,
+      same((simulator.read() as JsonRpcTransactionSimulator).client),
+    );
 
     final local = RpcEndpoint(Uri.parse('http://localhost:8899/rpc'));
     await network.saveEndpoint(Cluster.devnet, local);
@@ -75,6 +87,10 @@ void main() {
     expect(
       third.client,
       same((blockhash.read() as JsonRpcBlockhashReader).client),
+    );
+    expect(
+      third.client,
+      same((simulator.read() as JsonRpcTransactionSimulator).client),
     );
   });
 
