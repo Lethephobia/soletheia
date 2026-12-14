@@ -39,6 +39,7 @@ void main() {
       transactionSimulatorProvider,
       (_, _) {},
     );
+    final sender = container.listen(transactionSenderProvider, (_, _) {});
     final first = history.read() as JsonRpcTransactionHistoryReader;
     expect(first.client.endpoint, Cluster.mainnet.defaultEndpoint.value);
     expect(
@@ -48,6 +49,10 @@ void main() {
     expect(
       first.client,
       same((simulator.read() as JsonRpcTransactionSimulator).client),
+    );
+    expect(
+      first.client,
+      same((sender.read() as JsonRpcTransactionSender).client),
     );
     expect(
       first.webSocketClient,
@@ -77,6 +82,10 @@ void main() {
       second.client,
       same((simulator.read() as JsonRpcTransactionSimulator).client),
     );
+    expect(
+      second.client,
+      same((sender.read() as JsonRpcTransactionSender).client),
+    );
 
     final local = RpcEndpoint(Uri.parse('http://localhost:8899/rpc'));
     await network.saveEndpoint(Cluster.devnet, local);
@@ -91,6 +100,10 @@ void main() {
     expect(
       third.client,
       same((simulator.read() as JsonRpcTransactionSimulator).client),
+    );
+    expect(
+      third.client,
+      same((sender.read() as JsonRpcTransactionSender).client),
     );
   });
 

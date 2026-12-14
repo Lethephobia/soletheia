@@ -51,6 +51,8 @@ export 'transaction/transaction_meta.dart';
 export 'transaction/transaction_reader.dart';
 export 'transaction/transaction_reader_exception.dart';
 export 'transaction/transaction_return_data.dart';
+export 'transaction/transaction_sender.dart';
+export 'transaction/transaction_sender_exception.dart';
 export 'transaction/transaction_signature.dart';
 export 'transaction/transaction_signature_exception.dart';
 export 'transaction/transaction_signer.dart';
