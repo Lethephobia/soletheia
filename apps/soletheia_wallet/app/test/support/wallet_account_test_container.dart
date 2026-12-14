@@ -210,41 +210,47 @@ Future<ProviderContainer> walletAccountTestContainer({
       clusterProgressProvider.overrideWith((ref) => clusterProgress),
       vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
       if (offchainReader != null)
-        tokenOffchainMetadataReaderProvider.overrideWith(
-          (ref, cluster) => offchainReader,
-        ),
+        tokenOffchainMetadataReaderProvider.overrideWithValue(offchainReader),
       tokenRegistryProvider.overrideWithValue(
         tokenRegistry ?? _EmptyTokenRegistry(),
       ),
-      solBalanceReaderProvider.overrideWith(
-        (ref, endpoint) => solReader?.call(endpoint) ?? _EmptySolReader(),
-      ),
-      fungibleTokenHoldingReaderProvider.overrideWith(
-        (ref, endpoint) =>
-            holdingReader?.call(endpoint) ?? _EmptyFungibleTokenHoldingReader(),
-      ),
+      solBalanceReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
+        return solReader?.call(endpoint) ?? _EmptySolReader();
+      }),
+      fungibleTokenHoldingReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
+        return holdingReader?.call(endpoint) ??
+            _EmptyFungibleTokenHoldingReader();
+      }),
       if (mintReader != null)
-        mintAccountReaderProvider.overrideWith((ref, endpoint) => mintReader),
-      accountReaderProvider.overrideWith((ref, endpoint) {
+        mintAccountReaderProvider.overrideWithValue(mintReader),
+      accountReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return accountReader?.call(endpoint) ?? _EmptyAccountReader();
       }),
       programSecurityTxtReaderProvider.overrideWithValue(
         programSecurityTxtReader ?? _EmptyProgramSecurityTxtReader(),
       ),
-      programIdlReaderProvider.overrideWith((ref, endpoint) {
+      programIdlReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return programIdlReader?.call(endpoint) ?? _EmptyProgramIdlReader();
       }),
-      programMetadataReaderProvider.overrideWith((ref, endpoint) {
+      programMetadataReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return programMetadataReader?.call(endpoint) ??
             _EmptyProgramMetadataReader();
       }),
-      nftReaderProvider.overrideWith(
-        (ref, endpoint) => nftReader?.call(endpoint) ?? _EmptyNftReader(),
-      ),
-      transactionReaderProvider.overrideWith((ref, endpoint) {
+      nftReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
+        return nftReader?.call(endpoint) ?? _EmptyNftReader();
+      }),
+      transactionReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return transactionReader?.call(endpoint) ?? _EmptyTransactionReader();
       }),
-      transactionHistoryReaderProvider.overrideWith((ref, endpoint) {
+      transactionHistoryReaderProvider.overrideWith((ref) {
+        final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return historyReader?.call(endpoint) ?? _EmptyHistoryReader();
       }),
       if (clipboard != null)

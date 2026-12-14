@@ -8,8 +8,7 @@ part 'program_security_txt_reader.g.dart';
 
 @Riverpod(keepAlive: true)
 ProgramSecurityTxtReader programSecurityTxtReader(Ref ref) {
-  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
   return JsonRpcProgramSecurityTxtReader(
-    ref.watch(jsonRpcClientProvider(endpoint)),
+    ref.watch(jsonRpcClientProvider),
   );
 }

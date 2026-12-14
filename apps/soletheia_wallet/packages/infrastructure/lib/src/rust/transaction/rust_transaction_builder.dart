@@ -9,10 +9,9 @@ import '../../rust_bridge/application/token/token_account_address.dart' as rust;
 import '../../rust_bridge/application/token/token_amount.dart' as rust;
 import '../../rust_bridge/application/token/token_decimals.dart' as rust;
 import '../../rust_bridge/application/token/token_program.dart' as rust;
+import '../../rust_bridge/application/transaction/blockhash.dart' as rust;
 import '../../rust_bridge/application/transaction/compute_units.dart' as rust;
 import '../../rust_bridge/application/transaction/instruction_draft.dart'
-    as rust;
-import '../../rust_bridge/application/transaction/recent_blockhash.dart'
     as rust;
 import '../../rust_bridge/application/transaction/transaction_builder_error.dart'
     as rust;
@@ -30,7 +29,7 @@ final class RustTransactionBuilder implements TransactionBuilder {
   @override
   Future<UnsignedTransaction> build({
     required TransactionDraft draft,
-    required RecentBlockhash recentBlockhash,
+    required Blockhash recentBlockhash,
     required TransactionConfig config,
   }) async {
     try {
@@ -41,7 +40,7 @@ final class RustTransactionBuilder implements TransactionBuilder {
           ),
           instructions: draft.instructions.map(_instruction).toList(),
         ),
-        recentBlockhash: rust.RecentBlockhash(
+        recentBlockhash: rust.Blockhash(
           value: rust.U8Array32(recentBlockhash.bytes),
         ),
         config: _config(config),

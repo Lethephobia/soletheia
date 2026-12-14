@@ -339,7 +339,7 @@ fn wire__crate__api__transaction__build_transaction__build_transaction_impl(
             let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_draft = <crate::application::transaction::transaction_draft::TransactionDraft>::sse_decode(&mut deserializer);
-let api_recent_blockhash = <crate::application::transaction::recent_blockhash::RecentBlockhash>::sse_decode(&mut deserializer);
+let api_recent_blockhash = <crate::application::transaction::blockhash::Blockhash>::sse_decode(&mut deserializer);
 let api_config = <crate::application::transaction::transaction_config::TransactionConfig>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
                     transform_result_sse::<_, crate::application::transaction::transaction_builder_error::TransactionBuilderError>((move ||  {
                          let output_ok = crate::api::transaction::build_transaction::build_transaction(api_draft, api_recent_blockhash, api_config)?;   std::result::Result::Ok(output_ok)
@@ -764,6 +764,14 @@ impl SseDecode for crate::application::account::account_address::AccountAddress 
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_value = <[u8; 32]>::sse_decode(deserializer);
         return crate::application::account::account_address::AccountAddress { value: var_value };
+    }
+}
+
+impl SseDecode for crate::application::transaction::blockhash::Blockhash {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_value = <[u8; 32]>::sse_decode(deserializer);
+        return crate::application::transaction::blockhash::Blockhash { value: var_value };
     }
 }
 
@@ -1307,16 +1315,6 @@ return crate::application::wallet_account::private_key_wallet_account_key_import
  _ => { unimplemented!(""); }}}
                 }
 
-impl SseDecode for crate::application::transaction::recent_blockhash::RecentBlockhash {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_value = <[u8; 32]>::sse_decode(deserializer);
-        return crate::application::transaction::recent_blockhash::RecentBlockhash {
-            value: var_value,
-        };
-    }
-}
-
 impl SseDecode for crate::application::token::token_account_address::TokenAccountAddress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1698,6 +1696,23 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::account::account_addr
     for crate::application::account::account_address::AccountAddress
 {
     fn into_into_dart(self) -> crate::application::account::account_address::AccountAddress {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::transaction::blockhash::Blockhash {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.value.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::transaction::blockhash::Blockhash
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::transaction::blockhash::Blockhash>
+    for crate::application::transaction::blockhash::Blockhash
+{
+    fn into_into_dart(self) -> crate::application::transaction::blockhash::Blockhash {
         self
     }
 }
@@ -2292,27 +2307,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::wallet_account::priva
         }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
-    for crate::application::transaction::recent_blockhash::RecentBlockhash
-{
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [self.value.into_into_dart().into_dart()].into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::application::transaction::recent_blockhash::RecentBlockhash
-{
-}
-impl
-    flutter_rust_bridge::IntoIntoDart<
-        crate::application::transaction::recent_blockhash::RecentBlockhash,
-    > for crate::application::transaction::recent_blockhash::RecentBlockhash
-{
-    fn into_into_dart(self) -> crate::application::transaction::recent_blockhash::RecentBlockhash {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart
     for crate::application::token::token_account_address::TokenAccountAddress
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -2698,6 +2692,13 @@ impl SseEncode for String {
 }
 
 impl SseEncode for crate::application::account::account_address::AccountAddress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <[u8; 32]>::sse_encode(self.value, serializer);
+    }
+}
+
+impl SseEncode for crate::application::transaction::blockhash::Blockhash {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <[u8; 32]>::sse_encode(self.value, serializer);
@@ -3102,13 +3103,6 @@ crate::application::wallet_account::private_key_wallet_account_key_importer_erro
 crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
  _ => { unimplemented!(""); }}}
                 }
-
-impl SseEncode for crate::application::transaction::recent_blockhash::RecentBlockhash {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <[u8; 32]>::sse_encode(self.value, serializer);
-    }
-}
 
 impl SseEncode for crate::application::token::token_account_address::TokenAccountAddress {
     // Codec=Sse (Serialization based), see doc to use other codecs

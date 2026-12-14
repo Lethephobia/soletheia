@@ -1,4 +1,3 @@
-import 'package:application/network.dart';
 import 'package:application/nft.dart';
 import 'package:infrastructure/das.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -10,10 +9,10 @@ import '../token/token_account_reader.dart';
 part 'nft_reader.g.dart';
 
 @riverpod
-NftReader nftReader(Ref ref, RpcEndpoint endpoint) {
+NftReader nftReader(Ref ref) {
   return DasNftReader(
-    ref.watch(jsonRpcClientProvider(endpoint)),
-    accountReader: ref.watch(tokenAccountReaderProvider(endpoint)),
-    mintReader: ref.watch(mintAccountReaderProvider(endpoint)),
+    ref.watch(jsonRpcClientProvider),
+    accountReader: ref.watch(tokenAccountReaderProvider),
+    mintReader: ref.watch(mintAccountReaderProvider),
   );
 }

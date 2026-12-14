@@ -13,8 +13,8 @@ part 'mint_account_watch_batch.g.dart';
 AddressWatchBatch<({MintAccount mint, TokenDisplayInfoQuery query})>
 mintAccountWatchBatch(Ref ref) {
   final cluster = ref.watch(currentClusterProvider).requireValue;
-  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
-  final reader = ref.watch(mintAccountReaderProvider(endpoint));
+  ref.watch(currentRpcEndpointProvider).requireValue;
+  final reader = ref.watch(mintAccountReaderProvider);
   return AddressWatchBatch((addresses) {
     final mints = addresses.map(MintAccountAddress.new).toSet();
     return reader.watchMany(mints).map((accounts) {

@@ -8,10 +8,10 @@ import '../../lib.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-class RecentBlockhash {
+class Blockhash {
   final U8Array32 value;
 
-  const RecentBlockhash({
+  const Blockhash({
     required this.value,
   });
 
@@ -21,7 +21,7 @@ class RecentBlockhash {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RecentBlockhash &&
+      other is Blockhash &&
           runtimeType == other.runtimeType &&
           value == other.value;
 }

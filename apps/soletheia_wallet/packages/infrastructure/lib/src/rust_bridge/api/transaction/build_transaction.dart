@@ -10,9 +10,9 @@ import '../../application/token/token_account_address.dart';
 import '../../application/token/token_amount.dart';
 import '../../application/token/token_decimals.dart';
 import '../../application/token/token_program.dart';
+import '../../application/transaction/blockhash.dart';
 import '../../application/transaction/compute_units.dart';
 import '../../application/transaction/instruction_draft.dart';
-import '../../application/transaction/recent_blockhash.dart';
 import '../../application/transaction/transaction_builder_error.dart';
 import '../../application/transaction/transaction_byte_size.dart';
 import '../../application/transaction/transaction_config.dart';
@@ -25,7 +25,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 Future<UnsignedTransaction> buildTransaction({
   required TransactionDraft draft,
-  required RecentBlockhash recentBlockhash,
+  required Blockhash recentBlockhash,
   required TransactionConfig config,
 }) => RustLib.instance.api.crateApiTransactionBuildTransactionBuildTransaction(
   draft: draft,

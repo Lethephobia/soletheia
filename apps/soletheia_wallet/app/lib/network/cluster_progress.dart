@@ -13,7 +13,7 @@ part 'cluster_progress.g.dart';
 Stream<ClusterProgress> clusterProgress(Ref ref) {
   // Two clusters can be configured with the same endpoint.
   ref.watch(currentClusterProvider).requireValue;
-  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
-  final reader = ref.watch(clusterProgressReaderProvider(endpoint));
+  ref.watch(currentRpcEndpointProvider).requireValue;
+  final reader = ref.watch(clusterProgressReaderProvider);
   return watchWithRetry(reader.watch);
 }

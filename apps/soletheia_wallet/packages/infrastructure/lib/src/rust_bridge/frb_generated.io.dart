@@ -36,9 +36,9 @@ import 'application/token/token_account_address.dart';
 import 'application/token/token_amount.dart';
 import 'application/token/token_decimals.dart';
 import 'application/token/token_program.dart';
+import 'application/transaction/blockhash.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
-import 'application/transaction/recent_blockhash.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
@@ -182,7 +182,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountAddress dco_decode_account_address(dynamic raw);
 
   @protected
+  Blockhash dco_decode_blockhash(dynamic raw);
+
+  @protected
   AccountAddress dco_decode_box_autoadd_account_address(dynamic raw);
+
+  @protected
+  Blockhash dco_decode_box_autoadd_blockhash(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
@@ -222,9 +228,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   MnemonicWalletAccountKeyWriterError
   dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw);
-
-  @protected
-  RecentBlockhash dco_decode_box_autoadd_recent_blockhash(dynamic raw);
 
   @protected
   TokenAccountAddress dco_decode_box_autoadd_token_account_address(dynamic raw);
@@ -361,9 +364,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PrivateKeyWalletAccountKeyImporterError
   dco_decode_private_key_wallet_account_key_importer_error(dynamic raw);
-
-  @protected
-  RecentBlockhash dco_decode_recent_blockhash(dynamic raw);
 
   @protected
   TokenAccountAddress dco_decode_token_account_address(dynamic raw);
@@ -508,9 +508,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountAddress sse_decode_account_address(SseDeserializer deserializer);
 
   @protected
+  Blockhash sse_decode_blockhash(SseDeserializer deserializer);
+
+  @protected
   AccountAddress sse_decode_box_autoadd_account_address(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Blockhash sse_decode_box_autoadd_blockhash(SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
@@ -560,11 +566,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   MnemonicWalletAccountKeyWriterError
   sse_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  RecentBlockhash sse_decode_box_autoadd_recent_blockhash(
     SseDeserializer deserializer,
   );
 
@@ -755,9 +756,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RecentBlockhash sse_decode_recent_blockhash(SseDeserializer deserializer);
-
-  @protected
   TokenAccountAddress sse_decode_token_account_address(
     SseDeserializer deserializer,
   );
@@ -927,8 +925,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_blockhash(Blockhash self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_account_address(
     AccountAddress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_blockhash(
+    Blockhash self,
     SseSerializer serializer,
   );
 
@@ -989,12 +996,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_mnemonic_wallet_account_key_writer_error(
     MnemonicWalletAccountKeyWriterError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_recent_blockhash(
-    RecentBlockhash self,
     SseSerializer serializer,
   );
 
@@ -1217,12 +1218,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_private_key_wallet_account_key_importer_error(
     PrivateKeyWalletAccountKeyImporterError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_recent_blockhash(
-    RecentBlockhash self,
     SseSerializer serializer,
   );
 

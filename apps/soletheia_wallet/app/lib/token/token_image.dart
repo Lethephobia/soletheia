@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../inscription.dart';
 import '../network/current_cluster.dart';
+import '../network/current_rpc_endpoint.dart';
 import '../retry/retry_read.dart';
 
 part 'token_image.g.dart';
@@ -19,6 +20,7 @@ FutureOr<ImageProvider> tokenImage(Ref ref, TokenImageUri uri) {
     uri.value,
     expectedCluster: cluster,
   );
-  final reader = ref.watch(inscriptionReaderProvider(cluster)).requireValue;
+  ref.watch(currentRpcEndpointProvider).requireValue;
+  final reader = ref.watch(inscriptionReaderProvider);
   return reader.read(reference.address).then((data) => MemoryImage(data.bytes));
 }

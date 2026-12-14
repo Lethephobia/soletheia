@@ -11,8 +11,6 @@ FutureOr<WalletAccountNetworkQuery?> currentWalletAccountNetworkQuery(Ref ref) {
   final address = ref.watch(currentWalletAccountAddressProvider).requireValue;
   if (address == null) return null;
   final cluster = ref.watch(currentClusterProvider).requireValue;
-  final endpoint =
-      ref.watch(rpcEndpointsProvider).requireValue[cluster] ??
-      cluster.defaultEndpoint;
+  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
   return (address: address, cluster: cluster, endpoint: endpoint);
 }

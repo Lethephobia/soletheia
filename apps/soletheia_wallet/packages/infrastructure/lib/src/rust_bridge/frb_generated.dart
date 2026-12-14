@@ -36,9 +36,9 @@ import 'application/token/token_account_address.dart';
 import 'application/token/token_amount.dart';
 import 'application/token/token_decimals.dart';
 import 'application/token/token_program.dart';
+import 'application/transaction/blockhash.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
-import 'application/transaction/recent_blockhash.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
@@ -177,7 +177,7 @@ abstract class RustLibApi extends BaseApi {
   Future<UnsignedTransaction>
   crateApiTransactionBuildTransactionBuildTransaction({
     required TransactionDraft draft,
-    required RecentBlockhash recentBlockhash,
+    required Blockhash recentBlockhash,
     required TransactionConfig config,
   });
 
@@ -593,7 +593,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<UnsignedTransaction>
   crateApiTransactionBuildTransactionBuildTransaction({
     required TransactionDraft draft,
-    required RecentBlockhash recentBlockhash,
+    required Blockhash recentBlockhash,
     required TransactionConfig config,
   }) {
     return handler.executeNormal(
@@ -601,7 +601,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_transaction_draft(draft, serializer);
-          sse_encode_box_autoadd_recent_blockhash(recentBlockhash, serializer);
+          sse_encode_box_autoadd_blockhash(recentBlockhash, serializer);
           sse_encode_box_autoadd_transaction_config(config, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
@@ -1224,9 +1224,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Blockhash dco_decode_blockhash(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return Blockhash(
+      value: dco_decode_u_8_array_32(arr[0]),
+    );
+  }
+
+  @protected
   AccountAddress dco_decode_box_autoadd_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_account_address(raw);
+  }
+
+  @protected
+  Blockhash dco_decode_box_autoadd_blockhash(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_blockhash(raw);
   }
 
   @protected
@@ -1301,12 +1318,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mnemonic_wallet_account_key_writer_error(raw);
-  }
-
-  @protected
-  RecentBlockhash dco_decode_box_autoadd_recent_blockhash(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_recent_blockhash(raw);
   }
 
   @protected
@@ -1827,17 +1838,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RecentBlockhash dco_decode_recent_blockhash(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 1)
-      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return RecentBlockhash(
-      value: dco_decode_u_8_array_32(arr[0]),
-    );
-  }
-
-  @protected
   TokenAccountAddress dco_decode_token_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2192,11 +2192,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Blockhash sse_decode_blockhash(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_u_8_array_32(deserializer);
+    return Blockhash(value: var_value);
+  }
+
+  @protected
   AccountAddress sse_decode_box_autoadd_account_address(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_account_address(deserializer));
+  }
+
+  @protected
+  Blockhash sse_decode_box_autoadd_blockhash(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_blockhash(deserializer));
   }
 
   @protected
@@ -2281,14 +2294,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mnemonic_wallet_account_key_writer_error(deserializer));
-  }
-
-  @protected
-  RecentBlockhash sse_decode_box_autoadd_recent_blockhash(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_recent_blockhash(deserializer));
   }
 
   @protected
@@ -2954,13 +2959,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RecentBlockhash sse_decode_recent_blockhash(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_value = sse_decode_u_8_array_32(deserializer);
-    return RecentBlockhash(value: var_value);
-  }
-
-  @protected
   TokenAccountAddress sse_decode_token_account_address(
     SseDeserializer deserializer,
   ) {
@@ -3340,12 +3338,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_blockhash(Blockhash self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8_array_32(self.value, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_account_address(
     AccountAddress self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_account_address(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_blockhash(
+    Blockhash self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_blockhash(self, serializer);
   }
 
   @protected
@@ -3442,15 +3455,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_mnemonic_wallet_account_key_writer_error(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_recent_blockhash(
-    RecentBlockhash self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_recent_blockhash(self, serializer);
   }
 
   @protected
@@ -4053,15 +4057,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case PrivateKeyWalletAccountKeyImporterError_UnsupportedPlatform():
         sse_encode_i_32(2, serializer);
     }
-  }
-
-  @protected
-  void sse_encode_recent_blockhash(
-    RecentBlockhash self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_8_array_32(self.value, serializer);
   }
 
   @protected

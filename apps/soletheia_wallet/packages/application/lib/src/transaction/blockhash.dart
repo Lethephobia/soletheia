@@ -3,23 +3,23 @@ import 'dart:typed_data';
 import 'package:bs58/bs58.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'recent_blockhash_exception.dart';
+import 'blockhash_exception.dart';
 
-part 'recent_blockhash.freezed.dart';
+part 'blockhash.freezed.dart';
 
-/// The 32-byte recent blockhash used as the transaction lifetime specifier.
+/// A 32-byte Solana blockhash.
 @Freezed(copyWith: false)
-sealed class RecentBlockhash with _$RecentBlockhash {
-  factory RecentBlockhash(Uint8List bytes) = _RecentBlockhash;
+sealed class Blockhash with _$Blockhash {
+  factory Blockhash(Uint8List bytes) = _Blockhash;
 
-  factory RecentBlockhash.fromBase58(String value) {
+  factory Blockhash.fromBase58(String value) {
     if (value.length > _maxEncodedLength || _invalidCharacter.hasMatch(value)) {
-      throw const InvalidRecentBlockhashEncoding();
+      throw const InvalidBlockhashEncoding();
     }
-    return RecentBlockhash(base58.decode(value));
+    return Blockhash(base58.decode(value));
   }
 
-  RecentBlockhash._(Uint8List bytes) : bytes = _validatedCopy(bytes);
+  Blockhash._(Uint8List bytes) : bytes = _validatedCopy(bytes);
 
   static const byteLength = 32;
   static const _maxEncodedLength = 44;
@@ -31,7 +31,7 @@ sealed class RecentBlockhash with _$RecentBlockhash {
 
   static Uint8List _validatedCopy(Uint8List bytes) {
     if (bytes.length != byteLength) {
-      throw InvalidRecentBlockhashLength(bytes.length);
+      throw InvalidBlockhashLength(bytes.length);
     }
     return Uint8List.fromList(bytes).asUnmodifiableView();
   }

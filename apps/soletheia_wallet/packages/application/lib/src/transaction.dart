@@ -1,3 +1,7 @@
+export 'transaction/blockhash.dart';
+export 'transaction/blockhash_exception.dart';
+export 'transaction/blockhash_reader.dart';
+export 'transaction/blockhash_reader_exception.dart';
 export 'transaction/compute_units.dart';
 export 'transaction/compute_units_exception.dart';
 export 'transaction/cost_units.dart';
@@ -15,8 +19,7 @@ export 'transaction/instruction_index_exception.dart';
 export 'transaction/instruction_log_range.dart';
 export 'transaction/instruction_stack_height.dart';
 export 'transaction/instruction_stack_height_exception.dart';
-export 'transaction/recent_blockhash.dart';
-export 'transaction/recent_blockhash_exception.dart';
+export 'transaction/latest_blockhash.dart';
 export 'transaction/transaction.dart';
 export 'transaction/transaction_account.dart';
 export 'transaction/transaction_account_index.dart';

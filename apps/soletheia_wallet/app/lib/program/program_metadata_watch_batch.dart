@@ -11,8 +11,8 @@ part 'program_metadata_watch_batch.g.dart';
 @riverpod
 AddressWatchBatch<ProgramMetadata> programMetadataWatchBatch(Ref ref) {
   ref.watch(currentClusterProvider).requireValue;
-  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
+  ref.watch(currentRpcEndpointProvider).requireValue;
   return AddressWatchBatch(
-    ref.watch(programMetadataReaderProvider(endpoint)).watchMany,
+    ref.watch(programMetadataReaderProvider).watchMany,
   );
 }

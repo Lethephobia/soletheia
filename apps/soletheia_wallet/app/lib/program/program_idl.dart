@@ -3,6 +3,7 @@ import 'package:application/network.dart';
 import 'package:application/program.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../network.dart';
 import '../retry/no_retry.dart';
 import 'program_idl_watch_batch.dart';
 
@@ -16,7 +17,11 @@ Stream<ProgramIdl?> programIdl(
   required Cluster cluster,
   required RpcEndpoint endpoint,
 }) {
+  if (ref.watch(currentClusterProvider).requireValue != cluster ||
+      ref.watch(currentRpcEndpointProvider).requireValue != endpoint) {
+    return const Stream.empty();
+  }
   return ref
-      .watch(programIdlWatchBatchProvider(cluster, endpoint))
+      .watch(programIdlWatchBatchProvider)
       .watch(AccountAddress.fromBase58(programId));
 }

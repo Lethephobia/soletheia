@@ -21,7 +21,8 @@ void main() {
             TestClusterSelectionStore()..cluster = Cluster.devnet,
           ),
           rpcEndpointsProvider.overrideWith((ref) => endpoints.stream),
-          clusterProgressReaderProvider.overrideWith((ref, endpoint) {
+          clusterProgressReaderProvider.overrideWith((ref) {
+            final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
             return readers.putIfAbsent(endpoint, _RecordingReader.new);
           }),
         ],

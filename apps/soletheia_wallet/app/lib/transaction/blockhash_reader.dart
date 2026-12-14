@@ -1,0 +1,14 @@
+import 'package:application/transaction.dart';
+import 'package:infrastructure/json_rpc.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../network.dart';
+
+part 'blockhash_reader.g.dart';
+
+@riverpod
+BlockhashReader blockhashReader(Ref ref) {
+  return JsonRpcBlockhashReader(
+    client: ref.watch(jsonRpcClientProvider),
+  );
+}

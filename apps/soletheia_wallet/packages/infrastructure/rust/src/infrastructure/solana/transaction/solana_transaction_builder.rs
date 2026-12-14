@@ -1,7 +1,7 @@
 use crate::application::{
     token::TokenProgram,
     transaction::{
-        InstructionDraft, RecentBlockhash, TransactionBuilder, TransactionBuilderError,
+        Blockhash, InstructionDraft, TransactionBuilder, TransactionBuilderError,
         TransactionConfig, TransactionDraft, UnsignedTransaction,
     },
 };
@@ -107,7 +107,7 @@ impl TransactionBuilder for SolanaTransactionBuilder {
     fn build(
         &self,
         draft: &TransactionDraft,
-        recent_blockhash: RecentBlockhash,
+        recent_blockhash: Blockhash,
         config: TransactionConfig,
     ) -> Result<UnsignedTransaction, TransactionBuilderError> {
         if draft.instructions.is_empty() {
@@ -201,7 +201,7 @@ mod tests {
             let unsigned = SolanaTransactionBuilder
                 .build(
                     &draft,
-                    RecentBlockhash::new(blockhash),
+                    Blockhash::new(blockhash),
                     TransactionConfig::for_simulation(),
                 )
                 .unwrap();
@@ -301,7 +301,7 @@ mod tests {
     #[test]
     fn rebuilds_the_same_draft_with_the_requested_v1_config() {
         let draft = transfer_draft();
-        let blockhash = RecentBlockhash::new([9; 32]);
+        let blockhash = Blockhash::new([9; 32]);
         let config = TransactionConfig {
             compute_unit_limit: ComputeUnits::new(110_000),
             loaded_accounts_data_size_limit: TransactionByteSize::new(96 * 1024),
@@ -337,7 +337,7 @@ mod tests {
     #[test]
     fn rejects_invalid_resource_limits() {
         let draft = transfer_draft();
-        let blockhash = RecentBlockhash::new([9; 32]);
+        let blockhash = Blockhash::new([9; 32]);
         for limit in [0, 1_400_001] {
             let config = TransactionConfig {
                 compute_unit_limit: ComputeUnits::new(limit),
@@ -367,11 +367,7 @@ mod tests {
             ..TransactionConfig::for_simulation()
         };
         assert!(matches!(
-            SolanaTransactionBuilder.build(
-                &transfer_draft(),
-                RecentBlockhash::new([9; 32]),
-                config
-            ),
+            SolanaTransactionBuilder.build(&transfer_draft(), Blockhash::new([9; 32]), config),
             Err(TransactionBuilderError::BuildFailed(_))
         ));
     }
@@ -385,7 +381,7 @@ mod tests {
         assert!(matches!(
             SolanaTransactionBuilder.build(
                 &draft,
-                RecentBlockhash::new([9; 32]),
+                Blockhash::new([9; 32]),
                 TransactionConfig::for_simulation()
             ),
             Err(TransactionBuilderError::NoInstructions)
@@ -408,7 +404,7 @@ mod tests {
         let unsigned = SolanaTransactionBuilder
             .build(
                 &draft,
-                RecentBlockhash::new([9; 32]),
+                Blockhash::new([9; 32]),
                 TransactionConfig::for_simulation(),
             )
             .unwrap();
@@ -467,7 +463,7 @@ mod tests {
         assert!(matches!(
             SolanaTransactionBuilder.build(
                 &draft,
-                RecentBlockhash::new([9; 32]),
+                Blockhash::new([9; 32]),
                 TransactionConfig::for_simulation()
             ),
             Err(TransactionBuilderError::BuildFailed(_))
@@ -495,7 +491,7 @@ mod tests {
         assert!(matches!(
             SolanaTransactionBuilder.build(
                 &draft,
-                RecentBlockhash::new([9; 32]),
+                Blockhash::new([9; 32]),
                 TransactionConfig::for_simulation()
             ),
             Err(TransactionBuilderError::BuildFailed(_))

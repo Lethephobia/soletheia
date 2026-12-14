@@ -18,7 +18,7 @@ void main() {
   final destination = TokenAccountAddress(
     AccountAddress(Uint8List(32)..last = 5),
   );
-  final blockhash = RecentBlockhash(Uint8List(32)..first = 9);
+  final blockhash = Blockhash(Uint8List(32)..first = 9);
   final maxAmount = (BigInt.one << 64) - BigInt.one;
 
   InstructionDraft transfer(BigInt amount) {

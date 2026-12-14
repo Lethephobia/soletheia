@@ -15,7 +15,7 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
   });
 
   final Cluster cluster;
-  final FutureOr<InscriptionReader> inscriptionReader;
+  final InscriptionReader inscriptionReader;
 
   final http.Client _client;
   final _cache = <Uri, TokenOffchainMetadata>{};
@@ -112,8 +112,7 @@ class HttpTokenOffchainMetadataReader implements TokenOffchainMetadataReader {
         uri,
         expectedCluster: cluster,
       );
-      final reader = await inscriptionReader;
-      final data = await reader.read(reference.address);
+      final data = await inscriptionReader.read(reference.address);
       return data.bytes;
     } on Exception {
       throw const TokenOffchainMetadataReadFailed();

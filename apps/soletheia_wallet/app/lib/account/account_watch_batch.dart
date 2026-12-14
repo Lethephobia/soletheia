@@ -11,8 +11,8 @@ part 'account_watch_batch.g.dart';
 @riverpod
 AddressWatchBatch<Account?> accountWatchBatch(Ref ref) {
   ref.watch(currentClusterProvider).requireValue;
-  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
+  ref.watch(currentRpcEndpointProvider).requireValue;
   return AddressWatchBatch(
-    ref.watch(accountReaderProvider(endpoint)).watchMany,
+    ref.watch(accountReaderProvider).watchMany,
   );
 }

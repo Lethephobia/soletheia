@@ -59,9 +59,7 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
         state.isLoadingOlder) {
       return;
     }
-    final reader = requestRef.read(
-      transactionHistoryReaderProvider(query.endpoint),
-    );
+    final reader = requestRef.read(transactionHistoryReaderProvider);
     state = state.copyWith(isLoadingOlder: true);
     var attempt = 0;
     while (requestRef.mounted && state.endCursor == cursor) {

@@ -26,7 +26,8 @@ void main() {
           TestClusterSelectionStore()..cluster = Cluster.devnet,
         ),
         rpcEndpointsProvider.overrideWith((ref) => endpoints.stream),
-        jsonRpcClientProvider.overrideWith((ref, endpoint) {
+        jsonRpcClientProvider.overrideWith((ref) {
+          final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
           final client = MockClient((request) async {
             calls.add(request.url);
             final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -78,13 +79,19 @@ void main() {
     endpoints.add({Cluster.devnet: first});
     expect(((await pending) as MemoryImage).bytes, [1]);
     final second = RpcEndpoint(Uri.https('rpc-b.example'));
-    endpoints.add({Cluster.devnet: second});
+    // The cluster check must still run when the endpoint stays the same.
+    endpoints.add({Cluster.devnet: second, Cluster.mainnet: second});
     await Future<void>.delayed(Duration.zero);
     expect(((await image.read()) as MemoryImage).bytes, [2]);
     await container
         .read(currentClusterProvider.notifier)
         .select(Cluster.mainnet);
     await expectLater(image.read(), throwsA(isA<InscriptionClusterMismatch>()));
+    final metadata = container.read(tokenOffchainMetadataReaderProvider);
+    await expectLater(
+      metadata.read(TokenMetadataUri.tryParse(uri.value.toString())!),
+      throwsA(isA<TokenOffchainMetadataReadFailed>()),
+    );
     expect(calls, [first.value, second.value]);
 
     await container

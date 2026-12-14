@@ -8,9 +8,9 @@ import 'json_rpc_web_socket_client.dart';
 part 'cluster_progress_reader.g.dart';
 
 @riverpod
-ClusterProgressReader clusterProgressReader(Ref ref, RpcEndpoint endpoint) {
+ClusterProgressReader clusterProgressReader(Ref ref) {
   return JsonRpcClusterProgressReader(
-    client: ref.watch(jsonRpcClientProvider(endpoint)),
-    webSocketClient: ref.watch(jsonRpcWebSocketClientProvider(endpoint)),
+    client: ref.watch(jsonRpcClientProvider),
+    webSocketClient: ref.watch(jsonRpcWebSocketClientProvider),
   );
 }

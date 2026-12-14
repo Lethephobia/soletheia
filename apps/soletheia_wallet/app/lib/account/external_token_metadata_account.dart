@@ -15,8 +15,6 @@ Future<TokenMetadataAccount?> externalTokenMetadataAccount(
   OtherDataAccount account,
 ) {
   ref.watch(currentClusterProvider).requireValue;
-  final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
-  return ref
-      .watch(accountReaderProvider(endpoint))
-      .readExternalMetadata(account);
+  ref.watch(currentRpcEndpointProvider).requireValue;
+  return ref.watch(accountReaderProvider).readExternalMetadata(account);
 }
