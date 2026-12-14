@@ -5,6 +5,7 @@ import 'package:application/account.dart';
 import 'package:application/network.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
@@ -91,6 +92,85 @@ void main() {
     );
     return reader.fetchBySignature(signature);
   }
+
+  group('watchBySignature', () {
+    late int calls;
+    late int missing;
+    late TransactionReader reader;
+
+    setUp(() {
+      calls = 0;
+      missing = 1;
+      final client = MockClient((request) async {
+        calls++;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['method'], 'getTransaction');
+        expect(body['params'][0], signature.toBase58());
+        return http.Response(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'id': body['id'],
+            'result': calls <= missing ? null : result,
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      reader = JsonRpcTransactionReader(
+        client: JsonRpcClient(endpoint, client: client),
+        config: const JsonRpcTransactionReaderConfig(
+          notFoundRetryDelays: [Duration(seconds: 1), Duration(seconds: 2)],
+        ),
+      );
+    });
+
+    test(
+      'waits for an initially missing transaction and stops after success',
+      () {
+        fakeAsync((time) {
+          final values = <Transaction?>[];
+          var done = false;
+          reader
+              .watchBySignature(signature)
+              .listen(values.add, onDone: () => done = true);
+          time.elapse(const Duration(milliseconds: 999));
+          expect(calls, 1);
+          expect(values, isEmpty);
+          time.elapse(const Duration(milliseconds: 1));
+          expect(values.single?.signature, signature);
+          expect(done, isTrue);
+          time.elapse(const Duration(minutes: 1));
+          expect(calls, 2);
+        });
+      },
+    );
+
+    test('emits null only after exhausting the not-found backoff', () {
+      fakeAsync((time) {
+        missing = 10;
+        final values = <Transaction?>[];
+        reader.watchBySignature(signature).listen(values.add);
+        time.elapse(const Duration(seconds: 2));
+        expect(calls, 2);
+        expect(values, isEmpty);
+        time.elapse(const Duration(minutes: 1));
+        expect(calls, 3);
+        expect(values, [null]);
+        expect(time.nonPeriodicTimerCount, 0);
+      });
+    });
+
+    test('cancels the pending lookup on disposal', () {
+      fakeAsync((time) {
+        final subscription = reader.watchBySignature(signature).listen(null);
+        time.flushMicrotasks();
+        subscription.cancel();
+        time.elapse(const Duration(minutes: 1));
+        expect(calls, 1);
+        expect(time.nonPeriodicTimerCount, 0);
+      });
+    });
+  });
 
   test(
     'reads legacy signer and writable partitions and preserves account order',

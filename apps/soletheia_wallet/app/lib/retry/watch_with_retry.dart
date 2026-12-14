@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'retry_backoff.dart';
+import 'retry_read.dart';
 
 /// Lets a live subscription recover before replacing it. A successful event
 /// cancels the pending retry, including when the value itself hasn't changed.
@@ -15,8 +15,9 @@ Stream<T> watchWithRetry<T>(Stream<T> Function() open) {
     void onError(Object error, StackTrace stack) {
       if (stopped || retry != null) return;
       controller.addError(error, stack);
-      if (error is! Exception) return;
-      retry = Timer(RetryBackoff.delay(attempt++), () {
+      final delay = retryRead(attempt++, error);
+      if (delay == null) return;
+      retry = Timer(delay, () {
         // Cancel detaches the listener immediately. The previous connection
         // may still be closing when the new read starts.
         unawaited(subscription?.cancel());

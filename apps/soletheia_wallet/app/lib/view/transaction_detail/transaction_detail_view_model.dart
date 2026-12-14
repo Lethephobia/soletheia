@@ -9,6 +9,7 @@ import '../../account/account.dart';
 import '../../program.dart';
 import '../../token/mint_display_info.dart';
 import '../../transaction/transaction_by_signature.dart';
+import '../../transaction/transaction_confirmation_by_signature.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../wallet_account.dart';
 import '../transaction_history/transaction_history_view_model.dart';
@@ -31,7 +32,7 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
     } on TransactionSignatureException {
       return const AsyncData(null);
     }
-    final entry = history.entries
+    var entry = history.entries
         .where((entry) => entry.signature == selected)
         .firstOrNull;
     final query = ref
@@ -39,7 +40,32 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
         .asData
         ?.value;
     if (entry == null || query == null) return const AsyncData(null);
-    final result = ref.watch(transactionBySignatureProvider(query, selected));
+    final current = entry.confirmationStatus;
+    if (current != TransactionConfirmationStatus.finalized) {
+      final provider = transactionConfirmationBySignatureProvider(
+        query,
+        selected,
+      );
+      final confirmation = ref.watch(provider).value;
+      if (confirmation case TransactionConfirmation(
+        :final confirmationStatus?,
+      )) {
+        // A lagging status endpoint must not downgrade confirmed history.
+        if (current == null || confirmationStatus.index > current.index) {
+          final sameSlot = confirmation.slot == entry.slot;
+          entry = entry.copyWith(
+            confirmationStatus: confirmationStatus,
+            slot: confirmation.slot,
+            err: confirmation.err,
+            blockTime: sameSlot ? entry.blockTime : null,
+            transactionIndex: sameSlot ? entry.transactionIndex : null,
+          );
+        }
+      }
+    }
+    final result = ref.watch(
+      transactionBySignatureProvider(query, selected, entry.slot),
+    );
     final transaction = result.asData?.value;
     return AsyncData(
       TransactionDetailViewState(

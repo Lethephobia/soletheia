@@ -67,7 +67,18 @@ class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
       Stream.value([]);
 }
 
+class _EmptyConfirmationReader implements TransactionConfirmationReader {
+  @override
+  Stream<TransactionConfirmation?> watchBySignature(
+    TransactionSignature signature,
+  ) => const Stream.empty();
+}
+
 class _EmptyTransactionReader implements TransactionReader {
+  @override
+  Stream<Transaction?> watchBySignature(TransactionSignature signature) =>
+      Stream.value(null);
+
   @override
   Future<Transaction?> fetchBySignature(TransactionSignature signature) async =>
       null;
@@ -189,6 +200,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   NftReader Function(RpcEndpoint)? nftReader,
   TransactionHistoryReader Function(RpcEndpoint)? historyReader,
   TransactionReader Function(RpcEndpoint)? transactionReader,
+  TransactionConfirmationReader? confirmationReader,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
   ProgramIdlReader Function(RpcEndpoint)? programIdlReader,
@@ -245,6 +257,9 @@ Future<ProviderContainer> walletAccountTestContainer({
         final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return nftReader?.call(endpoint) ?? _EmptyNftReader();
       }),
+      transactionConfirmationReaderProvider.overrideWithValue(
+        confirmationReader ?? _EmptyConfirmationReader(),
+      ),
       transactionReaderProvider.overrideWith((ref) {
         final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return transactionReader?.call(endpoint) ?? _EmptyTransactionReader();

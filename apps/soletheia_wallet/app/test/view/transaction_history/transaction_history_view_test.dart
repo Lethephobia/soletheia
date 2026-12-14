@@ -32,11 +32,28 @@ class _TransactionReader implements TransactionReader {
   final requests = <Completer<Transaction?>>[];
 
   @override
+  Stream<Transaction?> watchBySignature(TransactionSignature signature) =>
+      fetchBySignature(signature).asStream();
+
+  @override
   Future<Transaction?> fetchBySignature(TransactionSignature signature) {
     signatures.add(signature);
     final request = Completer<Transaction?>();
     requests.add(request);
     return request.future;
+  }
+}
+
+class _ConfirmationReader implements TransactionConfirmationReader {
+  final signatures = <TransactionSignature>[];
+  final changes = StreamController<TransactionConfirmation?>();
+
+  @override
+  Stream<TransactionConfirmation?> watchBySignature(
+    TransactionSignature signature,
+  ) {
+    signatures.add(signature);
+    return changes.stream;
   }
 }
 
@@ -259,6 +276,7 @@ void main() {
   Future<void> openHistory(
     WidgetTester tester, {
     TransactionReader Function(RpcEndpoint)? transactionReader,
+    TransactionConfirmationReader? confirmationReader,
     ProgramIdlReader? idlReader,
     AccountReader? accountReader,
     TokenRegistry? registry,
@@ -275,6 +293,7 @@ void main() {
       tokenRegistry: registry,
       mintReader: mintReader,
       transactionReader: transactionReader,
+      confirmationReader: confirmationReader,
       accountReader: accountReader == null ? null : (_) => accountReader,
       programIdlReader: idlReader == null ? null : (_) => idlReader,
       historyReader: (endpoint) {
@@ -1731,6 +1750,107 @@ void main() {
         expect(find.text('Inner instructions are unavailable.'), findsNothing);
       }
     }
+  });
+
+  testWidgets('updates confirmation without refreshing history or the body', (
+    tester,
+  ) async {
+    final reader = _TransactionReader();
+    final confirmations = _ConfirmationReader();
+    await openHistory(
+      tester,
+      transactionReader: (_) => reader,
+      confirmationReader: confirmations,
+    );
+    final confirmed = entry(2).copyWith(
+      confirmationStatus: TransactionConfirmationStatus.confirmed,
+    );
+    mainnet.heads.single.add(window([]).copyWith(entries: [confirmed]));
+    await tester.pumpAndSettle();
+    expect(confirmations.signatures, isEmpty);
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    reader.requests.single.complete(transaction(2));
+    await tester.pumpAndSettle();
+    expect(confirmations.signatures, [confirmed.signature]);
+    final detail = find.byType(TransactionDetailView);
+    final status = find.descendant(
+      of: detail,
+      matching: find.text('Succeeded · Confirmed'),
+    );
+    expect(status, findsOneWidget);
+    confirmations.changes.add(null);
+    await tester.pump();
+    expect(status, findsOneWidget);
+    confirmations.changes.add(
+      TransactionConfirmation(
+        slot: confirmed.slot,
+        confirmationStatus: TransactionConfirmationStatus.finalized,
+        err: null,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: detail, matching: find.text('Succeeded · Finalized')),
+      findsOneWidget,
+    );
+    expect(reader.requests, hasLength(1));
+    expect(find.byType(DetailProgressIndicator), findsNothing);
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    expect(confirmations.changes.hasListener, isFalse);
+    expect(reader.requests, hasLength(1));
+    unawaited(confirmations.changes.close());
+  });
+
+  testWidgets('leaving an unfinalized detail cancels its status watch', (
+    tester,
+  ) async {
+    final reader = _TransactionReader();
+    final confirmations = _ConfirmationReader();
+    await openHistory(
+      tester,
+      transactionReader: (_) => reader,
+      confirmationReader: confirmations,
+    );
+    mainnet.heads.single.add(
+      window([]).copyWith(
+        entries: [
+          entry(2).copyWith(
+            confirmationStatus: TransactionConfirmationStatus.confirmed,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    reader.requests.single.complete(transaction(2));
+    await tester.pumpAndSettle();
+    expect(confirmations.changes.hasListener, isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(confirmations.changes.hasListener, isFalse);
+  });
+
+  testWidgets('skips confirmation for a finalized history entry', (
+    tester,
+  ) async {
+    final reader = _TransactionReader();
+    final confirmations = _ConfirmationReader();
+    await openHistory(
+      tester,
+      transactionReader: (_) => reader,
+      confirmationReader: confirmations,
+    );
+    mainnet.heads.single.add(window([2]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    reader.requests.single.complete(transaction(2));
+    await tester.pumpAndSettle();
+    expect(confirmations.signatures, isEmpty);
+    expect(reader.requests, hasLength(1));
   });
 
   testWidgets(

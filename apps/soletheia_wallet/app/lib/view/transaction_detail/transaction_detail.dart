@@ -213,7 +213,7 @@ class TransactionDetail extends StatelessWidget {
           const SizedBox(height: _spacing),
         ...switch (transaction) {
           AsyncData(value: final value?) => _sections(l10n, value),
-          AsyncLoading() || AsyncError(retrying: true) => [
+          AsyncLoading() || AsyncError(error: TransactionReadFailed()) => [
             DetailProgressIndicator(
               semanticsLabel: l10n.transactionDetailLoading,
             ),
