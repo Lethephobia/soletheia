@@ -15,7 +15,7 @@ class SimulateTransaction extends JsonRpcMethod<TransactionSimulation> {
   const SimulateTransaction(this.transaction, {required this.minContextSlot})
     : super('simulateTransaction');
 
-  final UnsignedTransaction transaction;
+  final SignableTransaction transaction;
   final Slot minContextSlot;
 
   @override

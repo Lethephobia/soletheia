@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 
 void main() {
   final endpoint = Uri.https('rpc.example');
-  final transaction = UnsignedTransaction(Uint8List.fromList([1, 0, 254, 255]));
+  final transaction = SignableTransaction(Uint8List.fromList([1, 0, 254, 255]));
   final minContextSlot = Slot(120);
   final maxU64 = (BigInt.one << 64) - BigInt.one;
   late TransactionSimulator simulator;

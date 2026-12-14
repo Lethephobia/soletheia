@@ -1,10 +1,10 @@
-/// Wire-format transaction with an empty signature slot for each required signer.
+/// Wire-format transaction awaiting one or more signatures.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UnsignedTransaction {
+pub struct SignableTransaction {
     pub value: Vec<u8>,
 }
 
-impl UnsignedTransaction {
+impl SignableTransaction {
     pub(crate) fn new(bytes: Vec<u8>) -> Self {
         Self { value: bytes }
     }

@@ -39,11 +39,11 @@ import 'application/token/token_program.dart';
 import 'application/transaction/blockhash.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
+import 'application/transaction/signable_transaction.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
 import 'application/transaction/transaction_draft.dart';
-import 'application/transaction/unsigned_transaction.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
@@ -174,7 +174,7 @@ abstract class RustLibApi extends BaseApi {
   VanitySearchControl
   crateApplicationVanityVanitySearchControlVanitySearchControlNew();
 
-  Future<UnsignedTransaction>
+  Future<SignableTransaction>
   crateApiTransactionBuildTransactionBuildTransaction({
     required TransactionDraft draft,
     required Blockhash recentBlockhash,
@@ -590,7 +590,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<UnsignedTransaction>
+  Future<SignableTransaction>
   crateApiTransactionBuildTransactionBuildTransaction({
     required TransactionDraft draft,
     required Blockhash recentBlockhash,
@@ -611,7 +611,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_unsigned_transaction,
+          decodeSuccessData: sse_decode_signable_transaction,
           decodeErrorData: sse_decode_transaction_builder_error,
         ),
         constMeta:
@@ -1838,6 +1838,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SignableTransaction dco_decode_signable_transaction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return SignableTransaction(
+      value: dco_decode_list_prim_u_8_strict(arr[0]),
+    );
+  }
+
+  @protected
   TokenAccountAddress dco_decode_token_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1973,17 +1984,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
-  }
-
-  @protected
-  UnsignedTransaction dco_decode_unsigned_transaction(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 1)
-      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return UnsignedTransaction(
-      value: dco_decode_list_prim_u_8_strict(arr[0]),
-    );
   }
 
   @protected
@@ -2959,6 +2959,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SignableTransaction sse_decode_signable_transaction(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_list_prim_u_8_strict(deserializer);
+    return SignableTransaction(value: var_value);
+  }
+
+  @protected
   TokenAccountAddress sse_decode_token_account_address(
     SseDeserializer deserializer,
   ) {
@@ -3096,15 +3105,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_decode_unit(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-  }
-
-  @protected
-  UnsignedTransaction sse_decode_unsigned_transaction(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_value = sse_decode_list_prim_u_8_strict(deserializer);
-    return UnsignedTransaction(value: var_value);
   }
 
   @protected
@@ -4060,6 +4060,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_signable_transaction(
+    SignableTransaction self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.value, serializer);
+  }
+
+  @protected
   void sse_encode_token_account_address(
     TokenAccountAddress self,
     SseSerializer serializer,
@@ -4182,15 +4191,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-  }
-
-  @protected
-  void sse_encode_unsigned_transaction(
-    UnsignedTransaction self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_u_8_strict(self.value, serializer);
   }
 
   @protected

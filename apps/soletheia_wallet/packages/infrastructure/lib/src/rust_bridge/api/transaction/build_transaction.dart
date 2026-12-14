@@ -13,17 +13,17 @@ import '../../application/token/token_program.dart';
 import '../../application/transaction/blockhash.dart';
 import '../../application/transaction/compute_units.dart';
 import '../../application/transaction/instruction_draft.dart';
+import '../../application/transaction/signable_transaction.dart';
 import '../../application/transaction/transaction_builder_error.dart';
 import '../../application/transaction/transaction_byte_size.dart';
 import '../../application/transaction/transaction_config.dart';
 import '../../application/transaction/transaction_draft.dart';
-import '../../application/transaction/unsigned_transaction.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-Future<UnsignedTransaction> buildTransaction({
+Future<SignableTransaction> buildTransaction({
   required TransactionDraft draft,
   required Blockhash recentBlockhash,
   required TransactionConfig config,

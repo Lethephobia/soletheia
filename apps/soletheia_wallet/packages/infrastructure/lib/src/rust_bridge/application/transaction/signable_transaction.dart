@@ -7,11 +7,11 @@ import '../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Wire-format transaction with an empty signature slot for each required signer.
-class UnsignedTransaction {
+/// Wire-format transaction awaiting one or more signatures.
+class SignableTransaction {
   final Uint8List value;
 
-  const UnsignedTransaction({
+  const SignableTransaction({
     required this.value,
   });
 
@@ -21,7 +21,7 @@ class UnsignedTransaction {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UnsignedTransaction &&
+      other is SignableTransaction &&
           runtimeType == other.runtimeType &&
           value == other.value;
 }

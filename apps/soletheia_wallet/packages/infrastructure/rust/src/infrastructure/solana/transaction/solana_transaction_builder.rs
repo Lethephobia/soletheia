@@ -1,8 +1,8 @@
 use crate::application::{
     token::TokenProgram,
     transaction::{
-        Blockhash, InstructionDraft, TransactionBuilder, TransactionBuilderError,
-        TransactionConfig, TransactionDraft, UnsignedTransaction,
+        Blockhash, InstructionDraft, SignableTransaction, TransactionBuilder,
+        TransactionBuilderError, TransactionConfig, TransactionDraft,
     },
 };
 use solana_address::Address;
@@ -82,7 +82,7 @@ impl SolanaTransactionBuilder {
         }
     }
 
-    fn serialize(message: v1::Message) -> Result<UnsignedTransaction, TransactionBuilderError> {
+    fn serialize(message: v1::Message) -> Result<SignableTransaction, TransactionBuilderError> {
         let signature_count = usize::from(message.header.num_required_signatures);
         let transaction = VersionedTransaction {
             signatures: vec![Default::default(); signature_count],
@@ -99,7 +99,7 @@ impl SolanaTransactionBuilder {
                 maximum: v1::MAX_TRANSACTION_SIZE,
             });
         }
-        Ok(UnsignedTransaction::new(bytes))
+        Ok(SignableTransaction::new(bytes))
     }
 }
 
@@ -109,7 +109,7 @@ impl TransactionBuilder for SolanaTransactionBuilder {
         draft: &TransactionDraft,
         recent_blockhash: Blockhash,
         config: TransactionConfig,
-    ) -> Result<UnsignedTransaction, TransactionBuilderError> {
+    ) -> Result<SignableTransaction, TransactionBuilderError> {
         if draft.instructions.is_empty() {
             return Err(TransactionBuilderError::NoInstructions);
         }

@@ -27,7 +27,7 @@ final class RustTransactionBuilder implements TransactionBuilder {
   const RustTransactionBuilder();
 
   @override
-  Future<UnsignedTransaction> build({
+  Future<SignableTransaction> build({
     required TransactionDraft draft,
     required Blockhash recentBlockhash,
     required TransactionConfig config,
@@ -45,7 +45,7 @@ final class RustTransactionBuilder implements TransactionBuilder {
         ),
         config: _config(config),
       );
-      return UnsignedTransaction(transaction.value);
+      return SignableTransaction(transaction.value);
     } on rust.TransactionBuilderError catch (error) {
       throw switch (error) {
         rust.TransactionBuilderError_NoInstructions() =>

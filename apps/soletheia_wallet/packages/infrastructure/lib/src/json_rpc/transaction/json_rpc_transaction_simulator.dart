@@ -11,7 +11,7 @@ class JsonRpcTransactionSimulator implements TransactionSimulator {
 
   @override
   Future<TransactionSimulation> simulate(
-    UnsignedTransaction transaction, {
+    SignableTransaction transaction, {
     required Slot minContextSlot,
   }) async {
     try {

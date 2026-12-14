@@ -39,11 +39,11 @@ import 'application/token/token_program.dart';
 import 'application/transaction/blockhash.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
+import 'application/transaction/signable_transaction.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
 import 'application/transaction/transaction_draft.dart';
-import 'application/transaction/unsigned_transaction.dart';
 import 'application/vanity/vanity_address_pattern.dart';
 import 'application/vanity/vanity_address_pattern_error.dart';
 import 'application/vanity/vanity_search_control.dart';
@@ -366,6 +366,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_private_key_wallet_account_key_importer_error(dynamic raw);
 
   @protected
+  SignableTransaction dco_decode_signable_transaction(dynamic raw);
+
+  @protected
   TokenAccountAddress dco_decode_token_account_address(dynamic raw);
 
   @protected
@@ -406,9 +409,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
-
-  @protected
-  UnsignedTransaction dco_decode_unsigned_transaction(dynamic raw);
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
@@ -756,6 +756,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SignableTransaction sse_decode_signable_transaction(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TokenAccountAddress sse_decode_token_account_address(
     SseDeserializer deserializer,
   );
@@ -802,11 +807,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
-
-  @protected
-  UnsignedTransaction sse_decode_unsigned_transaction(
-    SseDeserializer deserializer,
-  );
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -1222,6 +1222,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_signable_transaction(
+    SignableTransaction self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_token_account_address(
     TokenAccountAddress self,
     SseSerializer serializer,
@@ -1277,12 +1283,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_unsigned_transaction(
-    UnsignedTransaction self,
-    SseSerializer serializer,
-  );
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);

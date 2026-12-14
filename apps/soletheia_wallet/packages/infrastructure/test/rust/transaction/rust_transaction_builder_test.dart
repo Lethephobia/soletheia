@@ -41,7 +41,7 @@ void main() {
     );
   }
 
-  Future<UnsignedTransaction> build(
+  Future<SignableTransaction> build(
     List<InstructionDraft> instructions, {
     TransactionConfig? config,
   }) {
