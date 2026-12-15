@@ -1,4 +1,5 @@
 import 'package:application/network.dart';
+import 'package:application/transaction.dart';
 import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,6 +107,44 @@ void main() {
       same((sender.read() as JsonRpcTransactionSender).client),
     );
   });
+
+  test(
+    'submission tracking follows the active cluster for both reads',
+    () async {
+      final tracker = container.listen(
+        transactionSubmissionTrackerProvider,
+        (_, _) {},
+      );
+      final first = tracker.read() as DefaultTransactionSubmissionTracker;
+      expect(
+        first.confirmationReader,
+        same(container.read(transactionConfirmationReaderProvider)),
+      );
+      expect(
+        first.expirationReader,
+        same(container.read(blockhashExpirationReaderProvider)),
+      );
+      final client =
+          (first.expirationReader as JsonRpcBlockhashExpirationReader).client;
+      expect(client, same(container.read(jsonRpcClientProvider)));
+
+      await container
+          .read(currentClusterProvider.notifier)
+          .select(Cluster.devnet);
+      await container.pump();
+      final second = tracker.read() as DefaultTransactionSubmissionTracker;
+      final expiration =
+          second.expirationReader as JsonRpcBlockhashExpirationReader;
+      final confirmation =
+          second.confirmationReader as JsonRpcTransactionConfirmationReader;
+      expect(expiration.client.endpoint, Cluster.devnet.defaultEndpoint.value);
+      expect(expiration.client, same(confirmation.client));
+      expect(
+        confirmation.webSocketClient,
+        same(container.read(jsonRpcWebSocketClientProvider)),
+      );
+    },
+  );
 
   test('inscription and metadata readers follow the active RPC', () async {
     final inscription = container.listen(inscriptionReaderProvider, (_, _) {});

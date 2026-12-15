@@ -11,9 +11,11 @@ import 'package:infrastructure/json_rpc.dart';
 import 'package:test/test.dart';
 
 class _Socket extends JsonRpcWebSocketClient {
-  _Socket() : super(Uri.parse('ws://localhost'));
+  _Socket(this.signature) : super(Uri.parse('ws://localhost'));
 
-  late void Function() notify;
+  final TransactionSignature signature;
+  late void Function(TransactionConfirmationStatus, {Object? err}) notify;
+  late void Function() disconnect;
   late void Function() reconnect;
   bool cancelled = false;
 
@@ -21,22 +23,31 @@ class _Socket extends JsonRpcWebSocketClient {
   Stream<JsonRpcSubscriptionEvent<K, T>> subscribe<K extends Object, T>(
     Map<K, JsonRpcSubscription<T>> requests,
   ) {
-    final entry = requests.entries.single;
-    expect(entry.value.method, 'signatureSubscribe');
-    expect(entry.value.params, [
-      (entry.key as TransactionSignature).toBase58(),
-      {'commitment': 'finalized'},
-    ]);
+    expect(
+      requests.keys,
+      unorderedEquals([
+        TransactionConfirmationStatus.confirmed,
+        TransactionConfirmationStatus.finalized,
+      ]),
+    );
+    for (final entry in requests.entries) {
+      expect(entry.value.method, 'signatureSubscribe');
+      expect(entry.value.params, [
+        signature.toBase58(),
+        {'commitment': (entry.key as TransactionConfirmationStatus).name},
+      ]);
+    }
     final events = StreamController<JsonRpcSubscriptionEvent<K, T>>(
       onCancel: () => cancelled = true,
     );
-    notify = () {
-      final result = entry.value.decodeNotification({
+    notify = (status, {err}) {
+      final result = requests[status]!.decodeNotification({
         'context': {'slot': 90},
-        'value': {'err': null},
+        'value': {'err': err},
       });
-      events.add(JsonRpcNotification(entry.key, result));
+      events.add(JsonRpcNotification(status as K, result));
     };
+    disconnect = () => events.addError(const JsonRpcInvalidResponse());
     reconnect = () => events.add(JsonRpcSubscriptionsReady<K, T>());
     return events.stream;
   }
@@ -49,14 +60,17 @@ void main() {
   late List<Object?> statuses;
   late Map<String, Object?> status;
   late int calls;
+  Completer<void>? pending;
 
   setUp(() {
     calls = 0;
-    socket = _Socket();
+    pending = null;
+    socket = _Socket(signature);
     status = {'slot': 42, 'err': null, 'confirmationStatus': 'confirmed'};
     statuses = [status];
     final client = MockClient((request) async {
       calls++;
+      await pending?.future;
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       expect(body['method'], 'getSignatureStatuses');
       expect(body['params'], [
@@ -82,16 +96,16 @@ void main() {
     );
   });
 
-  test('refreshes on notification and closes after finalization', () async {
+  test('finalizes from the socket and keeps the execution slot', () async {
     final values = StreamIterator(reader.watchBySignature(signature));
     addTearDown(values.cancel);
+    socket.reconnect();
     expect(await values.moveNext(), isTrue);
     expect(
       values.current?.confirmationStatus,
       TransactionConfirmationStatus.confirmed,
     );
-    status['confirmationStatus'] = 'finalized';
-    socket.notify();
+    socket.notify(TransactionConfirmationStatus.finalized);
     expect(await values.moveNext(), isTrue);
     expect(
       values.current?.confirmationStatus,
@@ -100,20 +114,114 @@ void main() {
     expect(values.current?.slot, Slot(42));
     expect(await values.moveNext(), isFalse);
     expect(socket.cancelled, isTrue);
-    expect(calls, 2);
+    expect(calls, 1);
   });
 
-  test('polls without notifications and preserves failed execution', () {
+  test('uses notifications without polling while connected', () {
     fakeAsync((time) {
       statuses = [null];
       final values = <TransactionConfirmation?>[];
       reader.watchBySignature(signature).listen(values.add);
-      time.elapse(Duration.zero);
+      time.flushMicrotasks();
+      expect(calls, 0);
+      socket.reconnect();
+      time.elapse(const Duration(minutes: 1));
+      expect(values, [null]);
+      socket.notify(
+        TransactionConfirmationStatus.confirmed,
+        err: 'AccountInUse',
+      );
+      time.flushMicrotasks();
+      expect(
+        values.last?.confirmationStatus,
+        TransactionConfirmationStatus.confirmed,
+      );
+      expect(values.last?.slot, isNull);
+      expect(
+        values.last?.err,
+        const TransactionExecutionError.transaction('AccountInUse'),
+      );
+      socket.notify(
+        TransactionConfirmationStatus.finalized,
+        err: 'AccountInUse',
+      );
+      time.flushMicrotasks();
+      expect(
+        values.last?.confirmationStatus,
+        TransactionConfirmationStatus.finalized,
+      );
+      expect(
+        values.last?.err,
+        const TransactionExecutionError.transaction('AccountInUse'),
+      );
+      expect(socket.cancelled, isTrue);
+      expect(calls, 1);
+    });
+  });
+
+  test('does not wait for or regress to an older HTTP snapshot', () {
+    fakeAsync((time) {
+      pending = Completer<void>();
+      statuses = [null];
+      final values = <TransactionConfirmation?>[];
+      reader.watchBySignature(signature).listen(values.add);
+      socket.reconnect();
+      time.flushMicrotasks();
+      expect(calls, 1);
+      socket.notify(TransactionConfirmationStatus.confirmed);
+      time.flushMicrotasks();
+      expect(
+        values.single?.confirmationStatus,
+        TransactionConfirmationStatus.confirmed,
+      );
+      pending!.complete();
+      time.flushMicrotasks();
+      expect(values, hasLength(1));
+      socket.notify(TransactionConfirmationStatus.finalized);
+      time.flushMicrotasks();
+      expect(socket.cancelled, isTrue);
+    });
+  });
+
+  test('catches up on reconnect and stops fallback polling', () {
+    fakeAsync((time) {
+      statuses = [null];
+      final values = <TransactionConfirmation?>[];
+      reader.watchBySignature(signature).listen(values.add);
+      socket.reconnect();
+      time.flushMicrotasks();
+      socket.disconnect();
+      time.flushMicrotasks();
+      expect(calls, 2);
+      statuses = [status];
+      socket.reconnect();
+      time.elapse(const Duration(minutes: 1));
+      expect(calls, 3);
+      expect(
+        values.last?.confirmationStatus,
+        TransactionConfirmationStatus.confirmed,
+      );
+      status['confirmationStatus'] = 'finalized';
+      socket.reconnect();
+      time.flushMicrotasks();
+      expect(
+        values.last?.confirmationStatus,
+        TransactionConfirmationStatus.finalized,
+      );
+      expect(socket.cancelled, isTrue);
+    });
+  });
+
+  test('polls on a stalled connection and preserves failed execution', () {
+    fakeAsync((time) {
+      statuses = [null];
+      final values = <TransactionConfirmation?>[];
+      reader.watchBySignature(signature).listen(values.add);
+      time.elapse(const Duration(seconds: 5));
       expect(values, [null]);
       status['confirmationStatus'] = 'processed';
       statuses = [status];
-      socket.reconnect();
-      time.elapse(Duration.zero);
+      time.elapse(const Duration(seconds: 5));
       expect(
         values.last?.confirmationStatus,
         TransactionConfirmationStatus.processed,
@@ -141,6 +249,7 @@ void main() {
             values.add,
             onError: errors.add,
           );
+      socket.reconnect();
       time.elapse(Duration.zero);
       statuses = [];
       socket.reconnect();

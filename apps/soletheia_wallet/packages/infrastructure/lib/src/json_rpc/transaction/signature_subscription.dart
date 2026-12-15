@@ -1,24 +1,27 @@
-import 'package:application/network.dart';
 import 'package:application/transaction.dart';
 
 import '../json_rpc_exception.dart';
 import '../json_rpc_subscription.dart';
+import 'transaction_execution_error_decoder.dart';
 
-class SignatureSubscription extends JsonRpcSubscription<Slot> {
-  const SignatureSubscription(this.signature) : super('signatureSubscribe');
+class SignatureSubscription
+    extends JsonRpcSubscription<TransactionExecutionError?> {
+  const SignatureSubscription(this.signature, {required this.commitment})
+    : super('signatureSubscribe');
 
   final TransactionSignature signature;
+  final TransactionConfirmationStatus commitment;
 
   @override
   List<Object?> get params => [
     signature.toBase58(),
-    {'commitment': 'finalized'},
+    {'commitment': commitment.name},
   ];
 
   @override
-  Slot decodeNotification(Object? json) {
-    if (json case {'context': {'slot': final int slot}, 'value': {'err': _}}) {
-      return Slot(slot);
+  TransactionExecutionError? decodeNotification(Object? json) {
+    if (json case {'context': {'slot': int()}, 'value': {'err': final err}}) {
+      return TransactionExecutionErrorDecoder.decode(err);
     }
     throw const JsonRpcInvalidResponse();
   }

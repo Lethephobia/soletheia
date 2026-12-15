@@ -1,3 +1,5 @@
+export 'transaction/json_rpc_blockhash_expiration_reader.dart';
+export 'transaction/json_rpc_blockhash_expiration_reader_config.dart';
 export 'transaction/json_rpc_blockhash_reader.dart';
 export 'transaction/json_rpc_transaction_confirmation_reader.dart';
 export 'transaction/json_rpc_transaction_confirmation_reader_config.dart';

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:application/transaction.dart';
 
 import '../json_rpc_client.dart';
-import '../json_rpc_watch.dart';
+import '../json_rpc_subscription_event.dart';
 import '../json_rpc_web_socket_client.dart';
 import 'get_signature_statuses.dart';
 import 'json_rpc_transaction_confirmation_reader_config.dart';
@@ -22,48 +22,109 @@ class JsonRpcTransactionConfirmationReader
   final JsonRpcTransactionConfirmationReaderConfig config;
 
   @override
+  Future<TransactionConfirmation?> fetchBySignature(
+    TransactionSignature signature,
+  ) async {
+    try {
+      final response = await client.call(GetSignatureStatuses(signature));
+      return response.result;
+    } on Exception catch (error) {
+      throw TransactionConfirmationReadFailed(error);
+    }
+  }
+
+  @override
   Stream<TransactionConfirmation?> watchBySignature(
     TransactionSignature signature,
   ) {
-    final snapshots =
-        JsonRpcWatch<TransactionConfirmation?>(
-          refreshInterval: config.refreshInterval,
-        ).watch(
-          events: webSocketClient.subscribe({
-            signature: SignatureSubscription(signature),
-          }),
-          // The notification slot is the node's context, not the execution slot.
-          onNotification: (_, _) {},
-          read: ({required refreshAll}) async {
-            try {
-              final response = await client.call(
-                GetSignatureStatuses(signature),
-              );
-              return response.result;
-            } on Exception catch (error) {
-              throw TransactionConfirmationReadFailed(error);
-            }
-          },
-        );
+    final events = webSocketClient.subscribe({
+      for (final status in const [
+        TransactionConfirmationStatus.confirmed,
+        TransactionConfirmationStatus.finalized,
+      ])
+        status: SignatureSubscription(signature, commitment: status),
+    });
+    late final StreamController<TransactionConfirmation?> controller;
+    Timer? fallback;
     TransactionConfirmation? previous;
     var hasPrevious = false;
-    return snapshots.transform(
-      StreamTransformer.fromHandlers(
-        handleData: (value, sink) {
-          if (hasPrevious && value == previous) return;
-          hasPrevious = true;
-          previous = value;
-          sink.add(value);
-          if (value?.confirmationStatus ==
-              TransactionConfirmationStatus.finalized) {
-            sink.close();
-          }
-        },
-        handleError: (Object error, StackTrace stack, sink) {
+    var reading = false;
+    var pending = false;
+
+    void publish(TransactionConfirmation? value) {
+      if (!controller.hasListener || controller.isClosed) return;
+      // A delayed snapshot may predate the latest signature notification.
+      if ((value?.confirmationStatus?.index ?? -1) <
+          (previous?.confirmationStatus?.index ?? -1)) {
+        return;
+      }
+      if (hasPrevious && value == previous) return;
+      previous = value;
+      hasPrevious = true;
+      controller.add(value);
+      if (value?.confirmationStatus ==
+          TransactionConfirmationStatus.finalized) {
+        unawaited(controller.close());
+      }
+    }
+
+    Future<void> refresh() async {
+      if (reading) {
+        pending = true;
+        return;
+      }
+      reading = true;
+      do {
+        pending = false;
+        try {
+          publish(await fetchBySignature(signature));
+        } on TransactionConfirmationReaderException catch (error, stack) {
+          if (!controller.hasListener || controller.isClosed) return;
           hasPrevious = false;
-          sink.addError(error, stack);
-        },
-      ),
+          controller.addError(error, stack);
+        }
+      } while (pending && controller.hasListener && !controller.isClosed);
+      reading = false;
+    }
+
+    void startFallback() {
+      if (fallback != null || controller.isClosed) return;
+      unawaited(refresh());
+      fallback = Timer.periodic(config.refreshInterval, (_) => refresh());
+    }
+
+    controller = StreamController(
+      onListen: () {
+        final connecting = Timer(config.refreshInterval, startFallback);
+        final subscription = events.listen(
+          (event) {
+            switch (event) {
+              case JsonRpcSubscriptionsReady():
+                connecting.cancel();
+                fallback?.cancel();
+                fallback = null;
+                // Catch up once after subscribing, including on reconnect.
+                unawaited(refresh());
+              case JsonRpcNotification(:final key, :final result):
+                publish(
+                  TransactionConfirmation(
+                    slot: previous?.slot,
+                    confirmationStatus: key,
+                    err: result,
+                  ),
+                );
+            }
+          },
+          onError: (Object error, StackTrace stack) => startFallback(),
+          onDone: startFallback,
+        );
+        controller.onCancel = () {
+          connecting.cancel();
+          fallback?.cancel();
+          return subscription.cancel();
+        };
+      },
     );
+    return controller.stream;
   }
 }

@@ -69,6 +69,13 @@ class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
 
 class _EmptyConfirmationReader implements TransactionConfirmationReader {
   @override
+  Future<TransactionConfirmation?> fetchBySignature(
+    TransactionSignature signature,
+  ) async {
+    return null;
+  }
+
+  @override
   Stream<TransactionConfirmation?> watchBySignature(
     TransactionSignature signature,
   ) => const Stream.empty();

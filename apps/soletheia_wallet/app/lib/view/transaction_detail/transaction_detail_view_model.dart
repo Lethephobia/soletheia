@@ -52,10 +52,11 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
       )) {
         // A lagging status endpoint must not downgrade confirmed history.
         if (current == null || confirmationStatus.index > current.index) {
-          final sameSlot = confirmation.slot == entry.slot;
+          final slot = confirmation.slot ?? entry.slot;
+          final sameSlot = slot == entry.slot;
           entry = entry.copyWith(
             confirmationStatus: confirmationStatus,
-            slot: confirmation.slot,
+            slot: slot,
             err: confirmation.err,
             blockTime: sameSlot ? entry.blockTime : null,
             transactionIndex: sameSlot ? entry.transactionIndex : null,

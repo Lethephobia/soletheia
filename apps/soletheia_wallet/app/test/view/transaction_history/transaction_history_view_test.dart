@@ -49,6 +49,13 @@ class _ConfirmationReader implements TransactionConfirmationReader {
   final changes = StreamController<TransactionConfirmation?>();
 
   @override
+  Future<TransactionConfirmation?> fetchBySignature(
+    TransactionSignature signature,
+  ) {
+    throw StateError('History only watches the signature.');
+  }
+
+  @override
   Stream<TransactionConfirmation?> watchBySignature(
     TransactionSignature signature,
   ) {
@@ -1783,8 +1790,8 @@ void main() {
     await tester.pump();
     expect(status, findsOneWidget);
     confirmations.changes.add(
-      TransactionConfirmation(
-        slot: confirmed.slot,
+      const TransactionConfirmation(
+        slot: null,
         confirmationStatus: TransactionConfirmationStatus.finalized,
         err: null,
       ),
