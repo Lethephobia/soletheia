@@ -1,3 +1,4 @@
+import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,7 @@ class ProgramIdlReferenceShell extends ConsumerStatefulWidget {
 
   final String programId;
   final ProgramIdlCategory? category;
-  final String? entry;
+  final ProgramIdlEntryId? entry;
   final Widget navigator;
 
   @override

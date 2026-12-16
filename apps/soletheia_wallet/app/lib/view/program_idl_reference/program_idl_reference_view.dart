@@ -6,12 +6,13 @@ import '../../l10n.dart';
 import '../../program.dart';
 import '../../responsive.dart';
 import 'program_idl_entry_tile.dart';
-import 'program_idl_index_entry.dart';
+import 'program_idl_index.dart';
 import 'program_idl_reference_app_bar.dart';
 import 'program_idl_reference_view_model.dart';
+import 'program_idl_search_bar.dart';
 import 'program_idl_tab_label.dart';
 
-class ProgramIdlReferenceView extends ConsumerStatefulWidget {
+class ProgramIdlReferenceView extends ConsumerWidget {
   const ProgramIdlReferenceView({
     super.key,
     required this.programId,
@@ -21,66 +22,48 @@ class ProgramIdlReferenceView extends ConsumerStatefulWidget {
 
   final String programId;
   final ProgramIdlCategory? selectedCategory;
-  final String? selectedEntry;
+  final ProgramIdlEntryId? selectedEntry;
 
-  @override
-  ConsumerState<ProgramIdlReferenceView> createState() {
-    return _ProgramIdlReferenceViewState();
-  }
-}
-
-class _ProgramIdlReferenceViewState
-    extends ConsumerState<ProgramIdlReferenceView> {
   static const _headerPadding = EdgeInsets.fromLTRB(16, 8, 16, 0);
   static const _listSpacing = 12.0;
   static const _radius = Radius.circular(16);
   static const _gap = 2.0;
-  late final TextEditingController _search;
 
   @override
-  void initState() {
-    super.initState();
-    _search = TextEditingController(
-      text: ref.read(programIdlReferenceViewModelProvider(widget.programId)),
-    );
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final result = ref.watch(programIdlViewModelProvider(widget.programId));
+    final result = ref.watch(programIdlViewModelProvider(programId));
     final l10n = AppLocalizations.of(context);
     final body = switch (result) {
       AsyncLoading() => const Center(child: CircularProgressIndicator()),
       AsyncError(value: null) => const SizedBox.shrink(),
       AsyncData(value: null) => Center(child: Text(l10n.programIdlUnavailable)),
       AsyncData(value: final idl?) ||
-      AsyncError(value: final idl?) => _index(context, idl),
+      AsyncError(value: final idl?) => _index(context, ref, idl),
     };
     if (wide) return body;
     return Scaffold(
-      appBar: ProgramIdlReferenceAppBar(programId: widget.programId),
+      appBar: ProgramIdlReferenceAppBar(programId: programId),
       body: SafeArea(child: body),
     );
   }
 
-  Widget _index(BuildContext context, ProgramIdl idl) {
+  Widget _index(BuildContext context, WidgetRef ref, ProgramIdl idl) {
     final l10n = AppLocalizations.of(context);
-    final provider = programIdlReferenceViewModelProvider(widget.programId);
+    final provider = programIdlReferenceViewModelProvider(programId);
     final text = ref.watch(provider);
     final query = text.trim().toLowerCase();
+    final index = ProgramIdlIndex(idl);
     final entries = {
       for (final category in ProgramIdlCategory.values)
-        category: ProgramIdlIndexEntry.entries(
-          idl,
-          category,
-        ).where((entry) => entry.matches(query)).toList(),
+        category: idl
+            .entries(category)
+            .where((entry) => index.matches(entry, query))
+            .toList(),
+    };
+    final selectedId = switch ((selectedCategory, selectedEntry)) {
+      (final category?, final id?) => idl.findEntry(category, id)?.id,
+      _ => null,
     };
     final controller = DefaultTabController.of(context);
     return Column(
@@ -89,33 +72,14 @@ class _ProgramIdlReferenceViewState
           padding: _headerPadding,
           child: Column(
             children: [
-              SearchBar(
-                controller: _search,
-                backgroundColor: WidgetStatePropertyAll(
-                  Theme.of(context).colorScheme.surfaceContainerHighest,
-                ),
-                hintText: l10n.programIdlSearch,
-                leading: const Icon(Icons.search),
-                onChanged: ref.read(provider.notifier).search,
-                trailing: [
-                  if (text.isNotEmpty)
-                    IconButton(
-                      tooltip: l10n.programIdlClearSearch,
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _search.clear();
-                        ref.read(provider.notifier).search('');
-                      },
-                    ),
-                ],
-              ),
+              ProgramIdlSearchBar(programId: programId),
               TabBar(
                 isScrollable: true,
                 tabs: [
                   for (final category in ProgramIdlCategory.values)
                     Tab(
                       child: ProgramIdlTabLabel(
-                        label: category.label(l10n),
+                        label: programIdlCategoryLabel(l10n, category),
                         matchCount: query.isEmpty
                             ? null
                             : entries[category]!.length,
@@ -152,11 +116,10 @@ class _ProgramIdlReferenceViewState
                 itemBuilder: (context, i) {
                   final entry = rows[i];
                   return ProgramIdlEntryTile(
-                    category: category,
                     entry: entry,
+                    description: index.description(entry),
                     selected:
-                        widget.selectedCategory == category &&
-                        widget.selectedEntry == entry.id,
+                        selectedCategory == category && selectedId == entry.id,
                     borderRadius: BorderRadius.vertical(
                       top: i == 0 ? _radius : Radius.zero,
                       bottom: i == rows.length - 1 ? _radius : Radius.zero,

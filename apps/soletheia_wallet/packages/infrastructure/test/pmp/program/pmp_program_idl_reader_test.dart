@@ -397,6 +397,33 @@ void main() {
   );
 
   test(
+    'qualifies Codama instructions and resolves only unique legacy names',
+    () async {
+      final idl = await readDocument('''
+    {"kind":"rootNode","program":{"publicKey":"$programId","instructions":[
+      {"name":"first","subInstructions":[{"name":"write"}]},
+      {"name":"second","subInstructions":[{"name":"group","subInstructions":[
+        {"name":"write"},{"name":"read"}
+      ]}]}
+    ]}}
+    ''');
+      final entries = idl.allInstructions.toList();
+      const category = ProgramIdlCategory.instructions;
+      const first = ProgramIdlEntryId('first/write');
+      const second = ProgramIdlEntryId('second/group/write');
+      expect(entries[1].id, first);
+      expect(entries[4].id, second);
+      expect(idl.findEntry(category, first), IdlInstructionEntry(entries[1]));
+      expect(idl.findEntry(category, second), IdlInstructionEntry(entries[4]));
+      expect(
+        idl.findEntry(category, const ProgramIdlEntryId('read')),
+        IdlInstructionEntry(entries[5]),
+      );
+      expect(idl.findEntry(category, const ProgramIdlEntryId('write')), isNull);
+    },
+  );
+
+  test(
     'decodes Codama discriminator rules, arguments and account layouts',
     () async {
       const number = '{"kind":"numberTypeNode","format":"u8","endian":"le"}';

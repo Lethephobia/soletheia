@@ -4,16 +4,22 @@ import 'pmp_idl_node.dart';
 
 /// Decodes Codama nodes without flattening their layout or discriminator rules.
 abstract final class PmpCodamaIdlDecoder {
-  static ProgramIdlInstruction instruction(PmpIdlNode node) {
+  static ProgramIdlInstruction instruction(
+    PmpIdlNode node, {
+    List<String> parents = const [],
+  }) {
     return ProgramIdlInstruction.codama(
       name: node.name,
+      parents: parents,
       docs: node.docs,
       discriminators: node.list('discriminators', _rule),
       accounts: node.list('accounts', _accountItem),
       arguments: node.list('arguments', _field),
       extraArguments: node.list('extraArguments', _field),
       remainingAccounts: node.list('remainingAccounts', _remaining),
-      subInstructions: node.list('subInstructions', instruction),
+      subInstructions: node.list('subInstructions', (child) {
+        return instruction(child, parents: [...parents, node.name]);
+      }),
       optionalAccountStrategy:
           node.optional<String>('optionalAccountStrategy') ?? 'programId',
     );

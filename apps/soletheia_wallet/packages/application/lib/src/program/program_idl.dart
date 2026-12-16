@@ -2,6 +2,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
 import 'program_idl_account.dart';
+import 'program_idl_category.dart';
+import 'program_idl_entry.dart';
+import 'program_idl_entry_id.dart';
 import 'program_idl_error_code.dart';
 import 'program_idl_event.dart';
 import 'program_idl_instruction.dart';
@@ -29,6 +32,39 @@ sealed class ProgramIdl with _$ProgramIdl {
     }
 
     yield* visit(instructions);
+  }
+
+  Iterable<ProgramIdlEntry> entries(ProgramIdlCategory category) {
+    return switch (category) {
+      ProgramIdlCategory.instructions => allInstructions.map(
+        ProgramIdlEntry.instruction,
+      ),
+      ProgramIdlCategory.accounts => accounts.map(ProgramIdlEntry.account),
+      ProgramIdlCategory.types => types.map(ProgramIdlEntry.type),
+      ProgramIdlCategory.events => events.map(ProgramIdlEntry.event),
+      ProgramIdlCategory.errors => errors.map(ProgramIdlEntry.error),
+    };
+  }
+
+  ProgramIdlEntry? findEntry(
+    ProgramIdlCategory category,
+    ProgramIdlEntryId id,
+  ) {
+    final definitions = entries(category);
+    final match = definitions.where((entry) => entry.id == id).firstOrNull;
+    if (match != null) return match;
+
+    // Older links and searches stored only the leaf instruction name.
+    if (category == ProgramIdlCategory.instructions &&
+        !id.value.contains('/')) {
+      final name = id.instructionPath.single;
+      final candidates = definitions
+          .where((entry) => entry.name == name)
+          .take(2)
+          .toList();
+      if (candidates.length == 1) return candidates.single;
+    }
+    return null;
   }
 
   const factory ProgramIdl({

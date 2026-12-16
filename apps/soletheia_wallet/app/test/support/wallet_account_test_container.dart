@@ -211,6 +211,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
   ProgramIdlReader Function(RpcEndpoint)? programIdlReader,
+  ProgramIdlSearchHistoryRepository? idlHistory,
   ProgramMetadataReader Function(RpcEndpoint)? programMetadataReader,
   ProgramSecurityTxtReader? programSecurityTxtReader,
   TokenRegistry? tokenRegistry,
@@ -251,6 +252,8 @@ Future<ProviderContainer> walletAccountTestContainer({
       programSecurityTxtReaderProvider.overrideWithValue(
         programSecurityTxtReader ?? _EmptyProgramSecurityTxtReader(),
       ),
+      if (idlHistory != null)
+        programIdlSearchHistoryRepositoryProvider.overrideWithValue(idlHistory),
       programIdlReaderProvider.overrideWith((ref) {
         final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return programIdlReader?.call(endpoint) ?? _EmptyProgramIdlReader();

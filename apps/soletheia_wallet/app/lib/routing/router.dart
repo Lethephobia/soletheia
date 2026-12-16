@@ -1,5 +1,6 @@
 import 'package:application/account.dart' show AccountAddress;
 import 'package:application/network.dart';
+import 'package:application/program.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../l10n.dart';
 import '../network/current_cluster.dart';
-import '../program/program_idl_category.dart';
 import '../responsive.dart';
 import '../shell/program_idl_reference.dart';
 import '../shell/token_list.dart';

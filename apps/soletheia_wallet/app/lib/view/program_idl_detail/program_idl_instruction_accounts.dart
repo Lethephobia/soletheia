@@ -23,7 +23,7 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
   final List<ProgramIdlRemainingAccounts> remaining;
   final Map<String, ProgramIdlPda> pdas;
   final Map<String, CodamaIdlAccount> accountDefinitions;
-  final ValueChanged<String> onOpenAccount;
+  final ValueChanged<ProgramIdlEntryId> onOpenAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +109,7 @@ class ProgramIdlInstructionAccounts extends StatelessWidget {
                         TokenFieldLabel(l10n.programIdlInstructionAccountType),
                         ProgramIdlDefinitionLink(
                           name: account.name,
-                          onOpen: onOpenAccount,
+                          onOpen: (_) => onOpenAccount(account.id),
                         ),
                         if (target != null) const SizedBox(height: 8),
                       ],

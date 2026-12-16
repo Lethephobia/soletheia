@@ -39,9 +39,9 @@ class TransactionInstructionIdlTile extends StatelessWidget {
       ),
       subtitle: Text(programIdlSourceLabel(l10n, source)),
       onTap: () {
-        TransactionInstructionIdlRoute(
+        TransactionInstructionIdlRoute.fromId(
           programId: programId.toBase58(),
-          entry: definition.name,
+          id: definition.id,
         ).goRelative(context);
       },
     );

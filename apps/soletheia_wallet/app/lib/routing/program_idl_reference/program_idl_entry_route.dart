@@ -5,14 +5,38 @@ class ProgramIdlEntryRoute extends RelativeGoRouteData
   const ProgramIdlEntryRoute({
     required this.category,
     required this.entry,
+    this.parents = const [],
     this.account,
     this.types = const [],
   });
 
+  factory ProgramIdlEntryRoute.fromId(
+    ProgramIdlCategory category,
+    ProgramIdlEntryId id,
+  ) {
+    if (category == ProgramIdlCategory.instructions) {
+      final path = id.instructionPath;
+      return ProgramIdlEntryRoute(
+        category: category,
+        entry: path.last,
+        parents: path.sublist(0, path.length - 1),
+      );
+    }
+    return ProgramIdlEntryRoute(category: category, entry: id.value);
+  }
+
   final ProgramIdlCategory category;
   final String entry;
+  final List<String> parents;
   final String? account;
   final List<String> types;
+
+  ProgramIdlEntryId get id {
+    if (category == ProgramIdlCategory.instructions) {
+      return ProgramIdlEntryId.fromInstructionPath([...parents, entry]);
+    }
+    return ProgramIdlEntryId(entry);
+  }
 
   ProgramIdlCategory get currentCategory {
     if (types.isNotEmpty) return ProgramIdlCategory.types;
@@ -20,7 +44,11 @@ class ProgramIdlEntryRoute extends RelativeGoRouteData
     return category;
   }
 
-  String get currentEntry => types.lastOrNull ?? account ?? entry;
+  ProgramIdlEntryId get currentId {
+    if (types.isNotEmpty) return ProgramIdlEntryId(types.last);
+    if (account case final name?) return ProgramIdlEntryId(name);
+    return id;
+  }
 
   // Selecting an index row replaces the current definition. Followed
   // references stay in the URL so Back can retrace them without losing the index.
@@ -28,21 +56,23 @@ class ProgramIdlEntryRoute extends RelativeGoRouteData
     ProgramIdlReferenceRoute._openDetail(context, this);
   }
 
-  void openAccount(BuildContext context, String name) {
+  void openAccount(BuildContext context, ProgramIdlEntryId id) {
     ProgramIdlEntryRoute(
       category: category,
       entry: entry,
-      account: name,
+      parents: parents,
+      account: id.value,
     ).open(context);
   }
 
-  void openType(BuildContext context, String name) {
+  void openType(BuildContext context, ProgramIdlEntryId id) {
     final trail = [if (category == ProgramIdlCategory.types) entry, ...types];
-    final index = trail.indexOf(name);
-    final next = index < 0 ? [...trail, name] : trail.take(index + 1);
+    final index = trail.indexOf(id.value);
+    final next = index < 0 ? [...trail, id.value] : trail.take(index + 1);
     ProgramIdlEntryRoute(
       category: category,
       entry: entry,
+      parents: parents,
       account: account,
       types: next.skip(category == ProgramIdlCategory.types ? 1 : 0).toList(),
     ).open(context);
@@ -63,17 +93,19 @@ class ProgramIdlEntryRoute extends RelativeGoRouteData
     String programId,
   ) {
     final trail = [
-      ProgramIdlEntryRoute(category: category, entry: entry),
+      ProgramIdlEntryRoute(category: category, entry: entry, parents: parents),
       if (account != null)
         ProgramIdlEntryRoute(
           category: category,
           entry: entry,
+          parents: parents,
           account: account,
         ),
       for (var i = 1; i <= types.length; i++)
         ProgramIdlEntryRoute(
           category: category,
           entry: entry,
+          parents: parents,
           account: account,
           types: types.take(i).toList(),
         ),

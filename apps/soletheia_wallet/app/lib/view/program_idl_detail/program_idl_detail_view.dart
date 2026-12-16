@@ -30,21 +30,21 @@ class ProgramIdlDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(programIdlViewModelProvider(programId));
     final l10n = AppLocalizations.of(context);
-    final category = route.currentCategory;
-    final id = route.currentEntry;
-    final error = category == ProgramIdlCategory.errors
-        ? result.value?.errors.where((e) => e.code.toString() == id).firstOrNull
-        : null;
+    final entry = result.value?.findEntry(
+      route.currentCategory,
+      route.currentId,
+    );
     return ProgramIdlScaffold(
       leading: leading,
-      title: error?.name ?? id,
-      subtitle: category.kind(l10n),
+      title:
+          entry?.name ?? route.types.lastOrNull ?? route.account ?? route.entry,
+      subtitle: programIdlCategoryKind(l10n, route.currentCategory),
       body: switch (result) {
         AsyncLoading() => const Center(child: CircularProgressIndicator()),
         AsyncError(value: null) => const SizedBox.shrink(),
         AsyncData(value: null) => Text(l10n.programIdlUnavailable),
-        AsyncData(value: final idl?) || AsyncError(value: final idl?) =>
-          _content(context, idl, category, id, error),
+        AsyncData(value: final idl?) ||
+        AsyncError(value: final idl?) => _content(context, idl, entry),
       },
     );
   }
@@ -52,11 +52,10 @@ class ProgramIdlDetailView extends ConsumerWidget {
   Widget _content(
     BuildContext context,
     ProgramIdl idl,
-    ProgramIdlCategory category,
-    String id,
-    ProgramIdlErrorCode? error,
+    ProgramIdlEntry? entry,
   ) {
     final l10n = AppLocalizations.of(context);
+    if (entry == null) return Text(l10n.programIdlMissing);
     final types = {for (final type in idl.types) type.name: type};
     final names = types.keys.toSet();
     final sections = <Widget>[];
@@ -72,7 +71,7 @@ class ProgramIdlDetailView extends ConsumerWidget {
       return ProgramIdlTypeLabel(
         type: type,
         names: names,
-        onOpen: (name) => route.openType(context, name),
+        onOpen: (name) => route.openType(context, types[name]!.id),
       );
     }
 
@@ -124,14 +123,9 @@ class ProgramIdlDetailView extends ConsumerWidget {
     }
 
     // Modern Anchor stores account and event layouts in same-named types.
-    final linked = types[id];
-    final missing = Text(l10n.programIdlMissing);
-    switch (category) {
-      case ProgramIdlCategory.instructions:
-        final item = idl.allInstructions
-            .where((entry) => entry.name == id)
-            .firstOrNull;
-        if (item == null) return missing;
+    final linked = types[entry.name];
+    switch (entry) {
+      case IdlInstructionEntry(value: final item):
         docs(item.docs);
         final remaining = item is CodamaIdlInstruction
             ? item.remainingAccounts
@@ -153,7 +147,7 @@ class ProgramIdlDetailView extends ConsumerWidget {
                     in idl.accounts.whereType<CodamaIdlAccount>())
                   account.name: account,
               },
-              onOpenAccount: (name) => route.openAccount(context, name),
+              onOpenAccount: (id) => route.openAccount(context, id),
               remaining: remaining,
             ),
           );
@@ -170,53 +164,37 @@ class ProgramIdlDetailView extends ConsumerWidget {
                 ProgramIdlMember(name: child.name, docs: child.docs),
             ]);
         }
-      case ProgramIdlCategory.accounts:
-        final item = idl.accounts
-            .where((entry) => entry.name == id)
-            .firstOrNull;
-        switch (item) {
-          case null:
-            return missing;
-          case AnchorIdlAccountDefinition():
-            docs(item.docs.isEmpty ? linked?.docs ?? [] : item.docs);
-            data(item.type ?? linked?.type);
-            discriminator(item.discriminator);
-          case CodamaIdlAccount():
-            docs(item.docs);
-            if (item.pda case final name?) {
-              section(
-                l10n.programIdlPda,
-                ProgramIdlPdaDetails(
-                  definition: idl.pdas[name],
-                  name: name,
-                ),
-              );
-            }
-            data(item.data);
+      case IdlAccountEntry(value: final AnchorIdlAccountDefinition account):
+        docs(account.docs.isEmpty ? linked?.docs ?? [] : account.docs);
+        data(account.type ?? linked?.type);
+        discriminator(account.discriminator);
+      case IdlAccountEntry(value: final CodamaIdlAccount account):
+        docs(account.docs);
+        if (account.pda case final name?) {
+          section(
+            l10n.programIdlPda,
+            ProgramIdlPdaDetails(
+              definition: idl.pdas[name],
+              name: name,
+            ),
+          );
         }
-      case ProgramIdlCategory.types:
-        if (linked == null) return missing;
-        docs(linked.docs);
-        data(linked.type);
-      case ProgramIdlCategory.events:
-        final item = idl.events.where((entry) => entry.name == id).firstOrNull;
-        switch (item) {
-          case null:
-            return missing;
-          case AnchorIdlEvent():
-            docs(item.docs.isEmpty ? linked?.docs ?? [] : item.docs);
-            if (item.fields.isEmpty) {
-              data(linked?.type);
-            } else {
-              fields(l10n.programIdlFields, item.fields);
-            }
-            discriminator(item.discriminator);
-          case CodamaIdlEvent():
-            docs(item.docs);
-            data(item.data);
+        data(account.data);
+      case IdlTypeEntry(value: final type):
+        docs(type.docs);
+        data(type.type);
+      case IdlEventEntry(value: final AnchorIdlEvent event):
+        docs(event.docs.isEmpty ? linked?.docs ?? [] : event.docs);
+        if (event.fields.isEmpty) {
+          data(linked?.type);
+        } else {
+          fields(l10n.programIdlFields, event.fields);
         }
-      case ProgramIdlCategory.errors:
-        if (error == null) return missing;
+        discriminator(event.discriminator);
+      case IdlEventEntry(value: final CodamaIdlEvent event):
+        docs(event.docs);
+        data(event.data);
+      case IdlErrorEntry(value: final error):
         docs([?error.msg, ...error.docs]);
         section(l10n.programIdlErrorCode, Text(error.code.toString()));
     }

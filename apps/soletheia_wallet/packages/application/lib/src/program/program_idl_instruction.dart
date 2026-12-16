@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'program_idl_discriminator.dart';
 import 'program_idl_discriminator_rule.dart';
+import 'program_idl_entry_id.dart';
 import 'program_idl_field.dart';
 import 'program_idl_instruction_account.dart';
 import 'program_idl_remaining_accounts.dart';
@@ -11,6 +12,10 @@ part 'program_idl_instruction.freezed.dart';
 
 @Freezed(copyWith: false)
 sealed class ProgramIdlInstruction with _$ProgramIdlInstruction {
+  const ProgramIdlInstruction._();
+
+  ProgramIdlEntryId get id => ProgramIdlEntryId.fromInstruction(this);
+
   const factory ProgramIdlInstruction.anchor({
     required String name,
     @Default([]) List<String> docs,
@@ -22,6 +27,7 @@ sealed class ProgramIdlInstruction with _$ProgramIdlInstruction {
 
   const factory ProgramIdlInstruction.codama({
     required String name,
+    @Default([]) List<String> parents,
     @Default([]) List<String> docs,
     @Default([]) List<ProgramIdlDiscriminatorRule> discriminators,
     @Default([]) List<ProgramIdlInstructionAccount> accounts,

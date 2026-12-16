@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:application/application.dart';
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, SemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,12 +21,14 @@ import 'package:material_ui/material_ui.dart'
         DecoratedSliver,
         DefaultTextStyle,
         Divider,
+        EditableText,
         IconButton,
         Icons,
         LinearProgressIndicator,
         ListTile,
         ListView,
         Material,
+        MenuItemButton,
         Offset,
         Radius,
         RawScrollbar,
@@ -33,6 +39,7 @@ import 'package:material_ui/material_ui.dart'
         Tab,
         TargetPlatform,
         Text,
+        TextOverflow,
         Theme,
         Tooltip;
 import 'package:soletheia/app.dart';
@@ -44,10 +51,48 @@ import 'package:soletheia/token.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/program_idl_detail/program_idl_json_view_model.dart';
 import 'package:soletheia/view/program_idl_detail/program_idl_type_label.dart';
+import 'package:soletheia/view/program_idl_reference/program_idl_search_group.dart';
+import 'package:soletheia/view/program_idl_reference/program_idl_search_tile.dart';
+import 'package:soletheia/view/program_idl_reference/program_idl_search_view.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/wallet_account_test_container.dart';
+
+class _SearchHistory implements ProgramIdlSearchHistoryRepository {
+  final entries = <ProgramIdlSearch>[];
+  final updates = StreamController<List<ProgramIdlSearch>>.broadcast();
+
+  @override
+  Stream<List<ProgramIdlSearch>> watchRecent(
+    Cluster cluster,
+    AccountAddress program,
+  ) async* {
+    yield [...entries];
+    yield* updates.stream;
+  }
+
+  @override
+  Future<void> record(
+    Cluster cluster,
+    AccountAddress program,
+    ProgramIdlSearch search,
+  ) async {
+    entries.remove(search);
+    entries.insert(0, search);
+    updates.add([...entries]);
+  }
+
+  @override
+  Future<void> remove(
+    Cluster cluster,
+    AccountAddress program,
+    ProgramIdlSearch search,
+  ) async {
+    entries.remove(search);
+    updates.add([...entries]);
+  }
+}
 
 class _Metadata implements ProgramMetadataReader {
   const _Metadata(this.records);
@@ -142,6 +187,7 @@ void main() {
     ),
   );
   late _Idls reader;
+  late _SearchHistory history;
 
   Future<ProviderContainer> start(
     WidgetTester tester,
@@ -151,6 +197,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
     addTearDown(tester.view.reset);
+    history = _SearchHistory();
+    addTearDown(history.updates.close);
     reader = _Idls();
     addTearDown(reader.updates.close);
     final repository = TestWalletAccountRepository();
@@ -171,6 +219,7 @@ void main() {
       repository: repository,
       accountReader: (_) => chain,
       programIdlReader: (_) => reader,
+      idlHistory: history,
       programMetadataReader: metadata == null ? null : (_) => metadata,
     );
     await pumpWalletWidget(
@@ -360,7 +409,10 @@ void main() {
           router.state.uri.path,
           endsWith('/idl/instructions/initializeMint'),
         );
-        expect(find.text('Initialize a new mint.'), findsOneWidget);
+        expect(
+          find.widgetWithText(ProgramIdlDetailView, 'Initialize a new mint.'),
+          findsOneWidget,
+        );
         expect(
           DefaultTextStyle.of(tester.element(find.text('config')))
               .style
@@ -414,7 +466,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Initialize a new mint.'), findsOneWidget);
+        expect(
+          find.widgetWithText(ProgramIdlDetailView, 'Initialize a new mint.'),
+          findsOneWidget,
+        );
         expect(router.state.uri.queryParametersAll['types'], isNull);
         await tester.tap(
           find.descendant(
@@ -953,19 +1008,629 @@ void main() {
       }
       await tester.tap(find.text('initializeMint'));
       await tester.pumpAndSettle();
-      expect(find.text('Initialize a new mint.'), findsOneWidget);
+      expect(
+        find.widgetWithText(ProgramIdlDetailView, 'Initialize a new mint.'),
+        findsOneWidget,
+      );
       expect(find.byType(ProgramIdlOverviewView), findsNothing);
       expect(reader.requests, [address]);
     },
   );
 
+  Future<void> searchFor(WidgetTester tester, String text) async {
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ProgramIdlSearchView),
+        matching: find.byType(EditableText),
+      ),
+      text,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('previews IDL documentation in the index and suggestions', (
+    tester,
+  ) async {
+    await start(tester, 390);
+    reader.updates.add(
+      document.copyWith(
+        instructions: const [
+          ProgramIdlInstruction.anchor(
+            name: 'initializeMint',
+            docs: [
+              '  Initialize a new mint. ',
+              '',
+              'Use an existing\naccount.',
+            ],
+          ),
+          ProgramIdlInstruction.anchor(name: 'mintTo', docs: ['   ']),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final index = find.byType(ProgramIdlReferenceView);
+    final search = find.byType(ProgramIdlSearchView);
+    for (final scope in [index, search]) {
+      if (scope == search) await searchFor(tester, 'mint');
+      ListTile tile(String title) {
+        return tester.widget<ListTile>(
+          find.descendant(
+            of: scope,
+            matching: find.widgetWithText(ListTile, title),
+          ),
+        );
+      }
+
+      final subtitle = tile('initializeMint').subtitle! as Text;
+      expect(subtitle.data, 'Initialize a new mint. Use an existing account.');
+      expect(subtitle.maxLines, 1);
+      expect(subtitle.overflow, TextOverflow.ellipsis);
+      expect(tile('mintTo').subtitle, isNull);
+      if (scope == search) {
+        expect((tile('BadMint').subtitle! as Text).data, 'Bad mint');
+        expect((tile('BadMint').trailing! as Text).data, '6000');
+      }
+    }
+  });
+
+  testWidgets(
+    'uses matching Anchor type docs in the index, search and history',
+    (
+      tester,
+    ) async {
+      await start(tester, 1280);
+      reader.updates.add(
+        document.copyWith(
+          types: const [
+            ProgramIdlTypeDef(
+              name: 'Mint',
+              type: ProgramIdlType.struct([]),
+              docs: ['Token supply.'],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(Tab, 'Accounts'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Token supply.'), findsOneWidget);
+      await searchFor(tester, 'supply');
+      final matches = find.widgetWithText(
+        ProgramIdlSearchTile,
+        'Token supply.',
+      );
+      expect(matches, findsNWidgets(2));
+      await tester.tap(matches.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(SearchBar));
+      await tester.pumpAndSettle();
+      expect(matches, findsOneWidget);
+    },
+  );
+
+  for (final width in [390.0, 720.0, 839.0, 1280.0]) {
+    testWidgets(
+      'groups IDL suggestions and reopens the selected definition at $width',
+      (tester) async {
+        final container = await start(tester, width);
+        final router = container.read(routerProvider);
+        final anchor = tester.getRect(find.byType(SearchBar));
+        await searchFor(tester, 'mint');
+        final view = find.byType(ProgramIdlSearchView);
+        final field = find.descendant(
+          of: view,
+          matching: find.byType(SearchBar),
+        );
+        final colors = Theme.of(tester.element(field)).colorScheme;
+        expect(
+          tester.widget<SearchBar>(field).backgroundColor?.resolve({}),
+          colors.surfaceContainerHigh,
+        );
+        expect(
+          find.descendant(of: view, matching: find.byType(Divider)),
+          findsNothing,
+        );
+        final group = find.byType(ProgramIdlSearchGroup).first;
+        final surfaces = find.descendant(
+          of: view,
+          matching: find.ancestor(
+            of: group,
+            matching: find.byType(Material),
+          ),
+        );
+        if (width < 600) {
+          expect(
+            tester.widget<Material>(surfaces).color,
+            colors.surfaceContainerLow,
+          );
+          expect(tester.getSize(surfaces), Size(width, 900));
+          expect(
+            find.descendant(of: group, matching: find.byType(Material)),
+            findsNothing,
+          );
+        } else {
+          expect(surfaces, findsNothing);
+          expect(tester.getRect(field), anchor);
+          final bounds = tester.getRect(group);
+          expect(bounds.left, anchor.left);
+          expect(bounds.width, anchor.width);
+          expect(bounds.top - anchor.bottom, 2);
+          final surface = find.descendant(
+            of: group,
+            matching: find.byType(Material),
+          );
+          expect(
+            tester.widget<Material>(surface).color,
+            colors.surfaceContainerHigh,
+          );
+        }
+        expect(find.byType(Badge), findsNothing);
+        expect(find.text('Search for “mint”'), findsOneWidget);
+        final matches = find.widgetWithText(ProgramIdlSearchTile, 'Mint');
+        expect(matches, findsNWidgets(2));
+        await tester.ensureVisible(matches.first);
+        await tester.pumpAndSettle();
+        await tester.tap(matches.first);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, endsWith('/idl/accounts/Mint'));
+        expect(history.entries, [
+          const ProgramIdlSearch.entry(
+            ProgramIdlCategory.accounts,
+            ProgramIdlEntryId('Mint'),
+          ),
+        ]);
+        if (width < 840) {
+          router.pop();
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byType(SearchBar));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<ProgramIdlSearchGroup>(find.byType(ProgramIdlSearchGroup))
+              .heading,
+          'Accounts',
+        );
+        await tester.tap(find.widgetWithText(ProgramIdlSearchTile, 'Mint'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, endsWith('/idl/accounts/Mint'));
+        expect(reader.requests, [address]);
+      },
+    );
+  }
+
+  for (final width in [555.0, 720.0]) {
+    testWidgets('keeps search responsive while hovering tooltips at $width', (
+      tester,
+    ) async {
+      await start(tester, width);
+      await searchFor(tester, 'mint');
+      final view = find.byType(ProgramIdlSearchView);
+      final back = find.descendant(of: view, matching: find.byType(BackButton));
+      final clear = find.descendant(
+        of: view,
+        matching: find.byTooltip('Clear search'),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(back));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Back', findRichText: true), findsOneWidget);
+      await mouse.moveTo(tester.getCenter(clear));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Clear search', findRichText: true), findsOneWidget);
+
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgramIdlSearchTile), findsNothing);
+      await tester.enterText(
+        find.descendant(of: view, matching: find.byType(EditableText)),
+        '6000',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(ProgramIdlSearchTile, 'BadMint'),
+        findsOneWidget,
+      );
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(view, findsNothing);
+    });
+  }
+
+  testWidgets('adapts open search and dismisses without applying a draft', (
+    tester,
+  ) async {
+    final container = await start(tester, 720);
+    final router = container.read(routerProvider);
+    final view = find.byType(ProgramIdlSearchView);
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.testTextInput.enterText('mint');
+    await tester.pumpAndSettle();
+    for (final width in [599.0, 600.0, 720.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpAndSettle();
+      expect(find.text('Search for “mint”'), findsOneWidget);
+      final field = find.descendant(of: view, matching: find.byType(SearchBar));
+      final group = find.byType(ProgramIdlSearchGroup).first;
+      expect(
+        tester.getTopLeft(group).dy - tester.getBottomLeft(field).dy,
+        width < 600 ? 8 : 2,
+      );
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(view, findsNothing);
+    await searchFor(tester, 'mint');
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(view, findsNothing);
+    await searchFor(tester, 'mint');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(view, findsNothing);
+    expect(router.state.uri.path, endsWith('/idl'));
+    expect(history.entries, isEmpty);
+    expect(
+      tester.widget<SearchBar>(find.byType(SearchBar)).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('keeps the last suggestion accessible above the keyboard', (
+    tester,
+  ) async {
+    final container = await start(tester, 390);
+    await searchFor(tester, 'mint');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+    await tester.pumpAndSettle();
+    final last = find.widgetWithText(ProgramIdlSearchTile, 'BadMint');
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(last).dy, lessThanOrEqualTo(540));
+    tester.view.resetViewInsets();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(routerProvider).state.uri.path,
+      endsWith('/idl/errors/6000'),
+    );
+  });
+
+  testWidgets('dismisses the search overlay when its pane is replaced', (
+    tester,
+  ) async {
+    await start(tester, 839);
+    for (final width in [840.0, 839.0]) {
+      await searchFor(tester, 'mint');
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgramIdlSearchView), findsNothing);
+      expect(find.byType(SearchBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('does not highlight a same-named type when an account is open', (
+    tester,
+  ) async {
+    final container = await start(tester, 1280);
+    final router = container.read(routerProvider);
+    router.go('$location/idl/accounts/Mint');
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(ListTile, 'Mint');
+    expect(tester.widget<ListTile>(tile).selected, isTrue);
+
+    final types = find.widgetWithText(Tab, 'Types');
+    await tester.ensureVisible(types);
+    await tester.pumpAndSettle();
+    await tester.tap(types);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(tile).selected, isFalse);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, endsWith('/idl/types/Mint'));
+    expect(tester.widget<ListTile>(tile).selected, isTrue);
+  });
+
+  testWidgets('cancels edits and supports reusing and removing a saved query', (
+    tester,
+  ) async {
+    await start(tester, 1280);
+    await searchFor(tester, '6000');
+    await tester.tap(find.text('Search for “6000”'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Badge), findsOneWidget);
+    await searchFor(tester, 'mint');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ProgramIdlSearchView),
+        matching: find.byType(BackButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(history.entries, [const ProgramIdlSearch.query('6000')]);
+    expect(find.byType(Badge), findsOneWidget);
+    expect(
+      tester.widget<SearchBar>(find.byType(SearchBar)).controller!.text,
+      '6000',
+    );
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ProgramIdlSearchTile, '6000'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Badge), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(ProgramIdlSearchTile, '6000'),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    expect(history.entries, [const ProgramIdlSearch.query('6000')]);
+    await tester.tap(
+      find.widgetWithText(MenuItemButton, 'Remove from history'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ProgramIdlSearchGroup), findsNothing);
+    expect(history.entries, isEmpty);
+  });
+
+  testWidgets(
+    'long press offers removal in a compact sheet without selecting',
+    (
+      tester,
+    ) async {
+      await start(tester, 390);
+      history.entries.add(const ProgramIdlSearch.query('mint'));
+      await tester.tap(find.byType(SearchBar));
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(ProgramIdlSearchTile, 'mint');
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Icons.close)),
+        findsNothing,
+      );
+      await tester.longPress(row);
+      await tester.pumpAndSettle();
+      expect(history.entries, [const ProgramIdlSearch.query('mint')]);
+      await tester.tap(find.widgetWithText(ListTile, 'Remove from history'));
+      await tester.pumpAndSettle();
+      expect(history.entries, isEmpty);
+      expect(find.byType(ProgramIdlSearchView), findsOneWidget);
+      expect(find.byType(Badge), findsNothing);
+    },
+  );
+
+  testWidgets('opens and dismisses a history menu with the keyboard', (
+    tester,
+  ) async {
+    await start(tester, 1280);
+    history.entries.add(const ProgramIdlSearch.query('mint'));
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Remove from history'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Remove from history'), findsNothing);
+    expect(find.byType(ProgramIdlSearchView), findsOneWidget);
+    expect(history.entries, isNotEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.pumpAndSettle();
+    expect(find.text('Remove from history'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(history.entries, isEmpty);
+  });
+
+  testWidgets('exposes a named history removal action to screen readers', (
+    tester,
+  ) async {
+    await start(tester, 390);
+    history.entries.add(const ProgramIdlSearch.query('mint'));
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    final node = tester.getSemantics(
+      find.widgetWithText(ProgramIdlSearchTile, 'mint'),
+    );
+    final action = CustomSemanticsAction.getIdentifier(
+      const CustomSemanticsAction(label: 'Remove from history'),
+    );
+    expect(node.getSemanticsData().customSemanticsActionIds, contains(action));
+    node.owner!.performAction(node.id, SemanticsAction.customAction, action);
+    await tester.pumpAndSettle();
+    expect(history.entries, isEmpty);
+    expect(find.byType(ProgramIdlSearchView), findsOneWidget);
+  });
+
+  testWidgets('keeps the parent path from search through history and detail', (
+    tester,
+  ) async {
+    final container = await start(tester, 1280);
+    final router = container.read(routerProvider);
+    reader.updates.add(
+      document.copyWith(
+        instructions: const [
+          ProgramIdlInstruction.codama(
+            name: 'root',
+            subInstructions: [
+              ProgramIdlInstruction.codama(
+                name: 'write',
+                parents: ['root'],
+                docs: ['First write.'],
+              ),
+              ProgramIdlInstruction.codama(
+                name: 'group',
+                parents: ['root'],
+                subInstructions: [
+                  ProgramIdlInstruction.codama(
+                    name: 'write',
+                    parents: ['root', 'group'],
+                    docs: ['Second write.'],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await searchFor(tester, 'write');
+    const title = 'root › group › write';
+    await tester.tap(find.widgetWithText(ProgramIdlSearchTile, title));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.queryParametersAll['parents'], ['root', 'group']);
+    expect(
+      find.widgetWithText(ProgramIdlDetailView, 'Second write.'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(ProgramIdlDetailView, 'First write.'),
+      findsNothing,
+    );
+    expect(
+      history.entries.single,
+      const ProgramIdlSearch.entry(
+        ProgramIdlCategory.instructions,
+        ProgramIdlEntryId('root/group/write'),
+      ),
+    );
+    await tester.tap(find.text('root › write'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(ProgramIdlDetailView, 'First write.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ProgramIdlSearchTile, title));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(ProgramIdlDetailView, 'Second write.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('groups recent definitions in tab order and preserves recency', (
+    tester,
+  ) async {
+    final container = await start(tester, 1280);
+    history.entries.addAll(const [
+      ProgramIdlSearch.entry(
+        ProgramIdlCategory.types,
+        ProgramIdlEntryId('MintType'),
+      ),
+      ProgramIdlSearch.query('supply'),
+      ProgramIdlSearch.entry(
+        ProgramIdlCategory.accounts,
+        ProgramIdlEntryId('Mint'),
+      ),
+      ProgramIdlSearch.entry(
+        ProgramIdlCategory.types,
+        ProgramIdlEntryId('Mint'),
+      ),
+      ProgramIdlSearch.query('decimals'),
+    ]);
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    final groups = find.byType(ProgramIdlSearchGroup);
+    expect(
+      tester
+          .widgetList<ProgramIdlSearchGroup>(groups)
+          .map((group) => group.heading),
+      [null, 'Accounts', 'Types'],
+    );
+    expect(
+      tester
+          .widgetList<ProgramIdlSearchTile>(find.byType(ProgramIdlSearchTile))
+          .map((tile) => tile.title),
+      ['supply', 'decimals', 'Mint', 'MintType', 'Mint'],
+    );
+    await tester.longPress(
+      find.descendant(
+        of: groups.at(1),
+        matching: find.byType(ProgramIdlSearchTile),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(MenuItemButton, 'Remove from history'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widgetList<ProgramIdlSearchGroup>(groups)
+          .map((group) => group.heading),
+      [null, 'Types'],
+    );
+    await tester.tap(find.widgetWithText(ProgramIdlSearchTile, 'Mint'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(routerProvider).state.uri.path,
+      endsWith('/idl/types/Mint'),
+    );
+  });
+
+  testWidgets('omits obsolete definitions and resolves error history by code', (
+    tester,
+  ) async {
+    final container = await start(tester, 1280);
+    history.entries.addAll([
+      const ProgramIdlSearch.entry(
+        ProgramIdlCategory.instructions,
+        ProgramIdlEntryId('removedInstruction'),
+      ),
+      const ProgramIdlSearch.entry(
+        ProgramIdlCategory.errors,
+        ProgramIdlEntryId('6000'),
+      ),
+    ]);
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProgramIdlSearchTile), findsOneWidget);
+    expect(
+      tester
+          .widget<ProgramIdlSearchGroup>(find.byType(ProgramIdlSearchGroup))
+          .heading,
+      'Errors',
+    );
+    expect(find.widgetWithText(ProgramIdlSearchTile, '6000'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ProgramIdlSearchTile, 'BadMint'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(routerProvider).state.uri.path,
+      endsWith('/idl/errors/6000'),
+    );
+    expect(find.text('Error code'), findsOneWidget);
+  });
+
   testWidgets('shows a badge next to each matching IDL category', (
     tester,
   ) async {
     await start(tester, 390);
-    final search = find.byType(SearchBar);
     expect(find.byType(Badge), findsNothing);
-    await tester.enterText(search, 'mint');
+    await searchFor(tester, 'mint');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.byType(Badge), findsNWidgets(5));
     final types = find.widgetWithText(Tab, 'Types');
@@ -981,7 +1646,8 @@ void main() {
       4,
     );
     expect(find.bySemanticsLabel(RegExp('Types, 2 matches')), findsOneWidget);
-    await tester.enterText(search, '   ');
+    await searchFor(tester, '   ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.byType(Badge), findsNothing);
   });
@@ -993,7 +1659,8 @@ void main() {
       final router = container.read(routerProvider);
       await tester.tap(find.text('initializeMint'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(SearchBar), '6000');
+      await searchFor(tester, '6000');
+      await tester.tap(find.text('Search for “6000”'));
       await tester.pumpAndSettle();
       expect(find.text('No matching definitions'), findsOneWidget);
       final errors = find.widgetWithText(Tab, 'Errors');
@@ -1009,7 +1676,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('BadMint'), findsOneWidget);
       expect(badge, findsOneWidget);
-      expect(find.text('Initialize a new mint.'), findsOneWidget);
+      expect(
+        find.widgetWithText(ProgramIdlDetailView, 'Initialize a new mint.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('BadMint'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, endsWith('/idl/errors/6000'));

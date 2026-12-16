@@ -13,6 +13,14 @@ class ProgramIdlReferenceShellRoute extends ShellRouteData {
     final selected = ProgramIdlCategory.values
         .where((item) => item.name == category)
         .firstOrNull;
+    final entry = state.pathParameters['entry'];
+    final id = selected == null || entry == null
+        ? null
+        : ProgramIdlEntryRoute(
+            category: selected,
+            entry: entry,
+            parents: state.uri.queryParametersAll['parents'] ?? const [],
+          ).id;
     return PaneBreakpoint.measure(
       child: DefaultTabController(
         key: ValueKey(programId),
@@ -21,7 +29,7 @@ class ProgramIdlReferenceShellRoute extends ShellRouteData {
         child: ProgramIdlReferenceShell(
           programId: programId,
           category: selected,
-          entry: state.pathParameters['entry'],
+          entry: id,
           navigator: navigator,
         ),
       ),

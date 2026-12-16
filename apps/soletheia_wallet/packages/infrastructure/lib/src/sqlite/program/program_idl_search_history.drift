@@ -1,0 +1,34 @@
+CREATE TABLE program_idl_search_history (
+  id BLOB NOT NULL PRIMARY KEY CHECK (length(id) = 16),
+  cluster TEXT NOT NULL,
+  program BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  value TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  UNIQUE (cluster, program, kind, value)
+);
+
+recentIdlSearches:
+SELECT * FROM program_idl_search_history
+WHERE cluster = :cluster AND program = :program
+ORDER BY position DESC;
+
+recordIdlSearch:
+INSERT INTO program_idl_search_history (id, cluster, program, kind, value, position)
+VALUES (:id, :cluster, :program, :kind, :value, (
+  SELECT COALESCE(MAX(position), 0) + 1 FROM program_idl_search_history
+  WHERE cluster = :cluster AND program = :program
+))
+ON CONFLICT (cluster, program, kind, value)
+DO UPDATE SET position = excluded.position;
+
+pruneIdlSearches:
+DELETE FROM program_idl_search_history WHERE id IN (
+  SELECT id FROM program_idl_search_history
+  WHERE cluster = :cluster AND program = :program
+  ORDER BY position DESC LIMIT -1 OFFSET :maxEntries
+);
+
+removeIdlSearch:
+DELETE FROM program_idl_search_history
+WHERE cluster = :cluster AND program = :program AND kind = :kind AND value = :value;
