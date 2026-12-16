@@ -12,7 +12,7 @@ part of '../router.dart';
           path: '/trade',
           routes: [
             _clusterSwitchRoute,
-            _settingsRoute,
+            _settingsShellRoute,
             _walletAccountListShellRoute,
           ],
         ),

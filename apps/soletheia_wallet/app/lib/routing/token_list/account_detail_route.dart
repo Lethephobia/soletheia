@@ -76,7 +76,7 @@ const _accountDetailRoute = TypedRelativeGoRoute<AccountDetailRoute>(
     _programIdlReferenceShellRoute,
     _receiveRoute,
     _clusterSwitchRoute,
-    _settingsRoute,
+    _settingsShellRoute,
     _walletAccountListShellRoute,
   ],
 );

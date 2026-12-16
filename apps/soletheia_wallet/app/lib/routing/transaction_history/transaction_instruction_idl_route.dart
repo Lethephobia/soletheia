@@ -31,7 +31,7 @@ const _transactionInstructionIdlRoute =
       routes: [
         _programIdlJsonRoute,
         _clusterSwitchRoute,
-        _settingsRoute,
+        _settingsShellRoute,
         _walletAccountListShellRoute,
       ],
     );

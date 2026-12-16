@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/shell.dart';
 import 'package:soletheia/view.dart';
@@ -367,7 +368,8 @@ void main() {
       expect(tester.element(find.byType(SettingsView)), same(settings));
       tester.view.physicalSize = const Size(1024, 768);
       await tester.pumpAndSettle();
-      expect(tester.element(find.byType(SettingsView)), same(settings));
+      expect(find.byType(SettingsView), findsOneWidget);
+      expect(find.byType(DetailPanePlaceholder), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();

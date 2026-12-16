@@ -5,8 +5,6 @@ export 'router.dart'
         LicensesRoute,
         ReceiveRoute,
         ScanRoute,
-        SettingsRoute,
-        RpcEndpointsRoute,
         RpcEndpointEditRoute,
         OnboardingRoute,
         MnemonicWalletAccountCreationRoute,

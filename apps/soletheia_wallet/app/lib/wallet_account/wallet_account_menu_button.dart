@@ -6,6 +6,7 @@ import '../account.dart';
 import '../l10n.dart';
 import '../responsive.dart';
 import '../routing/root.dart';
+import '../routing/settings.dart';
 import '../routing/wallet_account_list.dart';
 import '../view/wallet_account_list/wallet_account_list_view_model.dart';
 import 'wallet_account_menu_group.dart';

@@ -8,12 +8,14 @@ class ListDetailLayout extends StatelessWidget {
   const ListDetailLayout({
     super.key,
     required this.title,
-    required this.actions,
+    this.leading,
+    this.actions = const [],
     required this.list,
     required this.navigator,
   });
 
   final String title;
+  final Widget? leading;
   final List<Widget> actions;
   final Widget list;
   final Widget navigator;
@@ -25,6 +27,7 @@ class ListDetailLayout extends StatelessWidget {
       appBar: AppBar(
         notificationPredicate: (_) => false,
         automaticallyImplyLeading: false,
+        leading: leading,
         title: Text(title),
         actions: actions,
       ),

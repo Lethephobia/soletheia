@@ -8,6 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/responsive.dart';
+import 'package:soletheia/routing.dart';
+import 'package:soletheia/view/rpc_endpoints.dart';
+import 'package:soletheia/view/settings/settings_list_tile.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/wallet_account/wallet_account_menu_header.dart';
 
@@ -24,6 +28,69 @@ class _Verifier implements RpcEndpointVerifier {
 }
 
 void main() {
+  testWidgets('Settings keeps the RPC selection across resizing and Licenses', (
+    tester,
+  ) async {
+    final accounts = TestWalletAccountRepository();
+    await accounts.save(
+      const TestUnitOfWork(),
+      WalletAccount(address: AccountAddress(Uint8List(32))),
+    );
+    final container = await walletAccountTestContainer(repository: accounts);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(840, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.tap(find.byTooltip('Account menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set the RPC URL for each cluster'), findsOneWidget);
+    expect(find.text('View open source licenses'), findsOneWidget);
+    expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+    final menu = find.widgetWithText(SettingsListTile, 'RPC endpoints');
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsListTile>(menu).selected, isTrue);
+    expect(find.byType(RpcEndpointsView), findsOneWidget);
+    final router = container.read(routerProvider);
+    final location = router.state.uri;
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(router.state.uri, location);
+    await tester.tap(find.text('Licenses'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LicensePage), findsOneWidget);
+    expect(menu, findsNothing);
+    expect(find.byType(RpcEndpointsView), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(router.state.uri, location);
+    expect(tester.widget<SettingsListTile>(menu).selected, isTrue);
+
+    tester.view.physicalSize = const Size(839, 800);
+    await tester.pumpAndSettle();
+    expect(menu, findsNothing);
+    expect(find.byType(RpcEndpointsView), findsOneWidget);
+    tester.view.physicalSize = const Size(840, 800);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsListTile>(menu).selected, isTrue);
+    expect(find.byType(RpcEndpointsView), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(AppBar, 'Settings'),
+        matching: find.byType(BackButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/tokens');
+  });
+
   testWidgets('switches to Devnet and edits Mainnet without switching back', (
     tester,
   ) async {
@@ -82,7 +149,15 @@ void main() {
       findsOneWidget,
     );
     await tap(find.text('Settings'));
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    final firstTile = find.byType(SettingsListTile).first;
+    expect(tester.getRect(firstTile).left, 24);
     await tap(find.text('RPC endpoints'));
+    expect(
+      find.byIcon(Icons.edit_outlined),
+      findsNWidgets(Cluster.values.length),
+    );
+    expect(tester.getRect(firstTile).left, 24);
     await tap(find.text('Mainnet'));
     await tester.enterText(
       find.byType(TextFormField),
@@ -104,8 +179,21 @@ void main() {
     expect(find.text('https://custom.example'), findsOneWidget);
     await tap(find.text('Save'));
     expect(find.text('https://custom.example'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    final menu = find.widgetWithText(SettingsListTile, 'RPC endpoints');
+    expect(tester.widget<SettingsListTile>(menu).selected, isTrue);
+    expect(tester.getRect(menu).left, 16);
+    expect(
+      tester.getRect(menu).right,
+      lessThan(tester.getRect(find.byType(RpcEndpointsView)).left),
+    );
+    await tap(
+      find.descendant(
+        of: find.byType(RpcEndpointsView),
+        matching: find.byType(BackButton),
+      ),
+    );
+    expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+    expect(tester.widget<SettingsListTile>(menu).selected, isFalse);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap(find.byTooltip('Account menu'));
