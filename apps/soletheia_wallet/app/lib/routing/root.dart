@@ -10,4 +10,8 @@ export 'router.dart'
         MnemonicWalletAccountCreationRoute,
         MnemonicWalletAccountDerivationRoute,
         MnemonicWalletAccountImportRoute,
-        PrivateKeyWalletAccountImportRoute;
+        PrivateKeyWalletAccountImportRoute,
+        TransactionConfigEditRoute,
+        TransactionConfigField,
+        TransactionCreationRoute,
+        TransferSolInstructionEditRoute;

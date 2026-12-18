@@ -1,0 +1,1073 @@
+import 'dart:typed_data';
+
+import 'package:application/application.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/app.dart';
+import 'package:soletheia/routing.dart';
+import 'package:soletheia/view/transaction_creation.dart';
+import 'package:soletheia/view/transaction_creation/transaction_creation_view_model.dart';
+import 'package:soletheia/wallet_account.dart';
+
+import '../../support/pump_wallet_widget.dart';
+import '../../support/wallet_account_test_container.dart';
+
+void main() {
+  final first = AccountAddress(Uint8List(32)..last = 1);
+  final second = AccountAddress(Uint8List(32)..last = 2);
+  late ProviderContainer container;
+
+  Future<void> openHistory(WidgetTester tester, double width) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repository = TestWalletAccountRepository();
+    for (final address in [first, second]) {
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: address),
+      );
+    }
+    container = await walletAccountTestContainer(repository: repository);
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    expect(find.byType(TransactionCreationFab), findsNothing);
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Receive'), findsNothing);
+  }
+
+  testWidgets(
+    'compact History starts a fresh draft for the selected fee payer',
+    (tester) async {
+      await openHistory(tester, 390);
+      final fab = find.byType(TransactionCreationFab);
+      expect(tester.getRect(fab).right, 390 - 16);
+      expect(
+        tester.getRect(fab).bottom,
+        tester.getRect(find.byType(NavigationBar)).top - 16,
+      );
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final provider = transactionCreationViewModelProvider;
+      final draft = container.read(provider).requireValue!;
+      expect(draft.feePayer, first);
+      expect(draft.instructions, isEmpty);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.widgetWithText(AppBar, 'Create transaction'), findsOneWidget);
+      expect(find.text('Fee payer'), findsOneWidget);
+      expect(find.text(first.toBase58()), findsOneWidget);
+      expect(find.text('Instructions'), findsOneWidget);
+      expect(find.text('No instructions'), findsNothing);
+      final add = find.ancestor(
+        of: find.text('Add instruction'),
+        matching: find.bySubtype<OutlinedButton>(),
+      );
+      final review = find.ancestor(
+        of: find.text('Review'),
+        matching: find.bySubtype<FilledButton>(),
+      );
+      expect(tester.widget<OutlinedButton>(add).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(review).onPressed, isNull);
+      expect(
+        tester.getRect(review).top,
+        greaterThan(tester.getRect(add).bottom),
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/transactions');
+      expect(container.read(provider.exists), isFalse);
+      await container
+          .read(currentWalletAccountAddressProvider.notifier)
+          .select(second);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.feePayer, second);
+      expect(find.text(second.toBase58()), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the rail opens a root page and resizing preserves its draft',
+    (tester) async {
+      await openHistory(tester, 600);
+      final fab = find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.byType(TransactionCreationFab),
+      );
+      expect(
+        tester.getCenter(fab).dx,
+        tester.getCenter(find.byType(NavigationRail)).dx,
+      );
+      await tester.tap(find.byTooltip('Expand navigation'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FloatingActionButton, 'Create transaction'),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(TransactionCreationView)).width, 600);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.widgetWithText(AppBar, 'Review'), findsNothing);
+      final draft = container
+          .read(transactionCreationViewModelProvider)
+          .requireValue;
+      for (final width in [
+        390.0,
+        600.0,
+        839.0,
+        840.0,
+        1200.0,
+        1600.0,
+        839.0,
+        390.0,
+      ]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(transactionCreationViewModelProvider).requireValue,
+          same(draft),
+        );
+        final heading = tester.getRect(find.text('Instructions'));
+        final add = tester.getRect(find.bySubtype<OutlinedButton>());
+        expect(add.left, heading.left);
+        expect(add.top, heading.bottom + 8);
+        expect(add.width, lessThan(heading.width));
+        final review = tester.getRect(find.bySubtype<FilledButton>());
+        final payer = tester.getRect(find.text('Fee payer'));
+        final config = tester.getRect(find.text('Message config'));
+        expect(config.left, payer.left);
+        expect(config.top, greaterThan(payer.bottom));
+        expect(find.text('Compute unit limit'), findsOneWidget);
+        expect(find.text('Priority fee'), findsOneWidget);
+        expect(find.text('Heap size'), findsOneWidget);
+        expect(find.text('Loaded accounts data size limit'), findsOneWidget);
+        expect(find.text('Auto'), findsNWidgets(2));
+        expect(find.text('Not set'), findsNWidgets(2));
+        final pane = find.ancestor(
+          of: find.text('Fee payer'),
+          matching: find.byWidgetPredicate((widget) {
+            return widget is Material &&
+                widget.borderRadius == BorderRadius.circular(16);
+          }),
+        );
+        if (width < 840) {
+          expect(pane, findsNothing);
+          expect(review.bottom, 844 - (width < 600 ? 16 : 24));
+          expect(payer.center.dx, width / 2);
+          expect(payer.width, lessThanOrEqualTo(560));
+          expect(payer.top, add.bottom + 24);
+          expect(payer.left, heading.left);
+        } else {
+          final surface = tester.getRect(pane);
+          final lastTile = tester.getRect(
+            find.widgetWithText(ListTile, 'Heap size'),
+          );
+          expect(
+            tester.widget<Material>(pane).color,
+            Theme.of(tester.element(pane)).colorScheme.surface,
+          );
+          expect(surface.width, 360);
+          expect(surface.top, heading.top);
+          expect(surface.left, heading.right + 24);
+          expect(surface.bottom, review.bottom + 16);
+          expect(payer.top, surface.top + 16);
+          expect(payer.left, surface.left + 16);
+          expect(payer.right, surface.right - 16);
+          expect(review.top, lastTile.bottom + 24);
+          expect(heading.width, lessThanOrEqualTo(720));
+          expect((heading.left + surface.right) / 2, width / 2);
+        }
+        expect(review.height, 56);
+        expect(review.width, tester.getSize(find.text('Review')).width + 48);
+        expect(review.width, lessThan(add.width));
+        expect(review.right, payer.right);
+        expect(find.byType(BackButton), findsOneWidget);
+        expect(find.byType(NavigationRail), findsNothing);
+        expect(find.byType(NavigationBar), findsNothing);
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionCreationView), findsNothing);
+      expect(find.text('Transaction history'), findsOneWidget);
+      await tester.tap(find.text('Trade'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionCreationFab), findsNothing);
+    },
+  );
+
+  const compute = 'Compute unit limit';
+  const data = 'Loaded accounts data size limit';
+  const fee = 'Priority fee';
+  const heap = 'Heap size';
+
+  Future<void> openConfig(WidgetTester tester, String label) async {
+    final tile = find.widgetWithText(ListTile, label);
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(Dialog, label), findsOneWidget);
+    expect(find.widgetWithText(Dialog, 'Cancel'), findsOneWidget);
+    expect(find.widgetWithText(Dialog, 'Save'), findsOneWidget);
+    final surface = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byWidgetPredicate((widget) {
+        return widget is Material && widget.type == MaterialType.card;
+      }),
+    );
+    final dialogWidth = tester.getSize(surface).width;
+    expect(dialogWidth, lessThan(tester.view.physicalSize.width));
+    expect(dialogWidth, lessThanOrEqualTo(560));
+  }
+
+  Future<void> tapDialog(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  TransactionDraft draft() {
+    return container.read(transactionCreationViewModelProvider).requireValue!;
+  }
+
+  for (final width in [390.0, 900.0]) {
+    testWidgets('edits and resets one message setting at a time at $width', (
+      tester,
+    ) async {
+      await openHistory(tester, width);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Edit message config'), findsNothing);
+      for (final (label, value) in [
+        (compute, 'Auto'),
+        (data, 'Auto'),
+        (fee, 'Not set'),
+        (heap, 'Not set'),
+      ]) {
+        final tile = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, label),
+        );
+        expect(tile.onTap, isNotNull);
+        expect(
+          find.descendant(
+            of: find.byWidget(tile.trailing!),
+            matching: find.text(value),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      final field = find.byType(TextFormField);
+      await openConfig(tester, compute);
+      expect(field, findsNothing);
+      await tapDialog(tester, 'Fixed');
+      await tester.enterText(field, '123456');
+      await tapDialog(tester, 'Auto');
+      expect(field, findsNothing);
+      await tapDialog(tester, 'Fixed');
+      expect(find.text('123456'), findsOneWidget);
+      expect(draft().config, const TransactionConfigDraft());
+      await tapDialog(tester, 'Save');
+      expect(find.text('123,456 CU'), findsOneWidget);
+      expect(find.text('Auto'), findsOneWidget);
+
+      await openConfig(tester, fee);
+      expect(find.text('Fixed'), findsNothing);
+      await tester.enterText(field, '1000');
+      await tapDialog(tester, 'Save');
+      expect(find.text('1,000 lamports'), findsOneWidget);
+
+      await openConfig(tester, heap);
+      await tester.enterText(field, '65536');
+      await tapDialog(tester, 'Save');
+      expect(find.text('65,536 bytes'), findsOneWidget);
+
+      await openConfig(tester, data);
+      expect(field, findsNothing);
+      await tapDialog(tester, 'Fixed');
+      await tester.enterText(field, '67108864');
+      await tapDialog(tester, 'Save');
+      expect(find.text('67,108,864 bytes'), findsOneWidget);
+      final saved = TransactionConfigDraft(
+        computeUnitLimit: ComputeUnitLimit.fixed(
+          ComputeUnits(BigInt.from(123456)),
+        ),
+        loadedAccountsDataSizeLimit: LoadedAccountsDataSizeLimit.fixed(
+          TransactionByteSize(67108864),
+        ),
+        priorityFee: Lamports(BigInt.from(1000)),
+        heapSize: TransactionByteSize(65536),
+      );
+      expect(draft().config, saved);
+
+      await openConfig(tester, compute);
+      expect(find.text('123456'), findsOneWidget);
+      await tapDialog(tester, 'Auto');
+      await tapDialog(tester, 'Save');
+      expect(
+        draft().config,
+        saved.copyWith(computeUnitLimit: const ComputeUnitLimit.auto()),
+      );
+      await openConfig(tester, data);
+      expect(find.text('67108864'), findsOneWidget);
+      await tapDialog(tester, 'Auto');
+      await tapDialog(tester, 'Save');
+      for (final label in [fee, heap]) {
+        await openConfig(tester, label);
+        await tester.tap(find.byTooltip('Clear value'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          isEmpty,
+        );
+        await tapDialog(tester, 'Save');
+      }
+      expect(draft().config, const TransactionConfigDraft());
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Transaction history'), findsOneWidget);
+    });
+  }
+
+  testWidgets('validates only the open setting on Save', (tester) async {
+    await openHistory(tester, 900);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextFormField);
+    final errors = find.byWidgetPredicate((widget) {
+      return widget is TextField && widget.decoration?.errorText != null;
+    });
+    for (final (label, invalid, valid) in [
+      (compute, ['', '0', '1400001'], '1400000'),
+      (data, ['', '0', '67108865'], '1'),
+      (heap, ['1024', '32769', '263168'], '32768'),
+      (fee, ['-1', '0.5', '18446744073709551616'], '18446744073709551615'),
+    ]) {
+      final before = draft();
+      await openConfig(tester, label);
+      if (label == compute || label == data) {
+        await tapDialog(tester, 'Fixed');
+      }
+      for (final value in invalid) {
+        await tester.enterText(field, value);
+        await tester.pumpAndSettle();
+        expect(errors, findsNothing);
+        await tapDialog(tester, 'Save');
+        expect(errors, findsOneWidget);
+        expect(draft(), same(before));
+      }
+      await tester.enterText(field, valid);
+      await tapDialog(tester, 'Save');
+      expect(find.byType(Dialog), findsNothing);
+    }
+    expect(
+      draft().config,
+      TransactionConfigDraft(
+        computeUnitLimit: ComputeUnitLimit.fixed(
+          ComputeUnits(BigInt.from(1400000)),
+        ),
+        loadedAccountsDataSizeLimit: LoadedAccountsDataSizeLimit.fixed(
+          TransactionByteSize(1),
+        ),
+        priorityFee: Lamports(BigInt.parse('18446744073709551615')),
+        heapSize: TransactionByteSize(32768),
+      ),
+    );
+    expect(find.text('18,446,744,073,709,551,615 lamports'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+  });
+
+  testWidgets(
+    'resizing and discarding a setting preserve previous edits and instructions',
+    (tester) async {
+      await openHistory(tester, 900);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final instruction = InstructionDraft.transferSol(
+        source: first,
+        destination: second,
+        amount: const TransferSolAmount.max(),
+      );
+      container
+          .read(transactionCreationViewModelProvider.notifier)
+          .save(instruction);
+      await tester.pumpAndSettle();
+      await openConfig(tester, fee);
+      await tester.enterText(find.byType(TextFormField), '0');
+      await tapDialog(tester, 'Save');
+      expect(find.text('0 lamports'), findsOneWidget);
+      await openConfig(tester, data);
+      await tapDialog(tester, 'Fixed');
+      await tester.enterText(find.byType(TextFormField), '1024');
+      for (final width in [390.0, 900.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(find.text('1024'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(
+          draft().config.loadedAccountsDataSizeLimit,
+          const LoadedAccountsDataSizeLimit.auto(),
+        );
+      }
+      await tapDialog(tester, 'Cancel');
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      await openConfig(tester, data);
+      expect(find.byType(TextFormField), findsNothing);
+      await tapDialog(tester, 'Cancel');
+      expect(draft().instructions.single, same(instruction));
+      expect(
+        draft().config,
+        TransactionConfigDraft(priorityFee: Lamports(BigInt.zero)),
+      );
+    },
+  );
+
+  testWidgets(
+    'single-pane Review stays at the bottom while instructions scroll',
+    (
+      tester,
+    ) async {
+      await openHistory(tester, 390);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(390, 320);
+      await tester.pumpAndSettle();
+
+      final review = find.bySubtype<FilledButton>();
+      final before = tester.getRect(review);
+      final payer = find.text('Fee payer');
+      final initialTop = tester.getTopLeft(payer).dy;
+      await tester.drag(
+        find.byType(ReorderableListView),
+        const Offset(0, -240),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(payer).dy, lessThan(initialTop));
+      expect(find.text('Message config').hitTestable(), findsOneWidget);
+      expect(tester.getRect(review), before);
+    },
+  );
+
+  testWidgets(
+    'Review scrolls with settings independently of instructions across pane changes',
+    (tester) async {
+      await openHistory(tester, 900);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final provider = transactionCreationViewModelProvider;
+      final draft = TransactionDraft(
+        feePayer: first,
+        instructions: [
+          for (var i = 1; i <= 8; i++)
+            InstructionDraft.transferSol(
+              source: first,
+              destination: second,
+              amount: TransferSolAmount.fixed(Lamports(BigInt.from(i))),
+            ),
+        ],
+      );
+      container.read(provider.notifier).state = AsyncData(draft);
+      tester.view.physicalSize = const Size(840, 400);
+      await tester.pumpAndSettle();
+      final review = find.bySubtype<FilledButton>();
+      final initialReview = tester.getRect(review);
+      final payer = find.text('Fee payer');
+      final initialPayer = tester.getRect(payer);
+      final list = find.byType(ReorderableListView);
+      final firstTransfer = find.text('0.000000001 SOL');
+      expect(
+        tester.getRect(firstTransfer).top,
+        greaterThan(tester.getRect(find.text('Instructions')).bottom),
+      );
+      final beforeScroll = tester.getTopLeft(firstTransfer).dy;
+      await tester.drag(firstTransfer, const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(firstTransfer).dy, lessThan(beforeScroll));
+      expect(container.read(provider).requireValue, same(draft));
+      expect(tester.getRect(payer), initialPayer);
+      expect(tester.getRect(review), initialReview);
+      final firstTop = tester.getTopLeft(firstTransfer).dy;
+      expect(find.text('Review').hitTestable(), findsNothing);
+      await tester.drag(payer, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      final scrollDistance = initialPayer.top - tester.getTopLeft(payer).dy;
+      expect(scrollDistance, isPositive);
+      expect(tester.getTopLeft(firstTransfer).dy, firstTop);
+      expect(
+        tester.getRect(review).top,
+        closeTo(initialReview.top - scrollDistance, 0.01),
+      );
+      expect(find.text('Review').hitTestable(), findsOneWidget);
+      expect(tester.getRect(review).bottom, 400 - 24 - 16);
+
+      for (final width in [839.0, 840.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(container.read(provider).requireValue, same(draft));
+        if (width < 840) {
+          final fixedReview = tester.getRect(review);
+          await tester.scrollUntilVisible(
+            payer,
+            140,
+            scrollable: find.descendant(
+              of: list,
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(payer.hitTestable(), findsOneWidget);
+          expect(tester.getRect(review), fixedReview);
+          final add = tester.getRect(find.bySubtype<OutlinedButton>());
+          expect(
+            add.top,
+            greaterThan(tester.getBottomLeft(find.text('0.000000008 SOL')).dy),
+          );
+          expect(tester.getTopLeft(payer).dy, add.bottom + 24);
+        } else {
+          expect(
+            tester.getTopLeft(payer).dx,
+            greaterThan(tester.getTopRight(list).dx),
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets('splits transfer addresses evenly on either side of the arrow', (
+    tester,
+  ) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    final mint = MintAccountAddress(AccountAddress(Uint8List(32)..last = 3));
+    container.read(transactionCreationViewModelProvider.notifier)
+      ..save(
+        InstructionDraft.transferSol(
+          source: first,
+          destination: second,
+          amount: const TransferSolAmount.max(),
+        ),
+      )
+      ..save(
+        InstructionDraft.transferChecked(
+          tokenProgram: TokenProgram.original,
+          source: TokenAccountAddress(second),
+          destination: TokenAccountAddress(first),
+          mint: mint,
+          authority: first,
+          amount: TokenAmount(BigInt.one),
+          decimals: TokenDecimals(6),
+        ),
+      );
+
+    for (final width in [390.0, 900.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      for (final (title, source, destination) in [
+        ('Transfer SOL', first, second),
+        ('Transfer checked', second, first),
+      ]) {
+        final tile = find.widgetWithText(ListTile, title);
+        final from = find.descendant(
+          of: tile,
+          matching: find.text(source.toBase58()),
+        );
+        final to = find.descendant(
+          of: tile,
+          matching: find.text(destination.toBase58()),
+        );
+        final arrow = find.descendant(
+          of: tile,
+          matching: find.byIcon(Icons.arrow_forward),
+        );
+        expect(tester.getSize(from).width, tester.getSize(to).width);
+        expect(
+          tester.getTopRight(from).dx,
+          lessThan(tester.getTopLeft(arrow).dx),
+        );
+        expect(
+          tester.getTopRight(arrow).dx,
+          lessThan(tester.getTopLeft(to).dx),
+        );
+        for (final address in [from, to]) {
+          final text = tester.widget<Text>(address);
+          expect(text.maxLines, 1);
+          expect(text.overflow, TextOverflow.ellipsis);
+        }
+      }
+    }
+  });
+
+  for (final width in [390.0, 900.0]) {
+    testWidgets('selects, restores and edits Max at $width', (tester) async {
+      await openHistory(tester, width);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextFormField);
+      final max = find.widgetWithText(TextButton, 'Max');
+      final clear = find.byTooltip('Clear Max');
+      final provider = transactionCreationViewModelProvider;
+      final expected = InstructionDraft.transferSol(
+        source: first,
+        destination: second,
+        amount: const TransferSolAmount.max(),
+      );
+      await tester.enterText(fields.at(1), first.toBase58());
+      await tester.enterText(fields.last, '2.5');
+      await tester.tap(max);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).last).readOnly,
+        isTrue,
+      );
+      expect(
+        find.text('The amount will be calculated at review.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Choose a different destination for Max.'),
+        findsOneWidget,
+      );
+      expect(container.read(provider).requireValue!.instructions, isEmpty);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(find.text('2.5'), findsOneWidget);
+      expect(
+        find.text('Choose a different destination for Max.'),
+        findsNothing,
+      );
+      await tester.enterText(fields.at(1), second.toBase58());
+      await tester.enterText(fields.last, '0');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter a positive SOL'), findsOneWidget);
+      await tester.tap(max);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter a positive SOL'), findsNothing);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, [expected]);
+      expect(find.text('Max'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove instruction'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, isEmpty);
+      expect(find.text('Instruction removed'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, [expected]);
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .widgetWithText(
+              width < 600 ? ListTile : MenuItemButton,
+              'Transfer SOL',
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(max).onPressed, isNull);
+      expect(find.textContaining('already uses Max'), findsOneWidget);
+      await tester.tap(
+        width < 600 ? find.byTooltip('Close') : find.text('Cancel'),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      expect(clear, findsOneWidget);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(max).onPressed, isNotNull);
+      await tester.enterText(fields.last, '1');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 SOL'), findsOneWidget);
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      await tester.tap(max);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, [expected]);
+    });
+
+    testWidgets('adds, edits and discards SOL transfers at $width', (
+      tester,
+    ) async {
+      await openHistory(tester, width);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final provider = transactionCreationViewModelProvider;
+      List<InstructionDraft> instructions() {
+        return container.read(provider).requireValue!.instructions;
+      }
+
+      final compact = width < 600;
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), compact ? findsOneWidget : findsNothing);
+      expect(find.text('Transfer checked'), findsOneWidget);
+      expect(find.text('Create idempotent (ATA)'), findsOneWidget);
+      expect(
+        find.widgetWithText(
+          compact ? ListTile : MenuItemButton,
+          'Transfer SOL',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(AlertDialog), compact ? findsNothing : findsOneWidget);
+      expect(
+        find.widgetWithText(AppBar, 'Transfer SOL'),
+        compact ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Source'), findsOneWidget);
+      expect(find.text('Destination *'), findsOneWidget);
+      expect(find.text('Amount *'), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      expect(
+        tester.widget<TextFormField>(fields.first).initialValue,
+        first.toBase58(),
+      );
+      await tester.enterText(fields.at(1), '0OIl');
+      await tester.enterText(fields.last, '0.0000000001');
+      expect(find.text('Enter a valid Solana address.'), findsNothing);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid Solana address.'), findsOneWidget);
+      expect(find.textContaining('Enter a positive SOL'), findsOneWidget);
+      expect(instructions(), isEmpty);
+      await tester.enterText(fields.at(1), '1' * 44);
+      await tester.enterText(fields.last, '0');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid Solana address.'), findsOneWidget);
+      expect(find.textContaining('Enter a positive SOL'), findsOneWidget);
+      await tester.enterText(fields.at(1), second.toBase58());
+      await tester.enterText(fields.last, '1.000000001');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(instructions(), [
+        InstructionDraft.transferSol(
+          source: first,
+          destination: second,
+          amount: TransferSolAmount.fixed(Lamports(BigInt.from(1000000001))),
+        ),
+      ]);
+      expect(find.text('1.000000001 SOL'), findsOneWidget);
+      expect(find.text(second.toBase58()), findsOneWidget);
+      final add = find.bySubtype<OutlinedButton>();
+      final tile = find.widgetWithText(ListTile, 'Transfer SOL');
+      final amount = tester.getCenter(find.text('1.000000001 SOL'));
+      expect(amount.dy, closeTo(tester.getCenter(tile).dy, 0.01));
+      expect(
+        amount.dy,
+        closeTo(tester.getCenter(find.byIcon(Icons.delete_outline)).dy, 0.01),
+      );
+      expect(tester.getTopLeft(add).dx, tester.getTopLeft(tile).dx);
+      expect(tester.getTopLeft(add).dy, tester.getBottomLeft(tile).dy + 8);
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(fields.at(1)).initialValue,
+        second.toBase58(),
+      );
+      expect(
+        tester.widget<TextFormField>(fields.last).initialValue,
+        '1.000000001',
+      );
+      await tester.enterText(fields.last, '2.5');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('2.5 SOL'), findsOneWidget);
+      final saved = instructions().single;
+      final titleLeft = tester.getTopLeft(find.text('Transfer SOL')).dx;
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.last, '3');
+      await tester.pumpAndSettle();
+      await tester.tap(
+        compact ? find.byTooltip('Close') : find.text('Cancel'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(instructions().single, saved);
+      expect(find.text('2.5 SOL'), findsOneWidget);
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .widgetWithText(compact ? ListTile : MenuItemButton, 'Transfer SOL')
+            .last,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.at(1), second.toBase58());
+      await tester.enterText(fields.last, '2.5');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(instructions(), [saved, saved]);
+      expect(find.text('2.5 SOL'), findsNWidgets(2));
+      expect(tester.getTopLeft(add).dy, tester.getBottomLeft(tile.last).dy + 8);
+      await tester.tap(find.text('Transfer SOL').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.last, '4');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final updated = instructions().last;
+      expect(updated, isNot(saved));
+      expect(instructions().first, saved);
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+      expect(tester.getTopLeft(find.text('Transfer SOL').first).dx, titleLeft);
+      final distance =
+          tester.getCenter(tile.last).dy - tester.getCenter(tile.first).dy;
+      final mouse = await tester.startGesture(
+        tester.getCenter(find.text('Transfer SOL').first),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 10; i++) {
+        await mouse.moveBy(Offset(0, distance / 10));
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      expect(instructions(), [updated, saved]);
+      expect(find.byType(Dialog), findsNothing);
+
+      final touch = await tester.startGesture(
+        tester.getCenter(find.text(second.toBase58()).last),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 0; i < 10; i++) {
+        await touch.moveBy(Offset(0, -distance / 10));
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+      await touch.up();
+      await tester.pumpAndSettle();
+      expect(instructions(), [saved, updated]);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
+      final remove = find.byTooltip('Remove instruction');
+      expect(remove, findsNWidgets(2));
+      expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
+      await tester.tap(remove.first);
+      await tester.pumpAndSettle();
+      expect(instructions(), [updated]);
+      expect(find.byType(Dialog), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(instructions(), [saved, updated]);
+      await tester.tap(remove.last);
+      await tester.pumpAndSettle();
+      expect(instructions(), [saved]);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(instructions(), isEmpty);
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(instructions(), [saved]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  }
+
+  testWidgets('expires undo on a new instruction or leaving the draft', (
+    tester,
+  ) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    final provider = transactionCreationViewModelProvider;
+    final model = container.read(provider.notifier);
+    final max = InstructionDraft.transferSol(
+      source: first,
+      destination: second,
+      amount: const TransferSolAmount.max(),
+    );
+    model.save(max);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove instruction'));
+    await tester.pumpAndSettle();
+    final undo = tester.widget<SnackBarAction>(find.byType(SnackBarAction));
+    model.save(max);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    undo.onPressed();
+    expect(container.read(provider).requireValue!.instructions, [max]);
+
+    await tester.tap(find.byTooltip('Remove instruction'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(container.read(provider.exists), isFalse);
+  });
+
+  testWidgets('keeps Max and the manual amount across layout changes', (
+    tester,
+  ) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add instruction'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transfer SOL'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).last, '1.25');
+    await tester.tap(find.widgetWithText(TextButton, 'Max'));
+    await tester.pumpAndSettle();
+    for (final width in [900.0, 390.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Clear Max'), findsOneWidget);
+      expect(find.text('1.25'), findsNothing);
+    }
+    await tester.tap(find.byTooltip('Clear Max'));
+    await tester.pumpAndSettle();
+    expect(find.text('1.25'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).last, '');
+    await tester.tap(find.widgetWithText(TextButton, 'Max'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!
+          .instructions,
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+    'keeps pending input across resizes and starts each addition empty',
+    (tester) async {
+      await openHistory(tester, 390);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      for (final amount in ['0.000000001', '2']) {
+        await tester.tap(find.text('Add instruction'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Transfer SOL').last);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextFormField>(fields.at(1)).initialValue,
+          isEmpty,
+        );
+        expect(tester.widget<TextFormField>(fields.last).initialValue, isEmpty);
+        await tester.enterText(fields.at(1), second.toBase58());
+        await tester.enterText(fields.last, amount);
+        await tester.pumpAndSettle();
+        for (final width in [600.0, 839.0, 840.0, 1440.0, 839.0, 390.0]) {
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pumpAndSettle();
+          if (width >= 600) {
+            final surface = find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Material && widget.type == MaterialType.card,
+              ),
+            );
+            final dialog = tester.getRect(surface);
+            expect(dialog.width, lessThanOrEqualTo(560));
+            expect(dialog.center.dx, width / 2);
+          } else {
+            expect(find.byType(AlertDialog), findsNothing);
+          }
+          expect(
+            tester.widget<TextFormField>(fields.at(1)).initialValue,
+            second.toBase58(),
+          );
+          expect(
+            tester.widget<TextFormField>(fields.last).initialValue,
+            amount,
+          );
+        }
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+      }
+      final draft = container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!;
+      expect(draft.instructions, hasLength(2));
+      expect(find.text('0.000000001 SOL'), findsOneWidget);
+      expect(find.text('2 SOL'), findsOneWidget);
+    },
+  );
+
+  testWidgets('back confirms when the draft contains instructions', (
+    tester,
+  ) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    final provider = transactionCreationViewModelProvider;
+    final edited = TransactionDraft(
+      feePayer: first,
+      instructions: [
+        InstructionDraft.transferSol(
+          source: first,
+          destination: second,
+          amount: TransferSolAmount.fixed(Lamports(BigInt.one)),
+        ),
+      ],
+    );
+    container.read(provider.notifier).state = AsyncData(edited);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(container.read(provider).requireValue, same(edited));
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transaction history'), findsOneWidget);
+    expect(container.read(provider.exists), isFalse);
+  });
+}

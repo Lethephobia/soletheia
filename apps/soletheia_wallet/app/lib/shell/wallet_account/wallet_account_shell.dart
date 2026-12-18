@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../view/receive.dart';
+import '../../view/transaction_creation.dart';
 
 class WalletAccountShell extends StatefulWidget {
   const WalletAccountShell({super.key, required this.navigationShell});
@@ -28,7 +29,12 @@ class _WalletAccountShellState extends State<WalletAccountShell> {
     final l10n = AppLocalizations.of(context);
     final showsNavigationRail = Bp.of(context).isAtLeast(Bp.medium);
     final navigationShell = widget.navigationShell;
-    final isTokenBranch = navigationShell.currentIndex == 0;
+    final extended = showsNavigationRail && _isExtended;
+    final fab = switch (navigationShell.currentIndex) {
+      0 => ReceiveFab(extended: extended),
+      1 => TransactionCreationFab(extended: extended),
+      _ => null,
+    };
     final parameters = GoRouterState.of(context).pathParameters;
     final showsBottomNavigation =
         !showsNavigationRail &&
@@ -36,9 +42,7 @@ class _WalletAccountShellState extends State<WalletAccountShell> {
         !parameters.containsKey('signature') &&
         !parameters.containsKey('assetId');
     return Scaffold(
-      floatingActionButton: showsBottomNavigation && isTokenBranch
-          ? const ReceiveFab(extended: false)
-          : null,
+      floatingActionButton: showsBottomNavigation ? fab : null,
       bottomNavigationBar: !showsBottomNavigation
           ? null
           : NavigationBar(
@@ -99,12 +103,12 @@ class _WalletAccountShellState extends State<WalletAccountShell> {
                             ),
                           ),
                         ),
-                        if (isTokenBranch)
+                        if (fab != null)
                           Padding(
                             padding: _isExtended
                                 ? _extendedFabPadding
                                 : const EdgeInsets.only(top: 8),
-                            child: ReceiveFab(extended: _isExtended),
+                            child: fab,
                           ),
                       ],
                     ),

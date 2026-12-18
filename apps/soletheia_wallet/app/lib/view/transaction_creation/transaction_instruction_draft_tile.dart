@@ -1,0 +1,169 @@
+import 'package:application/transaction.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n.dart';
+import '../../routing/root.dart';
+import 'transaction_creation_view_model.dart';
+
+class TransactionInstructionDraftTile extends ConsumerWidget {
+  const TransactionInstructionDraftTile({
+    super.key,
+    required this.index,
+    required this.instruction,
+    required this.reorderable,
+  });
+
+  final int index;
+  final InstructionDraft instruction;
+  final bool reorderable;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final model = ref.read(transactionCreationViewModelProvider.notifier);
+    final (title, source, address, amount) = switch (instruction) {
+      TransferSolInstructionDraft(
+        :final source,
+        :final destination,
+        :final amount,
+      ) =>
+        (
+          l10n.transactionCreationTransferSol,
+          source,
+          destination,
+          switch (amount) {
+            FixedTransferSolAmount(:final lamports) =>
+              l10n.tokenAmountWithSymbol(
+                formatDecimal(
+                  lamports.toSol().toDecimalString(),
+                  l10n.localeName,
+                ),
+                l10n.tokenSolUnit,
+              ),
+            MaxTransferSolAmount() => l10n.transactionCreationMaxAmount,
+          },
+        ),
+      TransferCheckedInstructionDraft(
+        :final source,
+        :final destination,
+        :final amount,
+        :final decimals,
+      ) =>
+        (
+          l10n.transactionCreationTransferChecked,
+          source.value,
+          destination.value,
+          formatDecimal(amount.toDecimalString(decimals), l10n.localeName),
+        ),
+      CreateIdempotentInstructionDraft(:final wallet) => (
+        l10n.transactionCreationCreateIdempotent,
+        null,
+        wallet,
+        null,
+      ),
+    };
+    final removeButton = IconButton(
+      tooltip: l10n.transactionCreationRemoveInstruction,
+      icon: const Icon(Icons.delete_outline),
+      onPressed: () {
+        final messenger = ScaffoldMessenger.of(context);
+        final undo = model.remove(index);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.transactionCreationInstructionRemoved),
+            persist: false,
+            action: SnackBarAction(
+              label: l10n.transactionCreationUndoRemoval,
+              onPressed: undo,
+            ),
+          ),
+        );
+      },
+    );
+    final tile = Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+        horizontalTitleGap: 8,
+        title: Text(title),
+        subtitle: Row(
+          spacing: 4,
+          children: [
+            if (source != null) ...[
+              Expanded(
+                child: Text(
+                  source.toBase58(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.arrow_forward, size: 16),
+            ],
+            Expanded(
+              child: Text(
+                address.toBase58(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        onTap: instruction is TransferSolInstructionDraft
+            ? () {
+                TransferSolInstructionEditRoute(index: index)
+                    .push<void>(context);
+              }
+            : null,
+        trailing: LayoutBuilder(
+          builder: (context, constraints) {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                if (amount != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * 0.45,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(amount, style: theme.textTheme.labelLarge),
+                    ),
+                  ),
+                removeButton,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Listener(
+        onPointerDown: reorderable
+            ? (event) {
+                if (event.buttons != kPrimaryButton) return;
+                final list = SliverReorderableList.maybeOf(context);
+                if (list == null) return;
+                final recognizer = event.kind == PointerDeviceKind.mouse
+                    ? ImmediateMultiDragGestureRecognizer(debugOwner: this)
+                    : DelayedMultiDragGestureRecognizer(debugOwner: this);
+                recognizer.gestureSettings = MediaQuery.maybeGestureSettingsOf(
+                  context,
+                );
+                list.startItemDragReorder(
+                  index: index,
+                  event: event,
+                  recognizer: recognizer,
+                );
+              }
+            : null,
+        child: tile,
+      ),
+    );
+  }
+}

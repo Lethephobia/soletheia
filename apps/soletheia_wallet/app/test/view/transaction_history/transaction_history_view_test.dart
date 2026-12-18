@@ -1781,6 +1781,47 @@ void main() {
     }
   });
 
+  testWidgets('creating a transaction preserves the selected history detail', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1400, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final reader = _TransactionReader();
+    await openHistory(tester, transactionReader: (_) => reader);
+    mainnet.heads.single.add(window(List.generate(28, (index) => 28 - index)));
+    await tester.pumpAndSettle();
+    final scroll = find.descendant(
+      of: find.byType(TransactionHistoryView),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('memo 2'),
+      250,
+      scrollable: scroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('memo 2'));
+    await tester.pump();
+    reader.requests.single.complete(transaction(2));
+    await tester.pumpAndSettle();
+    final offset = tester.state<ScrollableState>(scroll).position.pixels;
+    expect(offset, greaterThan(0));
+    final detail = tester.element(find.byType(TransactionDetailView));
+    final router = container.read(routerProvider);
+    final location = router.state.uri;
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add instruction'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(router.state.uri, location);
+    expect(tester.element(find.byType(TransactionDetailView)), same(detail));
+    expect(tester.state<ScrollableState>(scroll).position.pixels, offset);
+    expect(reader.requests, hasLength(1));
+  });
+
   testWidgets('updates confirmation without refreshing history or the body', (
     tester,
   ) async {

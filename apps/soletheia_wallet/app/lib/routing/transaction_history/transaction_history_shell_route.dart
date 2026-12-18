@@ -27,6 +27,17 @@ const _transactionHistoryShellRoute =
             _clusterSwitchRoute,
             _settingsShellRoute,
             _walletAccountListShellRoute,
+            TypedGoRoute<TransactionCreationRoute>(
+              path: 'create',
+              routes: [
+                TypedGoRoute<TransactionConfigEditRoute>(
+                  path: 'message-config/:field',
+                ),
+                TypedGoRoute<TransferSolInstructionEditRoute>(
+                  path: 'transfer-sol',
+                ),
+              ],
+            ),
             TypedGoRoute<TransactionDetailRoute>(
               path: ':signature',
               routes: [

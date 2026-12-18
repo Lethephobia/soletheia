@@ -12,6 +12,7 @@ class TransactionHistoryList extends ConsumerWidget {
   final String? selectedSignature;
 
   static const _padding = EdgeInsets.all(16);
+  static const _compactPadding = EdgeInsets.fromLTRB(16, 16, 16, 88);
   static const _footerPadding = EdgeInsets.only(top: 12);
   static const _rowSpacing = 2.0;
 
@@ -21,7 +22,11 @@ class TransactionHistoryList extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final entries = state.entries;
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final padding = wide ? ListDetailPanes.listPadding : _padding;
+    final padding = switch (Bp.of(context)) {
+      Bp.compact => _compactPadding,
+      _ when wide => ListDetailPanes.listPadding,
+      _ => _padding,
+    };
     final refreshing = state.latest.hasError;
     final list = CustomScrollView(
       key: const PageStorageKey('transaction-history'),

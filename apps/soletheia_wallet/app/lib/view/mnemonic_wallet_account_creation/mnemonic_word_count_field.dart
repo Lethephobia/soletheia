@@ -2,8 +2,8 @@ import 'package:application/mnemonic.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../button_group.dart';
 import '../../l10n.dart';
-import 'creation_choice_group.dart';
 import 'mnemonic_wallet_account_creation_view_model.dart';
 
 class MnemonicWordCountField extends ConsumerWidget {
@@ -14,7 +14,7 @@ class MnemonicWordCountField extends ConsumerWidget {
     final form = ref.watch(mnemonicWalletAccountCreationViewModelProvider);
     final label = AppLocalizations.of(context)
         .mnemonicWalletAccountCreationWordCountLabel;
-    return CreationChoiceGroup(
+    return ConnectedButtonGroup(
       label: label,
       options: MnemonicWordCount.values,
       labelFor: (count) => '${count.words}',

@@ -16,20 +16,16 @@ final class DefaultTransactionConfigResolver
 
   final TransactionConfigResolverConfig config;
 
-  static final _maxComputeUnitLimit = ComputeUnits(BigInt.from(1400000));
-  static final _maxLoadedAccountsDataSizeLimit = TransactionByteSize(
-    64 * 1024 * 1024,
-  );
-
   @override
   TransactionConfig forSimulation(TransactionConfigDraft draft) {
     return TransactionConfig(
       computeUnitLimit: switch (draft.computeUnitLimit) {
-        AutoComputeUnitLimit() => _maxComputeUnitLimit,
+        AutoComputeUnitLimit() => ComputeUnitLimit.maximum,
         FixedComputeUnitLimit(:final value) => value,
       },
       loadedAccountsDataSizeLimit: switch (draft.loadedAccountsDataSizeLimit) {
-        AutoLoadedAccountsDataSizeLimit() => _maxLoadedAccountsDataSizeLimit,
+        AutoLoadedAccountsDataSizeLimit() =>
+          LoadedAccountsDataSizeLimit.maximum,
         FixedLoadedAccountsDataSizeLimit(:final value) => value,
       },
       heapSize: draft.heapSize,
@@ -55,7 +51,7 @@ final class DefaultTransactionConfigResolver
         if (units == null) throw const MissingUnitsConsumed();
         final limit = config.computeUnitLimitMargin.limitFor(
           units.value,
-          maximum: _maxComputeUnitLimit.value,
+          maximum: ComputeUnitLimit.maximum.value,
         );
         computeUnitLimit = ComputeUnits(limit);
     }
@@ -69,7 +65,7 @@ final class DefaultTransactionConfigResolver
         if (size == null) throw const MissingLoadedAccountsDataSize();
         final limit = config.loadedAccountsDataSizeLimitMargin.limitFor(
           BigInt.from(size.value),
-          maximum: BigInt.from(_maxLoadedAccountsDataSizeLimit.value),
+          maximum: BigInt.from(LoadedAccountsDataSizeLimit.maximum.value),
         );
         loadedAccountsDataSizeLimit = TransactionByteSize(limit.toInt());
     }

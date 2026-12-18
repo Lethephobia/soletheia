@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../button_group.dart';
 import '../../l10n.dart';
-import 'creation_choice_group.dart';
 import 'mnemonic_creation_method.dart';
 import 'mnemonic_custom_entropy_field.dart';
 import 'mnemonic_vanity_pattern_fields.dart';
@@ -21,7 +21,7 @@ class MnemonicCreationMethodField extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: _spacing,
       children: [
-        CreationChoiceGroup(
+        ConnectedButtonGroup(
           label: l10n.mnemonicWalletAccountCreationModeLabel,
           options: MnemonicCreationMethod.values,
           labelFor: (method) {

@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Single-select connected buttons used by the two account creation controls.
-class CreationChoiceGroup<T extends Enum> extends StatelessWidget {
-  const CreationChoiceGroup({
+/// Connected buttons for choosing one option from a labeled group.
+class ConnectedButtonGroup<T extends Enum> extends StatelessWidget {
+  const ConnectedButtonGroup({
     super.key,
     required this.label,
     required this.options,

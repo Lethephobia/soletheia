@@ -1,0 +1,4 @@
+enum TransactionLimitMode {
+  auto,
+  fixed,
+}

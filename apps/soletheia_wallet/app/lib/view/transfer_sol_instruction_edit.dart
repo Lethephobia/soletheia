@@ -1,0 +1,1 @@
+export 'transfer_sol_instruction_edit/transfer_sol_instruction_edit_view.dart';

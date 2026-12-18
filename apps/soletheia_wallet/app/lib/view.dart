@@ -22,5 +22,8 @@ export 'view/swap.dart';
 export 'view/token_account_detail.dart';
 export 'view/token_holding_detail.dart';
 export 'view/token_list.dart';
+export 'view/transaction_config_edit.dart';
+export 'view/transaction_creation.dart';
 export 'view/transaction_history.dart';
+export 'view/transfer_sol_instruction_edit.dart';
 export 'view/wallet_account_list.dart';
