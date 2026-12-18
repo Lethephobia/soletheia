@@ -11,6 +11,7 @@ import '../../token/token_field_label.dart';
 import '../../transaction/transaction_account_tile.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
+import '../../transaction/transaction_logs_button.dart';
 import 'transaction_account_item.dart';
 import 'transaction_balance_changes.dart';
 import 'transaction_block_field.dart';
@@ -143,6 +144,7 @@ class TransactionDetail extends StatelessWidget {
       primary: false,
       padding: DetailPane.contentPaddingOf(context, _padding),
       children: [
+        TransactionLogsButton(signature: entry.signature.toBase58()),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: _spacing,

@@ -13,6 +13,7 @@ import '../../transaction/transaction_account_tile.dart';
 import '../../transaction/transaction_index_label.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
+import '../../transaction/transaction_logs_button.dart';
 import 'transaction_instruction_arguments.dart';
 import 'transaction_instruction_field_label.dart';
 import 'transaction_instruction_idl_tile.dart';
@@ -54,6 +55,7 @@ class TransactionInstructionFields extends StatelessWidget {
       primary: false,
       padding: DetailPane.contentPaddingOf(context, _padding),
       children: [
+        TransactionLogsButton(signature: signature, position: item.position),
         TokenDetailSection(
           children: [
             if (description.isNotEmpty) Text(description),

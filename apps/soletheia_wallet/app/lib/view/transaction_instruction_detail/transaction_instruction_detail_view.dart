@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../transaction/transaction_logs_button.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'transaction_instruction_detail_view_model.dart';
 import 'transaction_instruction_fields.dart';
@@ -48,13 +47,7 @@ class TransactionInstructionDetailView extends ConsumerWidget {
         scrolledUnderElevation: 0,
         leading: leading,
         title: Text(title),
-        actions: [
-          TransactionLogsButton(
-            signature: signature,
-            position: position.split(',').last,
-          ),
-          if (!wide) const WalletAccountMenuButton(),
-        ],
+        actions: [if (!wide) const WalletAccountMenuButton()],
       ),
       body: SafeArea(
         child: switch (result) {

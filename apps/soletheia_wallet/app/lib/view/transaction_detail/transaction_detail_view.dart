@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../transaction/transaction_logs_button.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'transaction_detail.dart';
 import 'transaction_detail_view_model.dart';
@@ -53,10 +52,7 @@ class TransactionDetailView extends ConsumerWidget {
               ),
           ],
         ),
-        actions: [
-          TransactionLogsButton(signature: signature),
-          if (!wide) const WalletAccountMenuButton(),
-        ],
+        actions: [if (!wide) const WalletAccountMenuButton()],
       ),
       body: SafeArea(
         child: switch (detail) {

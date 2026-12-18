@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../button_group.dart';
 import '../l10n.dart';
 import '../routing/transaction_history.dart';
 import '../view/transaction_logs/transaction_logs_view_model.dart';
@@ -24,10 +25,17 @@ class TransactionLogsButton extends ConsumerWidget {
       ).select((result) => result.value?.isNotEmpty ?? false),
     );
     if (!available) return const SizedBox.shrink();
-    return IconButton(
-      tooltip: AppLocalizations.of(context).transactionViewLogs,
-      icon: const Icon(Icons.terminal),
-      onPressed: () => const TransactionLogsRoute().goRelative(context),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: StandardButtonGroup(
+        actions: [
+          (
+            label: AppLocalizations.of(context).transactionViewLogs,
+            icon: Icons.terminal,
+            onPressed: () => const TransactionLogsRoute().goRelative(context),
+          ),
+        ],
+      ),
     );
   }
 }

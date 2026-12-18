@@ -635,7 +635,7 @@ void main() {
       await tester.tap(find.text('memo 1'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      final logsButton = find.byTooltip('View logs');
+      final logsButton = find.widgetWithText(FilledButton, 'Logs');
       expect(logsButton, findsNothing);
       reader.requests.single.complete(
         transaction(
@@ -667,6 +667,18 @@ void main() {
       );
 
       Future<void> openLogs(String expectedText) async {
+        expect(find.widgetWithIcon(AppBar, Icons.terminal), findsNothing);
+        expect(
+          find.widgetWithIcon(FilledButton, Icons.terminal),
+          findsOneWidget,
+        );
+        final field = find.byType(TokenDetailField).first;
+        expect(tester.getSize(logsButton).height, 48);
+        expect(tester.getTopLeft(logsButton).dx, tester.getTopLeft(field).dx);
+        expect(
+          tester.getBottomLeft(logsButton).dy,
+          lessThan(tester.getTopLeft(field).dy),
+        );
         await tester.tap(logsButton);
         await tester.pumpAndSettle();
         final title = find.text('Program logs');
@@ -1081,6 +1093,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Inner instruction 0.2'), findsOneWidget);
     expect(find.text('Inner instruction 0.1.1'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Logs'), findsNothing);
     await tester.tap(find.text('Inner instruction 0.1'));
     await tester.pumpAndSettle();
     expect(find.text('Inner instruction 0.1.0'), findsOneWidget);
@@ -1093,7 +1106,7 @@ void main() {
     );
     expect(find.text('123 CU'), findsOneWidget);
     expect(find.text('Inner instruction 0.1.1.0'), findsOneWidget);
-    await tester.tap(find.byTooltip('View logs'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Logs'));
     await tester.pumpAndSettle();
     expect(find.text('selected call'), findsOneWidget);
     expect(find.text('earlier call'), findsNothing);
