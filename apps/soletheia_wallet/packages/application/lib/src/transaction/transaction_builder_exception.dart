@@ -36,3 +36,7 @@ final class TransactionBuildFailed extends TransactionBuilderException {
 
   final Exception cause;
 }
+
+final class UnresolvedTransferSolAmount extends TransactionBuilderException {
+  const UnresolvedTransferSolAmount();
+}

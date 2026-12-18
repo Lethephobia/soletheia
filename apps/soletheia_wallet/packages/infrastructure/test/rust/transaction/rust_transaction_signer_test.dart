@@ -52,7 +52,7 @@ void main() {
             InstructionDraft.transferSol(
               source: payer,
               destination: authority,
-              amount: Lamports(BigInt.one),
+              amount: TransferSolAmount.fixed(Lamports(BigInt.one)),
             ),
           ],
         ),

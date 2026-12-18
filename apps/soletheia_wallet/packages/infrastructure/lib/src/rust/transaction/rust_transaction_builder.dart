@@ -101,7 +101,11 @@ final class RustTransactionBuilder implements TransactionBuilder {
         :final destination,
         :final amount,
       ):
-        if (amount.value.bitLength > 64) {
+        final lamports = switch (amount) {
+          FixedTransferSolAmount(:final lamports) => lamports,
+          MaxTransferSolAmount() => throw const UnresolvedTransferSolAmount(),
+        };
+        if (lamports.value.bitLength > 64) {
           throw const TransactionLamportsOutOfRange();
         }
         return rust.InstructionDraft.transferSol(
@@ -109,7 +113,7 @@ final class RustTransactionBuilder implements TransactionBuilder {
           destination: rust.AccountAddress(
             value: rust.U8Array32(destination.bytes),
           ),
-          amount: rust.Lamports(value: amount.value),
+          amount: rust.Lamports(value: lamports.value),
         );
 
       case TransferCheckedInstructionDraft(

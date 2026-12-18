@@ -25,7 +25,7 @@ void main() {
     return InstructionDraft.transferSol(
       source: payer,
       destination: solDestination,
-      amount: Lamports(amount),
+      amount: TransferSolAmount.fixed(Lamports(amount)),
     );
   }
 
@@ -51,6 +51,39 @@ void main() {
       config: config ?? TransactionConfig.forSimulation(),
     );
   }
+
+  test('rejects an unresolved Max before calling Rust', () async {
+    final instruction = InstructionDraft.transferSol(
+      source: payer,
+      destination: solDestination,
+      amount: const TransferSolAmount.max(),
+    );
+    await expectLater(
+      build([instruction]),
+      throwsA(isA<UnresolvedTransferSolAmount>()),
+    );
+  });
+
+  test('builds the same message for resolved Max and fixed amounts', () async {
+    final draft = TransactionDraft(
+      feePayer: payer,
+      instructions: [
+        InstructionDraft.transferSol(
+          source: payer,
+          destination: solDestination,
+          amount: const TransferSolAmount.max(),
+        ),
+      ],
+    );
+    final resolved = const DefaultTransactionDraftResolver().resolve(
+      draft,
+      balances: {payer: Lamports(BigInt.from(10000))},
+      fee: Lamports(BigInt.from(5000)),
+    );
+    final actual = await build(resolved.instructions);
+    final expected = await build([transfer(BigInt.from(5000))]);
+    expect(actual.bytes, expected.bytes);
+  });
 
   test('encodes a v1 SOL transfer with all four config fields', () async {
     final transaction = await build(

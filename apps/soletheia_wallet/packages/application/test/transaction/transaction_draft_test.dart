@@ -16,7 +16,7 @@ void main() {
   final solTransfer = InstructionDraft.transferSol(
     source: solSource,
     destination: solDestination,
-    amount: Lamports(BigInt.from(123)),
+    amount: TransferSolAmount.fixed(Lamports(BigInt.from(123))),
   );
 
   test(

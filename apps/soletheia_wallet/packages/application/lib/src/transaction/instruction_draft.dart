@@ -1,23 +1,23 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
-import '../token/lamports.dart';
 import '../token/mint_account_address.dart';
 import '../token/token_account_address.dart';
 import '../token/token_amount.dart';
 import '../token/token_decimals.dart';
 import '../token/token_program.dart';
+import 'transfer_sol_amount.dart';
 
 part 'instruction_draft.freezed.dart';
 
 /// An instruction the wallet can compose before account indices are assigned.
 @freezed
 sealed class InstructionDraft with _$InstructionDraft {
-  /// Transfers an amount in lamports between accounts.
+  /// Transfers a fixed amount or the maximum available SOL.
   const factory InstructionDraft.transferSol({
     required AccountAddress source,
     required AccountAddress destination,
-    required Lamports amount,
+    required TransferSolAmount amount,
   }) = TransferSolInstructionDraft;
 
   /// Transfers base units between token accounts of the same mint.
