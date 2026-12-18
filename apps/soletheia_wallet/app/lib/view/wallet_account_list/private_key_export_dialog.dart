@@ -21,11 +21,14 @@ class PrivateKeyExportDialog extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return SecretExportDialog(
       title: l10n.privateKeyExportTitle,
+      showLabel: l10n.privateKeyExportShow,
+      hideLabel: l10n.privateKeyExportHide,
       copySuccess: l10n.privateKeyCopySuccess,
       copyFailure: l10n.privateKeyCopyFailure,
       copyText: privateKey.base58,
       contentColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-      content: Text(privateKey.base58),
+      contentBuilder: (visible) =>
+          Text(visible ? privateKey.base58 : '••••••••••••'),
       supportingContent: PrivateKeyFileSaveAction(
         address: address,
         privateKey: privateKey,

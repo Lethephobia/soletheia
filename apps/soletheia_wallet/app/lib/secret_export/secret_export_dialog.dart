@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../clipboard.dart';
 import '../responsive.dart';
 
-class SecretExportDialog extends ConsumerWidget {
+class SecretExportDialog extends ConsumerStatefulWidget {
   const SecretExportDialog({
     super.key,
     required this.title,
-    required this.content,
+    required this.showLabel,
+    required this.hideLabel,
+    required this.contentBuilder,
     this.contentColor,
     this.supportingContent,
     required this.copyText,
@@ -16,16 +18,10 @@ class SecretExportDialog extends ConsumerWidget {
     required this.copyFailure,
   });
 
-  static const _supportingSpacing = 12.0;
-  static const _maxWidth = 480.0;
-  static const _clipboardLifetime = Duration(seconds: 60);
-  static const _surfaceRadius = BorderRadius.all(Radius.circular(12));
-  static const _compactInset = EdgeInsets.all(24);
-  static const _compactSurfacePadding = EdgeInsets.all(12);
-  static const _surfacePadding = EdgeInsets.all(16);
-
   final String title;
-  final Widget content;
+  final String showLabel;
+  final String hideLabel;
+  final Widget Function(bool visible) contentBuilder;
   final Color? contentColor;
   final Widget? supportingContent;
   final String copyText;
@@ -33,9 +29,45 @@ class SecretExportDialog extends ConsumerWidget {
   final String copyFailure;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SecretExportDialog> createState() => _SecretExportDialogState();
+}
+
+class _SecretExportDialogState extends ConsumerState<SecretExportDialog>
+    with WidgetsBindingObserver {
+  static const _supportingSpacing = 12.0;
+  static const _dialogWidth = 480.0;
+  static const _clipboardLifetime = Duration(seconds: 60);
+  static const _surfaceRadius = BorderRadius.all(Radius.circular(12));
+  static const _compactInset = EdgeInsets.all(24);
+  static const _compactSurfacePadding = EdgeInsets.all(12);
+  static const _surfacePadding = EdgeInsets.all(16);
+
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _visible) {
+      setState(() => _visible = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final compact = Bp.of(context) == Bp.compact;
     final material = MaterialLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
     return ScaffoldMessenger(
       child: Builder(
         builder: (context) {
@@ -43,30 +75,50 @@ class SecretExportDialog extends ConsumerWidget {
             children: [
               AlertDialog(
                 insetPadding: compact ? _compactInset : null,
-                constraints: const BoxConstraints(maxWidth: _maxWidth),
-                title: Text(title),
-                scrollable: true,
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                constraints: const BoxConstraints.tightFor(width: _dialogWidth),
+                title: Row(
                   children: [
-                    Material(
-                      color:
-                          contentColor ??
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: _surfaceRadius,
-                      child: Padding(
-                        padding: compact
-                            ? _compactSurfacePadding
-                            : _surfacePadding,
-                        child: content,
+                    Expanded(child: Text(widget.title)),
+                    IconButtonTheme(
+                      data: const IconButtonThemeData(
+                        variant: StyleVariant.material3Expressive,
+                      ),
+                      child: IconButton.filledTonal(
+                        tooltip: _visible ? widget.hideLabel : widget.showLabel,
+                        color: _visible
+                            ? colors.onSecondary
+                            : colors.onSecondaryContainer,
+                        icon: const Icon(Icons.visibility_off_outlined),
+                        selectedIcon: const Icon(Icons.visibility),
+                        isSelected: _visible,
+                        onPressed: () => setState(() => _visible = !_visible),
                       ),
                     ),
-                    if (supportingContent case final supporting?) ...[
-                      const SizedBox(height: _supportingSpacing),
-                      supporting,
-                    ],
                   ],
+                ),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Material(
+                        color:
+                            widget.contentColor ??
+                            colors.surfaceContainerHighest,
+                        borderRadius: _surfaceRadius,
+                        child: Padding(
+                          padding: compact
+                              ? _compactSurfacePadding
+                              : _surfacePadding,
+                          child: widget.contentBuilder(_visible),
+                        ),
+                      ),
+                      if (widget.supportingContent case final supporting?) ...[
+                        const SizedBox(height: _supportingSpacing),
+                        supporting,
+                      ],
+                    ],
+                  ),
                 ),
                 actions: [
                   TextButton(
@@ -79,18 +131,21 @@ class SecretExportDialog extends ConsumerWidget {
                       try {
                         await ref
                             .read(secureClipboardProvider)
-                            .copy(copyText, expiresIn: _clipboardLifetime);
+                            .copy(
+                              widget.copyText,
+                              expiresIn: _clipboardLifetime,
+                            );
                       } on Exception {
                         if (context.mounted) {
                           messenger.showSnackBar(
-                            SnackBar(content: Text(copyFailure)),
+                            SnackBar(content: Text(widget.copyFailure)),
                           );
                         }
                         return;
                       }
                       if (context.mounted) {
                         messenger.showSnackBar(
-                          SnackBar(content: Text(copySuccess)),
+                          SnackBar(content: Text(widget.copySuccess)),
                         );
                       }
                     },

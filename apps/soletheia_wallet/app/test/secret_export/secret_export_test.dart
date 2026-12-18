@@ -57,9 +57,9 @@ class _Clipboard implements SecureClipboard {
 }
 
 void main() {
-  for (final width in [390.0, 800.0]) {
+  for (final (width, dialogWidth) in [(390.0, 342.0), (800.0, 480.0)]) {
     testWidgets(
-      'reveals each secret only after its export succeeds on the active detail at width $width',
+      'masks authenticated exports until explicitly revealed at width $width',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 844);
@@ -117,6 +117,64 @@ void main() {
           expect(find.byType(AlertDialog), findsNothing);
         }
 
+        final dialogSurface = find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Material),
+            )
+            .first;
+
+        Future<void> toggle(String label) async {
+          expect(tester.getSize(dialogSurface).width, dialogWidth);
+          final button = find.ancestor(
+            of: find.byTooltip(label),
+            matching: find.byType(IconButton),
+          );
+          final selected = label.startsWith('Hide');
+          expect(tester.widget<IconButton>(button).isSelected, selected);
+          final icon = selected
+              ? Icons.visibility
+              : Icons.visibility_off_outlined;
+          final glyph = find.descendant(
+            of: button,
+            matching: find.byIcon(icon),
+          );
+          final colors = Theme.of(tester.element(button)).colorScheme;
+          final iconText = tester.widget<RichText>(
+            find.descendant(of: glyph, matching: find.byType(RichText)),
+          );
+          expect(
+            iconText.text.style?.color,
+            selected ? colors.onSecondary : colors.onSecondaryContainer,
+            reason: label,
+          );
+          final surface = tester.widget<Material>(
+            find.descendant(of: button, matching: find.byType(Material)).first,
+          );
+          expect(
+            surface.color,
+            selected ? colors.secondary : colors.secondaryContainer,
+          );
+          expect(
+            surface.shape,
+            selected ? isA<RoundedRectangleBorder>() : isA<StadiumBorder>(),
+          );
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(tester.getSize(dialogSurface).width, dialogWidth);
+        }
+
+        Future<void> backgroundAndResume() async {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          await tester.pump();
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+          await tester.pumpAndSettle();
+        }
+
         await choose('Export mnemonic');
         expect(mnemonics.requested, id);
         mnemonics.result.completeError(
@@ -144,8 +202,11 @@ void main() {
         mnemonics.result.complete(Mnemonic(words));
         await tester.pumpAndSettle();
         expect(save, findsNothing);
-        expect(find.widgetWithText(Chip, '1. word1'), findsOneWidget);
-        expect(find.widgetWithText(Chip, '24. word24'), findsOneWidget);
+        expect(find.byType(Chip), findsNWidgets(words.length));
+        expect(find.widgetWithText(Chip, '1. ••••••'), findsOneWidget);
+        expect(find.widgetWithText(Chip, '24. ••••••'), findsOneWidget);
+        expect(find.textContaining('word'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp(r'word\d+')), findsNothing);
         expect(clipboard.copies, isEmpty);
         await tester.tap(find.widgetWithText(TextButton, 'Copy'));
         await tester.pumpAndSettle();
@@ -158,10 +219,50 @@ void main() {
           ModalRoute.of(tester.element(notification)),
           same(ModalRoute.of(tester.element(find.byType(AlertDialog)))),
         );
+        expect(find.textContaining('word'), findsNothing);
+        await toggle('Show mnemonic');
+        expect(find.widgetWithText(Chip, '1. word1'), findsOneWidget);
+        expect(find.widgetWithText(Chip, '24. word24'), findsOneWidget);
+        tester.view.physicalSize = Size(width, 480);
+        await tester.pumpAndSettle();
+        final hide = find.byTooltip('Hide mnemonic');
+        final title = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Mnemonic'),
+        );
+        final copy = find.widgetWithText(TextButton, 'Copy');
+        final titleRect = tester.getRect(title);
+        final hideRect = tester.getRect(hide);
+        final copyRect = tester.getRect(copy);
+        final firstWord = find.text('1. word1');
+        final initialWordY = tester.getTopLeft(firstWord).dy;
+        await tester.drag(firstWord, const Offset(0, -320));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(firstWord).dy, lessThan(initialWordY));
+        expect(tester.getRect(title), titleRect);
+        expect(tester.getRect(hide), hideRect);
+        expect(tester.getRect(copy), copyRect);
+        await toggle('Hide mnemonic');
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('word'), findsNothing);
+        await toggle('Show mnemonic');
+        await backgroundAndResume();
+        expect(find.textContaining('word'), findsNothing);
+        await toggle('Show mnemonic');
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
 
         expect(notification, findsNothing);
+
+        mnemonics.result = Completer<Mnemonic>();
+        await choose('Export mnemonic');
+        mnemonics.result.complete(Mnemonic(words));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Show mnemonic'), findsOneWidget);
+        expect(find.textContaining('word'), findsNothing);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
 
         mnemonics.result = Completer<Mnemonic>();
         await choose('Export mnemonic');
@@ -177,10 +278,9 @@ void main() {
         expect(save, findsNothing);
         keys.result.complete(const PrivateKey('testBase58Key'));
         await tester.pumpAndSettle();
-        expect(
-          find.widgetWithText(AlertDialog, 'testBase58Key'),
-          findsOneWidget,
-        );
+        expect(find.text('••••••••••••'), findsOneWidget);
+        expect(find.text('testBase58Key'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('testBase58Key')), findsNothing);
         expect(save, findsOneWidget);
         expect(files.requests, isEmpty);
         await tester.tap(save);
@@ -224,6 +324,16 @@ void main() {
           find.widgetWithText(SnackBar, 'Private key copied.'),
           findsOneWidget,
         );
+        expect(find.text('testBase58Key'), findsNothing);
+        await toggle('Show private key');
+        expect(find.text('testBase58Key'), findsOneWidget);
+        await toggle('Hide private key');
+        expect(find.text('testBase58Key'), findsNothing);
+        await toggle('Show private key');
+        await backgroundAndResume();
+        expect(find.text('testBase58Key'), findsNothing);
+        expect(find.byTooltip('Show private key'), findsOneWidget);
+        expect(keys.requests, 1);
       },
     );
   }

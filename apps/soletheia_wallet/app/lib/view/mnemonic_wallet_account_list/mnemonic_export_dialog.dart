@@ -10,20 +10,23 @@ class MnemonicExportDialog extends StatelessWidget {
   static const _spacing = 8.0;
 
   final Mnemonic mnemonic;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SecretExportDialog(
       title: l10n.mnemonicExportTitle,
+      showLabel: l10n.mnemonicExportShow,
+      hideLabel: l10n.mnemonicExportHide,
       copySuccess: l10n.mnemonicCopySuccess,
       copyFailure: l10n.mnemonicCopyFailure,
       copyText: mnemonic.words.join(' '),
-      content: Wrap(
+      contentBuilder: (visible) => Wrap(
         spacing: _spacing,
         runSpacing: _spacing,
         children: [
           for (final (index, word) in mnemonic.words.indexed)
-            Chip(label: Text('${index + 1}. $word')),
+            Chip(label: Text('${index + 1}. ${visible ? word : '••••••'}')),
         ],
       ),
     );
