@@ -9,7 +9,7 @@ import 'wallet_account_list_actions.dart';
 import 'wallet_account_list_view_model.dart';
 
 class WalletAccountListView extends ConsumerWidget {
-  static const _listPadding = EdgeInsets.symmetric(vertical: 16);
+  static const _listPadding = EdgeInsets.only(top: 8, bottom: 16);
   static const _actionGap = 16.0;
   static const _groupGap = 8.0;
   static const _tileGap = 2.0;
@@ -50,7 +50,10 @@ class WalletAccountListView extends ConsumerWidget {
             itemBuilder: (context, position) {
               if (position == 0) {
                 return const WalletAccountPaneBody(
-                  child: WalletAccountListActions(),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: WalletAccountListActions(),
+                  ),
                 );
               }
               final index = position - 1;

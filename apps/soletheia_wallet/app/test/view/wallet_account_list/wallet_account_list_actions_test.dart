@@ -69,9 +69,19 @@ void main() {
           2,
         );
         expect(tester.getCenter(create).dy, tester.getCenter(importButton).dy);
+        final firstTile = find.byType(ListTile).first;
         expect(
-          tester.getBottomLeft(create).dy,
-          lessThan(tester.getTopLeft(find.byType(ListTile).first).dy),
+          tester.getTopRight(importButton).dx,
+          tester.getTopRight(firstTile).dx,
+        );
+        final appBar = find.widgetWithText(AppBar, 'Accounts');
+        expect(
+          tester.getTopLeft(create).dy - tester.getBottomLeft(appBar).dy,
+          wide ? 12 : 8,
+        );
+        expect(
+          tester.getTopLeft(firstTile).dy - tester.getBottomLeft(create).dy,
+          16,
         );
         await tester.tap(create);
         await tester.pumpAndSettle();
