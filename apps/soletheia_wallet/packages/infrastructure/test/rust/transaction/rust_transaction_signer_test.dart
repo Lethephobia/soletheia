@@ -45,19 +45,20 @@ void main() {
     );
 
     test('rejects an unrelated signer before loading any keys', () async {
+      final draft = TransactionDraft(
+        feePayer: payer,
+        instructions: [
+          InstructionDraft.transferSol(
+            source: payer,
+            destination: authority,
+            amount: TransferSolAmount.fixed(Lamports(BigInt.one)),
+          ),
+        ],
+      );
       final built = await const RustTransactionBuilder().build(
-        draft: TransactionDraft(
-          feePayer: payer,
-          instructions: [
-            InstructionDraft.transferSol(
-              source: payer,
-              destination: authority,
-              amount: TransferSolAmount.fixed(Lamports(BigInt.one)),
-            ),
-          ],
-        ),
+        draft: draft,
         recentBlockhash: Blockhash(Uint8List(32)..first = 9),
-        config: TransactionConfig.forSimulation(),
+        config: DefaultTransactionConfigResolver().forSimulation(draft.config),
       );
       await expectLater(
         signer.sign(transaction: built, signers: [authority]),

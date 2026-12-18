@@ -11,6 +11,7 @@ void main() {
   tearDownAll(RustLib.dispose);
 
   const TransactionBuilder builder = RustTransactionBuilder();
+  final resolver = DefaultTransactionConfigResolver();
   final payer = AccountAddress(Uint8List(32)..last = 1);
   final solDestination = AccountAddress(Uint8List(32)..last = 2);
   final mint = MintAccountAddress(AccountAddress(Uint8List(32)..last = 3));
@@ -45,10 +46,11 @@ void main() {
     List<InstructionDraft> instructions, {
     TransactionConfig? config,
   }) {
+    final draft = TransactionDraft(feePayer: payer, instructions: instructions);
     return builder.build(
-      draft: TransactionDraft(feePayer: payer, instructions: instructions),
+      draft: draft,
       recentBlockhash: blockhash,
-      config: config ?? TransactionConfig.forSimulation(),
+      config: config ?? resolver.forSimulation(draft.config),
     );
   }
 

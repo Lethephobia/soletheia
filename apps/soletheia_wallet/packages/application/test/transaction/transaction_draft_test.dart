@@ -19,6 +19,28 @@ void main() {
     amount: TransferSolAmount.fixed(Lamports(BigInt.from(123))),
   );
 
+  test('starts with automatic limits and retains settings when instructions change', () {
+    final draft = TransactionDraft(feePayer: feePayer);
+    expect(draft.config.computeUnitLimit, const ComputeUnitLimit.auto());
+    expect(
+      draft.config.loadedAccountsDataSizeLimit,
+      const LoadedAccountsDataSizeLimit.auto(),
+    );
+    expect(draft.config.heapSize, isNull);
+    expect(draft.config.priorityFee, isNull);
+    final config = draft.config.copyWith(
+      computeUnitLimit: ComputeUnitLimit.fixed(
+        ComputeUnits(BigInt.from(100000)),
+      ),
+      priorityFee: Lamports(BigInt.from(50)),
+    );
+    final configured = draft.copyWith(config: config);
+    expect(configured, isNot(draft));
+    final edited = configured.copyWith(instructions: [solTransfer]);
+    expect(edited.config, config);
+    expect(draft.config, const TransactionConfigDraft());
+  });
+
   test(
     'can start empty and edit the ordered list without mutating a draft',
     () {

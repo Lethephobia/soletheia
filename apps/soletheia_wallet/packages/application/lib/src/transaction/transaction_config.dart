@@ -15,12 +15,4 @@ sealed class TransactionConfig with _$TransactionConfig {
     TransactionByteSize? loadedAccountsDataSizeLimit,
     Lamports? priorityFee,
   }) = _TransactionConfig;
-
-  /// Reserves the full resource budget for the initial simulation.
-  factory TransactionConfig.forSimulation() {
-    return TransactionConfig(
-      computeUnitLimit: ComputeUnits(BigInt.from(1400000)),
-      loadedAccountsDataSizeLimit: TransactionByteSize(64 * 1024 * 1024),
-    );
-  }
 }
