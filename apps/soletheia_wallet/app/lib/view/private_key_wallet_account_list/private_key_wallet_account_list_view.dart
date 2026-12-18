@@ -18,13 +18,14 @@ class PrivateKeyWalletAccountListView extends ConsumerWidget {
     return WalletAccountGroupPane(
       title: l10n.privateKeyWalletAccountListTitle,
       walletAccounts: walletAccounts,
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        tooltip: l10n.privateKeyWalletAccountListImport,
-        onPressed: () =>
-            const PrivateKeyWalletAccountImportRoute().goRelative(context),
-        child: const Icon(Icons.add),
-      ),
+      actions: [
+        (
+          label: l10n.privateKeyWalletAccountListImport,
+          icon: Icons.key_outlined,
+          onPressed: () =>
+              const PrivateKeyWalletAccountImportRoute().goRelative(context),
+        ),
+      ],
     );
   }
 }

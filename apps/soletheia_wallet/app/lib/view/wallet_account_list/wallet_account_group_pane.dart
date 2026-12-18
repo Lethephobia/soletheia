@@ -2,6 +2,7 @@ import 'package:application/wallet_account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../button_group.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import 'wallet_account_list_tile.dart';
@@ -10,21 +11,19 @@ class WalletAccountGroupPane extends StatelessWidget {
   const WalletAccountGroupPane({
     super.key,
     required this.title,
-    this.actions = const [],
-    this.floatingActionButton,
+    required this.actions,
     required this.walletAccounts,
     this.emptyLabel,
   });
 
   final String title;
-  final List<Widget> actions;
-  final Widget? floatingActionButton;
+  final List<ButtonGroupAction> actions;
   final AsyncValue<List<WalletAccount>?> walletAccounts;
   final String? emptyLabel;
   static const _corner = Radius.circular(16);
   static const _listInset = 16.0;
   static const _mediumListInset = 24.0;
-  static const _bottomPadding = 88.0;
+  static const _actionGap = 16.0;
   static const _rowGap = 4.0;
 
   @override
@@ -38,12 +37,15 @@ class WalletAccountGroupPane extends StatelessWidget {
         key: ValueKey(wide),
         padding: DetailPane.contentPaddingOf(
           context,
-          EdgeInsets.fromLTRB(listInset, _rowGap, listInset, _bottomPadding),
+          EdgeInsets.symmetric(horizontal: listInset, vertical: _actionGap),
         ),
         primary: wide ? false : null,
-        itemCount: value.length,
-        separatorBuilder: (context, index) => const SizedBox(height: _rowGap),
-        itemBuilder: (context, index) {
+        itemCount: value.length + 1,
+        separatorBuilder: (context, index) =>
+            SizedBox(height: index == 0 ? _actionGap : _rowGap),
+        itemBuilder: (context, position) {
+          if (position == 0) return StandardButtonGroup(actions: actions);
+          final index = position - 1;
           return WalletAccountListTile(
             key: ValueKey(value[index].address),
             supportingText:
@@ -70,13 +72,11 @@ class WalletAccountGroupPane extends StatelessWidget {
       backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
       title: Text(title),
-      actions: actions,
     );
     final scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: appBar,
       body: body,
-      floatingActionButton: wide ? null : floatingActionButton,
     );
     return Material(
       color: colors.surface,

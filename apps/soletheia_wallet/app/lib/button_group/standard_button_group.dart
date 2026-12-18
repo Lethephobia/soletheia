@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'button_group_action.dart';
-import 'button_group_overflow.dart';
+import 'button_group_menu.dart';
 
 /// A single row of tonal actions that share space with the pressed button.
 class StandardButtonGroup extends StatefulWidget {
@@ -30,16 +30,16 @@ class _StandardButtonGroupState extends State<StandardButtonGroup> {
   @override
   void initState() {
     super.initState();
-    _resizeControllers();
+    _syncControllers();
   }
 
   @override
   void didUpdateWidget(StandardButtonGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _resizeControllers();
+    _syncControllers();
   }
 
-  void _resizeControllers() {
+  void _syncControllers() {
     final count = widget.actions.length + 1;
     while (_states.length < count) {
       _states.add(WidgetStatesController());
@@ -47,6 +47,11 @@ class _StandardButtonGroupState extends State<StandardButtonGroup> {
     while (_states.length > count) {
       _states.removeLast().dispose();
     }
+    // Update disabled states before descendants start rebuilding the buttons.
+    for (final (index, action) in widget.actions.indexed) {
+      _states[index].update(WidgetState.disabled, action.onPressed == null);
+    }
+    _states.last.update(WidgetState.disabled, false);
   }
 
   @override
@@ -135,10 +140,17 @@ class _StandardButtonGroupState extends State<StandardButtonGroup> {
               );
               Widget button;
               if (overflow) {
-                button = ButtonGroupOverflow(
+                button = ButtonGroupMenu(
                   actions: hidden,
-                  statesController: _states[index],
-                  style: style,
+                  builder: (toggle, _) => Tooltip(
+                    message: more,
+                    child: FilledButton.tonal(
+                      statesController: _states[index],
+                      style: style,
+                      onPressed: toggle,
+                      child: const Icon(Icons.more_horiz),
+                    ),
+                  ),
                 );
               } else {
                 final action = actions[index];

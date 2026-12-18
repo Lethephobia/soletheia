@@ -100,17 +100,26 @@ void main() {
         await tester.pumpAndSettle();
 
         Future<void> choose(String label) async {
-          final parent = label == 'Export mnemonic'
-              ? find.widgetWithText(AppBar, 'Mnemonic accounts')
-              : find.widgetWithText(ListTile, base58.encode(address.bytes));
-          await tester.tap(
-            find.descendant(of: parent, matching: find.byIcon(Icons.more_vert)),
-          );
-          await tester.pumpAndSettle();
-          if (width == 390) {
-            expect(find.widgetWithText(BottomSheet, label), findsOneWidget);
-          } else {
-            expect(find.widgetWithText(MenuItemButton, label), findsOneWidget);
+          if (label != 'Export mnemonic') {
+            final parent = find.widgetWithText(
+              ListTile,
+              base58.encode(address.bytes),
+            );
+            await tester.tap(
+              find.descendant(
+                of: parent,
+                matching: find.byIcon(Icons.more_vert),
+              ),
+            );
+            await tester.pumpAndSettle();
+            if (width == 390) {
+              expect(find.widgetWithText(BottomSheet, label), findsOneWidget);
+            } else {
+              expect(
+                find.widgetWithText(MenuItemButton, label),
+                findsOneWidget,
+              );
+            }
           }
           await tester.tap(find.text(label));
           await tester.pumpAndSettle();

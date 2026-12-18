@@ -20,33 +20,34 @@ class MnemonicWalletAccountListView extends ConsumerWidget {
     final group = ref.watch(provider);
     final id = group.asData?.value?.mnemonicId;
     final l10n = AppLocalizations.of(context);
-    void deriveWalletAccount() {
-      const MnemonicWalletAccountDerivationRoute().goRelative(context);
-    }
-
-    return WalletAccountGroupPane(
-      title: l10n.mnemonicWalletAccountListTitle,
-      emptyLabel: l10n.mnemonicWalletAccountListNotFound,
-      walletAccounts: group.whenData((entry) => entry?.walletAccounts),
-      floatingActionButton: id == null
+    return SecretExportAction<Mnemonic>(
+      key: ValueKey(mnemonicId),
+      dialogBuilder: (context, mnemonic) =>
+          MnemonicExportDialog(mnemonic: mnemonic),
+      export: id == null
           ? null
-          : FloatingActionButton(
-              heroTag: null,
-              tooltip: l10n.mnemonicWalletAccountListDeriveAccount,
-              onPressed: deriveWalletAccount,
-              child: const Icon(Icons.add),
-            ),
-      actions: [
-        SecretExportMenuButton<Mnemonic>(
-          key: ValueKey(mnemonicId),
-          label: l10n.mnemonicWalletAccountListExportMnemonic,
-          dialogBuilder: (context, mnemonic) =>
-              MnemonicExportDialog(mnemonic: mnemonic),
-          export: id == null
-              ? null
-              : () => ref.read(provider.notifier).exportMnemonic(id),
-        ),
-      ],
+          : () => ref.read(provider.notifier).exportMnemonic(id),
+      builder: (onExport) => WalletAccountGroupPane(
+        title: l10n.mnemonicWalletAccountListTitle,
+        emptyLabel: l10n.mnemonicWalletAccountListNotFound,
+        walletAccounts: group.whenData((entry) => entry?.walletAccounts),
+        actions: [
+          (
+            label: l10n.mnemonicWalletAccountListDeriveAccount,
+            icon: Icons.add,
+            onPressed: id == null
+                ? null
+                : () => const MnemonicWalletAccountDerivationRoute().goRelative(
+                    context,
+                  ),
+          ),
+          (
+            label: l10n.mnemonicWalletAccountListExportMnemonic,
+            icon: Icons.ios_share_outlined,
+            onPressed: onExport,
+          ),
+        ],
+      ),
     );
   }
 }

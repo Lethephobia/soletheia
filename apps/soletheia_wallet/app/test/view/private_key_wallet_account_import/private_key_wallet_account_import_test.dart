@@ -146,7 +146,7 @@ void main() {
       router.go('/trade/accounts');
       await tester.pumpAndSettle();
       expect(find.text('Private key imports'), findsNothing);
-      await tester.tap(find.byTooltip('Add account'));
+      await tester.tap(find.byTooltip('Import'));
       await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(MenuItemButton, 'Import private key'),

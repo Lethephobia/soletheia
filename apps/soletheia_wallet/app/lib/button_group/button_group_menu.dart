@@ -3,19 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import '../responsive.dart';
 import 'button_group_action.dart';
 
-class ButtonGroupOverflow extends StatelessWidget {
-  const ButtonGroupOverflow({
+class ButtonGroupMenu extends StatefulWidget {
+  const ButtonGroupMenu({
     super.key,
     required this.actions,
-    required this.statesController,
-    required this.style,
+    required this.builder,
   });
 
   final List<ButtonGroupAction> actions;
-  final WidgetStatesController statesController;
-  final ButtonStyle style;
+  final Widget Function(VoidCallback toggle, bool isOpen) builder;
 
-  Future<void> _openSheet(BuildContext context) async {
+  @override
+  State<ButtonGroupMenu> createState() => _ButtonGroupMenuState();
+}
+
+class _ButtonGroupMenuState extends State<ButtonGroupMenu> {
+  bool _sheetOpen = false;
+
+  Future<void> _openSheet() async {
+    if (_sheetOpen) return;
+    final actions = widget.actions;
+    setState(() => _sheetOpen = true);
     final action = await showModalBottomSheet<ButtonGroupAction>(
       context: context,
       useRootNavigator: true,
@@ -23,6 +31,7 @@ class ButtonGroupOverflow extends StatelessWidget {
       builder: (context) {
         return SafeArea(
           top: false,
+          minimum: const EdgeInsets.only(bottom: 16),
           child: ListView(
             shrinkWrap: true,
             children: [
@@ -30,36 +39,29 @@ class ButtonGroupOverflow extends StatelessWidget {
                 ListTile(
                   leading: Icon(action.icon),
                   title: Text(action.label),
-                  onTap: () => Navigator.pop(context, action),
+                  enabled: action.onPressed != null,
+                  onTap: action.onPressed == null
+                      ? null
+                      : () => Navigator.pop(context, action),
                 ),
             ],
           ),
         );
       },
     );
-    if (context.mounted) action?.onPressed();
+    if (!mounted) return;
+    setState(() => _sheetOpen = false);
+    action?.onPressed?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget moreButton(VoidCallback open) {
-      return Tooltip(
-        message: MaterialLocalizations.of(context).moreButtonTooltip,
-        child: FilledButton.tonal(
-          statesController: statesController,
-          style: style,
-          onPressed: open,
-          child: const Icon(Icons.more_horiz),
-        ),
-      );
-    }
-
     if (Bp.of(context) == Bp.compact) {
-      return moreButton(() => _openSheet(context));
+      return widget.builder(_openSheet, _sheetOpen);
     }
     return MenuAnchor(
       menuChildren: [
-        for (final action in actions)
+        for (final action in widget.actions)
           MenuItemButton(
             leadingIcon: Icon(action.icon),
             onPressed: action.onPressed,
@@ -67,8 +69,9 @@ class ButtonGroupOverflow extends StatelessWidget {
           ),
       ],
       builder: (_, controller, _) {
-        return moreButton(
+        return widget.builder(
           controller.isOpen ? controller.close : controller.open,
+          controller.isOpen,
         );
       },
     );

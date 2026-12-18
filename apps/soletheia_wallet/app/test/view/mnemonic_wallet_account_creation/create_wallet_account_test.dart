@@ -104,9 +104,7 @@ void main() {
     );
     container.read(routerProvider).go('/tokens/accounts');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create account'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Create'));
     await tester.pump();

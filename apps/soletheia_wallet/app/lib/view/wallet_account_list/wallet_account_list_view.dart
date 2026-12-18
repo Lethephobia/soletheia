@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import 'wallet_account_group_tile.dart';
-import 'wallet_account_list_add_menu.dart';
+import 'wallet_account_list_actions.dart';
 import 'wallet_account_list_view_model.dart';
 
 class WalletAccountListView extends ConsumerWidget {
   static const _listPadding = EdgeInsets.symmetric(vertical: 16);
-  static const _singlePaneListPadding = EdgeInsets.only(top: 16, bottom: 88);
+  static const _actionGap = 16.0;
   static const _groupGap = 8.0;
   static const _tileGap = 2.0;
   static const _outerCorner = Radius.circular(16);
@@ -36,18 +36,24 @@ class WalletAccountListView extends ConsumerWidget {
               leading: BackButton(onPressed: () => context.pop()),
               title: Text(l10n.walletAccountListTitle),
             ),
-      floatingActionButton: isTwoPane ? null : const WalletAccountListAddMenu(),
       body: SafeArea(
         child: switch (state.entries) {
           AsyncData(:final value) => ListView.separated(
-            padding: isTwoPane ? _listPadding : _singlePaneListPadding,
+            padding: _listPadding,
             primary: isTwoPane ? false : null,
-            itemCount: value.length,
+            itemCount: value.length + 1,
             separatorBuilder: (_, index) {
-              final nextIsMnemonic = value[index + 1].mnemonicId != null;
+              if (index == 0) return const SizedBox(height: _actionGap);
+              final nextIsMnemonic = value[index].mnemonicId != null;
               return SizedBox(height: nextIsMnemonic ? _tileGap : _groupGap);
             },
-            itemBuilder: (context, index) {
+            itemBuilder: (context, position) {
+              if (position == 0) {
+                return const WalletAccountPaneBody(
+                  child: WalletAccountListActions(),
+                );
+              }
+              final index = position - 1;
               final isPrivateKeys = value[index].mnemonicId == null;
               final roundBottom =
                   index == value.length - 1 ||
