@@ -70,10 +70,7 @@ void main() {
         );
         expect(tester.getCenter(create).dy, tester.getCenter(importButton).dy);
         final firstTile = find.byType(ListTile).first;
-        expect(
-          tester.getTopRight(importButton).dx,
-          tester.getTopRight(firstTile).dx,
-        );
+        expect(tester.getTopLeft(create).dx, tester.getTopLeft(firstTile).dx);
         final appBar = find.widgetWithText(AppBar, 'Accounts');
         expect(
           tester.getTopLeft(create).dy - tester.getBottomLeft(appBar).dy,

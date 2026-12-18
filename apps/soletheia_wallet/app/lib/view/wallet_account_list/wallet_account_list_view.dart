@@ -50,10 +50,7 @@ class WalletAccountListView extends ConsumerWidget {
             itemBuilder: (context, position) {
               if (position == 0) {
                 return const WalletAccountPaneBody(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: WalletAccountListActions(),
-                  ),
+                  child: WalletAccountListActions(),
                 );
               }
               final index = position - 1;
