@@ -14,6 +14,9 @@ abstract final class AppTheme {
     final background = base.colorScheme.surfaceContainer;
     return base.copyWith(
       scaffoldBackgroundColor: background,
+      dialogTheme: const DialogThemeData(
+        constraints: BoxConstraints(minWidth: 280, maxWidth: 560),
+      ),
       appBarTheme: AppBarThemeData(
         backgroundColor: background,
         centerTitle: false,

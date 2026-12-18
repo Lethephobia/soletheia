@@ -35,7 +35,6 @@ class SecretExportDialog extends ConsumerStatefulWidget {
 class _SecretExportDialogState extends ConsumerState<SecretExportDialog>
     with WidgetsBindingObserver {
   static const _supportingSpacing = 12.0;
-  static const _dialogWidth = 480.0;
   static const _clipboardLifetime = Duration(seconds: 60);
   static const _surfaceRadius = BorderRadius.all(Radius.circular(12));
   static const _compactInset = EdgeInsets.all(24);
@@ -75,7 +74,6 @@ class _SecretExportDialogState extends ConsumerState<SecretExportDialog>
             children: [
               AlertDialog(
                 insetPadding: compact ? _compactInset : null,
-                constraints: const BoxConstraints.tightFor(width: _dialogWidth),
                 title: Row(
                   children: [
                     Expanded(child: Text(widget.title)),
@@ -96,28 +94,32 @@ class _SecretExportDialogState extends ConsumerState<SecretExportDialog>
                     ),
                   ],
                 ),
-                content: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Material(
-                        color:
-                            widget.contentColor ??
-                            colors.surfaceContainerHighest,
-                        borderRadius: _surfaceRadius,
-                        child: Padding(
-                          padding: compact
-                              ? _compactSurfacePadding
-                              : _surfacePadding,
-                          child: widget.contentBuilder(_visible),
+                content: SizedBox(
+                  width: DialogTheme.of(context).constraints?.maxWidth,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Material(
+                          color:
+                              widget.contentColor ??
+                              colors.surfaceContainerHighest,
+                          borderRadius: _surfaceRadius,
+                          child: Padding(
+                            padding: compact
+                                ? _compactSurfacePadding
+                                : _surfacePadding,
+                            child: widget.contentBuilder(_visible),
+                          ),
                         ),
-                      ),
-                      if (widget.supportingContent case final supporting?) ...[
-                        const SizedBox(height: _supportingSpacing),
-                        supporting,
+                        if (widget.supportingContent
+                            case final supporting?) ...[
+                          const SizedBox(height: _supportingSpacing),
+                          supporting,
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
                 actions: [

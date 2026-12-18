@@ -19,7 +19,6 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
 
   final String mnemonicId;
 
-  static const double _maxContentWidth = 560;
   static const double _contentPadding = 24;
   static const double _fieldSpacing = 12;
   static const double _sectionSpacing = 24;
@@ -107,8 +106,8 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
       ),
     );
     final fields = SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+      child: SizedBox(
+        width: DialogTheme.of(context).constraints?.maxWidth,
         child: Padding(
           padding: const EdgeInsets.all(_contentPadding),
           child: Column(
@@ -150,7 +149,6 @@ class MnemonicWalletAccountDerivationView extends ConsumerWidget {
       child: isWide
           ? SafeArea(
               child: Dialog(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
                   children: [

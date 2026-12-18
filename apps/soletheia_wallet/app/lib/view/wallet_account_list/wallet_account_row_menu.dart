@@ -14,7 +14,7 @@ class WalletAccountRowMenu extends ConsumerWidget {
     required this.walletAccount,
     required this.tileBuilder,
   });
-  static const _deleteDialogMaxWidth = 480.0;
+
   final WalletAccount walletAccount;
   final Widget Function(Widget menuButton, {required bool suppressHover})
   tileBuilder;
@@ -100,7 +100,6 @@ class WalletAccountRowMenu extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          constraints: const BoxConstraints(maxWidth: _deleteDialogMaxWidth),
           title: Text(l10n.walletAccountDeletionTitle),
           content: Text(l10n.walletAccountDeletionConfirmation(address)),
           actions: [

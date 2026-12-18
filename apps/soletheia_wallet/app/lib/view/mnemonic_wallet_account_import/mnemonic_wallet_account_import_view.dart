@@ -16,7 +16,6 @@ import 'mnemonic_wallet_account_import_view_model.dart';
 class MnemonicWalletAccountImportView extends ConsumerWidget {
   const MnemonicWalletAccountImportView({super.key});
 
-  static const double _maxContentWidth = 560;
   static const double _contentPadding = 24;
   static const double _fieldSpacing = 12;
   static const double _sectionSpacing = 24;
@@ -97,8 +96,8 @@ class MnemonicWalletAccountImportView extends ConsumerWidget {
       ),
     );
     final fields = SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+      child: SizedBox(
+        width: DialogTheme.of(context).constraints?.maxWidth,
         child: Padding(
           padding: const EdgeInsets.all(_contentPadding),
           child: Column(
@@ -149,7 +148,6 @@ class MnemonicWalletAccountImportView extends ConsumerWidget {
       child: isWide
           ? SafeArea(
               child: Dialog(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
                   children: [

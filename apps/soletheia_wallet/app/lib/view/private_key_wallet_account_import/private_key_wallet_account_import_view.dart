@@ -12,7 +12,6 @@ import 'private_key_wallet_account_import_view_model.dart';
 class PrivateKeyWalletAccountImportView extends ConsumerWidget {
   const PrivateKeyWalletAccountImportView({super.key});
 
-  static const double _maxContentWidth = 560;
   static const double _contentPadding = 24;
   static const double _fieldSpacing = 12;
   static const double _progressHeight = 4;
@@ -89,8 +88,8 @@ class PrivateKeyWalletAccountImportView extends ConsumerWidget {
       ),
     );
     final fields = SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+      child: SizedBox(
+        width: DialogTheme.of(context).constraints?.maxWidth,
         child: Padding(
           padding: const EdgeInsets.all(_contentPadding),
           child: form.keysImported
@@ -147,7 +146,6 @@ class PrivateKeyWalletAccountImportView extends ConsumerWidget {
       child: isWide
           ? SafeArea(
               child: Dialog(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
                   children: [

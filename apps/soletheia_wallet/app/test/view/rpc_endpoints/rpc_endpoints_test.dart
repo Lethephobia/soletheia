@@ -199,6 +199,13 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
+    final dialogSurface = find
+        .descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(Material),
+        )
+        .first;
+    expect(tester.getSize(dialogSurface).width, 560);
     expect(find.text(customUrl), findsOneWidget);
     await tap(find.text('Save'));
     expect(find.text(customUrl), findsNothing);

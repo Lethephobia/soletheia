@@ -14,7 +14,6 @@ class RpcEndpointEditView extends ConsumerWidget {
   final Cluster cluster;
 
   static const _padding = 24.0;
-  static const _maxWidth = 480.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,9 +79,11 @@ class RpcEndpointEditView extends ConsumerWidget {
       locked: busy,
       child: Bp.of(context).isAtLeast(Bp.medium)
           ? AlertDialog(
-              constraints: const BoxConstraints(maxWidth: _maxWidth),
               title: title,
-              content: SizedBox(width: _maxWidth, child: content),
+              content: SizedBox(
+                width: DialogTheme.of(context).constraints?.maxWidth,
+                child: content,
+              ),
               scrollable: true,
               actions: [
                 TextButton(

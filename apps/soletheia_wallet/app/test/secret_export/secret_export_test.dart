@@ -57,7 +57,7 @@ class _Clipboard implements SecureClipboard {
 }
 
 void main() {
-  for (final (width, dialogWidth) in [(390.0, 342.0), (800.0, 480.0)]) {
+  for (final (width, dialogWidth) in [(390.0, 342.0), (800.0, 560.0)]) {
     testWidgets(
       'masks authenticated exports until explicitly revealed at width $width',
       (tester) async {
