@@ -127,7 +127,10 @@ void main() {
     await tap(find.text('Switch cluster'));
     for (final cluster in Cluster.values) {
       expect(
-        find.text(cluster.defaultEndpoint.value.toString()),
+        find.widgetWithText(
+          RadioListTile<Cluster>,
+          cluster.defaultEndpoint.value.host,
+        ),
         findsOneWidget,
       );
     }
@@ -236,9 +239,10 @@ void main() {
     await tester.pumpAndSettle();
     await mouse.removePointer();
     expect(
-      find.widgetWithText(RadioListTile<Cluster>, customUrl),
+      find.widgetWithText(RadioListTile<Cluster>, 'custom.example'),
       findsOneWidget,
     );
+    expect(find.text(customUrl), findsNothing);
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(
       tester

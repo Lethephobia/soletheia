@@ -38,7 +38,7 @@ class ClusterSwitchListTile extends StatelessWidget {
         value: cluster,
         title: Text(clusterLabel(AppLocalizations.of(context), cluster)),
         subtitle: Text(
-          endpoint.value.toString(),
+          endpoint.value.host,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
