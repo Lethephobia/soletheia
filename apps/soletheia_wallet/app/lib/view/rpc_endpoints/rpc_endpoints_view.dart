@@ -1,3 +1,4 @@
+import 'package:application/network.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ class RpcEndpointsView extends ConsumerWidget {
   const RpcEndpointsView({super.key});
 
   static const _maxWidth = 560.0;
+  static const _maxHostWidthFraction = 0.45;
   static const _padding = EdgeInsets.all(24);
   static const _panePadding = EdgeInsets.all(16);
   static const _spacing = 2.0;
@@ -33,8 +35,26 @@ class RpcEndpointsView extends ConsumerWidget {
           final (:cluster, :endpoint) = value[index];
           return SettingsListTile(
             title: clusterLabel(l10n, cluster),
-            subtitle: endpoint.value.toString(),
-            trailingIcon: Icons.edit_outlined,
+            subtitle: switch (cluster) {
+              Cluster.mainnet => l10n.rpcEndpointsMainnetDescription,
+              Cluster.devnet => l10n.rpcEndpointsDevnetDescription,
+              Cluster.testnet => l10n.rpcEndpointsTestnetDescription,
+            },
+            trailing: LayoutBuilder(
+              builder: (context, constraints) {
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * _maxHostWidthFraction,
+                  ),
+                  child: Text(
+                    endpoint.value.host,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                  ),
+                );
+              },
+            ),
             isFirst: index == 0,
             isLast: index == value.length - 1,
             onTap: () {

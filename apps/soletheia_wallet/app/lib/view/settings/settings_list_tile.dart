@@ -7,7 +7,7 @@ class SettingsListTile extends StatelessWidget {
   const SettingsListTile({
     super.key,
     this.icon,
-    this.trailingIcon,
+    this.trailing,
     required this.title,
     this.subtitle,
     this.onTap,
@@ -17,7 +17,7 @@ class SettingsListTile extends StatelessWidget {
   });
 
   final IconData? icon;
-  final IconData? trailingIcon;
+  final Widget? trailing;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -44,7 +44,7 @@ class SettingsListTile extends StatelessWidget {
         leading: icon == null ? null : Icon(icon),
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle!),
-        trailing: trailingIcon == null ? null : Icon(trailingIcon),
+        trailing: trailing,
         enabled: onTap != null,
         onTap: onTap,
       ),

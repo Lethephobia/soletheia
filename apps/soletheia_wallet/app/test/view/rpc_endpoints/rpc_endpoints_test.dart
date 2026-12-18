@@ -153,12 +153,34 @@ void main() {
     final firstTile = find.byType(SettingsListTile).first;
     expect(tester.getRect(firstTile).left, 24);
     await tap(find.text('RPC endpoints'));
-    expect(
-      find.byIcon(Icons.edit_outlined),
-      findsNWidgets(Cluster.values.length),
-    );
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    for (final cluster in Cluster.values) {
+      final host = find.text(cluster.defaultEndpoint.value.host);
+      final tile = tester.widget<ListTile>(
+        find.ancestor(of: host, matching: find.byType(ListTile)),
+      );
+      final description = switch (cluster) {
+        Cluster.mainnet => 'Live network for real assets',
+        Cluster.devnet => 'Development and application testing',
+        Cluster.testnet => 'Validator and network testing',
+      };
+      expect(
+        tile.subtitle,
+        isA<Text>().having((text) => text.data, 'data', description),
+      );
+      expect(
+        tester.getRect(find.text(description)).right,
+        lessThan(tester.getRect(host).left),
+      );
+      expect(
+        find.descendant(of: find.byWidget(tile.trailing!), matching: host),
+        findsOneWidget,
+      );
+      expect(tester.widget<Text>(host).maxLines, 1);
+      expect(tester.widget<Text>(host).overflow, TextOverflow.ellipsis);
+    }
     expect(tester.getRect(firstTile).left, 24);
-    await tap(find.text('Mainnet'));
+    await tap(find.text(Cluster.mainnet.defaultEndpoint.value.host));
     await tester.enterText(
       find.byType(TextFormField),
       Cluster.devnet.defaultEndpoint.value.toString(),
@@ -168,17 +190,18 @@ void main() {
       find.text('This RPC endpoint belongs to a different cluster.'),
       findsOneWidget,
     );
-    await tester.enterText(
-      find.byType(TextFormField),
-      'https://custom.example',
-    );
+    const customUrl = 'https://custom.example:8443/rpc?key=test';
+    await tester.enterText(find.byType(TextFormField), customUrl);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('https://custom.example'), findsOneWidget);
+    expect(find.text(customUrl), findsOneWidget);
     await tap(find.text('Save'));
-    expect(find.text('https://custom.example'), findsOneWidget);
+    expect(find.text(customUrl), findsNothing);
+    await tap(find.text('custom.example'));
+    expect(find.text(customUrl), findsOneWidget);
+    await tap(find.text('Cancel'));
     final menu = find.widgetWithText(SettingsListTile, 'RPC endpoints');
     expect(tester.widget<SettingsListTile>(menu).selected, isTrue);
     expect(tester.getRect(menu).left, 16);
@@ -213,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     await mouse.removePointer();
     expect(
-      find.widgetWithText(RadioListTile<Cluster>, 'https://custom.example'),
+      find.widgetWithText(RadioListTile<Cluster>, customUrl),
       findsOneWidget,
     );
     expect(find.byType(AlertDialog), findsOneWidget);
