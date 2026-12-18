@@ -8,20 +8,36 @@ import '../../program.dart';
 import '../../responsive.dart';
 import 'program_idl_json_lines.dart';
 import 'program_idl_json_view_model.dart';
+import 'program_idl_scaffold.dart';
 
 class ProgramIdlJsonView extends ConsumerWidget {
-  const ProgramIdlJsonView({super.key, required this.programId});
+  const ProgramIdlJsonView({
+    super.key,
+    required this.programId,
+    this.isFullscreen = false,
+  });
 
   static const _padding = EdgeInsets.all(16);
   static const _radius = BorderRadius.all(Radius.circular(12));
   static const _contentPadding = EdgeInsetsDirectional.fromSTEB(12, 4, 4, 8);
   static const _textPadding = EdgeInsets.only(top: 8);
   final String programId;
+  final bool isFullscreen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(programIdlViewModelProvider(programId));
     final l10n = AppLocalizations.of(context);
+    final body = switch (result) {
+      AsyncLoading() => const Center(child: CircularProgressIndicator()),
+      AsyncError(value: null) => const SizedBox.shrink(),
+      AsyncData(value: null) => Center(child: Text(l10n.programIdlUnavailable)),
+      AsyncData(value: final idl?) ||
+      AsyncError(value: final idl?) => _document(context, ref, idl.json),
+    };
+    if (!isFullscreen) {
+      return ProgramIdlScaffold(title: l10n.programIdlJson, body: body);
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.programIdlJson)),
       body: SafeArea(
@@ -29,19 +45,7 @@ class ProgramIdlJsonView extends ConsumerWidget {
           children: [
             if (result.hasError)
               LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying),
-            Expanded(
-              child: switch (result) {
-                AsyncLoading() => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                AsyncError(value: null) => const SizedBox.shrink(),
-                AsyncData(value: null) => Center(
-                  child: Text(l10n.programIdlUnavailable),
-                ),
-                AsyncData(value: final idl?) || AsyncError(value: final idl?) =>
-                  _document(context, ref, idl.json),
-              },
-            ),
+            Expanded(child: body),
           ],
         ),
       ),

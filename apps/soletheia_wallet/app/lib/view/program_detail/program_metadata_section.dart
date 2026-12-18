@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../program.dart';
 import '../../responsive.dart';
 import '../../token.dart';
 import 'program_detail_view_model.dart';
@@ -97,7 +98,7 @@ class ProgramMetadataSection extends ConsumerWidget {
         if (uri != null)
           TokenDetailField(label: label, value: MetadataUriLink(uri.value)),
       for (final (label, value) in [
-        if (metadata.version != programVersion)
+        if (programVersionLabel(l10n, metadata.version) != programVersion)
           (l10n.programDetailVersion, metadata.version),
         (l10n.programDetailNotification, metadata.notification),
         (l10n.programDetailSourceRelease, metadata.sourceRelease),

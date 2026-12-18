@@ -8,6 +8,7 @@ import '../../responsive.dart';
 import 'program_idl_entry_tile.dart';
 import 'program_idl_index.dart';
 import 'program_idl_reference_app_bar.dart';
+import 'program_idl_reference_card.dart';
 import 'program_idl_reference_view_model.dart';
 import 'program_idl_search_bar.dart';
 import 'program_idl_tab_label.dart';
@@ -24,7 +25,6 @@ class ProgramIdlReferenceView extends ConsumerWidget {
   final ProgramIdlCategory? selectedCategory;
   final ProgramIdlEntryId? selectedEntry;
 
-  static const _headerPadding = EdgeInsets.fromLTRB(16, 8, 16, 0);
   static const _listSpacing = 12.0;
   static const _radius = Radius.circular(16);
   static const _gap = 2.0;
@@ -43,7 +43,7 @@ class ProgramIdlReferenceView extends ConsumerWidget {
     };
     if (wide) return body;
     return Scaffold(
-      appBar: ProgramIdlReferenceAppBar(programId: programId),
+      appBar: const ProgramIdlReferenceAppBar(),
       body: SafeArea(child: body),
     );
   }
@@ -66,71 +66,90 @@ class ProgramIdlReferenceView extends ConsumerWidget {
       _ => null,
     };
     final controller = DefaultTabController.of(context);
-    return Column(
-      children: [
-        Padding(
-          padding: _headerPadding,
-          child: Column(
-            children: [
-              ProgramIdlSearchBar(programId: programId),
-              TabBar(
-                isScrollable: true,
-                tabs: [
-                  for (final category in ProgramIdlCategory.values)
-                    Tab(
-                      child: ProgramIdlTabLabel(
-                        label: programIdlCategoryLabel(l10n, category),
-                        matchCount: query.isEmpty
-                            ? null
-                            : entries[category]!.length,
-                      ),
-                    ),
-                ],
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final category = ProgramIdlCategory.values[controller.index];
+        final rows = entries[category]!;
+        return CustomScrollView(
+          key: PageStorageKey((category, query.isEmpty)),
+          primary: false,
+          slivers: [
+            SliverPadding(
+              padding: ListDetailPanes.listPadding.copyWith(
+                top: 8,
+                bottom: _listSpacing,
               ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) {
-              final category = ProgramIdlCategory.values[controller.index];
-              final rows = entries[category]!;
-              if (rows.isEmpty) {
-                return Center(
+              sliver: SliverToBoxAdapter(
+                child: ProgramIdlReferenceCard(programId: programId),
+              ),
+            ),
+            PinnedHeaderSliver(
+              child: Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Padding(
+                  padding: ListDetailPanes.listPadding.copyWith(bottom: 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ProgramIdlSearchBar(programId: programId),
+                      TabBar(
+                        isScrollable: true,
+                        tabs: [
+                          for (final category in ProgramIdlCategory.values)
+                            Tab(
+                              child: ProgramIdlTabLabel(
+                                label: programIdlCategoryLabel(l10n, category),
+                                matchCount: query.isEmpty
+                                    ? null
+                                    : entries[category]!.length,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (rows.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
                   child: Text(
                     query.isEmpty
                         ? l10n.programIdlEmpty
                         : l10n.programIdlNoResults,
                   ),
-                );
-              }
-              return ListView.separated(
-                key: PageStorageKey((category, query.isEmpty)),
-                primary: false,
+                ),
+              )
+            else
+              SliverPadding(
                 padding: ListDetailPanes.listPadding.copyWith(
                   top: _listSpacing,
                 ),
-                itemCount: rows.length,
-                separatorBuilder: (_, _) => const SizedBox(height: _gap),
-                itemBuilder: (context, i) {
-                  final entry = rows[i];
-                  return ProgramIdlEntryTile(
-                    entry: entry,
-                    description: index.description(entry),
-                    selected:
-                        selectedCategory == category && selectedId == entry.id,
-                    borderRadius: BorderRadius.vertical(
-                      top: i == 0 ? _radius : Radius.zero,
-                      bottom: i == rows.length - 1 ? _radius : Radius.zero,
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-        ),
-      ],
+                sliver: SliverList.separated(
+                  itemCount: rows.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: _gap),
+                  itemBuilder: (context, i) {
+                    final entry = rows[i];
+                    return ProgramIdlEntryTile(
+                      entry: entry,
+                      description: index.description(entry),
+                      selected:
+                          selectedCategory == category &&
+                          selectedId == entry.id,
+                      borderRadius: BorderRadius.vertical(
+                        top: i == 0 ? _radius : Radius.zero,
+                        bottom: i == rows.length - 1 ? _radius : Radius.zero,
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

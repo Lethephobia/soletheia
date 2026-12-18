@@ -44,9 +44,7 @@ class _ProgramIdlReferenceShellState
     final l10n = AppLocalizations.of(context);
     final result = ref.watch(programIdlViewModelProvider(widget.programId));
     return Scaffold(
-      appBar: wide
-          ? ProgramIdlReferenceAppBar(programId: widget.programId)
-          : null,
+      appBar: wide ? const ProgramIdlReferenceAppBar() : null,
       body: Column(
         children: [
           if (result.hasError)

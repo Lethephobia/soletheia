@@ -5,4 +5,5 @@ export 'router.dart'
         TransactionDetailRoute,
         TransactionInstructionDetailRoute,
         TransactionInstructionIdlRoute,
+        TransactionInstructionIdlJsonRoute,
         TransactionLogsRoute;

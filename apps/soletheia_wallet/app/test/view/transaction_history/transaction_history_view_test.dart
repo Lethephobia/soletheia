@@ -1236,7 +1236,16 @@ void main() {
         expect(find.byType(ProgramIdlDetailView), findsOneWidget);
         expect(find.text('Arguments'), findsOneWidget);
         expect(find.text('count'), findsOneWidget);
-        expect(find.byTooltip('View JSON'), findsOneWidget);
+        await tester.tap(find.byTooltip('View JSON'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(router.state.uri.path, '${uri.path}/json');
+        expect(find.byType(ProgramIdlJsonView), findsOneWidget);
+        expect(list, findsNothing);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, uri);
+        expect(find.byType(ProgramIdlDetailView), findsOneWidget);
         if (previousList != null) {
           expect(tester.element(list), same(previousList));
           expect(

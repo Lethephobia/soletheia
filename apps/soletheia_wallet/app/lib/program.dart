@@ -11,3 +11,4 @@ export 'program/program_idl_view_model.dart';
 export 'program/program_metadata.dart';
 export 'program/program_metadata_reader.dart';
 export 'program/program_security_txt_reader.dart';
+export 'program/program_version_label.dart';

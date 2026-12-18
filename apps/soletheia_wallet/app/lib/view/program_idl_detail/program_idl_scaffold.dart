@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../routing/program_idl_reference.dart';
+import '../../routing/transaction_history.dart';
 import '../../shell/program_idl_reference.dart';
 
 class ProgramIdlScaffold extends StatelessWidget {
@@ -14,7 +14,6 @@ class ProgramIdlScaffold extends StatelessWidget {
     this.leading,
   });
 
-  static const _padding = EdgeInsets.all(16);
   static const _height = 72.0;
   final String title;
   final String? subtitle;
@@ -50,21 +49,15 @@ class ProgramIdlScaffold extends StatelessWidget {
           ],
         ),
         actions: [
-          if (!wide || reference == null)
+          if (reference == null)
             IconButton(
               tooltip: AppLocalizations.of(context).programIdlViewJson,
-              onPressed: () => ProgramIdlJsonRoute.open(context),
+              onPressed: () => TransactionInstructionIdlJsonRoute.open(context),
               icon: const Icon(Icons.data_object),
             ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          primary: false,
-          padding: DetailPane.contentPaddingOf(context, _padding),
-          child: SizedBox(width: double.infinity, child: body),
-        ),
-      ),
+      body: SafeArea(child: body),
     );
     if (!wide) return scaffold;
     return Card.filled(

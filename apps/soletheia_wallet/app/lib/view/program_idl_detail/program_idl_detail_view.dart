@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../program.dart';
+import '../../responsive.dart';
 import '../../routing/program_idl_reference.dart';
 import 'program_idl_definition_section.dart';
 import 'program_idl_instruction_accounts.dart';
@@ -21,6 +22,7 @@ class ProgramIdlDetailView extends ConsumerWidget {
     this.leading,
   });
 
+  static const _padding = EdgeInsets.all(16);
   static const _gap = 24.0;
   final String programId;
   final ProgramIdlEntryRoute route;
@@ -39,13 +41,20 @@ class ProgramIdlDetailView extends ConsumerWidget {
       title:
           entry?.name ?? route.types.lastOrNull ?? route.account ?? route.entry,
       subtitle: programIdlCategoryKind(l10n, route.currentCategory),
-      body: switch (result) {
-        AsyncLoading() => const Center(child: CircularProgressIndicator()),
-        AsyncError(value: null) => const SizedBox.shrink(),
-        AsyncData(value: null) => Text(l10n.programIdlUnavailable),
-        AsyncData(value: final idl?) ||
-        AsyncError(value: final idl?) => _content(context, idl, entry),
-      },
+      body: SingleChildScrollView(
+        primary: false,
+        padding: DetailPane.contentPaddingOf(context, _padding),
+        child: SizedBox(
+          width: double.infinity,
+          child: switch (result) {
+            AsyncLoading() => const Center(child: CircularProgressIndicator()),
+            AsyncError(value: null) => const SizedBox.shrink(),
+            AsyncData(value: null) => Text(l10n.programIdlUnavailable),
+            AsyncData(value: final idl?) ||
+            AsyncError(value: final idl?) => _content(context, idl, entry),
+          },
+        ),
+      ),
     );
   }
 

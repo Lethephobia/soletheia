@@ -9,7 +9,7 @@ class ProgramIdlReferenceRoute extends RelativeGoRouteData
         state.pathParameters['addressPath']!.split(',').last;
   }
 
-  // Overview and definitions are siblings, even when a nested type is open.
+  // Overview, JSON and definitions are siblings, even when a nested type is open.
   static void _openDetail(BuildContext context, RelativeGoRouteData detail) {
     final router = GoRouter.of(context);
     final segments = router.state.uri.pathSegments;
@@ -34,11 +34,9 @@ const _programIdlReferenceRoute =
         _programIdlJsonRoute,
         TypedRelativeGoRoute<ProgramIdlOverviewRoute>(
           path: 'overview',
-          routes: [_programIdlJsonRoute],
         ),
         TypedRelativeGoRoute<ProgramIdlEntryRoute>(
           path: ':category/:entry',
-          routes: [_programIdlJsonRoute],
         ),
       ],
     );

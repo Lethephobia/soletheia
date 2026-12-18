@@ -22,11 +22,11 @@ import 'package:material_ui/material_ui.dart'
         DefaultTextStyle,
         Divider,
         EditableText,
+        FilledButton,
         IconButton,
         Icons,
         LinearProgressIndicator,
         ListTile,
-        ListView,
         Material,
         MenuItemButton,
         Offset,
@@ -51,6 +51,7 @@ import 'package:soletheia/token.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/program_idl_detail/program_idl_json_view_model.dart';
 import 'package:soletheia/view/program_idl_detail/program_idl_type_label.dart';
+import 'package:soletheia/view/program_idl_reference/program_idl_reference_card.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_group.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_tile.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_view.dart';
@@ -294,15 +295,64 @@ void main() {
           find.byType(DetailPanePlaceholder),
           width < 840 ? findsNothing : findsOneWidget,
         );
-        expect(find.byTooltip('View JSON'), findsOneWidget);
-        await tester.tap(find.byTooltip('Overview'));
+        final card = find.byType(ProgramIdlReferenceCard);
+        final name = find.widgetWithText(
+          ProgramIdlReferenceCard,
+          'Token reference',
+        );
+        final programId = find.descendant(of: card, matching: find.text(id));
+        expect(name, findsOneWidget);
+        final version = find.descendant(
+          of: card,
+          matching: find.text('v1.2.3'),
+        );
+        final title = find.descendant(
+          of: card,
+          matching: find.text('Token reference'),
+        );
+        final theme = Theme.of(tester.element(card));
+        expect(
+          tester.getTopLeft(version).dx,
+          closeTo(tester.getTopRight(title).dx + 8, 0.01),
+        );
+        expect(
+          tester.widget<Text>(version).style,
+          theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(ProgramAvatar)),
+          findsOneWidget,
+        );
+        expect(tester.widget<Text>(programId).overflow, TextOverflow.ellipsis);
+        expect(
+          tester.getBottomLeft(card).dy,
+          lessThan(tester.getTopLeft(searchBar).dy),
+        );
+        final jsonButton = find.widgetWithText(FilledButton, 'JSON');
+        final overviewButton = find.widgetWithText(FilledButton, 'Overview');
+        expect(
+          tester.getCenter(jsonButton).dy,
+          tester.getCenter(overviewButton).dy,
+        );
+        expect(
+          tester.getBottomLeft(jsonButton).dy,
+          lessThan(tester.getTopLeft(searchBar).dy),
+        );
+        expect(find.byTooltip('View JSON'), findsNothing);
+        expect(
+          tester.getBottomLeft(programId).dy,
+          lessThan(tester.getTopLeft(overviewButton).dy),
+        );
+        await tester.tap(overviewButton);
         await tester.pumpAndSettle();
         expect(router.state.uri.path, endsWith('/idl/overview'));
         expect(find.byType(DetailPanePlaceholder), findsNothing);
         expect(find.byType(ProgramIdlOverviewView), findsOneWidget);
         expect(
           find.widgetWithIcon(IconButton, Icons.data_object),
-          findsOneWidget,
+          findsNothing,
         );
         final overview = find.byType(ProgramIdlOverviewView);
         expect(find.text('Program name'), findsNothing);
@@ -324,8 +374,12 @@ void main() {
           findsOneWidget,
         );
         expect(find.byTooltip('Copy program ID'), findsOneWidget);
-        expect(find.text('Program version'), findsOneWidget);
-        expect(find.text('1.2.3'), findsOneWidget);
+        expect(find.text('Program version'), findsNothing);
+        expect(find.text('1.2.3'), findsNothing);
+        expect(
+          find.descendant(of: appBar, matching: find.text('v1.2.3')),
+          findsWidgets,
+        );
         expect(find.text('IDL account address'), findsOneWidget);
         expect(find.byTooltip('Copy IDL account address'), findsOneWidget);
         expect(find.text('IDL authority address'), findsOneWidget);
@@ -533,7 +587,7 @@ void main() {
       expect(find.text('Seeds'), findsNWidgets(2));
       expect(find.text('[]'), findsOneWidget);
       expect(find.text('Derivation program'), findsOneWidget);
-      expect(find.text(id), findsOneWidget);
+      expect(find.widgetWithText(ProgramIdlDetailView, id), findsOneWidget);
       final seeds = find.text(
         '["vault", accounts.authority, args.config.id, 0xff00]',
       );
@@ -888,7 +942,7 @@ void main() {
         StreamController<Map<AccountAddress, ProgramMetadata>>.broadcast();
     addTearDown(updates.close);
     await start(tester, 1280, metadata: _Metadata(() => updates.stream));
-    await tester.tap(find.byTooltip('Overview'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
     await tester.pumpAndSettle();
     updates.addError(ProgramMetadataReadFailed(Exception()));
     await tester.pump();
@@ -912,10 +966,11 @@ void main() {
         address: AccountAddress(Uint8List(32)..last = 31),
         mutable: true,
         name: const ProgramName('Published program'),
+        logo: ProgramLogoUri(Uri.https('example.com', 'logo.png')),
         description: const ProgramDescription('Published description'),
         projectUrl: ProgramMetadataUri(Uri.https('example.com', '/project')),
         sourceCode: ProgramMetadataUri(Uri.https('example.com', '/source')),
-        version: '1.2.3',
+        version: 'v1.2.3',
         contacts: const ['security@example.com'],
       );
       await start(
@@ -923,7 +978,15 @@ void main() {
         390,
         metadata: _Metadata(() => Stream.value({address: metadata})),
       );
-      await tester.tap(find.byTooltip('Overview'));
+      expect(
+        find.widgetWithText(ProgramIdlReferenceCard, 'Published program'),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<ProgramAvatar>(find.byType(ProgramAvatar)).logo,
+        metadata.logo,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
       await tester.pumpAndSettle();
       final overview = find.byType(ProgramIdlOverviewView);
       final appBar = find.descendant(
@@ -936,7 +999,11 @@ void main() {
       );
       expect(find.text('Token reference'), findsNothing);
       expect(find.text('Published description'), findsOneWidget);
-      expect(find.text('1.2.3'), findsOneWidget);
+      expect(find.text('Version'), findsNothing);
+      expect(
+        find.descendant(of: appBar, matching: find.text('v1.2.3')),
+        findsWidgets,
+      );
       expect(find.text('https://example.com/project'), findsOneWidget);
       expect(find.text('https://example.com/source'), findsOneWidget);
       expect(find.text('security@example.com'), findsOneWidget);
@@ -945,6 +1012,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.text('Program ID'), const Offset(0, -320));
       await tester.pumpAndSettle();
+      expect(find.text('v1.2.3'), findsNothing);
       expect(
         find.descendant(of: appBar, matching: find.byType(ProgramAvatar)),
         findsNothing,
@@ -956,16 +1024,56 @@ void main() {
     },
   );
 
+  testWidgets(
+    'keeps a prefixed version beside a long name and omits missing versions',
+    (tester) async {
+      await start(tester, 320);
+      final name = 'Long name ' * 10;
+      final card = find.byType(ProgramIdlReferenceCard);
+      reader.updates.add(
+        document.copyWith(name: ProgramName(name), version: 'v1.2.3'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(ProgramIdlReferenceCard, 'v1.2.3'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopRight(find.text('v1.2.3')).dx,
+        lessThan(tester.getTopRight(card).dx),
+      );
+      final title = find.text(name.trim());
+      expect(tester.widget<Text>(title).overflow, TextOverflow.ellipsis);
+      final width = tester.getSize(title).width;
+      reader.updates.add(
+        document.copyWith(name: ProgramName(name), version: null),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('v1.2.3'), findsNothing);
+      expect(tester.getSize(title).width, greaterThan(width));
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('v1.2.3'), findsNothing);
+      expect(find.text('Program version'), findsNothing);
+    },
+  );
+
   testWidgets('copies the program ID even when no program name is available', (
     tester,
   ) async {
     await start(tester, 390);
     reader.updates.add(document.copyWith(name: null));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Overview'));
+    expect(
+      find.widgetWithText(ProgramIdlReferenceCard, 'Program account'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(ProgramIdlReferenceCard, id), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
     await tester.pumpAndSettle();
     expect(find.text('Program name'), findsNothing);
     expect(find.text('Overview'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'v1.2.3'), findsOneWidget);
     expect(find.byType(ProgramAvatar), findsNothing);
     expect(find.text(id), findsOneWidget);
     String? copied;
@@ -992,7 +1100,7 @@ void main() {
       final router = container.read(routerProvider);
       await tester.tap(find.text('initializeMint'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Overview'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
       await tester.pumpAndSettle();
       for (final width in [839.0, 840.0, 390.0, 1280.0]) {
         tester.view.physicalSize = Size(width, 900);
@@ -1727,6 +1835,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.drag(find.text('instruction6'), const Offset(0, -320));
         await tester.pumpAndSettle();
+        expect(
+          find.byType(ProgramIdlReferenceCard).hitTestable(),
+          findsNothing,
+        );
+        expect(find.byType(SearchBar).hitTestable(), findsOneWidget);
         final y = tester.getTopLeft(find.text('instruction10')).dy;
         await tester.tap(find.widgetWithText(Tab, 'Accounts'));
         await tester.pumpAndSettle();
@@ -1805,7 +1918,7 @@ void main() {
     'scrolls to the pane edges without desktop scrollbars',
     (tester) async {
       await start(tester, 1280);
-      await tester.tap(find.byTooltip('Overview'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
       await tester.pumpAndSettle();
       final index = find.byType(ProgramIdlReferenceView);
       final detail = find.byType(ProgramIdlOverviewView);
@@ -1820,7 +1933,7 @@ void main() {
       );
       final list = find.descendant(
         of: index,
-        matching: find.byType(ListView),
+        matching: find.byType(CustomScrollView),
       );
       final viewport = tester.getRect(list);
       final row = tester.getRect(
@@ -1831,6 +1944,54 @@ void main() {
       expect(row.right, viewport.right - 16);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'JSON replaces overview in the detail pane and preserves search and tab selection',
+    (tester) async {
+      final container = await start(tester, 1280);
+      final router = container.read(routerProvider);
+      await searchFor(tester, '6000');
+      await tester.tap(find.text('Search for “6000”'));
+      await tester.pumpAndSettle();
+      final errors = find.widgetWithText(Tab, 'Errors');
+      await tester.ensureVisible(errors);
+      await tester.pumpAndSettle();
+      await tester.tap(errors);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'JSON'));
+      await tester.pump();
+      await waitForJson(tester, container, document.json);
+      final view = find.byType(ProgramIdlJsonView);
+      final index = find.byType(ProgramIdlReferenceView);
+      for (final width in [1280.0, 839.0, 840.0, 390.0, 1280.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, endsWith('/idl/json'));
+        expect(find.byType(ProgramIdlOverviewView), findsNothing);
+        expect(find.byTooltip('Copy IDL JSON'), findsOneWidget);
+        if (width < 840) {
+          expect(index, findsNothing);
+        } else {
+          expect(
+            tester.getTopRight(index).dx,
+            lessThanOrEqualTo(tester.getTopLeft(view).dx),
+          );
+          expect(find.widgetWithText(ListTile, 'BadMint'), findsOneWidget);
+          expect(find.widgetWithText(Badge, '1'), findsOneWidget);
+        }
+      }
+      await tester.tap(
+        find.descendant(of: view, matching: find.byType(BackButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, endsWith('/idl'));
+      expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'BadMint'), findsOneWidget);
+      expect(reader.requests, [address]);
+    },
   );
 
   testWidgets(
@@ -1848,7 +2009,7 @@ void main() {
       addTearDown(
         () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
       );
-      await tester.tap(find.byTooltip('View JSON'));
+      await tester.tap(find.widgetWithText(FilledButton, 'JSON'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       final copy = find.byTooltip('Copy IDL JSON');
@@ -1932,7 +2093,7 @@ void main() {
     );
     reader.updates.add(document.copyWith(json: json));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('View JSON'));
+    await tester.tap(find.widgetWithText(FilledButton, 'JSON'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await waitForJson(tester, container, json);
@@ -1960,7 +2121,7 @@ void main() {
     'drops the old publication when the endpoint or cluster changes',
     (tester) async {
       final container = await start(tester, 1280);
-      await tester.tap(find.byTooltip('Overview'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
       await tester.pumpAndSettle();
       await container
           .read(networkRepositoryProvider)
@@ -2004,7 +2165,7 @@ void main() {
     'an error keeps the IDL visible and recovery can replace or remove it',
     (tester) async {
       await start(tester, 1280);
-      await tester.tap(find.byTooltip('Overview'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
       await tester.pumpAndSettle();
       reader.updates.addError(ProgramIdlReadFailed(Exception()));
       await tester.pump();
