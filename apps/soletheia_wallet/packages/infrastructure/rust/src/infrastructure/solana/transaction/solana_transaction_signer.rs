@@ -131,15 +131,15 @@ mod tests {
         }
     }
 
-    fn transfer(fee_payer: AccountAddress, from: AccountAddress) -> SignableTransaction {
+    fn transfer(fee_payer: AccountAddress, source: AccountAddress) -> SignableTransaction {
         SolanaTransactionBuilder
             .build(
                 &TransactionDraft {
                     fee_payer,
-                    instructions: vec![InstructionDraft::SystemTransfer {
-                        from,
-                        to: AccountAddress::new([9; 32]),
-                        lamports: Lamports::new(1234),
+                    instructions: vec![InstructionDraft::TransferSol {
+                        source,
+                        destination: AccountAddress::new([9; 32]),
+                        amount: Lamports::new(1234),
                     }],
                 },
                 Blockhash::new([7; 32]),

@@ -819,17 +819,17 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
         let mut tag_ = <i32>::sse_decode(deserializer);
         match tag_ {
             0 => {
-                let mut var_from =
+                let mut var_source =
                     <crate::application::account::account_address::AccountAddress>::sse_decode(
                         deserializer,
                     );
-                let mut var_to =
+                let mut var_destination =
                     <crate::application::account::account_address::AccountAddress>::sse_decode(
                         deserializer,
                     );
-                let mut var_lamports =
+                let mut var_amount =
                     <crate::application::token::lamports::Lamports>::sse_decode(deserializer);
-                return crate::application::transaction::instruction_draft::InstructionDraft::SystemTransfer{from: var_from, to: var_to, lamports: var_lamports};
+                return crate::application::transaction::instruction_draft::InstructionDraft::TransferSol{source: var_source, destination: var_destination, amount: var_amount};
             }
             1 => {
                 let mut var_tokenProgram =
@@ -851,14 +851,14 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
                     <crate::application::token::token_decimals::TokenDecimals>::sse_decode(
                         deserializer,
                     );
-                return crate::application::transaction::instruction_draft::InstructionDraft::TokenTransferChecked{token_program: var_tokenProgram, source: var_source, mint: var_mint, destination: var_destination, authority: var_authority, amount: var_amount, decimals: var_decimals};
+                return crate::application::transaction::instruction_draft::InstructionDraft::TransferChecked{token_program: var_tokenProgram, source: var_source, mint: var_mint, destination: var_destination, authority: var_authority, amount: var_amount, decimals: var_decimals};
             }
             2 => {
-                let mut var_payer =
+                let mut var_funder =
                     <crate::application::account::account_address::AccountAddress>::sse_decode(
                         deserializer,
                     );
-                let mut var_owner =
+                let mut var_wallet =
                     <crate::application::account::account_address::AccountAddress>::sse_decode(
                         deserializer,
                     );
@@ -867,7 +867,7 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
                         deserializer,
                     );
                 let mut var_mint = <crate::application::token::mint_account_address::MintAccountAddress>::sse_decode(deserializer);
-                return crate::application::transaction::instruction_draft::InstructionDraft::CreateAssociatedTokenAccount{payer: var_payer, owner: var_owner, token_program: var_tokenProgram, mint: var_mint};
+                return crate::application::transaction::instruction_draft::InstructionDraft::CreateIdempotent{funder: var_funder, wallet: var_wallet, token_program: var_tokenProgram, mint: var_mint};
             }
             _ => {
                 unimplemented!("");
@@ -1870,11 +1870,11 @@ impl flutter_rust_bridge::IntoDart
     for crate::application::transaction::instruction_draft::InstructionDraft
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {crate::application::transaction::instruction_draft::InstructionDraft::SystemTransfer{from,to,lamports} => { [0.into_dart(),
-from.into_into_dart().into_dart(),
-to.into_into_dart().into_dart(),
-lamports.into_into_dart().into_dart()].into_dart() }
-crate::application::transaction::instruction_draft::InstructionDraft::TokenTransferChecked{token_program,source,mint,destination,authority,amount,decimals} => { [1.into_dart(),
+        match self {crate::application::transaction::instruction_draft::InstructionDraft::TransferSol{source,destination,amount} => { [0.into_dart(),
+source.into_into_dart().into_dart(),
+destination.into_into_dart().into_dart(),
+amount.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::instruction_draft::InstructionDraft::TransferChecked{token_program,source,mint,destination,authority,amount,decimals} => { [1.into_dart(),
 token_program.into_into_dart().into_dart(),
 source.into_into_dart().into_dart(),
 mint.into_into_dart().into_dart(),
@@ -1882,9 +1882,9 @@ destination.into_into_dart().into_dart(),
 authority.into_into_dart().into_dart(),
 amount.into_into_dart().into_dart(),
 decimals.into_into_dart().into_dart()].into_dart() }
-crate::application::transaction::instruction_draft::InstructionDraft::CreateAssociatedTokenAccount{payer,owner,token_program,mint} => { [2.into_dart(),
-payer.into_into_dart().into_dart(),
-owner.into_into_dart().into_dart(),
+crate::application::transaction::instruction_draft::InstructionDraft::CreateIdempotent{funder,wallet,token_program,mint} => { [2.into_dart(),
+funder.into_into_dart().into_dart(),
+wallet.into_into_dart().into_dart(),
 token_program.into_into_dart().into_dart(),
 mint.into_into_dart().into_dart()].into_dart() }
  _ => { unimplemented!(""); }}
@@ -2970,11 +2970,11 @@ impl SseEncode for i32 {
 impl SseEncode for crate::application::transaction::instruction_draft::InstructionDraft {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {crate::application::transaction::instruction_draft::InstructionDraft::SystemTransfer{from,to,lamports} => { <i32>::sse_encode(0, serializer); <crate::application::account::account_address::AccountAddress>::sse_encode(from, serializer);
-<crate::application::account::account_address::AccountAddress>::sse_encode(to, serializer);
-<crate::application::token::lamports::Lamports>::sse_encode(lamports, serializer);
+        match self {crate::application::transaction::instruction_draft::InstructionDraft::TransferSol{source,destination,amount} => { <i32>::sse_encode(0, serializer); <crate::application::account::account_address::AccountAddress>::sse_encode(source, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(destination, serializer);
+<crate::application::token::lamports::Lamports>::sse_encode(amount, serializer);
  }
-crate::application::transaction::instruction_draft::InstructionDraft::TokenTransferChecked{token_program,source,mint,destination,authority,amount,decimals} => { <i32>::sse_encode(1, serializer); <crate::application::token::token_program::TokenProgram>::sse_encode(token_program, serializer);
+crate::application::transaction::instruction_draft::InstructionDraft::TransferChecked{token_program,source,mint,destination,authority,amount,decimals} => { <i32>::sse_encode(1, serializer); <crate::application::token::token_program::TokenProgram>::sse_encode(token_program, serializer);
 <crate::application::token::token_account_address::TokenAccountAddress>::sse_encode(source, serializer);
 <crate::application::token::mint_account_address::MintAccountAddress>::sse_encode(mint, serializer);
 <crate::application::token::token_account_address::TokenAccountAddress>::sse_encode(destination, serializer);
@@ -2982,8 +2982,8 @@ crate::application::transaction::instruction_draft::InstructionDraft::TokenTrans
 <crate::application::token::token_amount::TokenAmount>::sse_encode(amount, serializer);
 <crate::application::token::token_decimals::TokenDecimals>::sse_encode(decimals, serializer);
  }
-crate::application::transaction::instruction_draft::InstructionDraft::CreateAssociatedTokenAccount{payer,owner,token_program,mint} => { <i32>::sse_encode(2, serializer); <crate::application::account::account_address::AccountAddress>::sse_encode(payer, serializer);
-<crate::application::account::account_address::AccountAddress>::sse_encode(owner, serializer);
+crate::application::transaction::instruction_draft::InstructionDraft::CreateIdempotent{funder,wallet,token_program,mint} => { <i32>::sse_encode(2, serializer); <crate::application::account::account_address::AccountAddress>::sse_encode(funder, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(wallet, serializer);
 <crate::application::token::token_program::TokenProgram>::sse_encode(token_program, serializer);
 <crate::application::token::mint_account_address::MintAccountAddress>::sse_encode(mint, serializer);
  }

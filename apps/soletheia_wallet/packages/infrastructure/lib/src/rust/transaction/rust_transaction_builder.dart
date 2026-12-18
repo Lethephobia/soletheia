@@ -96,21 +96,23 @@ final class RustTransactionBuilder implements TransactionBuilder {
 
   static rust.InstructionDraft _instruction(InstructionDraft instruction) {
     switch (instruction) {
-      case SystemTransferInstructionDraft(
-        :final from,
-        :final to,
-        :final lamports,
+      case TransferSolInstructionDraft(
+        :final source,
+        :final destination,
+        :final amount,
       ):
-        if (lamports.value.bitLength > 64) {
+        if (amount.value.bitLength > 64) {
           throw const TransactionLamportsOutOfRange();
         }
-        return rust.InstructionDraft.systemTransfer(
-          from: rust.AccountAddress(value: rust.U8Array32(from.bytes)),
-          to: rust.AccountAddress(value: rust.U8Array32(to.bytes)),
-          lamports: rust.Lamports(value: lamports.value),
+        return rust.InstructionDraft.transferSol(
+          source: rust.AccountAddress(value: rust.U8Array32(source.bytes)),
+          destination: rust.AccountAddress(
+            value: rust.U8Array32(destination.bytes),
+          ),
+          amount: rust.Lamports(value: amount.value),
         );
 
-      case TokenTransferCheckedInstructionDraft(
+      case TransferCheckedInstructionDraft(
         :final tokenProgram,
         :final source,
         :final mint,
@@ -122,7 +124,7 @@ final class RustTransactionBuilder implements TransactionBuilder {
         if (amount.value.bitLength > 64) {
           throw const TransactionTokenAmountOutOfRange();
         }
-        return rust.InstructionDraft.tokenTransferChecked(
+        return rust.InstructionDraft.transferChecked(
           tokenProgram: switch (tokenProgram) {
             TokenProgram.original => rust.TokenProgram.original,
             TokenProgram.token2022 => rust.TokenProgram.token2022,
@@ -147,15 +149,15 @@ final class RustTransactionBuilder implements TransactionBuilder {
           decimals: rust.TokenDecimals(value: decimals.value),
         );
 
-      case CreateAssociatedTokenAccountInstructionDraft(
-        :final payer,
-        :final owner,
+      case CreateIdempotentInstructionDraft(
+        :final funder,
+        :final wallet,
         :final tokenProgram,
         :final mint,
       ):
-        return rust.InstructionDraft.createAssociatedTokenAccount(
-          payer: rust.AccountAddress(value: rust.U8Array32(payer.bytes)),
-          owner: rust.AccountAddress(value: rust.U8Array32(owner.bytes)),
+        return rust.InstructionDraft.createIdempotent(
+          funder: rust.AccountAddress(value: rust.U8Array32(funder.bytes)),
+          wallet: rust.AccountAddress(value: rust.U8Array32(wallet.bytes)),
           tokenProgram: switch (tokenProgram) {
             TokenProgram.original => rust.TokenProgram.original,
             TokenProgram.token2022 => rust.TokenProgram.token2022,

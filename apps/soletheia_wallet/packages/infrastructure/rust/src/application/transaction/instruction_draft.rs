@@ -7,12 +7,12 @@ use crate::application::{
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum InstructionDraft {
-    SystemTransfer {
-        from: AccountAddress,
-        to: AccountAddress,
-        lamports: Lamports,
+    TransferSol {
+        source: AccountAddress,
+        destination: AccountAddress,
+        amount: Lamports,
     },
-    TokenTransferChecked {
+    TransferChecked {
         token_program: TokenProgram,
         source: TokenAccountAddress,
         mint: MintAccountAddress,
@@ -21,9 +21,9 @@ pub enum InstructionDraft {
         amount: TokenAmount,
         decimals: TokenDecimals,
     },
-    CreateAssociatedTokenAccount {
-        payer: AccountAddress,
-        owner: AccountAddress,
+    CreateIdempotent {
+        funder: AccountAddress,
+        wallet: AccountAddress,
         token_program: TokenProgram,
         mint: MintAccountAddress,
     },

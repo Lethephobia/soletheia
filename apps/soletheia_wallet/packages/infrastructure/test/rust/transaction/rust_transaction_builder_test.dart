@@ -12,7 +12,7 @@ void main() {
 
   const TransactionBuilder builder = RustTransactionBuilder();
   final payer = AccountAddress(Uint8List(32)..last = 1);
-  final recipient = AccountAddress(Uint8List(32)..last = 2);
+  final solDestination = AccountAddress(Uint8List(32)..last = 2);
   final mint = MintAccountAddress(AccountAddress(Uint8List(32)..last = 3));
   final source = TokenAccountAddress(AccountAddress(Uint8List(32)..last = 4));
   final destination = TokenAccountAddress(
@@ -22,15 +22,15 @@ void main() {
   final maxAmount = (BigInt.one << 64) - BigInt.one;
 
   InstructionDraft transfer(BigInt amount) {
-    return InstructionDraft.systemTransfer(
-      from: payer,
-      to: recipient,
-      lamports: Lamports(amount),
+    return InstructionDraft.transferSol(
+      source: payer,
+      destination: solDestination,
+      amount: Lamports(amount),
     );
   }
 
   InstructionDraft checked(TokenProgram program, BigInt amount) {
-    return InstructionDraft.tokenTransferChecked(
+    return InstructionDraft.transferChecked(
       tokenProgram: program,
       source: source,
       mint: mint,
@@ -70,7 +70,7 @@ void main() {
     expect(bytes.sublist(40, 42), [1, 3]);
     expect(bytes.sublist(42, 138), [
       ...payer.bytes,
-      ...recipient.bytes,
+      ...solDestination.bytes,
       ...Uint8List(32), // System Program.
     ]);
     const configOffset = 42 + 3 * 32;
@@ -79,7 +79,7 @@ void main() {
     expect(data.getUint32(configOffset + 12, Endian.little), 128 * 1024);
     expect(data.getUint32(configOffset + 16, Endian.little), 64 * 1024);
     const instructionOffset = configOffset + 20;
-    // Program index, account count, data length, sender and recipient indices.
+    // Program index, account count, data length, source and destination indices.
     expect(bytes.sublist(instructionOffset, instructionOffset + 6), [
       2,
       2,
@@ -100,9 +100,9 @@ void main() {
       'builds ATA creation and checked transfer for ${program.name}',
       () async {
         final transaction = await build([
-          InstructionDraft.createAssociatedTokenAccount(
-            payer: payer,
-            owner: recipient,
+          InstructionDraft.createIdempotent(
+            funder: payer,
+            wallet: solDestination,
             tokenProgram: program,
             mint: mint,
           ),

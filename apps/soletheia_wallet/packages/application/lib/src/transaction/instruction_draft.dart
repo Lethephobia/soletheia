@@ -13,14 +13,15 @@ part 'instruction_draft.freezed.dart';
 /// An instruction the wallet can compose before account indices are assigned.
 @freezed
 sealed class InstructionDraft with _$InstructionDraft {
-  const factory InstructionDraft.systemTransfer({
-    required AccountAddress from,
-    required AccountAddress to,
-    required Lamports lamports,
-  }) = SystemTransferInstructionDraft;
+  /// Transfers an amount in lamports between accounts.
+  const factory InstructionDraft.transferSol({
+    required AccountAddress source,
+    required AccountAddress destination,
+    required Lamports amount,
+  }) = TransferSolInstructionDraft;
 
   /// Transfers base units between token accounts of the same mint.
-  const factory InstructionDraft.tokenTransferChecked({
+  const factory InstructionDraft.transferChecked({
     required TokenProgram tokenProgram,
     required TokenAccountAddress source,
     required MintAccountAddress mint,
@@ -28,13 +29,13 @@ sealed class InstructionDraft with _$InstructionDraft {
     required AccountAddress authority,
     required TokenAmount amount,
     required TokenDecimals decimals,
-  }) = TokenTransferCheckedInstructionDraft;
+  }) = TransferCheckedInstructionDraft;
 
-  /// Uses CreateIdempotent for the ATA derived from owner, token program and mint.
-  const factory InstructionDraft.createAssociatedTokenAccount({
-    required AccountAddress payer,
-    required AccountAddress owner,
+  /// Derives the associated token account from the wallet, token program and mint.
+  const factory InstructionDraft.createIdempotent({
+    required AccountAddress funder,
+    required AccountAddress wallet,
     required TokenProgram tokenProgram,
     required MintAccountAddress mint,
-  }) = CreateAssociatedTokenAccountInstructionDraft;
+  }) = CreateIdempotentInstructionDraft;
 }

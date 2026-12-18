@@ -49,10 +49,10 @@ void main() {
         draft: TransactionDraft(
           feePayer: payer,
           instructions: [
-            InstructionDraft.systemTransfer(
-              from: payer,
-              to: authority,
-              lamports: Lamports(BigInt.one),
+            InstructionDraft.transferSol(
+              source: payer,
+              destination: authority,
+              amount: Lamports(BigInt.one),
             ),
           ],
         ),

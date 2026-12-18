@@ -1462,13 +1462,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
-        return InstructionDraft_SystemTransfer(
-          from: dco_decode_box_autoadd_account_address(raw[1]),
-          to: dco_decode_box_autoadd_account_address(raw[2]),
-          lamports: dco_decode_box_autoadd_lamports(raw[3]),
+        return InstructionDraft_TransferSol(
+          source: dco_decode_box_autoadd_account_address(raw[1]),
+          destination: dco_decode_box_autoadd_account_address(raw[2]),
+          amount: dco_decode_box_autoadd_lamports(raw[3]),
         );
       case 1:
-        return InstructionDraft_TokenTransferChecked(
+        return InstructionDraft_TransferChecked(
           tokenProgram: dco_decode_token_program(raw[1]),
           source: dco_decode_box_autoadd_token_account_address(raw[2]),
           mint: dco_decode_box_autoadd_mint_account_address(raw[3]),
@@ -1478,9 +1478,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decimals: dco_decode_box_autoadd_token_decimals(raw[7]),
         );
       case 2:
-        return InstructionDraft_CreateAssociatedTokenAccount(
-          payer: dco_decode_box_autoadd_account_address(raw[1]),
-          owner: dco_decode_box_autoadd_account_address(raw[2]),
+        return InstructionDraft_CreateIdempotent(
+          funder: dco_decode_box_autoadd_account_address(raw[1]),
+          wallet: dco_decode_box_autoadd_account_address(raw[2]),
           tokenProgram: dco_decode_token_program(raw[3]),
           mint: dco_decode_box_autoadd_mint_account_address(raw[4]),
         );
@@ -2552,13 +2552,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var tag_ = sse_decode_i_32(deserializer);
     switch (tag_) {
       case 0:
-        var var_from = sse_decode_box_autoadd_account_address(deserializer);
-        var var_to = sse_decode_box_autoadd_account_address(deserializer);
-        var var_lamports = sse_decode_box_autoadd_lamports(deserializer);
-        return InstructionDraft_SystemTransfer(
-          from: var_from,
-          to: var_to,
-          lamports: var_lamports,
+        var var_source = sse_decode_box_autoadd_account_address(deserializer);
+        var var_destination = sse_decode_box_autoadd_account_address(
+          deserializer,
+        );
+        var var_amount = sse_decode_box_autoadd_lamports(deserializer);
+        return InstructionDraft_TransferSol(
+          source: var_source,
+          destination: var_destination,
+          amount: var_amount,
         );
       case 1:
         var var_tokenProgram = sse_decode_token_program(deserializer);
@@ -2576,7 +2578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
         var var_amount = sse_decode_box_autoadd_token_amount(deserializer);
         var var_decimals = sse_decode_box_autoadd_token_decimals(deserializer);
-        return InstructionDraft_TokenTransferChecked(
+        return InstructionDraft_TransferChecked(
           tokenProgram: var_tokenProgram,
           source: var_source,
           mint: var_mint,
@@ -2586,15 +2588,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decimals: var_decimals,
         );
       case 2:
-        var var_payer = sse_decode_box_autoadd_account_address(deserializer);
-        var var_owner = sse_decode_box_autoadd_account_address(deserializer);
+        var var_funder = sse_decode_box_autoadd_account_address(deserializer);
+        var var_wallet = sse_decode_box_autoadd_account_address(deserializer);
         var var_tokenProgram = sse_decode_token_program(deserializer);
         var var_mint = sse_decode_box_autoadd_mint_account_address(
           deserializer,
         );
-        return InstructionDraft_CreateAssociatedTokenAccount(
-          payer: var_payer,
-          owner: var_owner,
+        return InstructionDraft_CreateIdempotent(
+          funder: var_funder,
+          wallet: var_wallet,
           tokenProgram: var_tokenProgram,
           mint: var_mint,
         );
@@ -3849,16 +3851,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
-      case InstructionDraft_SystemTransfer(
-        from: final from,
-        to: final to,
-        lamports: final lamports,
+      case InstructionDraft_TransferSol(
+        source: final source,
+        destination: final destination,
+        amount: final amount,
       ):
         sse_encode_i_32(0, serializer);
-        sse_encode_box_autoadd_account_address(from, serializer);
-        sse_encode_box_autoadd_account_address(to, serializer);
-        sse_encode_box_autoadd_lamports(lamports, serializer);
-      case InstructionDraft_TokenTransferChecked(
+        sse_encode_box_autoadd_account_address(source, serializer);
+        sse_encode_box_autoadd_account_address(destination, serializer);
+        sse_encode_box_autoadd_lamports(amount, serializer);
+      case InstructionDraft_TransferChecked(
         tokenProgram: final tokenProgram,
         source: final source,
         mint: final mint,
@@ -3875,15 +3877,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_account_address(authority, serializer);
         sse_encode_box_autoadd_token_amount(amount, serializer);
         sse_encode_box_autoadd_token_decimals(decimals, serializer);
-      case InstructionDraft_CreateAssociatedTokenAccount(
-        payer: final payer,
-        owner: final owner,
+      case InstructionDraft_CreateIdempotent(
+        funder: final funder,
+        wallet: final wallet,
         tokenProgram: final tokenProgram,
         mint: final mint,
       ):
         sse_encode_i_32(2, serializer);
-        sse_encode_box_autoadd_account_address(payer, serializer);
-        sse_encode_box_autoadd_account_address(owner, serializer);
+        sse_encode_box_autoadd_account_address(funder, serializer);
+        sse_encode_box_autoadd_account_address(wallet, serializer);
         sse_encode_token_program(tokenProgram, serializer);
         sse_encode_box_autoadd_mint_account_address(mint, serializer);
     }

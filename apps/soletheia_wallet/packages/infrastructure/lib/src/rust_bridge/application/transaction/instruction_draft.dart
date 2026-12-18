@@ -21,12 +21,12 @@ part 'instruction_draft.freezed.dart';
 sealed class InstructionDraft with _$InstructionDraft {
   const InstructionDraft._();
 
-  const factory InstructionDraft.systemTransfer({
-    required AccountAddress from,
-    required AccountAddress to,
-    required Lamports lamports,
-  }) = InstructionDraft_SystemTransfer;
-  const factory InstructionDraft.tokenTransferChecked({
+  const factory InstructionDraft.transferSol({
+    required AccountAddress source,
+    required AccountAddress destination,
+    required Lamports amount,
+  }) = InstructionDraft_TransferSol;
+  const factory InstructionDraft.transferChecked({
     required TokenProgram tokenProgram,
     required TokenAccountAddress source,
     required MintAccountAddress mint,
@@ -34,11 +34,11 @@ sealed class InstructionDraft with _$InstructionDraft {
     required AccountAddress authority,
     required TokenAmount amount,
     required TokenDecimals decimals,
-  }) = InstructionDraft_TokenTransferChecked;
-  const factory InstructionDraft.createAssociatedTokenAccount({
-    required AccountAddress payer,
-    required AccountAddress owner,
+  }) = InstructionDraft_TransferChecked;
+  const factory InstructionDraft.createIdempotent({
+    required AccountAddress funder,
+    required AccountAddress wallet,
     required TokenProgram tokenProgram,
     required MintAccountAddress mint,
-  }) = InstructionDraft_CreateAssociatedTokenAccount;
+  }) = InstructionDraft_CreateIdempotent;
 }

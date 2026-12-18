@@ -11,12 +11,12 @@ void main() {
   }
 
   final feePayer = address(1);
-  final sender = address(2);
-  final recipient = address(3);
-  final solTransfer = InstructionDraft.systemTransfer(
-    from: sender,
-    to: recipient,
-    lamports: Lamports(BigInt.from(123)),
+  final solSource = address(2);
+  final solDestination = address(3);
+  final solTransfer = InstructionDraft.transferSol(
+    source: solSource,
+    destination: solDestination,
+    amount: Lamports(BigInt.from(123)),
   );
 
   test(
@@ -45,18 +45,18 @@ void main() {
         final mint = MintAccountAddress(address(4));
         final source = TokenAccountAddress(address(5));
         final destination = TokenAccountAddress(address(6));
-        final create = InstructionDraft.createAssociatedTokenAccount(
-          payer: feePayer,
-          owner: recipient,
+        final create = InstructionDraft.createIdempotent(
+          funder: feePayer,
+          wallet: solDestination,
           tokenProgram: program,
           mint: mint,
         );
-        final transfer = InstructionDraft.tokenTransferChecked(
+        final transfer = InstructionDraft.transferChecked(
           tokenProgram: program,
           source: source,
           mint: mint,
           destination: destination,
-          authority: sender,
+          authority: solSource,
           amount: TokenAmount(BigInt.from(1250000)),
           decimals: TokenDecimals(6),
         );
@@ -67,9 +67,9 @@ void main() {
         expect(draft.feePayer, feePayer);
         expect(draft.instructions, [create, transfer, solTransfer]);
         final checked =
-            draft.instructions[1] as TokenTransferCheckedInstructionDraft;
+            draft.instructions[1] as TransferCheckedInstructionDraft;
         expect(checked.tokenProgram, program);
-        expect(checked.authority, sender);
+        expect(checked.authority, solSource);
         expect(checked.amount.toDecimalString(checked.decimals), '1.25');
 
         final revised = checked.copyWith(amount: TokenAmount(BigInt.one));
