@@ -50,6 +50,7 @@ class TransferSolInstructionEditView extends ConsumerWidget {
                 ),
               ),
               TransferSolDestinationField(
+                source: form.source,
                 value: form.destination,
                 error: form.destinationError,
                 onChanged: model.editDestination,

@@ -206,6 +206,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   FungibleTokenHoldingReader Function(RpcEndpoint)? holdingReader,
   NftReader Function(RpcEndpoint)? nftReader,
   TransactionHistoryReader Function(RpcEndpoint)? historyReader,
+  TransferDestinationHistoryRepository? destinationHistory,
   TransactionReader Function(RpcEndpoint)? transactionReader,
   TransactionConfirmationReader? confirmationReader,
   AccountReader Function(RpcEndpoint)? accountReader,
@@ -227,6 +228,10 @@ Future<ProviderContainer> walletAccountTestContainer({
   addTearDown(store.close);
   final container = ProviderContainer.test(
     overrides: [
+      if (destinationHistory != null)
+        transferDestinationHistoryRepositoryProvider.overrideWithValue(
+          destinationHistory,
+        ),
       clusterProgressProvider.overrideWith((ref) => clusterProgress),
       vanitySearchRateProvider.overrideWith((ref) async => vanityRate),
       if (offchainReader != null)

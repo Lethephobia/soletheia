@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,15 +12,54 @@ import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/transaction_creation.dart';
 import 'package:soletheia/view/transaction_creation/transaction_creation_view_model.dart';
+import 'package:soletheia/view/transfer_sol_instruction_edit/transfer_sol_destination_tile.dart';
 import 'package:soletheia/wallet_account.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/wallet_account_test_container.dart';
 
+class _DestinationHistory implements TransferDestinationHistoryRepository {
+  final entries = <AccountAddress>[];
+  final updates = StreamController<List<AccountAddress>>.broadcast();
+  final reads = <(Cluster, AccountAddress)>[];
+  final removals = <(Cluster, AccountAddress, AccountAddress)>[];
+
+  @override
+  Stream<List<AccountAddress>> watchRecent(
+    Cluster cluster, {
+    required AccountAddress source,
+  }) async* {
+    reads.add((cluster, source));
+    yield [...entries];
+    yield* updates.stream;
+  }
+
+  @override
+  Future<void> record(
+    Cluster cluster, {
+    required AccountAddress source,
+    required AccountAddress destination,
+  }) async {
+    fail('Draft editing must not record a transfer.');
+  }
+
+  @override
+  Future<void> remove(
+    Cluster cluster, {
+    required AccountAddress source,
+    required AccountAddress destination,
+  }) async {
+    removals.add((cluster, source, destination));
+    entries.remove(destination);
+    updates.add([...entries]);
+  }
+}
+
 void main() {
   final first = AccountAddress(Uint8List(32)..last = 1);
   final second = AccountAddress(Uint8List(32)..last = 2);
   late ProviderContainer container;
+  late _DestinationHistory history;
 
   Future<void> openHistory(WidgetTester tester, double width) async {
     tester.view.devicePixelRatio = 1;
@@ -32,7 +73,12 @@ void main() {
         WalletAccount(address: address),
       );
     }
-    container = await walletAccountTestContainer(repository: repository);
+    history = _DestinationHistory();
+    addTearDown(history.updates.close);
+    container = await walletAccountTestContainer(
+      repository: repository,
+      destinationHistory: history,
+    );
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
@@ -622,6 +668,116 @@ void main() {
   });
 
   for (final width in [390.0, 900.0]) {
+    testWidgets('groups and filters SOL destinations at $width', (
+      tester,
+    ) async {
+      await openHistory(tester, width);
+      final recent = AccountAddress(Uint8List(32)..first = 100);
+      history.entries.addAll([recent, second, first]);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      final destination = fields.at(1);
+      final tiles = find.byType(TransferSolDestinationTile);
+      await tester.enterText(fields.last, '1.25');
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
+      expect(tiles, findsNWidgets(2));
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('My accounts'), findsOneWidget);
+      expect(find.text(second.toBase58()), findsOneWidget);
+      expect(
+        tester.getTopLeft(tiles.first).dy,
+        lessThan(tester.getTopLeft(tiles.last).dy),
+      );
+      await tester.enterText(destination, recent.toBase58().substring(0, 6));
+      await tester.pumpAndSettle();
+      expect(tiles, findsOneWidget);
+      expect(find.text('My accounts'), findsNothing);
+      expect(find.text(recent.toBase58()), findsOneWidget);
+      await tester.tap(tiles);
+      await tester.pumpAndSettle();
+      expect(tiles, findsNothing);
+      expect(
+        tester.widget<TextFormField>(destination).controller!.text,
+        recent.toBase58(),
+      );
+      expect(find.text('1.25'), findsOneWidget);
+      expect(history.reads, [(Cluster.mainnet, first)]);
+
+      await tester.enterText(destination, '');
+      await tester.pumpAndSettle();
+      history.updates.add([]);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent'), findsNothing);
+      expect(tiles, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(destination).controller!.text,
+        second.toBase58(),
+      );
+      expect(find.text('1.25'), findsOneWidget);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      final draft = container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!;
+      expect(
+        (draft.instructions.single as TransferSolInstructionDraft).destination,
+        second,
+      );
+    });
+
+    testWidgets('removes a recent destination without selecting it at $width', (
+      tester,
+    ) async {
+      await openHistory(tester, width);
+      final recent = AccountAddress(Uint8List(32)..first = 100);
+      history.entries.add(recent);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      final destination = find.byType(TextFormField).at(1);
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
+      final item = find.text(recent.toBase58());
+      if (width < 600) {
+        await tester.longPress(item);
+      } else {
+        await tester.tap(
+          item,
+          buttons: kSecondaryMouseButton,
+          kind: PointerDeviceKind.mouse,
+        );
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove from history'));
+      await tester.pumpAndSettle();
+      expect(history.removals, [(Cluster.mainnet, first, recent)]);
+      expect(
+        tester.widget<TextFormField>(destination).controller!.text,
+        isEmpty,
+      );
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
+      expect(item, findsNothing);
+      expect(find.text('My accounts'), findsOneWidget);
+      await tester.tap(find.byTooltip('Scan destination address'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileScanner), findsOneWidget);
+      expect(find.byType(TransferSolDestinationTile), findsNothing);
+    });
+
     testWidgets('scans only the SOL destination at $width', (tester) async {
       await openHistory(tester, width);
       await tester.tap(find.byTooltip('Create transaction'));
@@ -1015,6 +1171,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
     expect(container.read(provider.exists), isFalse);
+  });
+
+  testWidgets('keeps live suggestions reachable above the keyboard', (
+    tester,
+  ) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add instruction'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transfer SOL'));
+    await tester.pumpAndSettle();
+    final destination = find.byType(TextFormField).at(1);
+    await tester.tap(destination);
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsNothing);
+    expect(find.text('My accounts'), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+    addTearDown(tester.view.resetViewInsets);
+    history.updates.add([
+      for (var i = 3; i <= 7; i++) AccountAddress(Uint8List(32)..last = i),
+    ]);
+    await tester.pumpAndSettle();
+    final tiles = find.byType(TransferSolDestinationTile);
+    expect(tiles, findsNWidgets(6));
+    expect(tiles.first.hitTestable(), findsOneWidget);
+    await tester.drag(tiles.first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(tiles.last.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(tiles.last).dy, lessThanOrEqualTo(844 - 360));
+    await tester.tap(tiles.last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextFormField>(destination).controller!.text,
+      second.toBase58(),
+    );
+    expect(tiles, findsNothing);
   });
 
   testWidgets('keeps Max and the manual amount across layout changes', (

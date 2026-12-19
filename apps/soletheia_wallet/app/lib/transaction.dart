@@ -1,5 +1,6 @@
 export 'transaction/blockhash_expiration_reader.dart';
 export 'transaction/blockhash_reader.dart';
+export 'transaction/recent_transfer_destinations.dart';
 export 'transaction/transaction_builder.dart';
 export 'transaction/transaction_confirmation_reader.dart';
 export 'transaction/transaction_history_reader.dart';
