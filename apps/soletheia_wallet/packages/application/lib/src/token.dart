@@ -1,5 +1,7 @@
 export 'token/ae_ciphertext.dart';
 export 'token/ae_ciphertext_exception.dart';
+export 'token/associated_token_account_address_deriver.dart';
+export 'token/associated_token_account_address_deriver_exception.dart';
 export 'token/default_fungible_token_holding_reader.dart';
 export 'token/default_token_account_state.dart';
 export 'token/default_token_display_info_resolver.dart';

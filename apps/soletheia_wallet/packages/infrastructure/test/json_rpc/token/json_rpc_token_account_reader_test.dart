@@ -8,10 +8,14 @@ import 'package:application/token.dart';
 import 'package:bs58/bs58.dart';
 import 'package:http/http.dart' as http;
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:infrastructure/src/json_rpc/token/get_balance.dart';
 import 'package:test/test.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   final owner = AccountAddress(Uint8List(32));
   final ownerText = base58.encode(owner.bytes);
   const original = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
@@ -173,6 +177,8 @@ void main() {
 
   void watch({Duration interval = const Duration(minutes: 1)}) {
     final reader = JsonRpcTokenAccountReader(
+      associatedTokenAccountAddressDeriver:
+          const RustAssociatedTokenAccountAddressDeriver(),
       client: JsonRpcClient(endpoint, client: httpClient),
       webSocketClient: JsonRpcWebSocketClient(
         endpoint.replace(scheme: 'ws'),

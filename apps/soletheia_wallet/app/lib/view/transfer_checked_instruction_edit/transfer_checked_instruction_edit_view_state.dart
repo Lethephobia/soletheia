@@ -4,7 +4,7 @@ import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'transfer_checked_source.dart';
+import '../../transaction/instruction_mint.dart';
 
 part 'transfer_checked_instruction_edit_view_state.freezed.dart';
 
@@ -14,7 +14,7 @@ abstract class TransferCheckedInstructionEditViewState
   const TransferCheckedInstructionEditViewState._();
 
   const factory TransferCheckedInstructionEditViewState({
-    required AsyncValue<List<TransferCheckedSource>> sources,
+    required AsyncValue<List<InstructionMint>> sources,
     TransferCheckedInstructionDraft? original,
     MintAccountAddress? mint,
     TokenAccountAddress? source,
@@ -24,7 +24,7 @@ abstract class TransferCheckedInstructionEditViewState
     @Default(false) bool submitted,
   }) = _TransferCheckedInstructionEditViewState;
 
-  TransferCheckedSource? get selected {
+  InstructionMint? get selected {
     return sources.value
         ?.where((item) => item.mint.address == mint)
         .firstOrNull;

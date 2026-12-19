@@ -1,3 +1,4 @@
+export 'token/associated_token_account_address_deriver.dart';
 export 'token/fungible_token_holding_reader.dart';
 export 'token/fungible_token_holdings.dart';
 export 'token/metadata_uri_link.dart';

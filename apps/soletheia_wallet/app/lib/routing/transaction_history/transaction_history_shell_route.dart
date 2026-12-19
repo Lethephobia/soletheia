@@ -39,6 +39,9 @@ const _transactionHistoryShellRoute =
                 TypedGoRoute<TransferCheckedInstructionEditRoute>(
                   path: 'transfer-checked',
                 ),
+                TypedGoRoute<CreateIdempotentInstructionEditRoute>(
+                  path: 'create-idempotent',
+                ),
               ],
             ),
             TypedGoRoute<TransactionDetailRoute>(

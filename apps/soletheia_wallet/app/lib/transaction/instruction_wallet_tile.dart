@@ -2,11 +2,11 @@ import 'package:application/account.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
-import '../../l10n.dart';
+import '../account.dart';
+import '../l10n.dart';
 
-class TransferSolDestinationTile extends StatelessWidget {
-  const TransferSolDestinationTile({
+class InstructionWalletTile extends StatelessWidget {
+  const InstructionWalletTile({
     super.key,
     required this.address,
     required this.highlighted,
@@ -34,7 +34,7 @@ class TransferSolDestinationTile extends StatelessWidget {
       onTap: () => onSelected(address),
     );
     if (remove == null) return tile;
-    final label = AppLocalizations.of(context).transferSolDestinationRemove;
+    final label = AppLocalizations.of(context).instructionWalletRemove;
     return Semantics(
       customSemanticsActions: {
         CustomSemanticsAction(label: label): () => remove(address),

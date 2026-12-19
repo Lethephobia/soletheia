@@ -9,12 +9,14 @@ import 'pmp_program_idl_watch.dart';
 
 class PmpProgramIdlReader implements ProgramIdlReader {
   const PmpProgramIdlReader({
+    required this.metadataAddressDeriver,
     required this.client,
     required this.webSocketClient,
     required this.httpClient,
     this.config = const PmpProgramIdlReaderConfig(),
   });
 
+  final MetadataAddressDeriver metadataAddressDeriver;
   final JsonRpcClient client;
   final JsonRpcWebSocketClient webSocketClient;
   final http.Client httpClient;
@@ -31,6 +33,7 @@ class PmpProgramIdlReader implements ProgramIdlReader {
   ) {
     if (programs.isEmpty) return Stream.value(const {});
     return PmpProgramIdlWatch(
+      metadataAddressDeriver,
       client,
       webSocketClient,
       httpClient,

@@ -2,9 +2,7 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:bs58/bs58.dart';
 import 'package:collection/collection.dart';
-import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
 import '../json_rpc_account_data.dart';
 import 'mint_extension_decoder.dart';
@@ -20,22 +18,6 @@ class MetadataAccount {
   Uint8List get bytes => account.bytes;
 
   static const metaplex = TokenMetadataSource.metaplexProgramId;
-
-  static Future<String> metaplexAddress(
-    MintAccountAddress mint, {
-    bool edition = false,
-  }) async {
-    final (address, _) = await getProgramDerivedAddress(
-      programAddress: const Address(metaplex),
-      seeds: [
-        'metadata',
-        base58.decode(metaplex),
-        mint.value.bytes,
-        if (edition) 'edition',
-      ],
-    );
-    return address.value;
-  }
 
   MintAccount? readMint() {
     if (account.executable) return null;

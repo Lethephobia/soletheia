@@ -1,14 +1,12 @@
-import 'package:application/account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_address_avatar.dart';
 import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../routing/root.dart';
-import '../../transaction/transfer_field_avatar.dart';
-import 'transfer_sol_destination_field.dart';
+import '../../transaction/instruction_wallet_field.dart';
+import '../../transaction/transaction_wallet_address.dart';
+import 'transfer_sol_destination_error.dart';
 import 'transfer_sol_instruction_edit_view_model.dart';
 
 class TransferSolInstructionEditView extends ConsumerWidget {
@@ -43,52 +41,45 @@ class TransferSolInstructionEditView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 16,
             children: [
-              TextFormField(
-                initialValue: form.source.toBase58(),
-                readOnly: true,
-                maxLines: null,
-                decoration: InputDecoration(
-                  labelText: l10n.transferSolInstructionSource,
-                  prefixIcon: TransferFieldAvatar(
-                    child: AccountAddressAvatar(address: form.source),
-                  ),
-                  helperText: switch (form.balance?.value) {
-                    final balance? => l10n.transferSolInstructionBalance(
-                      formatDecimal(
-                        balance.toSol().toDecimalString(),
-                        l10n.localeName,
-                      ),
+              TransactionWalletAddress(
+                label: l10n.transferSolInstructionSource,
+                address: form.source,
+                supportingText: switch (form.balance?.value) {
+                  final balance? => l10n.transferSolInstructionBalance(
+                    formatDecimal(
+                      balance.toSol().toDecimalString(),
+                      l10n.localeName,
                     ),
-                    null => l10n.transferSolInstructionBalancePending,
-                  },
-                  suffixIcon: form.balance?.hasError == true
-                      ? Center(
-                          widthFactor: 1,
-                          child: SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              semanticsLabel: l10n.tokenBalancesRefreshing,
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
+                  ),
+                  null => l10n.transferSolInstructionBalancePending,
+                },
+                trailing: form.balance?.hasError == true
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: l10n.tokenBalancesRefreshing,
+                        ),
+                      )
+                    : null,
               ),
-              TransferSolDestinationField(
+              InstructionWalletField(
+                includeSource: false,
                 source: form.source,
                 value: form.destination,
                 address: form.validatedDestination.address,
-                error: form.destinationError,
-                onChanged: model.editDestination,
-                onScan: () async {
-                  FocusScope.of(context).unfocus();
-                  final address = await const ScanRoute(addressOnly: true)
-                      .push<AccountAddress>(context);
-                  if (context.mounted && address != null) {
-                    model.editDestination(address.toBase58());
-                  }
+                label: l10n.transferSolInstructionDestination,
+                helper: l10n.transferSolInstructionRequired,
+                scanTooltip: l10n.transferSolInstructionScanDestination,
+                clearTooltip: l10n.transferInstructionClearDestination,
+                error: switch (form.destinationError) {
+                  TransferSolDestinationError.invalidAddress =>
+                    l10n.transferSolInstructionInvalidDestination,
+                  TransferSolDestinationError.sameAsSource =>
+                    l10n.transferSolInstructionMaxToSelf,
+                  null => null,
                 },
+                onChanged: model.editDestination,
               ),
               TextFormField(
                 key: ValueKey(form.isMax),

@@ -1,14 +1,17 @@
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../token.dart';
-import '../../wallet_account/current_wallet_account_network_query.dart';
-import 'transfer_checked_source.dart';
+import '../token.dart';
+import '../wallet_account/current_wallet_account_network_query.dart';
+import 'instruction_mint.dart';
 
-part 'transfer_checked_sources.g.dart';
+part 'instruction_mints.g.dart';
 
 @riverpod
-FutureOr<List<TransferCheckedSource>> transferCheckedSources(Ref ref) {
+FutureOr<List<InstructionMint>> instructionMints(
+  Ref ref, {
+  required bool includeFrozen,
+}) {
   final query = ref
       .watch(currentWalletAccountNetworkQueryProvider)
       .requireValue;
@@ -21,14 +24,14 @@ FutureOr<List<TransferCheckedSource>> transferCheckedSources(Ref ref) {
         tokenDisplayInfosProvider(TokenDisplayInfoQuery(query.cluster, mints)),
       )
       .value;
-  final sources = <TransferCheckedSource>[];
+  final sources = <InstructionMint>[];
   for (final holding in holdings) {
     final mint = holding.mintAccount;
     final accounts = holding.accounts.where((account) {
       return account.owner == query.address &&
           account.program == mint.program &&
           account.mint == mint.address &&
-          !account.frozen;
+          (includeFrozen || !account.frozen);
     }).toList();
     if (accounts.isEmpty) continue;
     sources.add((

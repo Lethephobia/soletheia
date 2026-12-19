@@ -8,11 +8,15 @@ import 'package:application/program.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/pmp.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 import '../../support/account_rpc_fixture.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const pmp = 'ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S';
   const programId = 'Memo4c2pN8afCj432Lb7RMVKi9PbQnnW7ewFFaV3oAH';
   final program = AccountAddress.fromBase58(programId);
@@ -37,6 +41,7 @@ void main() {
 
   Stream<ProgramIdl?> watch() {
     return PmpProgramIdlReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: rpc.client,
       webSocketClient: rpc,
       httpClient: documents,
@@ -91,6 +96,7 @@ void main() {
 
   test('batches candidate accounts across programs and refreshes only the affected program', () async {
     final reader = PmpProgramIdlReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: rpc.client,
       webSocketClient: rpc,
       httpClient: documents,

@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:collection/collection.dart';
-import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
 import '../../json_rpc/json_rpc_account_data.dart';
 import 'pmp_document_bytes.dart';
@@ -12,20 +11,6 @@ abstract final class AnchorIdlAccount {
   static const _discriminator = [24, 70, 98, 191, 58, 144, 123, 158];
   static const _headerLength = 44;
   static const _zlib = 2;
-
-  static Future<String> address(AccountAddress program) async {
-    final owner = Address(program.toBase58());
-    final (base, _) = await getProgramDerivedAddress(
-      programAddress: owner,
-      seeds: const [],
-    );
-    final address = await createAddressWithSeed(
-      baseAddress: base,
-      programAddress: owner,
-      seed: 'anchor:idl',
-    );
-    return address.value;
-  }
 
   static ({AccountAddress? authority, String text})? read(
     AccountAddress program,

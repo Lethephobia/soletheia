@@ -3,11 +3,18 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:application/token.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:infrastructure/src/json_rpc/account/account_decoder.dart';
 import 'package:infrastructure/src/json_rpc/json_rpc_account_data.dart';
 import 'package:test/test.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
+  const decoder = AccountDecoder(
+    RustAssociatedTokenAccountAddressDeriver(),
+  );
   const system = '11111111111111111111111111111111';
   final owner = AccountAddress.fromBase58(system);
   final mint = MintAccountAddress(
@@ -35,7 +42,7 @@ void main() {
     'keeps system-owned data and recognizes executable accounts first',
     () async {
       final bytes = Uint8List(80)..last = 4;
-      final account = await AccountDecoder.read(info(system, bytes));
+      final account = await decoder.read(info(system, bytes));
       expect(
         account,
         Account.system(
@@ -52,7 +59,7 @@ void main() {
       expect(account.data.bytes.last, 4);
       expect(account.data.space, 80);
       expect(
-        await AccountDecoder.read(info(system, bytes, executable: true)),
+        await decoder.read(info(system, bytes, executable: true)),
         isA<ProgramAccountVariant>(),
       );
     },
@@ -71,7 +78,7 @@ void main() {
         for (var i = 0; i < count; i++) {
           bytes.setAll(3 + i * 32, signers[i].bytes);
         }
-        final account = await AccountDecoder.read(
+        final account = await decoder.read(
           info(program.programId, bytes),
         ) as DataAccountVariant;
         final payload = (account.value as TokenMultisigAccountVariant).value;
@@ -90,7 +97,7 @@ void main() {
         ..[44] = 9
         ..[45] = 1;
       bytes.fillRange(36, 44, 255);
-      final account = await AccountDecoder.read(
+      final account = await decoder.read(
         info(program.programId, bytes),
       ) as DataAccountVariant;
       final payload = (account.value as MintAccountVariant).value;
@@ -122,7 +129,7 @@ void main() {
           bytes[165] = 2;
           bytes[166] = 7; // ImmutableOwner, zero-length extension.
         }
-        final account = await AccountDecoder.read(
+        final account = await decoder.read(
           info(program.programId, bytes, key: ata),
         ) as DataAccountVariant;
         final payload = (account.value as TokenAccountVariant).value;
@@ -163,7 +170,7 @@ void main() {
           bytes[165] = 2;
           bytes[166] = 7;
         }
-        final account = await AccountDecoder.read(
+        final account = await decoder.read(
           info(program.programId, bytes),
         ) as DataAccountVariant;
         final payload = (account.value as TokenAccountVariant).value;
@@ -181,7 +188,7 @@ void main() {
           ..[108] = 1
           ..fillRange(113, 121, 0xff)
           ..fillRange(133, 165, 0xff);
-        final account = await AccountDecoder.read(
+        final account = await decoder.read(
           info(program.programId, bytes),
         ) as DataAccountVariant;
         final payload = (account.value as TokenAccountVariant).value;
@@ -190,7 +197,7 @@ void main() {
 
         for (final offset in [109, 129]) {
           final invalid = Uint8List.fromList(bytes)..[offset + 1] = 1;
-          final result = await AccountDecoder.read(
+          final result = await decoder.read(
             info(program.programId, invalid),
           ) as DataAccountVariant;
           expect(result.value, isA<OtherDataAccountVariant>());
@@ -226,7 +233,7 @@ void main() {
           ])
           ..[45] = 1
           ..[165] = 1;
-    final account = await AccountDecoder.read(
+    final account = await decoder.read(
       info(TokenProgram.token2022.programId, bytes),
     ) as DataAccountVariant;
     final payload = (account.value as MintAccountVariant).value;
@@ -258,7 +265,7 @@ void main() {
         0,
         1,
       ]);
-      final account = await AccountDecoder.read(
+      final account = await decoder.read(
         info(TokenMetadataSource.metaplexProgramId, bytes),
       ) as DataAccountVariant;
       final payload = (account.value as TokenMetadataAccountVariant).value;
@@ -293,7 +300,7 @@ void main() {
         ),
         (address.toBase58(), Uint8List(82)..[45] = 1),
       ]) {
-        final account = await AccountDecoder.read(info(owner, bytes));
+        final account = await decoder.read(info(owner, bytes));
         expect(
           (account as DataAccountVariant).value,
           isA<OtherDataAccountVariant>(),
@@ -318,7 +325,7 @@ void main() {
         (TokenProgram.original.programId, 355, [1, 12, 1]),
       ]) {
         final bytes = Uint8List(length)..setAll(0, header);
-        final account = await AccountDecoder.read(info(program, bytes));
+        final account = await decoder.read(info(program, bytes));
         expect(
           (account as DataAccountVariant).value,
           isA<OtherDataAccountVariant>(),

@@ -12,7 +12,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 flutter_rust_bridge = "=2.13.0"
 bip39 = { version = "3.0.0", features = ["all-languages", "zeroize"] }
 getrandom = { version = "0.4", features = ["std"] }
-solana-address = "2.9.1"
+solana-address = { version = "2.9.1", features = ["curve25519", "decode"] }
 solana-derivation-path = "3.0.0"
 solana-keypair = { version = "4.0.0", features = ["seed-derivable"] }
 solana-hash = "4"

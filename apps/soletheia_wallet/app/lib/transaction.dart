@@ -1,5 +1,9 @@
 export 'transaction/blockhash_expiration_reader.dart';
 export 'transaction/blockhash_reader.dart';
+export 'transaction/instruction_mint.dart';
+export 'transaction/instruction_mints.dart';
+export 'transaction/instruction_suggestions.dart';
+export 'transaction/instruction_wallet_field.dart';
 export 'transaction/recent_transfer_destinations.dart';
 export 'transaction/transaction_builder.dart';
 export 'transaction/transaction_confirmation_reader.dart';
@@ -11,5 +15,6 @@ export 'transaction/transaction_sender.dart';
 export 'transaction/transaction_signer.dart';
 export 'transaction/transaction_simulator.dart';
 export 'transaction/transaction_submission_tracker.dart';
+export 'transaction/transaction_wallet_address.dart';
 export 'transaction/transfer_destination_history_repository.dart';
 export 'transaction/transfer_field_avatar.dart';

@@ -2,19 +2,17 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
 import '../json_rpc_account_data.dart';
 import 'token_multisig_account_decoder.dart';
 
 class TokenAccountDecoder {
-  TokenAccountDecoder(this.program);
+  TokenAccountDecoder(this.program, this.addressDeriver);
 
   final TokenProgram program;
-  static const _associatedTokenProgram = Address(
-    'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
-  );
-  final _associated = <(AccountAddress, MintAccountAddress), String>{};
+  final AssociatedTokenAccountAddressDeriver addressDeriver;
+  final _associated =
+      <(AccountAddress, MintAccountAddress), TokenAccountAddress>{};
 
   Future<TokenAccount?> read(JsonRpcAccountData account) async {
     if (account.executable || account.owner != program.address) return null;
@@ -42,11 +40,12 @@ class TokenAccountDecoder {
     final mint = MintAccountAddress(
       AccountAddress(Uint8List.sublistView(bytes, 0, 32)),
     );
-    final associated = _associated[(owner, mint)] ??=
-        (await getProgramDerivedAddress(
-          programAddress: _associatedTokenProgram,
-          seeds: [owner.bytes, program.address.bytes, mint.value.bytes],
-        )).$1.value;
+    final associated = _associated[(owner, mint)] ??= await addressDeriver
+        .derive(
+          wallet: owner,
+          tokenProgram: program,
+          mint: mint,
+        );
     return TokenAccount(
       address: TokenAccountAddress(account.address),
       lamports: account.lamports,
@@ -64,7 +63,7 @@ class TokenAccountDecoder {
       program: program,
       mint: mint,
       amount: TokenAmount(_u64(data, 64)),
-      isAssociated: account.address.toBase58() == associated,
+      isAssociated: account.address == associated.value,
     );
   }
 

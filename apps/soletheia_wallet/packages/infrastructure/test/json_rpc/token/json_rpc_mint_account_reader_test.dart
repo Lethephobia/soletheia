@@ -8,6 +8,7 @@ import 'package:bs58/bs58.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 class _Socket extends JsonRpcWebSocketClient {
@@ -39,6 +40,9 @@ class _Socket extends JsonRpcWebSocketClient {
 }
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const program = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
   const metaplex = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
   final mint = MintAccountAddress(AccountAddress(Uint8List(32)));
@@ -215,6 +219,7 @@ void main() {
       );
     });
     final reader = JsonRpcMintAccountReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
       webSocketClient: socket,
     );
@@ -377,6 +382,7 @@ void main() {
       );
     });
     final reader = JsonRpcMintAccountReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
       webSocketClient: socket,
     );
@@ -440,6 +446,7 @@ void main() {
         );
       });
       final reader = JsonRpcMintAccountReader(
+        metadataAddressDeriver: const RustMetadataAddressDeriver(),
         client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
         webSocketClient: socket,
       );
@@ -510,6 +517,7 @@ void main() {
           );
         });
         final reader = JsonRpcMintAccountReader(
+          metadataAddressDeriver: const RustMetadataAddressDeriver(),
           client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
           webSocketClient: socket,
         );
@@ -578,6 +586,7 @@ void main() {
       );
     });
     final reader = JsonRpcMintAccountReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
       webSocketClient: _Socket(),
       config: const JsonRpcMintAccountReaderConfig(
@@ -622,6 +631,7 @@ void main() {
       );
     });
     final reader = JsonRpcMintAccountReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
       webSocketClient: _Socket(),
     );

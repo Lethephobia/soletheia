@@ -1,18 +1,22 @@
 import 'package:application/account.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../network.dart';
-import '../../transaction.dart';
-import '../../wallet_account.dart';
-import 'transfer_sol_destination_view_state.dart';
+import '../network.dart';
+import '../wallet_account.dart';
+import 'instruction_wallet_view_state.dart';
+import 'recent_transfer_destinations.dart';
+import 'transfer_destination_history_repository.dart';
 
-part 'transfer_sol_destination_view_model.g.dart';
+part 'instruction_wallet_view_model.g.dart';
 
 @riverpod
-class TransferSolDestinationViewModel
-    extends _$TransferSolDestinationViewModel {
+class InstructionWalletViewModel extends _$InstructionWalletViewModel {
   @override
-  TransferSolDestinationViewState build(AccountAddress source, String query) {
+  InstructionWalletViewState build(
+    AccountAddress source,
+    String query, {
+    required bool includeSource,
+  }) {
     final cluster = ref.watch(currentClusterProvider).value;
     final history = cluster == null
         ? null
@@ -23,13 +27,13 @@ class TransferSolDestinationViewModel
     };
     final input = query.trim();
     bool matches(AccountAddress address) {
-      if (address == source) return false;
+      if (!includeSource && address == source) return false;
       if (input.isEmpty) return true;
       final text = address.toBase58();
       return text != input && text.contains(input);
     }
 
-    return TransferSolDestinationViewState(
+    return InstructionWalletViewState(
       recent: [
         for (final address in history?.value ?? const <AccountAddress>[])
           if (!owned.contains(address) && matches(address)) address,

@@ -2,9 +2,9 @@ import 'package:application/account.dart';
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
 import '../../l10n.dart';
 import '../../routing/root.dart';
+import '../../transaction/transaction_wallet_address.dart';
 import '../settings/settings_list_tile.dart';
 
 class TransactionCreationSettings extends StatelessWidget {
@@ -25,7 +25,6 @@ class TransactionCreationSettings extends StatelessWidget {
     final heading = theme.textTheme.titleSmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final payer = feePayer;
     final settings = config;
     final fee = settings?.priorityFee;
     final heap = settings?.heapSize;
@@ -79,30 +78,10 @@ class TransactionCreationSettings extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.transactionCreationFeePayer, style: heading),
-        const SizedBox(height: 8),
-        if (payer == null)
-          const Center(child: CircularProgressIndicator())
-        else
-          Material(
-            color: colors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                spacing: 16,
-                children: [
-                  AccountAddressAvatar(address: payer),
-                  Expanded(
-                    child: Text(
-                      payer.toBase58(),
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        TransactionWalletAddress(
+          label: l10n.transactionCreationFeePayer,
+          address: feePayer,
+        ),
         const SizedBox(height: 24),
         Text(l10n.transactionCreationMessageConfig, style: heading),
         const SizedBox(height: 8),

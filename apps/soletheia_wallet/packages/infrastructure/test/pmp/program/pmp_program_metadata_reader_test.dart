@@ -8,11 +8,15 @@ import 'package:application/program.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/pmp.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 import '../../support/account_rpc_fixture.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const pmp = 'ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S';
   final memo = AccountAddress.fromBase58(
     'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
@@ -29,6 +33,7 @@ void main() {
     Duration interval = const Duration(days: 1),
   }) {
     return PmpProgramMetadataReader(
+      metadataAddressDeriver: const RustMetadataAddressDeriver(),
       client: rpc.client,
       webSocketClient: rpc,
       httpClient: documents,

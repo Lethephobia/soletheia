@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../account/account.dart';
+import '../../transaction/instruction_mints.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
 import 'transfer_checked_instruction_edit_view_state.dart';
-import 'transfer_checked_sources.dart';
 
 part 'transfer_checked_instruction_edit_view_model.g.dart';
 
@@ -28,7 +28,10 @@ class TransferCheckedInstructionEditViewModel
       if (instruction is! TransferCheckedInstructionDraft) return null;
       original = instruction;
     }
-    final sources = ref.listen(transferCheckedSourcesProvider, (_, next) {
+    final sources = ref.listen(instructionMintsProvider(includeFrozen: false), (
+      _,
+      next,
+    ) {
       state = state?.copyWith(sources: next);
     });
     final destination = original?.destination.value.toBase58() ?? '';

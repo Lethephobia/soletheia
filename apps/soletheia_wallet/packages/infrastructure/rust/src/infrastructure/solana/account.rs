@@ -1,0 +1,3 @@
+mod solana_metadata_address_deriver;
+
+pub use solana_metadata_address_deriver::SolanaMetadataAddressDeriver;

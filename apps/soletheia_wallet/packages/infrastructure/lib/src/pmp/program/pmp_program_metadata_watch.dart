@@ -12,10 +12,10 @@ import 'pmp_document_cache.dart';
 import 'pmp_program_metadata_reader_config.dart';
 import 'pmp_record.dart';
 import 'pmp_security_document.dart';
-import 'pmp_seed.dart';
 
 class PmpProgramMetadataWatch {
   PmpProgramMetadataWatch(
+    this.metadataAddressDeriver,
     this.client,
     JsonRpcWebSocketClient socket,
     http.Client httpClient,
@@ -24,12 +24,18 @@ class PmpProgramMetadataWatch {
   ) : watch = JsonRpcAccountWatch(socket, config.refreshInterval),
       documents = PmpDocumentCache(httpClient, config.httpTimeout);
 
+  final MetadataAddressDeriver metadataAddressDeriver;
   final JsonRpcClient client;
   final Set<AccountAddress> programs;
   final JsonRpcAccountWatch<Map<AccountAddress, ProgramMetadata>> watch;
   final PmpDocumentCache documents;
   late final _pdas = Future.wait(
-    programs.map((program) => PmpRecord.address(program, PmpSeed.security)),
+    programs.map(
+      (program) async => (await metadataAddressDeriver.derivePmpRecord(
+        program,
+        PmpSeed.security,
+      )).toBase58(),
+    ),
   );
   final _records = <String, PmpRecord>{};
   final _accounts = <String, JsonRpcAccountData?>{};

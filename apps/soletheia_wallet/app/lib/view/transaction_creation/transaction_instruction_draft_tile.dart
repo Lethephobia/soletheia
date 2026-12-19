@@ -25,7 +25,13 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final model = ref.read(transactionCreationViewModelProvider.notifier);
-    final (program, title, source, address, amount) = switch (instruction) {
+    final (
+      program,
+      title,
+      firstAddress,
+      secondAddress,
+      amount,
+    ) = switch (instruction) {
       TransferSolInstructionDraft(
         :final source,
         :final destination,
@@ -34,8 +40,8 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
         (
           l10n.transactionCreationSystemProgram,
           l10n.transactionCreationTransferSol,
-          source,
-          destination,
+          source.toBase58(),
+          destination.toBase58(),
           switch (amount) {
             FixedTransferSolAmount(:final lamports) =>
               l10n.tokenAmountWithSymbol(
@@ -61,15 +67,15 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
             TokenProgram.token2022 => l10n.transactionCreationToken2022,
           },
           l10n.transactionCreationTransferChecked,
-          source.value,
-          destination.value,
+          source.value.toBase58(),
+          destination.value.toBase58(),
           formatDecimal(amount.toDecimalString(decimals), l10n.localeName),
         ),
-      CreateIdempotentInstructionDraft(:final wallet) => (
+      CreateIdempotentInstructionDraft(:final wallet, :final mint) => (
         l10n.transactionCreationAssociatedTokenProgram,
         l10n.transactionCreationCreateIdempotent,
-        null,
-        wallet,
+        l10n.transactionCreationWalletAddress(wallet.toBase58()),
+        l10n.transactionCreationMintAddress(mint.value.toBase58()),
         null,
       ),
     };
@@ -131,19 +137,20 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
         subtitle: Row(
           spacing: 4,
           children: [
-            if (source != null) ...[
-              Expanded(
-                child: Text(
-                  source.toBase58(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const Icon(Icons.arrow_forward, size: 16),
-            ],
             Expanded(
               child: Text(
-                address.toBase58(),
+                firstAddress,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (instruction is CreateIdempotentInstructionDraft)
+              const SizedBox(width: 16)
+            else
+              const Icon(Icons.arrow_forward, size: 16),
+            Expanded(
+              child: Text(
+                secondAddress,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -158,7 +165,10 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
             TransferCheckedInstructionEditRoute(index: index)
                 .push<void>(context);
           },
-          CreateIdempotentInstructionDraft() => null,
+          CreateIdempotentInstructionDraft() => () {
+            CreateIdempotentInstructionEditRoute(index: index)
+                .push<void>(context);
+          },
         },
         trailing: LayoutBuilder(
           builder: (context, constraints) {

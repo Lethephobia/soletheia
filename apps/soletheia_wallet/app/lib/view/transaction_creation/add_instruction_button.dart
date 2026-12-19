@@ -44,7 +44,11 @@ class AddInstructionButton extends StatelessWidget {
             (
               label: l10n.transactionCreationCreateIdempotent,
               icon: Icons.add_card,
-              onPressed: null,
+              onPressed: () {
+                const CreateIdempotentInstructionEditRoute().push<void>(
+                  context,
+                );
+              },
             ),
           ],
         ),

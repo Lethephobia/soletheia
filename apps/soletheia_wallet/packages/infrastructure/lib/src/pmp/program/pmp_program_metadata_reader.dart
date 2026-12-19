@@ -9,12 +9,14 @@ import 'pmp_program_metadata_watch.dart';
 
 class PmpProgramMetadataReader implements ProgramMetadataReader {
   const PmpProgramMetadataReader({
+    required this.metadataAddressDeriver,
     required this.client,
     required this.webSocketClient,
     required this.httpClient,
     this.config = const PmpProgramMetadataReaderConfig(),
   });
 
+  final MetadataAddressDeriver metadataAddressDeriver;
   final JsonRpcClient client;
   final JsonRpcWebSocketClient webSocketClient;
   final http.Client httpClient;
@@ -26,6 +28,7 @@ class PmpProgramMetadataReader implements ProgramMetadataReader {
   ) {
     if (programs.isEmpty) return Stream.value(const {});
     return PmpProgramMetadataWatch(
+      metadataAddressDeriver,
       client,
       webSocketClient,
       httpClient,

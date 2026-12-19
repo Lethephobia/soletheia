@@ -1,5 +1,9 @@
 rust_input: >-
   crate::api::init,
+  crate::api::account::derive_anchor_idl_address,
+  crate::api::account::derive_metaplex_metadata_address,
+  crate::api::account::derive_pmp_record_address,
+  crate::api::token::derive_associated_token_account_address,
   crate::api::transaction::build_transaction,
   crate::api::transaction::sign_transaction,
   crate::api::vanity::measure_vanity_search_rate,

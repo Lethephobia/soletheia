@@ -167,6 +167,13 @@ void main() {
         );
         expect(addresses[bytes[headers + 4]], program.address);
         final payload = headers + 8;
+        final associated =
+            await const RustAssociatedTokenAccountAddressDeriver().derive(
+              wallet: solDestination,
+              mint: mint,
+              tokenProgram: program,
+            );
+        expect(addresses[bytes[payload + 1]], associated.value);
         expect(addresses[bytes[payload + 5]], program.address);
         expect(bytes[payload + 6], 1); // CreateIdempotent.
         final checkedAccounts = payload + 7;

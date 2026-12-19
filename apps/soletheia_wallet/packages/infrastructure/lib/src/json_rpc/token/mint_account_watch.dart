@@ -16,8 +16,15 @@ import 'simulate_metadata_emit.dart';
 import 'token_account_rpc.dart';
 
 class MintAccountWatch {
-  MintAccountWatch(this.client, this.socket, this.config, this.mints);
+  MintAccountWatch(
+    this.metadataAddressDeriver,
+    this.client,
+    this.socket,
+    this.config,
+    this.mints,
+  );
 
+  final MetadataAddressDeriver metadataAddressDeriver;
   final JsonRpcClient client;
   final JsonRpcWebSocketClient socket;
   final JsonRpcMintAccountReaderConfig config;
@@ -26,7 +33,11 @@ class MintAccountWatch {
     for (final mint in mints) mint: mint.value.toBase58(),
   };
   late final _pdaFuture = Future.wait(
-    mints.map(MetadataAccount.metaplexAddress),
+    mints.map(
+      (mint) async =>
+          (await metadataAddressDeriver.deriveMetaplexMetadata(mint))
+              .toBase58(),
+    ),
   );
   final _accounts = <String, MetadataAccount?>{};
   final _emitted = <MintAccountAddress, TokenMetadata?>{};
@@ -142,7 +153,10 @@ class MintAccountWatch {
             baseMint.supply.value <= BigInt.one) {
           editions[mint] = await _editionAddresses.putIfAbsent(
             mint,
-            () => MetadataAccount.metaplexAddress(mint, edition: true),
+            () async => (await metadataAddressDeriver.deriveMetaplexMetadata(
+              mint,
+              edition: true,
+            )).toBase58(),
           );
         }
       }

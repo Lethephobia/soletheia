@@ -11,7 +11,11 @@ import '../token/token_account_decoder.dart';
 import '../token/token_multisig_account_decoder.dart';
 
 class AccountDecoder {
-  static Future<Account> read(
+  const AccountDecoder(this.addressDeriver);
+
+  final AssociatedTokenAccountAddressDeriver addressDeriver;
+
+  Future<Account> read(
     JsonRpcAccountData info, {
     ProgramData? programData,
   }) async {
@@ -48,7 +52,7 @@ class AccountDecoder {
     return Account.data(await _readData(info));
   }
 
-  static Future<DataAccount> _readData(JsonRpcAccountData info) async {
+  Future<DataAccount> _readData(JsonRpcAccountData info) async {
     final bytes = info.data.bytes;
     final raw = MetadataAccount(info);
     for (final program in TokenProgram.values) {
@@ -57,7 +61,10 @@ class AccountDecoder {
       if (multisig != null) return DataAccount.tokenMultisig(multisig);
       final mint = raw.readMint();
       if (mint != null) return DataAccount.mint(mint);
-      final token = await TokenAccountDecoder(program).read(info);
+      final token = await TokenAccountDecoder(
+        program,
+        addressDeriver,
+      ).read(info);
       if (token != null) return DataAccount.token(token);
       break;
     }

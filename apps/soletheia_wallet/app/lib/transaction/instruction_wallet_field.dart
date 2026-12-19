@@ -4,40 +4,48 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_address_avatar.dart';
-import '../../l10n.dart';
-import '../../responsive.dart';
-import '../../transaction/transfer_field_avatar.dart';
-import 'transfer_sol_destination_error.dart';
-import 'transfer_sol_destination_suggestions.dart';
-import 'transfer_sol_destination_view_model.dart';
+import '../account/account_address_avatar.dart';
+import '../l10n.dart';
+import '../responsive.dart';
+import '../routing/root.dart';
+import 'instruction_wallet_suggestions.dart';
+import 'instruction_wallet_view_model.dart';
+import 'transfer_field_avatar.dart';
 
-class TransferSolDestinationField extends ConsumerStatefulWidget {
-  const TransferSolDestinationField({
+class InstructionWalletField extends ConsumerStatefulWidget {
+  const InstructionWalletField({
     super.key,
     required this.source,
     required this.value,
     required this.address,
     required this.error,
     required this.onChanged,
-    required this.onScan,
+    required this.includeSource,
+    required this.label,
+    required this.helper,
+    required this.scanTooltip,
+    required this.clearTooltip,
   });
 
   final AccountAddress source;
   final String value;
   final AccountAddress? address;
-  final TransferSolDestinationError? error;
+  final String? error;
   final ValueChanged<String> onChanged;
-  final VoidCallback onScan;
+  final bool includeSource;
+  final String label;
+  final String helper;
+  final String scanTooltip;
+  final String clearTooltip;
 
   @override
-  ConsumerState<TransferSolDestinationField> createState() {
-    return _TransferSolDestinationFieldState();
+  ConsumerState<InstructionWalletField> createState() {
+    return _InstructionWalletFieldState();
   }
 }
 
-class _TransferSolDestinationFieldState
-    extends ConsumerState<TransferSolDestinationField> {
+class _InstructionWalletFieldState
+    extends ConsumerState<InstructionWalletField> {
   late final _controller = TextEditingController(text: widget.value);
   final _focus = FocusNode();
   final _overlay = OverlayPortalController();
@@ -53,7 +61,7 @@ class _TransferSolDestinationFieldState
   }
 
   @override
-  void didUpdateWidget(TransferSolDestinationField oldWidget) {
+  void didUpdateWidget(InstructionWalletField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_controller.text != widget.value) {
       _controller.text = widget.value;
@@ -94,9 +102,10 @@ class _TransferSolDestinationFieldState
   }
 
   Future<void> _remove(AccountAddress address) async {
-    final provider = transferSolDestinationViewModelProvider(
+    final provider = instructionWalletViewModelProvider(
       widget.source,
       widget.value,
+      includeSource: widget.includeSource,
     );
     try {
       await ref.read(provider.notifier).remove(address);
@@ -105,7 +114,7 @@ class _TransferSolDestinationFieldState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context).transferSolDestinationRemoveError,
+            AppLocalizations.of(context).instructionWalletRemoveError,
           ),
         ),
       );
@@ -130,7 +139,7 @@ class _TransferSolDestinationFieldState
           child: ListTile(
             leading: const Icon(Icons.delete_outline),
             title: Text(
-              AppLocalizations.of(context).transferSolDestinationRemove,
+              AppLocalizations.of(context).instructionWalletRemove,
             ),
             onTap: () => Navigator.pop(context, true),
           ),
@@ -144,7 +153,11 @@ class _TransferSolDestinationFieldState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(
-      transferSolDestinationViewModelProvider(widget.source, widget.value),
+      instructionWalletViewModelProvider(
+        widget.source,
+        widget.value,
+        includeSource: widget.includeSource,
+      ),
     );
     final options = [...state.recent, ...state.accounts];
     final field = TextFormField(
@@ -161,7 +174,7 @@ class _TransferSolDestinationFieldState
       keyboardType: TextInputType.visiblePassword,
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: l10n.transferSolInstructionDestination,
+        labelText: widget.label,
         prefixIcon: switch (widget.address) {
           final address? => TransferFieldAvatar(
             child: AccountAddressAvatar(address: address),
@@ -170,12 +183,19 @@ class _TransferSolDestinationFieldState
         },
         suffixIcon: widget.value.isEmpty
             ? IconButton(
-                tooltip: l10n.transferSolInstructionScanDestination,
+                tooltip: widget.scanTooltip,
                 icon: const Icon(Icons.qr_code_scanner),
-                onPressed: widget.onScan,
+                onPressed: () async {
+                  _focus.unfocus();
+                  final address = await const ScanRoute(addressOnly: true)
+                      .push<AccountAddress>(context);
+                  if (mounted && address != null) {
+                    widget.onChanged(address.toBase58());
+                  }
+                },
               )
             : IconButton(
-                tooltip: l10n.transferInstructionClearDestination,
+                tooltip: widget.clearTooltip,
                 icon: const Icon(Icons.clear),
                 onPressed: () {
                   _highlighted = null;
@@ -184,15 +204,9 @@ class _TransferSolDestinationFieldState
                   _focus.requestFocus();
                 },
               ),
-        helperText: l10n.transferSolInstructionRequired,
+        helperText: widget.helper,
         errorMaxLines: 3,
-        errorText: switch (widget.error) {
-          TransferSolDestinationError.invalidAddress =>
-            l10n.transferSolInstructionInvalidDestination,
-          TransferSolDestinationError.sameAsSource =>
-            l10n.transferSolInstructionMaxToSelf,
-          null => null,
-        },
+        errorText: widget.error,
       ),
     );
     return MenuAnchor(
@@ -202,14 +216,14 @@ class _TransferSolDestinationFieldState
         MenuItemButton(
           leadingIcon: const Icon(Icons.delete_outline),
           onPressed: () => _remove(_menuAddress),
-          child: Text(l10n.transferSolDestinationRemove),
+          child: Text(l10n.instructionWalletRemove),
         ),
       ],
       child: OverlayPortal.overlayChildLayoutBuilder(
         controller: _overlay,
         overlayLocation: OverlayChildLocation.rootOverlay,
         overlayChildBuilder: (context, info) {
-          return TransferSolDestinationSuggestions(
+          return InstructionWalletSuggestions(
             anchor: MatrixUtils.transformRect(
               info.childPaintTransform,
               Offset.zero & info.childSize,

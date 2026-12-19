@@ -1,5 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'copy_value_button.dart';
 
 class CopyableValue extends StatelessWidget {
   const CopyableValue({
@@ -32,27 +33,15 @@ class CopyableValue extends StatelessWidget {
           spacing: _spacing,
           children: [
             Flexible(child: Text(value)),
-            IconButton(
-              icon: const Icon(Icons.copy),
-              tooltip: copyTooltip,
-              onPressed: () => _copy(context),
+            CopyValueButton(
+              value: value,
+              copyFailureMessage: copyFailureMessage,
+              copyTooltip: copyTooltip,
+              copiedMessage: copiedMessage,
             ),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _copy(BuildContext context) async {
-    var message = copiedMessage;
-    try {
-      await Clipboard.setData(ClipboardData(text: value));
-    } on PlatformException {
-      message = copyFailureMessage;
-    }
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    }
   }
 }

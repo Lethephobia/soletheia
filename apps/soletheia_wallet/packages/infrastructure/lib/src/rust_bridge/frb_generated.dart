@@ -3,6 +3,10 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/account/derive_anchor_idl_address.dart';
+import 'api/account/derive_metaplex_metadata_address.dart';
+import 'api/account/derive_pmp_record_address.dart';
+import 'api/token/derive_associated_token_account_address.dart';
 import 'api/transaction/build_transaction.dart';
 import 'api/transaction/sign_transaction.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
@@ -15,6 +19,7 @@ import 'api/wallet_account/export_private_key.dart';
 import 'api/wallet_account/import_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/import_private_key_wallet_account_keys.dart';
 import 'application/account/account_address.dart';
+import 'application/account/metadata_address_deriver_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/keypair_json_encoder_error.dart';
@@ -130,7 +135,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 2010095788;
+  int get rustContentHash => -1681467651;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -202,12 +207,37 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<AccountAddress>
+  crateApiAccountDeriveAnchorIdlAddressDeriveAnchorIdlAddress({
+    required AccountAddress program,
+  });
+
+  TokenAccountAddress
+  crateApiTokenDeriveAssociatedTokenAccountAddressDeriveAssociatedTokenAccountAddress({
+    required AccountAddress wallet,
+    required MintAccountAddress mint,
+    required TokenProgram tokenProgram,
+  });
+
+  Future<AccountAddress>
+  crateApiAccountDeriveMetaplexMetadataAddressDeriveMetaplexMetadataAddress({
+    required MintAccountAddress mint,
+    required bool edition,
+  });
+
+  Future<AccountAddress>
   crateApiWalletAccountDeriveMnemonicWalletAccountKeysDeriveMnemonicWalletAccountKeys({
     required MnemonicId mnemonicId,
     required MnemonicPassphrase passphrase,
     required AccountAddress existingAddress,
     required DerivationPath existingPath,
     required DerivationPath newPath,
+  });
+
+  Future<AccountAddress>
+  crateApiAccountDerivePmpRecordAddressDerivePmpRecordAddress({
+    required AccountAddress program,
+    required U8Array16 seed,
+    AccountAddress? authority,
   });
 
   Uint8List crateApiWalletAccountEncodeKeypairJsonEncodeKeypairJson({
@@ -742,6 +772,115 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AccountAddress>
+  crateApiAccountDeriveAnchorIdlAddressDeriveAnchorIdlAddress({
+    required AccountAddress program,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_account_address(program, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_account_address,
+          decodeErrorData: sse_decode_metadata_address_deriver_error,
+        ),
+        constMeta:
+            kCrateApiAccountDeriveAnchorIdlAddressDeriveAnchorIdlAddressConstMeta,
+        argValues: [program],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiAccountDeriveAnchorIdlAddressDeriveAnchorIdlAddressConstMeta =>
+      const TaskConstMeta(
+        debugName: "derive_anchor_idl_address",
+        argNames: ["program"],
+      );
+
+  @override
+  TokenAccountAddress
+  crateApiTokenDeriveAssociatedTokenAccountAddressDeriveAssociatedTokenAccountAddress({
+    required AccountAddress wallet,
+    required MintAccountAddress mint,
+    required TokenProgram tokenProgram,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_account_address(wallet, serializer);
+          sse_encode_box_autoadd_mint_account_address(mint, serializer);
+          sse_encode_token_program(tokenProgram, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_token_account_address,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApiTokenDeriveAssociatedTokenAccountAddressDeriveAssociatedTokenAccountAddressConstMeta,
+        argValues: [wallet, mint, tokenProgram],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiTokenDeriveAssociatedTokenAccountAddressDeriveAssociatedTokenAccountAddressConstMeta =>
+      const TaskConstMeta(
+        debugName: "derive_associated_token_account_address",
+        argNames: ["wallet", "mint", "tokenProgram"],
+      );
+
+  @override
+  Future<AccountAddress>
+  crateApiAccountDeriveMetaplexMetadataAddressDeriveMetaplexMetadataAddress({
+    required MintAccountAddress mint,
+    required bool edition,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_mint_account_address(mint, serializer);
+          sse_encode_bool(edition, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_account_address,
+          decodeErrorData: sse_decode_metadata_address_deriver_error,
+        ),
+        constMeta:
+            kCrateApiAccountDeriveMetaplexMetadataAddressDeriveMetaplexMetadataAddressConstMeta,
+        argValues: [mint, edition],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiAccountDeriveMetaplexMetadataAddressDeriveMetaplexMetadataAddressConstMeta =>
+      const TaskConstMeta(
+        debugName: "derive_metaplex_metadata_address",
+        argNames: ["mint", "edition"],
+      );
+
+  @override
+  Future<AccountAddress>
   crateApiWalletAccountDeriveMnemonicWalletAccountKeysDeriveMnemonicWalletAccountKeys({
     required MnemonicId mnemonicId,
     required MnemonicPassphrase passphrase,
@@ -770,7 +909,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 16,
             port: port_,
           );
         },
@@ -806,6 +945,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<AccountAddress>
+  crateApiAccountDerivePmpRecordAddressDerivePmpRecordAddress({
+    required AccountAddress program,
+    required U8Array16 seed,
+    AccountAddress? authority,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_account_address(program, serializer);
+          sse_encode_u_8_array_16(seed, serializer);
+          sse_encode_opt_box_autoadd_account_address(authority, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_account_address,
+          decodeErrorData: sse_decode_metadata_address_deriver_error,
+        ),
+        constMeta:
+            kCrateApiAccountDerivePmpRecordAddressDerivePmpRecordAddressConstMeta,
+        argValues: [program, seed, authority],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiAccountDerivePmpRecordAddressDerivePmpRecordAddressConstMeta =>
+      const TaskConstMeta(
+        debugName: "derive_pmp_record_address",
+        argNames: ["program", "seed", "authority"],
+      );
+
+  @override
   Uint8List crateApiWalletAccountEncodeKeypairJsonEncodeKeypairJson({
     required AccountAddress address,
     required String base58,
@@ -816,7 +995,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_account_address(address, serializer);
           sse_encode_String(base58, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -849,7 +1028,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 19,
             port: port_,
           );
         },
@@ -883,7 +1062,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 20,
             port: port_,
           );
         },
@@ -929,7 +1108,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 21,
             port: port_,
           );
         },
@@ -966,7 +1145,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 22,
             port: port_,
           );
         },
@@ -999,7 +1178,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1029,7 +1208,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1067,7 +1246,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1280,6 +1459,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return Blockhash(
       value: dco_decode_u_8_array_32(arr[0]),
     );
+  }
+
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
   }
 
   @protected
@@ -1577,6 +1762,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MetadataAddressDeriverError dco_decode_metadata_address_deriver_error(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MetadataAddressDeriverError.values[raw as int];
+  }
+
+  @protected
   MintAccountAddress dco_decode_mint_account_address(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1855,6 +2048,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MnemonicWordlist dco_decode_mnemonic_wordlist(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MnemonicWordlist.values[raw as int];
+  }
+
+  @protected
+  AccountAddress? dco_decode_opt_box_autoadd_account_address(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_account_address(raw);
   }
 
   @protected
@@ -2351,6 +2550,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
   AccountAddress sse_decode_box_autoadd_account_address(
     SseDeserializer deserializer,
   ) {
@@ -2725,6 +2930,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MetadataAddressDeriverError sse_decode_metadata_address_deriver_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return MetadataAddressDeriverError.values[inner];
+  }
+
+  @protected
   MintAccountAddress sse_decode_mint_account_address(
     SseDeserializer deserializer,
   ) {
@@ -3064,6 +3278,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return MnemonicWordlist.values[inner];
+  }
+
+  @protected
+  AccountAddress? sse_decode_opt_box_autoadd_account_address(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_account_address(deserializer));
+    } else {
+      return null;
+    }
   }
 
   @protected
@@ -3430,12 +3657,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
-  }
-
-  @protected
   void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
     BoxError self,
@@ -3623,6 +3844,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_blockhash(Blockhash self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_8_array_32(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
   }
 
   @protected
@@ -4005,6 +4232,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_metadata_address_deriver_error(
+    MetadataAddressDeriverError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_mint_account_address(
     MintAccountAddress self,
     SseSerializer serializer,
@@ -4300,6 +4536,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_account_address(
+    AccountAddress? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_account_address(self, serializer);
+    }
   }
 
   @protected
@@ -4620,12 +4869,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case WalletAccountKeyDeleterError_UnsupportedPlatform():
         sse_encode_i_32(2, serializer);
     }
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
   }
 }
 

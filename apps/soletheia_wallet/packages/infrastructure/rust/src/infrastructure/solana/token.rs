@@ -1,0 +1,3 @@
+mod solana_associated_token_account_address_deriver;
+
+pub use solana_associated_token_account_address_deriver::SolanaAssociatedTokenAccountAddressDeriver;

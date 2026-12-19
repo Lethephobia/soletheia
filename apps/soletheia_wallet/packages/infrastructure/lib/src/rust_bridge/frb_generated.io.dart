@@ -3,6 +3,10 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/account/derive_anchor_idl_address.dart';
+import 'api/account/derive_metaplex_metadata_address.dart';
+import 'api/account/derive_pmp_record_address.dart';
+import 'api/token/derive_associated_token_account_address.dart';
 import 'api/transaction/build_transaction.dart';
 import 'api/transaction/sign_transaction.dart';
 import 'api/vanity/measure_vanity_search_rate.dart';
@@ -15,6 +19,7 @@ import 'api/wallet_account/export_private_key.dart';
 import 'api/wallet_account/import_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/import_private_key_wallet_account_keys.dart';
 import 'application/account/account_address.dart';
+import 'application/account/metadata_address_deriver_error.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/keypair_json_encoder_error.dart';
@@ -190,6 +195,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Blockhash dco_decode_blockhash(dynamic raw);
 
   @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
   AccountAddress dco_decode_box_autoadd_account_address(dynamic raw);
 
   @protected
@@ -309,6 +317,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  MetadataAddressDeriverError dco_decode_metadata_address_deriver_error(
+    dynamic raw,
+  );
+
+  @protected
   MintAccountAddress dco_decode_mint_account_address(dynamic raw);
 
   @protected
@@ -362,6 +375,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicWordlist dco_decode_mnemonic_wordlist(dynamic raw);
+
+  @protected
+  AccountAddress? dco_decode_opt_box_autoadd_account_address(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -542,6 +558,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Blockhash sse_decode_blockhash(SseDeserializer deserializer);
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
   AccountAddress sse_decode_box_autoadd_account_address(
     SseDeserializer deserializer,
   );
@@ -701,6 +720,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  MetadataAddressDeriverError sse_decode_metadata_address_deriver_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MintAccountAddress sse_decode_mint_account_address(
     SseDeserializer deserializer,
   );
@@ -780,6 +804,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicWordlist sse_decode_mnemonic_wordlist(SseDeserializer deserializer);
+
+  @protected
+  AccountAddress? sse_decode_opt_box_autoadd_account_address(
+    SseDeserializer deserializer,
+  );
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
@@ -891,9 +920,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
-
-  @protected
   void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
     BoxError self,
@@ -995,6 +1021,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_blockhash(Blockhash self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_account_address(
@@ -1192,6 +1221,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_metadata_address_deriver_error(
+    MetadataAddressDeriverError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mint_account_address(
     MintAccountAddress self,
     SseSerializer serializer,
@@ -1281,6 +1316,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_mnemonic_wordlist(
     MnemonicWordlist self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_account_address(
+    AccountAddress? self,
     SseSerializer serializer,
   );
 
@@ -1415,9 +1456,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     WalletAccountKeyDeleterError self,
     SseSerializer serializer,
   );
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class

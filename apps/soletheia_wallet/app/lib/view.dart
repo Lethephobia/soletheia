@@ -1,5 +1,6 @@
 export 'view/account_detail.dart';
 export 'view/cluster_switch.dart';
+export 'view/create_idempotent_instruction_edit.dart';
 export 'view/metadata_account_detail.dart';
 export 'view/mint_detail.dart';
 export 'view/mnemonic_wallet_account_creation.dart';

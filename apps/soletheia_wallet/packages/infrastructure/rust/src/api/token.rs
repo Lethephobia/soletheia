@@ -1,0 +1,3 @@
+pub mod derive_associated_token_account_address;
+
+pub use derive_associated_token_account_address::derive_associated_token_account_address;

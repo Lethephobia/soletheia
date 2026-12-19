@@ -6,11 +6,15 @@ import 'package:application/account.dart';
 import 'package:application/program.dart';
 import 'package:application/token.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 import '../../support/account_rpc_fixture.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const loader = 'BPFLoaderUpgradeab1e11111111111111111111111';
   final program = AccountAddress(Uint8List(32)..first = 10);
   final data = AccountAddress(Uint8List(32)..first = 11);
@@ -31,7 +35,12 @@ void main() {
 
   setUp(() {
     rpc = AccountRpcFixture();
-    reader = JsonRpcAccountReader(client: rpc.client, webSocketClient: rpc);
+    reader = JsonRpcAccountReader(
+      associatedTokenAccountAddressDeriver:
+          const RustAssociatedTokenAccountAddressDeriver(),
+      client: rpc.client,
+      webSocketClient: rpc,
+    );
   });
 
   test(

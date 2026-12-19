@@ -13,6 +13,7 @@ import 'json_rpc_account_reader_config.dart';
 class AccountWatch {
   AccountWatch(
     this.client,
+    this.decoder,
     JsonRpcWebSocketClient socket,
     JsonRpcAccountReaderConfig config,
     Set<AccountAddress> addresses,
@@ -20,6 +21,7 @@ class AccountWatch {
       _watch = JsonRpcAccountWatch(socket, config.refreshInterval);
 
   final JsonRpcClient client;
+  final AccountDecoder decoder;
   final Map<String, AccountAddress> _roots;
   final JsonRpcAccountWatch<Map<AccountAddress, Account?>> _watch;
   final _raw = <String, JsonRpcAccountData?>{};
@@ -96,7 +98,7 @@ class AccountWatch {
         }
         _results[entry.value] = info == null
             ? null
-            : await AccountDecoder.read(info, programData: programData);
+            : await decoder.read(info, programData: programData);
       }
       return Map.unmodifiable(_results);
     } on Exception catch (error) {

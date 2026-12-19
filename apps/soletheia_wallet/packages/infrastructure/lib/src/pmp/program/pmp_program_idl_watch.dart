@@ -13,10 +13,10 @@ import 'pmp_document_cache.dart';
 import 'pmp_idl_document.dart';
 import 'pmp_program_idl_reader_config.dart';
 import 'pmp_record.dart';
-import 'pmp_seed.dart';
 
 class PmpProgramIdlWatch {
   PmpProgramIdlWatch(
+    this.metadataAddressDeriver,
     this.client,
     JsonRpcWebSocketClient socket,
     http.Client httpClient,
@@ -30,6 +30,7 @@ class PmpProgramIdlWatch {
     'fndnu15PLXELbLsTqrfbiweBvsBj2o12RoVfkeCCbX2',
   );
 
+  final MetadataAddressDeriver metadataAddressDeriver;
   final JsonRpcClient client;
   final Set<AccountAddress> programs;
   final JsonRpcAccountWatch<Map<AccountAddress, ProgramIdl?>> watch;
@@ -46,16 +47,19 @@ class PmpProgramIdlWatch {
     AccountAddress program,
   ) async {
     return {
-      ProgramIdlSource.canonicalPmp: await PmpRecord.address(
-        program,
-        PmpSeed.idl,
-      ),
-      ProgramIdlSource.foundationPmp: await PmpRecord.address(
-        program,
-        PmpSeed.idl,
-        authority: _foundation,
-      ),
-      ProgramIdlSource.legacyAnchor: await AnchorIdlAccount.address(program),
+      ProgramIdlSource.canonicalPmp:
+          (await metadataAddressDeriver.derivePmpRecord(
+            program,
+            PmpSeed.idl,
+          )).toBase58(),
+      ProgramIdlSource.foundationPmp:
+          (await metadataAddressDeriver.derivePmpRecord(
+            program,
+            PmpSeed.idl,
+            authority: _foundation,
+          )).toBase58(),
+      ProgramIdlSource.legacyAnchor:
+          (await metadataAddressDeriver.deriveAnchorIdl(program)).toBase58(),
     };
   }
 

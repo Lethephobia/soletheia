@@ -47,7 +47,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2010095788;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1681467651;
 
 // Section: executor
 
@@ -390,6 +390,52 @@ let api_unused_mnemonic = <Option<crate::application::storage::mnemonic_id::Mnem
                     })())
                 } })
 }
+fn wire__crate__api__account__derive_anchor_idl_address__derive_anchor_idl_address_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "derive_anchor_idl_address", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_program = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError>((move ||  {
+                         let output_ok = crate::api::account::derive_anchor_idl_address::derive_anchor_idl_address(api_program)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
+}
+fn wire__crate__api__token__derive_associated_token_account_address__derive_associated_token_account_address_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "derive_associated_token_account_address", port: None, mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_wallet = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);
+let api_mint = <crate::application::token::mint_account_address::MintAccountAddress>::sse_decode(&mut deserializer);
+let api_token_program = <crate::application::token::token_program::TokenProgram>::sse_decode(&mut deserializer);deserializer.end();
+                transform_result_sse::<_, ()>((move || {
+                     let output_ok = Ok::<_, ()>(crate::api::token::derive_associated_token_account_address::derive_associated_token_account_address(api_wallet, api_mint, api_token_program))?;   std::result::Result::Ok(output_ok)
+                })()) })
+}
+fn wire__crate__api__account__derive_metaplex_metadata_address__derive_metaplex_metadata_address_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "derive_metaplex_metadata_address", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_mint = <crate::application::token::mint_account_address::MintAccountAddress>::sse_decode(&mut deserializer);
+let api_edition = <bool>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError>((move ||  {
+                         let output_ok = crate::api::account::derive_metaplex_metadata_address::derive_metaplex_metadata_address(api_mint, api_edition)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
+}
 fn wire__crate__api__wallet_account__derive_mnemonic_wallet_account_keys__derive_mnemonic_wallet_account_keys_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -406,6 +452,23 @@ let api_existing_path = <DerivationPath>::sse_decode(&mut deserializer);
 let api_new_path = <DerivationPath>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
                     transform_result_sse::<_, crate::application::wallet_account::mnemonic_wallet_account_key_deriver_error::MnemonicWalletAccountKeyDeriverError>((move ||  {
                          let output_ok = crate::api::wallet_account::derive_mnemonic_wallet_account_keys::derive_mnemonic_wallet_account_keys(api_mnemonic_id, api_passphrase, api_existing_address, api_existing_path, api_new_path)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
+}
+fn wire__crate__api__account__derive_pmp_record_address__derive_pmp_record_address_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "derive_pmp_record_address", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_program = <crate::application::account::account_address::AccountAddress>::sse_decode(&mut deserializer);
+let api_seed = <[u8; 16]>::sse_decode(&mut deserializer);
+let api_authority = <Option<crate::application::account::account_address::AccountAddress>>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError>((move ||  {
+                         let output_ok = crate::api::account::derive_pmp_record_address::derive_pmp_record_address(api_program, api_seed, api_authority)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
@@ -791,6 +854,13 @@ impl SseDecode for crate::application::transaction::blockhash::Blockhash {
     }
 }
 
+impl SseDecode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
 impl SseDecode for crate::application::transaction::compute_units::ComputeUnits {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1008,6 +1078,20 @@ impl SseDecode for Vec<u8> {
             ans_.push(<u8>::sse_decode(deserializer));
         }
         return ans_;
+    }
+}
+
+impl SseDecode
+    for crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError::NoProgramAddress,
+1 => crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError::InvalidIdlOwner,
+            _ => unreachable!("Invalid variant for MetadataAddressDeriverError: {}", inner),
+        };
     }
 }
 
@@ -1268,6 +1352,21 @@ impl SseDecode for crate::application::mnemonic::mnemonic_wordlist::MnemonicWord
 9 => crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Portuguese,
             _ => unreachable!("Invalid variant for MnemonicWordlist: {}", inner),
         };
+    }
+}
+
+impl SseDecode for Option<crate::application::account::account_address::AccountAddress> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <crate::application::account::account_address::AccountAddress>::sse_decode(
+                    deserializer,
+                ),
+            );
+        } else {
+            return None;
+        }
     }
 }
 
@@ -1651,13 +1750,6 @@ return crate::application::wallet_account::wallet_account_key_deleter_error::Wal
  _ => { unimplemented!(""); }}}
                 }
 
-impl SseDecode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u8().unwrap() != 0
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1672,14 +1764,17 @@ fn pde_ffi_dispatcher_primary_impl(
 10 => wire__crate__api__transaction__build_transaction__build_transaction_impl(port, ptr, rust_vec_len, data_len),
 11 => wire__crate__api__wallet_account__create_mnemonic_wallet_account_keys__create_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
 12 => wire__crate__api__wallet_account__delete_wallet_account_keys__delete_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
-13 => wire__crate__api__wallet_account__derive_mnemonic_wallet_account_keys__derive_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
-15 => wire__crate__api__wallet_account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
-16 => wire__crate__api__wallet_account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
-17 => wire__crate__api__wallet_account__import_mnemonic_wallet_account_keys__import_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
-18 => wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
-19 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
-20 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
-21 => wire__crate__api__transaction__sign_transaction__sign_transaction_impl(port, ptr, rust_vec_len, data_len),
+13 => wire__crate__api__account__derive_anchor_idl_address__derive_anchor_idl_address_impl(port, ptr, rust_vec_len, data_len),
+15 => wire__crate__api__account__derive_metaplex_metadata_address__derive_metaplex_metadata_address_impl(port, ptr, rust_vec_len, data_len),
+16 => wire__crate__api__wallet_account__derive_mnemonic_wallet_account_keys__derive_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+17 => wire__crate__api__account__derive_pmp_record_address__derive_pmp_record_address_impl(port, ptr, rust_vec_len, data_len),
+19 => wire__crate__api__wallet_account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
+20 => wire__crate__api__wallet_account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
+21 => wire__crate__api__wallet_account__import_mnemonic_wallet_account_keys__import_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+22 => wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+23 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
+24 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
+25 => wire__crate__api__transaction__sign_transaction__sign_transaction_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1699,7 +1794,8 @@ fn pde_ffi_dispatcher_sync_impl(
 6 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_active_attempts_impl(ptr, rust_vec_len, data_len),
 7 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_cancel_impl(ptr, rust_vec_len, data_len),
 9 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_new_impl(ptr, rust_vec_len, data_len),
-14 => wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
+14 => wire__crate__api__token__derive_associated_token_account_address__derive_associated_token_account_address_impl(ptr, rust_vec_len, data_len),
+18 => wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -2033,6 +2129,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::token::lamports::Lamp
     for crate::application::token::lamports::Lamports
 {
     fn into_into_dart(self) -> crate::application::token::lamports::Lamports {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::NoProgramAddress => 0.into_dart(),
+            Self::InvalidIdlOwner => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError,
+    > for crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError
+    {
         self
     }
 }
@@ -2946,6 +3070,13 @@ impl SseEncode for crate::application::transaction::blockhash::Blockhash {
     }
 }
 
+impl SseEncode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
 impl SseEncode for crate::application::transaction::compute_units::ComputeUnits {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3092,6 +3223,17 @@ impl SseEncode for Vec<u8> {
         for item in self {
             <u8>::sse_encode(item, serializer);
         }
+    }
+}
+
+impl SseEncode
+    for crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(match self {crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError::NoProgramAddress => { 0 }
+crate::application::account::metadata_address_deriver_error::MetadataAddressDeriverError::InvalidIdlOwner => { 1 }
+ _ => { unimplemented!(""); }}, serializer);
     }
 }
 
@@ -3290,6 +3432,18 @@ crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Spanish => { 
 crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Czech => { 8 }
 crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Portuguese => { 9 }
  _ => { unimplemented!(""); }}, serializer);
+    }
+}
+
+impl SseEncode for Option<crate::application::account::account_address::AccountAddress> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::application::account::account_address::AccountAddress>::sse_encode(
+                value, serializer,
+            );
+        }
     }
 }
 
@@ -3594,13 +3748,6 @@ crate::application::wallet_account::wallet_account_key_deleter_error::WalletAcco
 crate::application::wallet_account::wallet_account_key_deleter_error::WalletAccountKeyDeleterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
  _ => { unimplemented!(""); }}}
                 }
-
-impl SseEncode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_u8(self as _).unwrap();
-    }
-}
 
 #[cfg(not(target_family = "wasm"))]
 mod io {

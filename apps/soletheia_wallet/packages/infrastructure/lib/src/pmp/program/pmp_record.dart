@@ -1,12 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/program.dart';
 import 'package:collection/collection.dart';
-import 'package:solana_kit_addresses/solana_kit_addresses.dart';
 
 import '../../json_rpc/json_rpc_account_data.dart';
 import 'pmp_document_bytes.dart';
-import 'pmp_seed.dart';
 
 /// A UTF-8 JSON record published by the Program Metadata Program.
 class PmpRecord {
@@ -27,22 +26,6 @@ class PmpRecord {
   final int _compression;
   final int source;
   final Uint8List _payload;
-
-  static Future<String> address(
-    AccountAddress program,
-    PmpSeed seed, {
-    AccountAddress? authority,
-  }) async {
-    final (address, _) = await getProgramDerivedAddress(
-      programAddress: const Address(programId),
-      seeds: [
-        program.bytes,
-        if (authority != null) authority.bytes,
-        seed.bytes,
-      ],
-    );
-    return address.value;
-  }
 
   static PmpRecord? read(
     AccountAddress program,

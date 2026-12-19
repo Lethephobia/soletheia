@@ -12,17 +12,24 @@ class JsonRpcTokenAccountReader implements TokenAccountReader {
   const JsonRpcTokenAccountReader({
     required this.client,
     required this.webSocketClient,
+    required this.associatedTokenAccountAddressDeriver,
     this.config = const JsonRpcTokenAccountReaderConfig(),
   });
 
   final JsonRpcClient client;
   final JsonRpcWebSocketClient webSocketClient;
+  final AssociatedTokenAccountAddressDeriver
+  associatedTokenAccountAddressDeriver;
   final JsonRpcTokenAccountReaderConfig config;
 
   @override
   Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) {
     final address = owner.toBase58();
-    final rpc = TokenAccountRpc(client, address);
+    final rpc = TokenAccountRpc(
+      client,
+      address,
+      associatedTokenAccountAddressDeriver,
+    );
     final events = webSocketClient.subscribe({
       for (final program in TokenProgram.values)
         program: AccountSlotSubscription.program(
