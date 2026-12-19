@@ -89,4 +89,6 @@ export 'transaction/transaction_submission_tracker_exception.dart';
 export 'transaction/transaction_token_balance.dart';
 export 'transaction/transaction_token_balance_change.dart';
 export 'transaction/transaction_version.dart';
+export 'transaction/transfer_destination_history_repository.dart';
+export 'transaction/transfer_destination_history_repository_exception.dart';
 export 'transaction/transfer_sol_amount.dart';

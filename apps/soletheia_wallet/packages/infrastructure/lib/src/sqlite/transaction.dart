@@ -1,0 +1,1 @@
+export 'transaction/sqlite_transfer_destination_history_repository.dart';

@@ -12,6 +12,7 @@ part 'wallet_database.g.dart';
     'wallet_account/wallet_accounts.drift',
     'network/rpc_endpoints.drift',
     'program/program_idl_search_history.drift',
+    'transaction/transfer_destination_history.drift',
   },
 )
 class WalletDatabase extends _$WalletDatabase {
@@ -26,7 +27,7 @@ class WalletDatabase extends _$WalletDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -53,6 +54,9 @@ class WalletDatabase extends _$WalletDatabase {
           }
           await customStatement('DROP TABLE old_idl_history');
         });
+      }
+      if (from < 4) {
+        await migrator.createTable(transferDestinationHistory);
       }
     },
   );

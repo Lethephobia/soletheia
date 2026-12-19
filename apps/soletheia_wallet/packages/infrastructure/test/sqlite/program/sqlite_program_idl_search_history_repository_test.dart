@@ -53,6 +53,7 @@ void main() {
   test(
     'upgrades integer keys without changing history order or scope',
     () async {
+      await database.customStatement('DROP TABLE transfer_destination_history');
       await database.customStatement('DROP TABLE program_idl_search_history');
       await database.customStatement('''
       CREATE TABLE program_idl_search_history (
@@ -169,6 +170,7 @@ void main() {
   test('adds the history table to version 1 without losing settings', () async {
     final endpoint = RpcEndpoint(Uri.https('rpc.example', '/custom'));
     await SqliteNetworkRepository(database).saveEndpoint(dev, endpoint);
+    await database.customStatement('DROP TABLE transfer_destination_history');
     await database.customStatement('DROP TABLE program_idl_search_history');
     await database.customStatement('PRAGMA user_version = 1');
     await database.close();

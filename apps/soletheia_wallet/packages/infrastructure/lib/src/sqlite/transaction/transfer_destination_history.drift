@@ -1,0 +1,33 @@
+CREATE TABLE transfer_destination_history (
+  id BLOB NOT NULL PRIMARY KEY CHECK (length(id) = 16),
+  cluster TEXT NOT NULL,
+  source BLOB NOT NULL CHECK (length(source) = 32),
+  destination BLOB NOT NULL CHECK (length(destination) = 32),
+  position INTEGER NOT NULL,
+  UNIQUE (cluster, source, destination)
+);
+
+recentTransferDestinations:
+SELECT * FROM transfer_destination_history
+WHERE cluster = :cluster AND source = :source
+ORDER BY position DESC;
+
+recordTransferDestination:
+INSERT INTO transfer_destination_history (id, cluster, source, destination, position)
+VALUES (:id, :cluster, :source, :destination, (
+  SELECT COALESCE(MAX(position), 0) + 1 FROM transfer_destination_history
+  WHERE cluster = :cluster AND source = :source
+))
+ON CONFLICT (cluster, source, destination)
+DO UPDATE SET position = excluded.position;
+
+pruneTransferDestinations:
+DELETE FROM transfer_destination_history WHERE id IN (
+  SELECT id FROM transfer_destination_history
+  WHERE cluster = :cluster AND source = :source
+  ORDER BY position DESC LIMIT -1 OFFSET :maxEntries
+);
+
+removeTransferDestination:
+DELETE FROM transfer_destination_history
+WHERE cluster = :cluster AND source = :source AND destination = :destination;
