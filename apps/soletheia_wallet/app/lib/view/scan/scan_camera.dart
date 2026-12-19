@@ -7,7 +7,9 @@ import '../receive/receive_content.dart';
 import 'scan_view_model.dart';
 
 class ScanCamera extends ConsumerWidget {
-  const ScanCamera({super.key});
+  const ScanCamera({super.key, required this.addressOnly});
+
+  final bool addressOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,11 +23,14 @@ class ScanCamera extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                l10n.receiveScanResult,
+                addressOnly ? l10n.scanInvalidAddress : l10n.receiveScanResult,
+                textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 12),
-              Text(result),
+              if (!addressOnly) ...[
+                const SizedBox(height: 12),
+                Text(result),
+              ],
               const SizedBox(height: 16),
               TextButton.icon(
                 icon: const Icon(Icons.qr_code_scanner),
@@ -39,7 +44,15 @@ class ScanCamera extends ConsumerWidget {
     }
     return MobileScanner(
       onDetect: (capture) {
-        if (context.mounted) model.detect(capture);
+        if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
+        if (addressOnly) {
+          final address = model.detectAddress(capture);
+          if (address != null) Navigator.of(context).pop(address);
+        } else {
+          model.detect(capture);
+        }
       },
       errorBuilder: (context, error) {
         return ReceiveContent(

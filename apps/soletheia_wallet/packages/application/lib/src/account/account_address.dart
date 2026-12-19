@@ -19,8 +19,18 @@ sealed class AccountAddress with _$AccountAddress {
   AccountAddress._(Uint8List bytes) : bytes = _validatedCopy(bytes);
 
   static const int byteLength = 32;
+  static final _base58Pattern = RegExp(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$');
 
   final Uint8List bytes;
+
+  static AccountAddress? tryParse(String value) {
+    if (!_base58Pattern.hasMatch(value)) return null;
+    try {
+      return AccountAddress.fromBase58(value);
+    } on AccountAddressException {
+      return null;
+    }
+  }
 
   String toBase58() => base58.encode(bytes);
 

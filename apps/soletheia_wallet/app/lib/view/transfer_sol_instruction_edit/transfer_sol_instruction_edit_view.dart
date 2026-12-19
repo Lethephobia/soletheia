@@ -1,10 +1,12 @@
+import 'package:application/account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
-import 'transfer_sol_destination_error.dart';
+import '../../routing/root.dart';
+import 'transfer_sol_destination_field.dart';
 import 'transfer_sol_instruction_edit_view_model.dart';
 
 class TransferSolInstructionEditView extends ConsumerWidget {
@@ -47,25 +49,18 @@ class TransferSolInstructionEditView extends ConsumerWidget {
                   labelText: l10n.transferSolInstructionSource,
                 ),
               ),
-              TextFormField(
-                initialValue: form.destination,
+              TransferSolDestinationField(
+                value: form.destination,
+                error: form.destinationError,
                 onChanged: model.editDestination,
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.visiblePassword,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.transferSolInstructionDestination,
-                  helperText: l10n.transferSolInstructionRequired,
-                  errorMaxLines: 3,
-                  errorText: switch (form.destinationError) {
-                    TransferSolDestinationError.invalidAddress =>
-                      l10n.transferSolInstructionInvalidDestination,
-                    TransferSolDestinationError.sameAsSource =>
-                      l10n.transferSolInstructionMaxToSelf,
-                    null => null,
-                  },
-                ),
+                onScan: () async {
+                  FocusScope.of(context).unfocus();
+                  final address = await const ScanRoute(addressOnly: true)
+                      .push<AccountAddress>(context);
+                  if (context.mounted && address != null) {
+                    model.editDestination(address.toBase58());
+                  }
+                },
               ),
               TextFormField(
                 key: ValueKey(form.isMax),

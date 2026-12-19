@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/view/transaction_creation.dart';
@@ -621,6 +622,83 @@ void main() {
   });
 
   for (final width in [390.0, 900.0]) {
+    testWidgets('scans only the SOL destination at $width', (tester) async {
+      await openHistory(tester, width);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextFormField);
+      final scan = find.byTooltip('Scan destination address');
+      final scanner = find.byType(MobileScanner);
+      final provider = transactionCreationViewModelProvider;
+      void detect(String value) {
+        tester.widget<MobileScanner>(scanner).onDetect!(
+          BarcodeCapture(
+            barcodes: [
+              Barcode(format: BarcodeFormat.qrCode, rawValue: value),
+            ],
+          ),
+        );
+      }
+
+      await tester.enterText(fields.at(1), 'pending');
+      await tester.enterText(fields.last, '1.25');
+      await tester.tap(scan);
+      await tester.pumpAndSettle();
+      expect(scanner, findsOneWidget);
+      expect(find.byTooltip('Show my address'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('pending'), findsOneWidget);
+      expect(find.text('1.25'), findsOneWidget);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid Solana address.'), findsOneWidget);
+
+      await tester.tap(scan);
+      await tester.pumpAndSettle();
+      detect('https://example.org');
+      await tester.pumpAndSettle();
+      expect(find.text('https://example.org'), findsNothing);
+      await tester.tap(find.text('Scan again'));
+      await tester.pumpAndSettle();
+      detect(second.toBase58());
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid Solana address.'), findsNothing);
+      expect(find.text(second.toBase58()), findsOneWidget);
+      expect(find.text('1.25'), findsOneWidget);
+      expect(container.read(provider).requireValue!.instructions, isEmpty);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      final transfer = InstructionDraft.transferSol(
+        source: first,
+        destination: second,
+        amount: TransferSolAmount.fixed(Lamports(BigInt.from(1250000000))),
+      );
+      expect(container.read(provider).requireValue!.instructions, [transfer]);
+
+      await tester.tap(find.text('Transfer SOL'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Max'));
+      await tester.pumpAndSettle();
+      await tester.tap(scan);
+      await tester.pumpAndSettle();
+      detect(first.toBase58());
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Clear Max'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Choose a different destination for Max.'),
+        findsOneWidget,
+      );
+      expect(container.read(provider).requireValue!.instructions, [transfer]);
+    });
+
     testWidgets('selects, restores and edits Max at $width', (tester) async {
       await openHistory(tester, width);
       await tester.tap(find.byTooltip('Create transaction'));

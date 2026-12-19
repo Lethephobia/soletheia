@@ -12,8 +12,6 @@ part 'transfer_sol_instruction_edit_view_model.g.dart';
 @riverpod
 class TransferSolInstructionEditViewModel
     extends _$TransferSolInstructionEditViewModel {
-  static final _addressPattern = RegExp(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$');
-
   @override
   TransferSolInstructionEditViewState? build(int? index) {
     final draft = ref.watch(transactionCreationViewModelProvider).value;
@@ -76,16 +74,7 @@ class TransferSolInstructionEditViewModel
   bool save() {
     final form = state;
     if (form == null) return false;
-    final address = form.destination.trim();
-    AccountAddress? destination;
-    if (_addressPattern.hasMatch(address)) {
-      try {
-        destination = AccountAddress.fromBase58(address);
-      } on AccountAddressException {
-        // A Base58 string can still decode to the wrong number of bytes.
-        destination = null;
-      }
-    }
+    final destination = AccountAddress.tryParse(form.destination.trim());
     final destinationError = switch (destination) {
       null => TransferSolDestinationError.invalidAddress,
       _ when form.isMax && destination == form.source =>

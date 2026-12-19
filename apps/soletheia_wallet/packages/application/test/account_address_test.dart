@@ -4,6 +4,21 @@ import 'package:application/account.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('accepts only Base58 strings encoding exactly 32 bytes', () {
+    final address = AccountAddress(Uint8List(32)..last = 1);
+    expect(AccountAddress.tryParse(address.toBase58()), address);
+    for (final value in [
+      '',
+      '1' * 31,
+      '1' * 33,
+      '0' * 32,
+      'z' * 44,
+      '1' * 45,
+    ]) {
+      expect(AccountAddress.tryParse(value), isNull);
+    }
+  });
+
   test('round-trips a Base58 address with leading zero bytes', () {
     final bytes = Uint8List(32)..last = 1;
     const encoded = '11111111111111111111111111111112';

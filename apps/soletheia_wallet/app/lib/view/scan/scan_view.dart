@@ -8,21 +8,28 @@ import '../receive/receive_mode_fab.dart';
 import 'scan_camera.dart';
 
 class ScanView extends StatelessWidget {
-  const ScanView({super.key});
+  const ScanView({super.key, this.addressOnly = false});
+
+  final bool addressOnly;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).scanTitle)),
-      floatingActionButton: ReceiveModeFab(
-        showsAddress: false,
-        onPressed: () {
-          context.go(
-            '${const TokenListRoute().location}/${const ReceiveRoute().subLocation}',
-          );
-        },
+      appBar: AppBar(
+        title: Text(addressOnly ? l10n.scanAddressTitle : l10n.scanTitle),
       ),
-      body: const SizedBox.expand(child: ScanCamera()),
+      floatingActionButton: addressOnly
+          ? null
+          : ReceiveModeFab(
+              showsAddress: false,
+              onPressed: () {
+                context.go(
+                  '${const TokenListRoute().location}/${const ReceiveRoute().subLocation}',
+                );
+              },
+            ),
+      body: SizedBox.expand(child: ScanCamera(addressOnly: addressOnly)),
     );
   }
 }
