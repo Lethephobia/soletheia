@@ -1,0 +1,1 @@
+export 'transfer_checked_instruction_edit/transfer_checked_instruction_edit_view.dart';

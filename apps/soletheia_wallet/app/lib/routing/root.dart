@@ -14,4 +14,5 @@ export 'router.dart'
         TransactionConfigEditRoute,
         TransactionConfigField,
         TransactionCreationRoute,
+        TransferCheckedInstructionEditRoute,
         TransferSolInstructionEditRoute;

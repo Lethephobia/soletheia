@@ -1,3 +1,4 @@
+import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,13 +25,14 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final model = ref.read(transactionCreationViewModelProvider.notifier);
-    final (title, source, address, amount) = switch (instruction) {
+    final (program, title, source, address, amount) = switch (instruction) {
       TransferSolInstructionDraft(
         :final source,
         :final destination,
         :final amount,
       ) =>
         (
+          l10n.transactionCreationSystemProgram,
           l10n.transactionCreationTransferSol,
           source,
           destination,
@@ -51,14 +53,20 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
         :final destination,
         :final amount,
         :final decimals,
+        :final tokenProgram,
       ) =>
         (
+          switch (tokenProgram) {
+            TokenProgram.original => l10n.transactionCreationTokenProgram,
+            TokenProgram.token2022 => l10n.transactionCreationToken2022,
+          },
           l10n.transactionCreationTransferChecked,
           source.value,
           destination.value,
           formatDecimal(amount.toDecimalString(decimals), l10n.localeName),
         ),
       CreateIdempotentInstructionDraft(:final wallet) => (
+        l10n.transactionCreationAssociatedTokenProgram,
         l10n.transactionCreationCreateIdempotent,
         null,
         wallet,
@@ -89,7 +97,37 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
       child: ListTile(
         contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
         horizontalTitleGap: 8,
-        title: Text(title),
+        title: LayoutBuilder(
+          builder: (context, constraints) {
+            return Row(
+              spacing: 8,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.7,
+                  ),
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    program,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
         subtitle: Row(
           spacing: 4,
           children: [
@@ -112,12 +150,16 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
             ),
           ],
         ),
-        onTap: instruction is TransferSolInstructionDraft
-            ? () {
-                TransferSolInstructionEditRoute(index: index)
-                    .push<void>(context);
-              }
-            : null,
+        onTap: switch (instruction) {
+          TransferSolInstructionDraft() => () {
+            TransferSolInstructionEditRoute(index: index).push<void>(context);
+          },
+          TransferCheckedInstructionDraft() => () {
+            TransferCheckedInstructionEditRoute(index: index)
+                .push<void>(context);
+          },
+          CreateIdempotentInstructionDraft() => null,
+        },
         trailing: LayoutBuilder(
           builder: (context, constraints) {
             return Row(

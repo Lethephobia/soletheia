@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account/account_address_avatar.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../transaction/transfer_field_avatar.dart';
 import 'transfer_sol_destination_error.dart';
 import 'transfer_sol_destination_suggestions.dart';
 import 'transfer_sol_destination_view_model.dart';
@@ -15,6 +17,7 @@ class TransferSolDestinationField extends ConsumerStatefulWidget {
     super.key,
     required this.source,
     required this.value,
+    required this.address,
     required this.error,
     required this.onChanged,
     required this.onScan,
@@ -22,6 +25,7 @@ class TransferSolDestinationField extends ConsumerStatefulWidget {
 
   final AccountAddress source;
   final String value;
+  final AccountAddress? address;
   final TransferSolDestinationError? error;
   final ValueChanged<String> onChanged;
   final VoidCallback onScan;
@@ -158,11 +162,28 @@ class _TransferSolDestinationFieldState
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
         labelText: l10n.transferSolInstructionDestination,
-        suffixIcon: IconButton(
-          tooltip: l10n.transferSolInstructionScanDestination,
-          icon: const Icon(Icons.qr_code_scanner),
-          onPressed: widget.onScan,
-        ),
+        prefixIcon: switch (widget.address) {
+          final address? => TransferFieldAvatar(
+            child: AccountAddressAvatar(address: address),
+          ),
+          null => null,
+        },
+        suffixIcon: widget.value.isEmpty
+            ? IconButton(
+                tooltip: l10n.transferSolInstructionScanDestination,
+                icon: const Icon(Icons.qr_code_scanner),
+                onPressed: widget.onScan,
+              )
+            : IconButton(
+                tooltip: l10n.transferInstructionClearDestination,
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  _highlighted = null;
+                  _controller.clear();
+                  widget.onChanged('');
+                  _focus.requestFocus();
+                },
+              ),
         helperText: l10n.transferSolInstructionRequired,
         errorMaxLines: 3,
         errorText: switch (widget.error) {

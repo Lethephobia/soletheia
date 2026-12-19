@@ -25,9 +25,7 @@ class TransferSolDestinationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final remove = onRemove;
     final tile = ListTile(
-      leading: remove == null
-          ? AccountAddressAvatar(address: address)
-          : const SizedBox.square(dimension: 32, child: Icon(Icons.history)),
+      leading: AccountAddressAvatar(address: address, radius: 18),
       title: Text(address.toBase58()),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       selected: highlighted,

@@ -2,10 +2,12 @@ import 'package:application/account.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account/account_address_avatar.dart';
 import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/root.dart';
+import '../../transaction/transfer_field_avatar.dart';
 import 'transfer_sol_destination_field.dart';
 import 'transfer_sol_instruction_edit_view_model.dart';
 
@@ -47,11 +49,36 @@ class TransferSolInstructionEditView extends ConsumerWidget {
                 maxLines: null,
                 decoration: InputDecoration(
                   labelText: l10n.transferSolInstructionSource,
+                  prefixIcon: TransferFieldAvatar(
+                    child: AccountAddressAvatar(address: form.source),
+                  ),
+                  helperText: switch (form.balance?.value) {
+                    final balance? => l10n.transferSolInstructionBalance(
+                      formatDecimal(
+                        balance.toSol().toDecimalString(),
+                        l10n.localeName,
+                      ),
+                    ),
+                    null => l10n.transferSolInstructionBalancePending,
+                  },
+                  suffixIcon: form.balance?.hasError == true
+                      ? Center(
+                          widthFactor: 1,
+                          child: SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: l10n.tokenBalancesRefreshing,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
               ),
               TransferSolDestinationField(
                 source: form.source,
                 value: form.destination,
+                address: form.validatedDestination.address,
                 error: form.destinationError,
                 onChanged: model.editDestination,
                 onScan: () async {

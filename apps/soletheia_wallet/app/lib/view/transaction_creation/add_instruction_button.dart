@@ -12,24 +12,41 @@ class AddInstructionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ButtonGroupMenu(
-      actions: [
+    return ButtonGroupMenu.grouped(
+      groups: [
         (
-          label: l10n.transactionCreationTransferSol,
-          icon: Icons.send,
-          onPressed: () {
-            const TransferSolInstructionEditRoute().push<void>(context);
-          },
+          heading: l10n.transactionCreationSystemProgram,
+          actions: [
+            (
+              label: l10n.transactionCreationTransferSol,
+              icon: Icons.send,
+              onPressed: () {
+                const TransferSolInstructionEditRoute().push<void>(context);
+              },
+            ),
+          ],
         ),
         (
-          label: l10n.transactionCreationTransferChecked,
-          icon: Icons.swap_horiz,
-          onPressed: null,
+          heading: l10n.transactionCreationTokenPrograms,
+          actions: [
+            (
+              label: l10n.transactionCreationTransferChecked,
+              icon: Icons.swap_horiz,
+              onPressed: () {
+                const TransferCheckedInstructionEditRoute().push<void>(context);
+              },
+            ),
+          ],
         ),
         (
-          label: l10n.transactionCreationCreateIdempotent,
-          icon: Icons.add_card,
-          onPressed: null,
+          heading: l10n.transactionCreationAssociatedTokenProgram,
+          actions: [
+            (
+              label: l10n.transactionCreationCreateIdempotent,
+              icon: Icons.add_card,
+              onPressed: null,
+            ),
+          ],
         ),
       ],
       builder: (toggle, _) {

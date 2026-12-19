@@ -1,4 +1,3 @@
-import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -6,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
 import 'transfer_sol_destination_error.dart';
 import 'transfer_sol_instruction_edit_view_state.dart';
+import 'transfer_sol_source_balance.dart';
 
 part 'transfer_sol_instruction_edit_view_model.g.dart';
 
@@ -24,6 +24,12 @@ class TransferSolInstructionEditViewModel
       original = instruction;
     }
     final source = original?.source ?? draft.feePayer;
+    final balance = ref.listen(transferSolSourceBalanceProvider(source), (
+      _,
+      next,
+    ) {
+      state = state?.copyWith(balance: next);
+    });
     final isMax = original?.amount is MaxTransferSolAmount;
     final canUseMax = !draft.instructions.indexed.any((entry) {
       final (position, instruction) = entry;
@@ -40,6 +46,7 @@ class TransferSolInstructionEditViewModel
     };
     return TransferSolInstructionEditViewState(
       source: source,
+      balance: balance.read(),
       isInitiallyMax: isMax,
       isMax: isMax,
       canUseMax: canUseMax,
@@ -74,13 +81,7 @@ class TransferSolInstructionEditViewModel
   bool save() {
     final form = state;
     if (form == null) return false;
-    final destination = AccountAddress.tryParse(form.destination.trim());
-    final destinationError = switch (destination) {
-      null => TransferSolDestinationError.invalidAddress,
-      _ when form.isMax && destination == form.source =>
-        TransferSolDestinationError.sameAsSource,
-      _ => null,
-    };
+    final (:address, :error) = form.validatedDestination;
     TransferSolAmount? amount;
     if (form.isMax) {
       amount = const TransferSolAmount.max();
@@ -90,9 +91,9 @@ class TransferSolInstructionEditViewModel
         amount = TransferSolAmount.fixed(lamports);
       }
     }
-    if (destination == null || destinationError != null || amount == null) {
+    if (address == null || amount == null) {
       state = form.copyWith(
-        destinationError: destinationError,
+        destinationError: error,
         invalidAmount: amount == null,
       );
       return false;
@@ -102,7 +103,7 @@ class TransferSolInstructionEditViewModel
         .save(
           InstructionDraft.transferSol(
             source: form.source,
-            destination: destination,
+            destination: address,
             amount: amount,
           ),
           index: index,

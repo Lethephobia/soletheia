@@ -36,6 +36,9 @@ const _transactionHistoryShellRoute =
                 TypedGoRoute<TransferSolInstructionEditRoute>(
                   path: 'transfer-sol',
                 ),
+                TypedGoRoute<TransferCheckedInstructionEditRoute>(
+                  path: 'transfer-checked',
+                ),
               ],
             ),
             TypedGoRoute<TransactionDetailRoute>(

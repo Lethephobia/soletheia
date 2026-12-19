@@ -12,3 +12,4 @@ export 'transaction/transaction_signer.dart';
 export 'transaction/transaction_simulator.dart';
 export 'transaction/transaction_submission_tracker.dart';
 export 'transaction/transfer_destination_history_repository.dart';
+export 'transaction/transfer_field_avatar.dart';

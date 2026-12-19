@@ -1,4 +1,6 @@
 import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'transfer_sol_destination_error.dart';
@@ -12,6 +14,7 @@ abstract class TransferSolInstructionEditViewState
 
   const factory TransferSolInstructionEditViewState({
     required AccountAddress source,
+    required AsyncValue<Lamports>? balance,
     required String initialDestination,
     required String initialAmount,
     required bool isInitiallyMax,
@@ -22,6 +25,18 @@ abstract class TransferSolInstructionEditViewState
     TransferSolDestinationError? destinationError,
     @Default(false) bool invalidAmount,
   }) = _TransferSolInstructionEditViewState;
+
+  ({AccountAddress? address, TransferSolDestinationError? error})
+  get validatedDestination {
+    final address = AccountAddress.tryParse(destination.trim());
+    if (address == null) {
+      return (address: null, error: TransferSolDestinationError.invalidAddress);
+    }
+    if (isMax && address == source) {
+      return (address: null, error: TransferSolDestinationError.sameAsSource);
+    }
+    return (address: address, error: null);
+  }
 
   bool get hasChanges {
     return destination != initialDestination ||
