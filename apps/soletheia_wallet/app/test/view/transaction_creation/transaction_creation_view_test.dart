@@ -25,6 +25,22 @@ import '../../support/test_chain_accounts.dart';
 import '../../support/test_mint_account_reader.dart';
 import '../../support/wallet_account_test_container.dart';
 
+class _ReviewAccounts extends TestChainAccounts {
+  _ReviewAccounts(super.holdings);
+
+  final batches = <Set<AccountAddress>>[];
+
+  @override
+  Stream<Map<AccountAddress, Account?>> watchMany(
+    Set<AccountAddress> addresses,
+  ) {
+    batches.add(addresses);
+    return Stream.value({
+      for (final address in addresses) address: accounts[address],
+    });
+  }
+}
+
 class _SolReader implements SolBalanceReader {
   final changes = StreamController<Lamports>.broadcast();
   final owners = <AccountAddress>[];
@@ -932,9 +948,41 @@ void main() {
         tokenProgram: TokenProgram.original,
       );
       expect(instructions(), [created]);
-      expect(find.text('Wallet ${second.toBase58()}'), findsOneWidget);
-      expect(find.text('Mint ${original.value.toBase58()}'), findsOneWidget);
       expect(find.text('Associated Token Program'), findsOneWidget);
+      final tile = find.widgetWithText(ListTile, 'Create idempotent');
+      final wallet = find.descendant(
+        of: tile,
+        matching: find.text(second.toBase58()),
+      );
+      final mint = find.descendant(
+        of: tile,
+        matching: find.text(original.value.toBase58()),
+      );
+      final ata = find.descendant(
+        of: tile,
+        matching: find.text(originalAddress!.toBase58()),
+      );
+      final plus = find.descendant(of: tile, matching: find.byIcon(Icons.add));
+      final arrow = find.descendant(
+        of: tile,
+        matching: find.byIcon(Icons.arrow_forward),
+      );
+      final row = [wallet, plus, mint, arrow, ata];
+      for (var i = 1; i < row.length; i++) {
+        expect(
+          tester.getTopRight(row[i - 1]).dx,
+          lessThan(tester.getTopLeft(row[i]).dx),
+        );
+      }
+      for (final address in [wallet, mint, ata]) {
+        final text = tester.widget<Text>(address);
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        expect(
+          tester.getSize(address).width,
+          closeTo(tester.getSize(wallet).width, 0.01),
+        );
+      }
       await tester.tap(find.text('Create idempotent'));
       await tester.pumpAndSettle();
       expect(
@@ -965,8 +1013,20 @@ void main() {
           newer.value.toBase58(),
         );
       }
+      final updatedAddress = tester
+          .widget<TransactionWalletAddress>(associated)
+          .address!;
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
+      expect(ata, findsNothing);
+      expect(
+        find.descendant(
+          of: tile,
+          matching: find.text(updatedAddress.toBase58()),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Associated Token Program'), findsOneWidget);
       final updated = InstructionDraft.createIdempotent(
         funder: first,
         wallet: second,
@@ -1254,6 +1314,224 @@ void main() {
       );
     });
 
+    testWidgets('resolves owner and planned ATA suggestions at $width', (
+      tester,
+    ) async {
+      final token = exampleToken();
+      final mint = token.mintAccount;
+      final holdings = _Holdings([token]);
+      addTearDown(holdings.changes.close);
+      final accounts = _ReviewAccounts(holdings.holdings);
+      await openHistory(tester, width, holdings: holdings, accounts: accounts);
+      final recent = address(53);
+      final ata = TokenAccountAddress(address(50));
+      final owned = TokenAccountAddress(address(51));
+      associatedAddressDeriver.addresses.addAll({
+        (recent, mint.address, mint.program): ata,
+        (second, mint.address, mint.program): owned,
+      });
+      accounts.accounts[owned.value] = Account.data(
+        DataAccount.token(
+          token.accounts.last.copyWith(address: owned, owner: second),
+        ),
+      );
+      history.entries.addAll([recent, second]);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final provider = transactionCreationViewModelProvider;
+      List<InstructionDraft> instructions() {
+        return container.read(provider).requireValue!.instructions;
+      }
+
+      final fields = find.byType(TextFormField);
+      final tiles = find.byType(InstructionWalletTile);
+      final preview = find.widgetWithText(
+        TransactionWalletAddress,
+        'Associated token account',
+      );
+      Future<void> openTransfer() async {
+        await tester.tap(find.text('Add instruction'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Transfer checked').hitTestable().last);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byType(DropdownMenuFormField<MintAccountAddress>),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(mint.address.value.toBase58()).hitTestable().last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(fields.first);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> add() async {
+        await tester.enterText(fields.last, '1');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+      }
+
+      await openTransfer();
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('My accounts'), findsOneWidget);
+      expect(find.text('Created in this transaction'), findsNothing);
+      expect(
+        tester
+            .widgetList<InstructionWalletTile>(tiles)
+            .map((tile) => tile.address),
+        [recent, second],
+      );
+      await tester.tap(tiles.last);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TransactionWalletAddress>(preview).address,
+        owned.value,
+      );
+      expect(
+        find.textContaining('Create idempotent will be added'),
+        findsNothing,
+      );
+      await tester.tap(find.byTooltip('Clear destination'));
+      await tester.pumpAndSettle();
+      await tester.tap(tiles.first);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TransactionWalletAddress>(preview).address,
+        ata.value,
+      );
+      expect(
+        find.textContaining('Create idempotent will be added'),
+        findsOneWidget,
+      );
+      expect(instructions(), isEmpty);
+      await add();
+      final creation = InstructionDraft.createIdempotent(
+        funder: first,
+        wallet: recent,
+        mint: mint.address,
+        tokenProgram: mint.program,
+      );
+      final transfer = InstructionDraft.transferChecked(
+        source: token.accounts.last.address,
+        destination: ata,
+        mint: mint.address,
+        tokenProgram: mint.program,
+        amount: TokenAmount(BigInt.from(100)),
+        decimals: mint.decimals,
+        authority: first,
+      );
+      expect(instructions(), [creation, transfer]);
+      await openTransfer();
+      expect(find.text('Created in this transaction'), findsOneWidget);
+      expect(
+        tester.widget<InstructionWalletTile>(tiles.first).address,
+        ata.value,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(fields.first).controller!.text,
+        ata.value.toBase58(),
+      );
+      await add();
+      expect(instructions(), [creation, transfer, transfer]);
+
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Token destinations verified.'), findsOneWidget);
+      expect(accounts.batches, [
+        {ata.value},
+      ]);
+      container.read(provider.notifier).reorder(0, 1);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Check the destination of instruction #0'),
+        findsOneWidget,
+      );
+      container.read(provider.notifier).remove(1);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Check the destination'), findsOneWidget);
+    });
+
+    testWidgets('confirms a missing owner before adding an ATA at $width', (
+      tester,
+    ) async {
+      final token = exampleToken();
+      final holdings = _Holdings([token]);
+      addTearDown(holdings.changes.close);
+      await openHistory(
+        tester,
+        width,
+        holdings: holdings,
+        accounts: TestChainAccounts(holdings.holdings),
+      );
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transfer checked'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownMenuFormField<MintAccountAddress>));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .text(token.mintAccount.address.value.toBase58())
+            .hitTestable()
+            .last,
+      );
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, address(42).toBase58());
+      await tester.enterText(fields.last, '1');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions,
+        isEmpty,
+      );
+      await tester.tap(find.text('Use as owner'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Create idempotent will be added'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      final saved = container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!
+          .instructions;
+      expect(saved, hasLength(2));
+      expect(
+        (saved.first as CreateIdempotentInstructionDraft).wallet,
+        address(42),
+      );
+      await tester.tap(find.text('Transfer checked'));
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.last, '2');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions,
+        hasLength(2),
+      );
+    });
+
     testWidgets('adds and edits checked transfers at $width', (tester) async {
       final original = exampleToken();
       final newer = holding(20, TokenProgram.token2022, 6);
@@ -1326,7 +1604,7 @@ void main() {
       expect(destinationAvatar, findsNothing);
       expect(find.text('Token Program'), findsOneWidget);
       expect(find.text('Balance: 20,000 EX'), findsOneWidget);
-      final scan = find.byTooltip('Scan token account address');
+      final scan = find.byTooltip('Scan destination address');
       final clear = find.byTooltip('Clear destination');
       expect(scan, findsOneWidget);
       expect(clear, findsNothing);
@@ -1375,6 +1653,7 @@ void main() {
       }
 
       expect(instructions(), [expected]);
+      expect(find.widgetWithText(ListTile, '1.23 EX'), findsOneWidget);
       expect(find.text('Token Program'), findsOneWidget);
       await tester.tap(find.text('Transfer checked'));
       await tester.pumpAndSettle();
@@ -1471,6 +1750,8 @@ void main() {
         ),
       ]);
       expect(find.text('Token-2022'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, '0.000001'), findsOneWidget);
+      expect(find.text('1.23 EX'), findsNothing);
     });
 
     testWidgets('groups and filters SOL destinations at $width', (

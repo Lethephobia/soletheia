@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../routing/root.dart';
+import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
 import 'transaction_creation_view_model.dart';
+import 'transfer_checked_symbol_view_model.dart';
 
 class TransactionInstructionDraftTile extends ConsumerWidget {
   const TransactionInstructionDraftTile({
@@ -74,10 +76,30 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
       CreateIdempotentInstructionDraft(:final wallet, :final mint) => (
         l10n.transactionCreationAssociatedTokenProgram,
         l10n.transactionCreationCreateIdempotent,
-        l10n.transactionCreationWalletAddress(wallet.toBase58()),
-        l10n.transactionCreationMintAddress(mint.value.toBase58()),
+        wallet.toBase58(),
+        mint.value.toBase58(),
         null,
       ),
+    };
+    final symbol = switch (instruction) {
+      TransferCheckedInstructionDraft(:final mint) =>
+        ref.watch(transferCheckedSymbolViewModelProvider(mint))?.value.trim(),
+      _ => null,
+    };
+    final associatedAddress = switch (instruction) {
+      CreateIdempotentInstructionDraft(
+        :final wallet,
+        :final mint,
+        :final tokenProgram,
+      ) =>
+        ref.watch(
+          createIdempotentAssociatedTokenAccountViewModelProvider(
+            wallet: wallet,
+            mint: mint,
+            tokenProgram: tokenProgram,
+          ),
+        ),
+      _ => null,
     };
     final removeButton = IconButton(
       tooltip: l10n.transactionCreationRemoveInstruction,
@@ -140,21 +162,51 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
             Expanded(
               child: Text(
                 firstAddress,
+                semanticsLabel: associatedAddress == null
+                    ? null
+                    : l10n.transactionCreationWalletAddress(firstAddress),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (instruction is CreateIdempotentInstructionDraft)
-              const SizedBox(width: 16)
+            if (associatedAddress != null)
+              const Icon(Icons.add, size: 16)
             else
               const Icon(Icons.arrow_forward, size: 16),
             Expanded(
               child: Text(
                 secondAddress,
+                semanticsLabel: associatedAddress == null
+                    ? null
+                    : l10n.transactionCreationMintAddress(secondAddress),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            if (associatedAddress != null) ...[
+              const Icon(Icons.arrow_forward, size: 16),
+              Expanded(
+                child: switch (associatedAddress) {
+                  AsyncData(:final value) => Text(
+                    value.value.toBase58(),
+                    semanticsLabel: l10n
+                        .transactionCreationAssociatedTokenAddress(
+                          value.value.toBase58(),
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  AsyncLoading() => const SizedBox.shrink(),
+                  AsyncError() => Icon(
+                    Icons.error_outline,
+                    size: 16,
+                    color: theme.colorScheme.error,
+                    semanticLabel:
+                        l10n.createIdempotentInstructionDerivationError,
+                  ),
+                },
+              ),
+            ],
           ],
         ),
         onTap: switch (instruction) {
@@ -183,7 +235,12 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(amount, style: theme.textTheme.labelLarge),
+                      child: Text(
+                        symbol == null || symbol.isEmpty
+                            ? amount
+                            : l10n.tokenAmountWithSymbol(amount, symbol),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 removeButton,

@@ -22,14 +22,22 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
     state = AsyncData(draft.copyWith(config: update(draft.config)));
   }
 
-  void save(InstructionDraft instruction, {int? index}) {
+  void save(
+    InstructionDraft instruction, {
+    int? index,
+    CreateIdempotentInstructionDraft? creation,
+  }) {
     final draft = state.requireValue!;
     final instructions = draft.instructions.toList();
-    if (index == null) {
-      instructions.add(instruction);
-    } else {
-      instructions[index] = instruction;
-    }
+    final position = index ?? instructions.length;
+    instructions.replaceRange(
+      position,
+      index == null ? position : position + 1,
+      [
+        ?creation,
+        instruction,
+      ],
+    );
     state = AsyncData(draft.copyWith(instructions: instructions));
   }
 

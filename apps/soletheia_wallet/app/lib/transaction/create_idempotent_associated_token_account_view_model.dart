@@ -2,8 +2,8 @@ import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../retry/no_retry.dart';
-import '../../token/associated_token_account_address_deriver.dart';
+import '../retry/no_retry.dart';
+import '../token/associated_token_account_address_deriver.dart';
 
 part 'create_idempotent_associated_token_account_view_model.g.dart';
 

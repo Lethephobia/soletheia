@@ -10,6 +10,7 @@ Duration? retryRead(int attempt, Object error) {
       error is ProviderException ||
       error is InscriptionReferenceException ||
       error is InvalidTokenOffchainMetadata ||
+      error is TransferCheckedDestinationDerivationFailed ||
       error is UnsupportedTransactionVersion) {
     return null;
   }

@@ -25,6 +25,9 @@ class InstructionWalletField extends ConsumerStatefulWidget {
     required this.helper,
     required this.scanTooltip,
     required this.clearTooltip,
+    this.prefixIcon,
+    this.planned = const [],
+    this.onOwnerSelected,
   });
 
   final AccountAddress source;
@@ -37,6 +40,9 @@ class InstructionWalletField extends ConsumerStatefulWidget {
   final String helper;
   final String scanTooltip;
   final String clearTooltip;
+  final Widget? prefixIcon;
+  final List<AccountAddress> planned;
+  final ValueChanged<AccountAddress>? onOwnerSelected;
 
   @override
   ConsumerState<InstructionWalletField> createState() {
@@ -86,7 +92,12 @@ class _InstructionWalletFieldState
 
   void _select(AccountAddress address) {
     _focus.unfocus();
-    widget.onChanged(address.toBase58());
+    final selectOwner = widget.onOwnerSelected;
+    if (selectOwner != null && !widget.planned.contains(address)) {
+      selectOwner(address);
+    } else {
+      widget.onChanged(address.toBase58());
+    }
   }
 
   void _move(List<AccountAddress> options, int step) {
@@ -159,7 +170,19 @@ class _InstructionWalletFieldState
         includeSource: widget.includeSource,
       ),
     );
-    final options = [...state.recent, ...state.accounts];
+    final query = widget.value.trim();
+    final planned = [
+      for (final address in widget.planned)
+        if (address.toBase58() != query && address.toBase58().contains(query))
+          address,
+    ];
+    final recent = state.recent
+        .where((address) => !planned.contains(address))
+        .toList();
+    final accounts = state.accounts
+        .where((address) => !planned.contains(address))
+        .toList();
+    final options = [...planned, ...recent, ...accounts];
     final field = TextFormField(
       controller: _controller,
       focusNode: _focus,
@@ -175,12 +198,14 @@ class _InstructionWalletFieldState
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
         labelText: widget.label,
-        prefixIcon: switch (widget.address) {
-          final address? => TransferFieldAvatar(
-            child: AccountAddressAvatar(address: address),
-          ),
-          null => null,
-        },
+        prefixIcon:
+            widget.prefixIcon ??
+            switch (widget.address) {
+              final address? => TransferFieldAvatar(
+                child: AccountAddressAvatar(address: address),
+              ),
+              null => null,
+            },
         suffixIcon: widget.value.isEmpty
             ? IconButton(
                 tooltip: widget.scanTooltip,
@@ -205,6 +230,7 @@ class _InstructionWalletFieldState
                 },
               ),
         helperText: widget.helper,
+        helperMaxLines: 3,
         errorMaxLines: 3,
         errorText: widget.error,
       ),
@@ -228,8 +254,9 @@ class _InstructionWalletFieldState
               info.childPaintTransform,
               Offset.zero & info.childSize,
             ),
-            recent: state.recent,
-            accounts: state.accounts,
+            planned: planned,
+            recent: recent,
+            accounts: accounts,
             retrying: state.retrying,
             highlighted: _highlighted,
             highlightKey: _highlightKey,

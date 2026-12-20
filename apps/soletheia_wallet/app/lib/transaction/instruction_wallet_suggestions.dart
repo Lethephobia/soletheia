@@ -9,6 +9,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
   const InstructionWalletSuggestions({
     super.key,
     required this.anchor,
+    required this.planned,
     required this.recent,
     required this.accounts,
     required this.retrying,
@@ -20,6 +21,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
   });
 
   final Rect anchor;
+  final List<AccountAddress> planned;
   final List<AccountAddress> recent;
   final List<AccountAddress> accounts;
   final bool retrying;
@@ -31,7 +33,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (recent.isEmpty && accounts.isEmpty && !retrying) {
+    if (planned.isEmpty && recent.isEmpty && accounts.isEmpty && !retrying) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -49,6 +51,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
             ),
           ),
         for (final (label, addresses, history) in [
+          (l10n.transferCheckedInstructionPlanned, planned, false),
           (l10n.instructionWalletRecent, recent, true),
           (
             l10n.instructionWalletMyAccounts,

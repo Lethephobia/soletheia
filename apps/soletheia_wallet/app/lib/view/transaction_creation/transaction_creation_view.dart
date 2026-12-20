@@ -9,6 +9,7 @@ import 'add_instruction_button.dart';
 import 'transaction_creation_settings.dart';
 import 'transaction_creation_view_model.dart';
 import 'transaction_instruction_draft_tile.dart';
+import 'transfer_checked_review_view_model.dart';
 
 class TransactionCreationView extends ConsumerWidget {
   const TransactionCreationView({super.key});
@@ -42,15 +43,42 @@ class TransactionCreationView extends ConsumerWidget {
       feePayer: draft?.feePayer,
       config: draft?.config,
     );
+    final checking =
+        ref.watch(transferCheckedReviewViewModelProvider) is AsyncLoading;
+    ref.listen(transferCheckedReviewViewModelProvider, (_, next) {
+      final message = switch (next) {
+        AsyncData(value: final index?) => l10n.transferCheckedReviewInvalid(
+          index.value,
+        ),
+        AsyncData() => l10n.transferCheckedReviewValid,
+        AsyncError() => l10n.transferCheckedDerivationFailed,
+        null || AsyncLoading() => null,
+      };
+      if (message == null) return;
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    });
     final review = FilledButton.tonal(
-      onPressed: null,
+      onPressed:
+          checking ||
+              instructions.whereType<TransferCheckedInstructionDraft>().isEmpty
+          ? null
+          : ref.read(transferCheckedReviewViewModelProvider.notifier).review,
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 56),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         textStyle: theme.textTheme.titleMedium,
         visualDensity: VisualDensity.standard,
       ),
-      child: Text(l10n.transactionCreationReviewLabel),
+      child: checking
+          ? SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(
+                semanticsLabel: l10n.transferCheckedReviewChecking,
+              ),
+            )
+          : Text(l10n.transactionCreationReviewLabel),
     );
 
     final settingsPane = Material(

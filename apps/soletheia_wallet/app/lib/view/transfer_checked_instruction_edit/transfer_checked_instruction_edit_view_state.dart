@@ -19,7 +19,10 @@ abstract class TransferCheckedInstructionEditViewState
     MintAccountAddress? mint,
     TokenAccountAddress? source,
     required String destination,
-    AsyncValue<Account?>? destinationAccount,
+    AsyncValue<TransferCheckedDestination?>? resolution,
+    @Default(false) bool asOwner,
+    @Default({})
+    Map<TokenAccountAddress, CreateIdempotentInstructionDraft> planned,
     required String amount,
     @Default(false) bool submitted,
   }) = _TransferCheckedInstructionEditViewState;
@@ -45,23 +48,28 @@ abstract class TransferCheckedInstructionEditViewState
   }
 
   bool get checkingDestination {
-    return destinationAccount != null && destinationAccount is! AsyncData;
+    return resolution is AsyncLoading ||
+        (resolution is AsyncError &&
+            resolution?.error is TransferCheckedDestinationReadFailed);
   }
 
-  TokenAccount? get validDestination {
-    if (checkingDestination) return null;
-    if (destinationAccount?.value
-        case DataAccountVariant(
-          value: TokenAccountVariant(value: final account),
-        )
-        when account.mint == mint &&
-            account.program == selected?.mint.program &&
-            !account.frozen &&
-            account.address != source &&
-            account.address.value.toBase58() == destination.trim()) {
-      return account;
+  ResolvedTransferCheckedDestination? get validDestination {
+    if (resolution case AsyncData(
+      value: final ResolvedTransferCheckedDestination value,
+    )) {
+      return value;
     }
     return null;
+  }
+
+  List<AccountAddress> get plannedAddresses {
+    return [
+      for (final entry in planned.entries)
+        if (entry.value.mint == mint &&
+            entry.value.tokenProgram == selected?.mint.program &&
+            entry.key != source)
+          entry.key.value,
+    ];
   }
 
   TokenAmount? get parsedAmount {

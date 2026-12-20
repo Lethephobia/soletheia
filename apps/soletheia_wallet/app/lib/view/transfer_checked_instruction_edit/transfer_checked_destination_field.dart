@@ -1,105 +1,105 @@
-import 'package:application/account.dart';
+import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../routing/root.dart';
 import '../../token/token_account_avatar.dart';
+import '../../transaction/instruction_wallet_field.dart';
+import '../../transaction/transaction_wallet_address.dart';
 import '../../transaction/transfer_field_avatar.dart';
 import 'transfer_checked_instruction_edit_view_model.dart';
 
-class TransferCheckedDestinationField extends ConsumerStatefulWidget {
+class TransferCheckedDestinationField extends ConsumerWidget {
   const TransferCheckedDestinationField({super.key, required this.index});
 
   final int? index;
 
   @override
-  ConsumerState<TransferCheckedDestinationField> createState() {
-    return _TransferCheckedDestinationFieldState();
-  }
-}
-
-class _TransferCheckedDestinationFieldState
-    extends ConsumerState<TransferCheckedDestinationField> {
-  final _focus = FocusNode();
-  late final _controller = TextEditingController(
-    text: ref
-        .read(transferCheckedInstructionEditViewModelProvider(widget.index))
-        ?.destination,
-  );
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = transferCheckedInstructionEditViewModelProvider(
-      widget.index,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = transferCheckedInstructionEditViewModelProvider(index);
     final form = ref.watch(provider);
-    if (form == null) return const SizedBox.shrink();
+    final selected = form?.selected;
+    final source = form?.sourceAccount;
+    if (form == null || source == null || selected == null) {
+      return const SizedBox.shrink();
+    }
     final model = ref.read(provider.notifier);
-    final destination = form.validDestination;
-    final selected = form.selected;
     final l10n = AppLocalizations.of(context);
-    return TextFormField(
-      controller: _controller,
-      focusNode: _focus,
-      onChanged: model.editDestination,
-      autocorrect: false,
-      enableSuggestions: false,
-      keyboardType: TextInputType.visiblePassword,
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: l10n.transferCheckedInstructionDestination,
-        prefixIcon: switch (form.checkingDestination) {
-          true => const Padding(
-            padding: EdgeInsets.all(12),
-            child: CircularProgressIndicator(),
-          ),
-          false when destination != null && selected != null =>
-            TransferFieldAvatar(
-              child: TokenAccountAvatar(
-                info: selected.info,
-                owner: destination.owner,
-              ),
+    final destination = form.validDestination;
+    final unknown =
+        form.resolution is AsyncData &&
+        form.resolution?.value is UnconfirmedTransferCheckedOwner;
+    final error = switch (form.resolution) {
+      AsyncError() when !form.checkingDestination =>
+        l10n.transferCheckedDerivationFailed,
+      _
+          when form.submitted &&
+              !form.checkingDestination &&
+              !unknown &&
+              destination == null =>
+        l10n.transferCheckedInstructionInvalidDestination,
+      _ => null,
+    };
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        InstructionWalletField(
+          source: source.owner,
+          includeSource: !source.isAssociated,
+          value: form.destination,
+          address: destination?.fromOwner == true ? destination?.owner : null,
+          planned: form.plannedAddresses,
+          onChanged: model.editDestination,
+          onOwnerSelected: (owner) {
+            model.editDestination(owner.toBase58(), asOwner: true);
+          },
+          label: l10n.transferCheckedInstructionDestination,
+          helper: unknown
+              ? l10n.transferCheckedInstructionUnknown
+              : l10n.transferCheckedInstructionDestinationHint,
+          scanTooltip: l10n.transferCheckedInstructionScanDestination,
+          clearTooltip: l10n.transferInstructionClearDestination,
+          error: error,
+          prefixIcon: switch (destination) {
+            _ when form.checkingDestination => const Padding(
+              padding: EdgeInsets.all(12),
+              child: CircularProgressIndicator(),
             ),
-          false => null,
-        },
-        helperText: l10n.transferCheckedInstructionDestinationHint,
-        helperMaxLines: 2,
-        errorMaxLines: 3,
-        errorText:
-            form.submitted && !form.checkingDestination && destination == null
-            ? l10n.transferCheckedInstructionInvalidDestination
-            : null,
-        suffixIcon: form.destination.isNotEmpty
-            ? IconButton(
-                tooltip: l10n.transferInstructionClearDestination,
-                icon: const Icon(Icons.clear),
-                onPressed: () {
-                  _controller.clear();
-                  model.editDestination('');
-                  _focus.requestFocus();
-                },
-              )
-            : IconButton(
-                tooltip: l10n.transferCheckedInstructionScanDestination,
-                icon: const Icon(Icons.qr_code_scanner),
-                onPressed: () async {
-                  FocusScope.of(context).unfocus();
-                  final address = await const ScanRoute(addressOnly: true)
-                      .push<AccountAddress>(context);
-                  if (!mounted || address == null) return;
-                  _controller.text = address.toBase58();
-                  model.editDestination(_controller.text);
-                },
+            ResolvedTransferCheckedDestination(
+              fromOwner: false,
+              :final owner,
+            ) =>
+              TransferFieldAvatar(
+                child: TokenAccountAvatar(info: selected.info, owner: owner),
               ),
-      ),
+            _ => null,
+          },
+        ),
+        if (unknown)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () {
+                model.editDestination(form.destination, asOwner: true);
+              },
+              child: Text(l10n.transferCheckedInstructionUseOwner),
+            ),
+          ),
+        if (destination != null && destination.fromOwner)
+          TransactionWalletAddress(
+            label: l10n.transferCheckedInstructionAssociated,
+            address: destination.address.value,
+            avatar: TokenAccountAvatar(
+              owner: destination.owner,
+              info: selected.info,
+            ),
+            supportingText: destination.requiresCreation
+                ? l10n.transferCheckedInstructionCreate
+                : null,
+          ),
+      ],
     );
   }
 }

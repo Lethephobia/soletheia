@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../clipboard/copy_value_button.dart';
 import '../../l10n.dart';
 import '../../token/token_account_avatar.dart';
+import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
 import '../../transaction/transaction_wallet_address.dart';
-import 'create_idempotent_associated_token_account_view_model.dart';
 
 class CreateIdempotentAssociatedTokenAccount extends ConsumerWidget {
   const CreateIdempotentAssociatedTokenAccount({
