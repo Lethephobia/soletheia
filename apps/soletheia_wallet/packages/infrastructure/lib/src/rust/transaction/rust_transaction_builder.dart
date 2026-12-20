@@ -48,8 +48,14 @@ final class RustTransactionBuilder implements TransactionBuilder {
       );
       return BuiltTransaction(
         transaction: SignableTransaction(built.transaction.value),
-        accountKeys: [
-          for (final key in built.accountKeys) AccountAddress(key.value.inner),
+        accounts: [
+          for (final account in built.accounts)
+            TransactionAccount(
+              pubkey: AccountAddress(account.pubkey.value.inner),
+              signer: account.signer,
+              writable: account.writable,
+              source: TransactionAccountSource.transaction,
+            ),
         ],
       );
     } on rust.TransactionBuilderError catch (error) {

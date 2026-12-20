@@ -15,6 +15,7 @@ import '../../application/transaction/built_transaction.dart';
 import '../../application/transaction/compute_units.dart';
 import '../../application/transaction/instruction_draft.dart';
 import '../../application/transaction/signable_transaction.dart';
+import '../../application/transaction/transaction_account.dart';
 import '../../application/transaction/transaction_builder_error.dart';
 import '../../application/transaction/transaction_byte_size.dart';
 import '../../application/transaction/transaction_config.dart';

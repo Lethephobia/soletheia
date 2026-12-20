@@ -7,6 +7,7 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token/token_account_avatar.dart';
 import '../../token/token_avatar.dart';
+import '../../transaction/instruction_dialog_title.dart';
 import '../../transaction/transfer_field_avatar.dart';
 import 'transfer_checked_destination_field.dart';
 import 'transfer_checked_instruction_edit_view_model.dart';
@@ -23,8 +24,16 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
     final model = ref.read(provider.notifier);
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    final title = Text(l10n.transferCheckedInstructionEditTitle);
     final selected = form?.selected;
+    final title = InstructionDialogTitle(
+      title: l10n.transferCheckedInstructionEditTitle,
+      index: index,
+      program: switch (selected?.mint.program) {
+        TokenProgram.original => l10n.transactionCreationTokenProgram,
+        TokenProgram.token2022 => l10n.transactionCreationToken2022,
+        null => l10n.transactionCreationTokenPrograms,
+      },
+    );
     final source = form?.sourceAccount;
     final balance = source == null || selected == null
         ? null
@@ -55,6 +64,52 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
+          DropdownMenuFormField<TokenAccountAddress>(
+            key: ValueKey(selected?.mint.address),
+            initialSelection: source?.address,
+            decorationBuilder: (context, controller) {
+              return InputDecoration(
+                prefixIcon: source == null || selected == null
+                    ? null
+                    : TransferFieldAvatar(
+                        child: TokenAccountAvatar(
+                          info: selected.info,
+                          owner: source.owner,
+                        ),
+                      ),
+              );
+            },
+            onSelected: model.selectSource,
+            selectOnly: true,
+            expandedInsets: EdgeInsets.zero,
+            label: Text(l10n.transferCheckedInstructionSource),
+            helperText: switch (balance) {
+              null when form!.source != null =>
+                l10n.transferCheckedInstructionSourceUnavailable,
+              null => l10n.transferCheckedInstructionRequired,
+              final value => l10n.transferCheckedInstructionBalance(
+                switch (selected?.info.symbol?.value) {
+                  null || '' => value,
+                  final symbol => l10n.tokenAmountWithSymbol(value, symbol),
+                },
+              ),
+            },
+            dropdownMenuEntries: [
+              for (final item in value)
+                if (selected == null ||
+                    item.mint.address == selected.mint.address)
+                  for (final account in item.accounts)
+                    DropdownMenuEntry(
+                      value: account.address,
+                      leadingIcon: TokenAccountAvatar(
+                        owner: account.owner,
+                        info: item.info,
+                      ),
+                      label: account.address.value.toBase58(),
+                      labelWidget: Text(account.address.value.toBase58()),
+                    ),
+            ],
+          ),
           DropdownMenuFormField<MintAccountAddress>(
             initialSelection: selected?.mint.address,
             decorationBuilder: (context, controller) {
@@ -68,13 +123,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
             selectOnly: true,
             expandedInsets: EdgeInsets.zero,
             label: Text(l10n.transferCheckedInstructionMint),
-            helperText: switch (selected?.mint.program) {
-              TokenProgram.original => l10n.transactionCreationTokenProgram,
-              TokenProgram.token2022 => l10n.transactionCreationToken2022,
-              null when form!.mint != null =>
-                l10n.transferCheckedInstructionSourceUnavailable,
-              null => l10n.transferCheckedInstructionRequired,
-            },
+            helperText: l10n.transferCheckedInstructionRequired,
             dropdownMenuEntries: [
               for (final item in value)
                 DropdownMenuEntry(
@@ -92,12 +141,20 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
                           case final label?)
                         Text(
                           label,
+                          style: Theme.of(context).textTheme.bodyLarge,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       Text(
                         item.mint.address.value.toBase58(),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style:
+                            item.info.symbol == null && item.info.name == null
+                            ? Theme.of(context).textTheme.bodyLarge
+                            : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
                       ),
                     ],
                   ),
@@ -105,49 +162,6 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
             ],
           ),
           if (selected != null) ...[
-            DropdownMenuFormField<TokenAccountAddress>(
-              key: ValueKey(selected.mint.address),
-              initialSelection: source?.address,
-              decorationBuilder: (context, controller) {
-                return InputDecoration(
-                  prefixIcon: source == null
-                      ? null
-                      : TransferFieldAvatar(
-                          child: TokenAccountAvatar(
-                            info: selected.info,
-                            owner: source.owner,
-                          ),
-                        ),
-                );
-              },
-              onSelected: model.selectSource,
-              selectOnly: true,
-              expandedInsets: EdgeInsets.zero,
-              label: Text(l10n.transferCheckedInstructionSource),
-              helperText: balance == null
-                  ? l10n.transferCheckedInstructionSourceUnavailable
-                  : l10n.transferCheckedInstructionBalance(
-                      switch (selected.info.symbol?.value) {
-                        null || '' => balance,
-                        final symbol => l10n.tokenAmountWithSymbol(
-                          balance,
-                          symbol,
-                        ),
-                      },
-                    ),
-              dropdownMenuEntries: [
-                for (final account in selected.accounts)
-                  DropdownMenuEntry(
-                    value: account.address,
-                    leadingIcon: TokenAccountAvatar(
-                      owner: account.owner,
-                      info: selected.info,
-                    ),
-                    label: account.address.value.toBase58(),
-                    labelWidget: Text(account.address.value.toBase58()),
-                  ),
-              ],
-            ),
             TransferCheckedDestinationField(
               key: ValueKey(selected.mint.address.value),
               index: index,

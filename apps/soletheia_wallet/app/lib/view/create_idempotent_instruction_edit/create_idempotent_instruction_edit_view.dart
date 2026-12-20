@@ -6,6 +6,7 @@ import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token/token_avatar.dart';
+import '../../transaction/instruction_dialog_title.dart';
 import '../../transaction/instruction_wallet_field.dart';
 import '../../transaction/transaction_wallet_address.dart';
 import '../../transaction/transfer_field_avatar.dart';
@@ -25,7 +26,11 @@ class CreateIdempotentInstructionEditView extends ConsumerWidget {
     final model = ref.read(provider.notifier);
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    final title = Text(l10n.createIdempotentInstructionEditTitle);
+    final title = InstructionDialogTitle(
+      title: l10n.createIdempotentInstructionEditTitle,
+      index: index,
+      program: l10n.transactionCreationAssociatedTokenProgram,
+    );
     final submit = TextButton(
       onPressed: form == null || form.checkingMint
           ? null
@@ -50,6 +55,16 @@ class CreateIdempotentInstructionEditView extends ConsumerWidget {
                 address: form.funder,
                 supportingText: l10n.createIdempotentInstructionFunderHint,
               ),
+              if ((form.walletAddress, form.validMint) case (
+                final wallet?,
+                final item?,
+              ))
+                CreateIdempotentAssociatedTokenAccount(
+                  wallet: wallet,
+                  mint: item.mint.address,
+                  tokenProgram: item.mint.program,
+                  info: item.info,
+                ),
               InstructionWalletField(
                 source: form.funder,
                 includeSource: true,
@@ -96,16 +111,6 @@ class CreateIdempotentInstructionEditView extends ConsumerWidget {
                 clearTooltip: l10n.createIdempotentInstructionClearMint,
                 onChanged: model.editMint,
               ),
-              if ((form.walletAddress, form.validMint) case (
-                final wallet?,
-                final item?,
-              ))
-                CreateIdempotentAssociatedTokenAccount(
-                  wallet: wallet,
-                  mint: item.mint.address,
-                  tokenProgram: item.mint.program,
-                  info: item.info,
-                ),
             ],
           );
     return DiscardChangesScope(

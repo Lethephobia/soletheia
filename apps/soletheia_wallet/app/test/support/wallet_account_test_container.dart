@@ -209,6 +209,9 @@ Future<ProviderContainer> walletAccountTestContainer({
   TransferDestinationHistoryRepository? destinationHistory,
   TransactionReader Function(RpcEndpoint)? transactionReader,
   TransactionConfirmationReader? confirmationReader,
+  BlockhashReader? blockhashReader,
+  TransactionBuilder? transactionBuilder,
+  TransactionSimulator? transactionSimulator,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
   AccountAddressCurveChecker? accountAddressCurveChecker,
@@ -282,6 +285,12 @@ Future<ProviderContainer> walletAccountTestContainer({
         final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return nftReader?.call(endpoint) ?? _EmptyNftReader();
       }),
+      if (blockhashReader != null)
+        blockhashReaderProvider.overrideWithValue(blockhashReader),
+      if (transactionBuilder != null)
+        transactionBuilderProvider.overrideWithValue(transactionBuilder),
+      if (transactionSimulator != null)
+        transactionSimulatorProvider.overrideWithValue(transactionSimulator),
       transactionConfirmationReaderProvider.overrideWithValue(
         confirmationReader ?? _EmptyConfirmationReader(),
       ),

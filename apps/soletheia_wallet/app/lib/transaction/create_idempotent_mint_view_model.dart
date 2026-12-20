@@ -1,14 +1,15 @@
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../token/mint_account.dart';
-import '../../token/mint_display_info.dart';
-import '../../transaction/instruction_mints.dart';
+import '../token/mint_account.dart';
+import '../token/mint_display_info.dart';
+import 'instruction_mints.dart';
 
-part 'create_idempotent_mint.g.dart';
+part 'create_idempotent_mint_view_model.g.dart';
 
 @riverpod
-AsyncValue<({MintAccount mint, TokenDisplayInfo info})?> createIdempotentMint(
+AsyncValue<({MintAccount mint, TokenDisplayInfo info})?>
+createIdempotentMintViewModel(
   Ref ref,
   MintAccountAddress address,
 ) {

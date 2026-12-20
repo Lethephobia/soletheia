@@ -2,8 +2,8 @@ import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../transaction/transaction_account_item.dart';
 import '../../transaction/transaction_instruction_item.dart';
-import 'transaction_account_item.dart';
 
 part 'transaction_detail_view_state.freezed.dart';
 

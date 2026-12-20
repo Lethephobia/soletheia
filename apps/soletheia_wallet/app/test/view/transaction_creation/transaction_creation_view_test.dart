@@ -11,19 +11,106 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:soletheia/account/account_address_avatar.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/token/sol_avatar.dart';
 import 'package:soletheia/token/token_account_avatar.dart';
+import 'package:soletheia/token/token_amount_label.dart';
 import 'package:soletheia/token/token_avatar.dart';
+import 'package:soletheia/token/token_field_label.dart';
+import 'package:soletheia/transaction/instruction_address_label.dart';
+import 'package:soletheia/transaction/instruction_dialog_title.dart';
 import 'package:soletheia/transaction/instruction_wallet_tile.dart';
+import 'package:soletheia/transaction/transaction_balance_changes.dart';
 import 'package:soletheia/transaction/transaction_wallet_address.dart';
 import 'package:soletheia/transaction/transfer_field_avatar.dart';
 import 'package:soletheia/view/transaction_creation.dart';
 import 'package:soletheia/view/transaction_creation/transaction_creation_view_model.dart';
+import 'package:soletheia/view/transaction_review.dart';
+import 'package:soletheia/view/transaction_review/transaction_review_account_tile.dart';
+import 'package:soletheia/view/transaction_review/transaction_review_instruction_dialog.dart';
+import 'package:soletheia/view/transaction_review/transaction_review_instruction_tile.dart';
+import 'package:soletheia/view/transaction_review/transaction_review_settings.dart';
+import 'package:soletheia/view/transaction_review/transaction_review_summary.dart';
 import 'package:soletheia/wallet_account.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_mint_account_reader.dart';
 import '../../support/wallet_account_test_container.dart';
+
+class _ReviewBlockhashReader implements BlockhashReader {
+  int calls = 0;
+  int transientFailures = 0;
+
+  @override
+  Future<LatestBlockhash> fetchLatest() async {
+    calls++;
+    if (calls <= transientFailures) {
+      throw BlockhashReadFailed(TimeoutException('offline'));
+    }
+    return LatestBlockhash(
+      blockhash: Blockhash(Uint8List(32)..first = calls),
+      contextSlot: Slot(100),
+      lastValidBlockHeight: BlockHeight(BigInt.from(1200)),
+    );
+  }
+}
+
+class _ReviewBuilder implements TransactionBuilder {
+  final drafts = <TransactionDraft>[];
+  final additionalAccounts = <TransactionAccount>[];
+
+  @override
+  Future<BuiltTransaction> build({
+    required TransactionDraft draft,
+    required Blockhash recentBlockhash,
+    required TransactionConfig config,
+  }) async {
+    drafts.add(draft);
+    return BuiltTransaction(
+      transaction: SignableTransaction(Uint8List.fromList([drafts.length])),
+      accounts: [
+        TransactionAccount(
+          pubkey: draft.feePayer,
+          signer: true,
+          writable: true,
+          source: TransactionAccountSource.transaction,
+        ),
+        ...additionalAccounts,
+      ],
+    );
+  }
+}
+
+class _ReviewSimulator implements TransactionSimulator {
+  int calls = 0;
+  TransactionExecutionError? error;
+  Completer<void>? pending;
+  List<Lamports> preBalances = [Lamports(BigInt.from(1000000000))];
+  List<Lamports> postBalances = [Lamports(BigInt.zero)];
+  List<TransactionTokenBalance>? postTokenBalances;
+  List<String>? logs;
+
+  @override
+  Future<TransactionSimulation> simulate(
+    SignableTransaction transaction, {
+    required Slot minContextSlot,
+  }) async {
+    calls++;
+    if (pending case final response?) await response.future;
+    return TransactionSimulation(
+      contextSlot: Slot(100 + calls),
+      err: error,
+      unitsConsumed: ComputeUnits(BigInt.from(2000)),
+      loadedAccountsDataSize: TransactionByteSize(3000),
+      fee: Lamports(BigInt.from(5000)),
+      preBalances: preBalances,
+      postBalances: postBalances,
+      preTokenBalances: const [],
+      postTokenBalances: postTokenBalances,
+      logs: logs ?? ['Simulation log $calls'],
+    );
+  }
+}
 
 class _ReviewAccounts extends TestChainAccounts {
   _ReviewAccounts(super.holdings);
@@ -148,6 +235,9 @@ void main() {
   final second = AccountAddress(Uint8List(32)..last = 2);
   late ProviderContainer container;
   late _DestinationHistory history;
+  late _ReviewBlockhashReader blockhashReader;
+  late _ReviewBuilder builder;
+  late _ReviewSimulator simulator;
 
   AccountAddress address(int n) => AccountAddress(Uint8List(32)..last = n);
   FungibleTokenHolding holding(int id, TokenProgram program, int decimals) {
@@ -193,6 +283,35 @@ void main() {
           symbol: const TokenSymbol('EX'),
         ),
       );
+
+  void expectInstructionAvatars(
+    WidgetTester tester,
+    Finder tile,
+    List<AccountAddress> addresses,
+  ) {
+    final labels = find.descendant(
+      of: tile,
+      matching: find.byType(InstructionAddressLabel),
+    );
+    expect(labels, findsNWidgets(addresses.length));
+    for (final (index, address) in addresses.indexed) {
+      final label = labels.at(index);
+      final avatar = find
+          .descendant(of: label, matching: find.byType(FittedBox))
+          .first;
+      final text = find.descendant(
+        of: label,
+        matching: find.text(address.toBase58()),
+      );
+      expect(tester.getSize(avatar), const Size.square(16));
+      expect(
+        tester.getTopLeft(text).dx - tester.getTopRight(avatar).dx,
+        closeTo(4, 0.01),
+      );
+      expect(tester.getCenter(text).dy, tester.getCenter(avatar).dy);
+      expect(tester.widget<Text>(text).maxLines, 1);
+    }
+  }
 
   void expectFixedAddress(WidgetTester tester, String label) {
     final section = find.widgetWithText(TransactionWalletAddress, label);
@@ -251,7 +370,13 @@ void main() {
     history = _DestinationHistory();
     addTearDown(history.updates.close);
     associatedAddressDeriver = _AssociatedTokenAccountAddressDeriver();
+    blockhashReader = _ReviewBlockhashReader();
+    builder = _ReviewBuilder();
+    simulator = _ReviewSimulator();
     container = await walletAccountTestContainer(
+      blockhashReader: blockhashReader,
+      transactionBuilder: builder,
+      transactionSimulator: simulator,
       accountAddressCurveChecker: _CurveChecker({
         first,
         second,
@@ -677,6 +802,752 @@ void main() {
     },
   );
 
+  Future<void> openMaxReview(WidgetTester tester) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    container
+        .read(transactionCreationViewModelProvider.notifier)
+        .save(
+          InstructionDraft.transferSol(
+            source: first,
+            destination: second,
+            amount: const TransferSolAmount.max(),
+          ),
+        );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'draft and review scroll to the pane edges without desktop scrollbars',
+    (tester) async {
+      await openMaxReview(tester);
+      for (final reviewing in [false, true]) {
+        if (reviewing) {
+          await tester.tap(find.text('Review'));
+          await tester.pumpAndSettle();
+        }
+        final page = find.byType(
+          reviewing ? TransactionReviewView : TransactionCreationView,
+        );
+        final list = find.descendant(
+          of: page,
+          matching: find.byType(reviewing ? ListView : ReorderableListView),
+        );
+        for (final width in [390.0, 720.0, 840.0, 1600.0, 390.0]) {
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(of: page, matching: find.bySubtype<RawScrollbar>()),
+            findsNothing,
+          );
+          final viewport = tester.getRect(list);
+          final heading = tester.getRect(find.text('Instructions'));
+          expect(viewport.left, 0);
+          expect(heading.left, greaterThanOrEqualTo(16));
+          if (width < 840) {
+            expect(viewport.right, width);
+            expect(viewport.right - heading.right, heading.left);
+          } else {
+            expect(viewport.right - heading.right, 24);
+            final side = tester.getRect(
+              find
+                  .ancestor(
+                    of: reviewing
+                        ? find.byType(TransactionReviewSummary)
+                        : find.text('Fee payer'),
+                    matching: find.byType(SingleChildScrollView),
+                  )
+                  .first,
+            );
+            if (reviewing) {
+              final summary = tester.getRect(
+                find.byType(TransactionReviewSummary),
+              );
+              expect(side.left, viewport.right);
+              expect(side.right, width);
+              expect(side.right - summary.right, heading.left);
+            } else {
+              expect(side.left, viewport.right);
+              expect(
+                side.right - tester.getRect(find.text('Fee payer')).right,
+                16,
+              );
+            }
+          }
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'places one Sign & send action in the footer or the review summary',
+    (tester) async {
+      await openMaxReview(tester);
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      final button = find.widgetWithText(FilledButton, 'Sign & send');
+      final summary = find.byType(TransactionReviewSummary);
+      for (final width in [390.0, 720.0, 840.0, 1600.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 500);
+        await tester.pumpAndSettle();
+        expect(find.bySubtype<FilledButton>(), findsOneWidget);
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        final bounds = tester.getRect(button);
+        expect(bounds.height, 56);
+        final panel = tester.getRect(summary);
+        if (width < 840) {
+          expect(bounds.right, panel.right);
+          expect(bounds.bottom, 500 - (width < 600 ? 16 : 24));
+          await tester.drag(find.byType(ListView), const Offset(0, -240));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(button), bounds);
+          expect(tester.getRect(summary).top, lessThan(panel.top));
+          await tester.drag(find.byType(ListView), const Offset(0, 400));
+          await tester.pumpAndSettle();
+        } else {
+          expect(bounds.bottom, panel.bottom - 16);
+          expect(bounds.right, panel.right - 16);
+          expect(
+            bounds.top,
+            tester.getBottomLeft(find.widgetWithText(ListTile, 'Logs')).dy + 24,
+          );
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(button).bottom, lessThanOrEqualTo(500));
+        }
+      }
+      expect(simulator.calls, 2);
+    },
+  );
+
+  testWidgets(
+    'shows message privileges and a newly funded SOL destination in review',
+    (tester) async {
+      await openHistory(tester, 900);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final source = address(70);
+      final authority = address(71);
+      container
+          .read(transactionCreationViewModelProvider.notifier)
+          .save(
+            InstructionDraft.transferSol(
+              source: source,
+              destination: second,
+              amount: TransferSolAmount.fixed(Lamports(BigInt.from(500000000))),
+            ),
+          );
+      builder.additionalAccounts.addAll([
+        for (final (key, signer, writable) in [
+          (source, true, true),
+          (authority, true, false),
+          (second, false, true),
+          (SystemAccount.programId, false, false),
+        ])
+          TransactionAccount(
+            pubkey: key,
+            signer: signer,
+            writable: writable,
+            source: TransactionAccountSource.transaction,
+          ),
+      ]);
+      simulator.preBalances = [
+        10000000,
+        600000000,
+        1,
+        0,
+        1,
+      ].map((value) => Lamports(BigInt.from(value))).toList();
+      simulator.postBalances = [
+        9995000,
+        100000000,
+        1,
+        500000000,
+        1,
+      ].map((value) => Lamports(BigInt.from(value))).toList();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      final rows = find.byType(TransactionReviewAccountTile);
+      expect(rows, findsNWidgets(5));
+      for (final (position, role) in [
+        'Fee payer · Writable',
+        'Signer · Writable',
+        'Signer · Read-only',
+        'Writable',
+        'Read-only',
+      ].indexed) {
+        expect(
+          find.descendant(
+            of: rows.at(position),
+            matching: find.text('#$position · $role'),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(of: rows.at(3), matching: find.text('System account')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.at(3),
+          matching: find.text('+0.5 SOL', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.at(1),
+          matching: find.text('-0.5 SOL', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.first,
+          matching: find.text('-0.000005 SOL', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'reviews the final Max amount and keeps the original draft across layouts',
+    (tester) async {
+      await openMaxReview(tester);
+      final original = container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!;
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review transaction'), findsOneWidget);
+      expect(find.text('Simulation succeeded'), findsNothing);
+      expect(find.textContaining(' · Slot 102'), findsOneWidget);
+      expect(find.text('Network fee'), findsOneWidget);
+      expect(find.text('5,000 lamports'), findsOneWidget);
+      expect(find.text('Fee payer spends'), findsNothing);
+      expect(find.text('Fee payer receives'), findsNothing);
+      final summary = find.byType(TransactionReviewSummary);
+      final settings = find.descendant(
+        of: summary,
+        matching: find.byType(TransactionReviewSettings),
+      );
+      expect(
+        find.descendant(of: summary, matching: find.byType(Divider)),
+        findsNothing,
+      );
+      final logs = find.descendant(
+        of: summary,
+        matching: find.text('Logs'),
+      );
+      final instruction = find.byType(TransactionReviewInstructionTile);
+      expect(
+        tester.getTopLeft(instruction).dy,
+        greaterThan(tester.getBottomLeft(summary).dy),
+      );
+      for (final width in [900.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionReviewSettings), findsOneWidget);
+        final logsTile = find.widgetWithText(ListTile, 'Logs');
+        final tileBounds = tester.getRect(logsTile);
+        final heading = find.text('Simulation');
+        final contextLabel = find.textContaining(' · Slot 102');
+        expect(
+          tester.getBottomLeft(heading).dy,
+          lessThanOrEqualTo(tester.getTopLeft(contextLabel).dy),
+        );
+        expect(
+          tester.getBottomLeft(contextLabel).dy,
+          lessThan(tester.getTopLeft(find.text('Network fee')).dy),
+        );
+        expect(tester.widget<ListTile>(logsTile).subtitle, isNull);
+        expect(
+          find.descendant(of: logsTile, matching: find.byIcon(Icons.terminal)),
+          findsOneWidget,
+        );
+        expect(tileBounds.top, tester.getBottomLeft(settings).dy + 16);
+        if (width < 840) {
+          expect(
+            tileBounds.bottom,
+            lessThan(tester.getTopLeft(find.text('Instructions')).dy),
+          );
+        } else {
+          expect(
+            tester.getTopLeft(summary).dx,
+            greaterThan(tester.getTopRight(instruction).dx),
+          );
+        }
+        final tile = find.descendant(
+          of: instruction,
+          matching: find.byType(ListTile),
+        );
+        expect(tile, findsOneWidget);
+        expectInstructionAvatars(tester, tile, [first, second]);
+        expect(find.text('0.999995 SOL'), findsOneWidget);
+        expect(find.text('Max'), findsNothing);
+        expect(find.text('Destination'), findsNothing);
+        expect(find.byIcon(Icons.delete_outline), findsNothing);
+        final label = find.text('#0 · System Program');
+        expect(
+          tester.getTopLeft(label).dx,
+          tester.getTopRight(find.text('Transfer SOL')).dx + 8,
+        );
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(TransactionReviewInstructionDialog);
+        expect(
+          find.descendant(of: dialog, matching: find.byType(AlertDialog)),
+          findsOneWidget,
+        );
+        final dialogLabel = find.descendant(of: dialog, matching: label);
+        final dialogTitle = find.descendant(
+          of: dialog,
+          matching: find.text('Transfer SOL'),
+        );
+        final labelContext = tester.element(dialogLabel);
+        final style = DefaultTextStyle.of(labelContext).style;
+        final theme = Theme.of(labelContext);
+        expect(style.fontSize, theme.textTheme.bodyLarge?.fontSize);
+        expect(style.color, theme.colorScheme.onSurfaceVariant);
+        if (width >= 840) {
+          double baseline(Finder text) {
+            final box = tester.renderObject<RenderBox>(text);
+            return tester.getTopLeft(text).dy +
+                box.getDryBaseline(box.constraints, TextBaseline.alphabetic)!;
+          }
+
+          expect(baseline(dialogLabel), closeTo(baseline(dialogTitle), 0.01));
+          expect(
+            tester.getTopLeft(dialogLabel).dx,
+            tester.getTopRight(dialogTitle).dx + 8,
+          );
+        }
+        expect(
+          tester.getBottomLeft(dialogLabel).dy,
+          lessThan(
+            tester
+                .getTopLeft(
+                  find.descendant(of: dialog, matching: find.text('Source')),
+                )
+                .dy,
+          ),
+        );
+        final amount = find.descendant(
+          of: dialog,
+          matching: find.textContaining('0.999995', findRichText: true),
+        );
+        expect(amount, findsOneWidget);
+        final fee = find.descendant(
+          of: summary,
+          matching: find.byType(TokenAmountLabel),
+        );
+        expect(
+          DefaultTextStyle.of(tester.element(amount)).style,
+          DefaultTextStyle.of(tester.element(fee)).style,
+        );
+        final addresses = find.descendant(
+          of: dialog,
+          matching: find.byType(TransactionWalletAddress),
+        );
+        expect(
+          tester
+              .widgetList<TokenFieldLabel>(
+                find.descendant(
+                  of: dialog,
+                  matching: find.byType(TokenFieldLabel),
+                ),
+              )
+              .map((field) => field.label),
+          ['Source', 'Destination', 'Amount'],
+        );
+        final amountLabel = find.descendant(
+          of: dialog,
+          matching: find.text('Amount'),
+        );
+        expect(
+          tester.getTopLeft(amount).dy,
+          greaterThan(tester.getBottomLeft(amountLabel).dy),
+        );
+        expect(
+          tester.getTopLeft(amountLabel).dy,
+          greaterThan(tester.getBottomLeft(addresses.last).dy),
+        );
+        expect(
+          find.descendant(of: dialog, matching: find.text(second.toBase58())),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widgetList<AccountAddressAvatar>(
+                find.descendant(
+                  of: addresses,
+                  matching: find.byType(AccountAddressAvatar),
+                ),
+              )
+              .map((avatar) => avatar.address),
+          [first, second],
+        );
+        expect(
+          find.descendant(of: addresses, matching: find.byType(SelectionArea)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: addresses,
+            matching: find.bySubtype<IconButton>(),
+          ),
+          findsNothing,
+        );
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(dialog, findsNothing);
+        expect(logs, findsOneWidget);
+        expect(find.text('Simulation log 2'), findsNothing);
+        await tester.tap(logs);
+        await tester.pumpAndSettle();
+        final logsDialog = find.widgetWithText(AlertDialog, 'Simulation logs');
+        expect(
+          find.descendant(
+            of: logsDialog,
+            matching: find.text('Simulation log 2'),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getRect(logsTile), tileBounds);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(logsDialog, findsNothing);
+        expect(tester.getRect(logsTile), tileBounds);
+        expect(find.text('Simulation log 2'), findsNothing);
+        if (width < 840) {
+          await tester.ensureVisible(find.text(second.toBase58()));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Fee payer'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(TransactionReviewAccountTile).first,
+            matching: find.text('#0 · Fee payer · Writable'),
+          ),
+          findsOneWidget,
+        );
+        final computeUnits = find.descendant(
+          of: settings,
+          matching: find.text('Compute units'),
+        );
+        expect(
+          find.ancestor(
+            of: computeUnits,
+            matching: find.byType(TokenFieldLabel),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Max'), findsNothing);
+        expect(simulator.calls, 2);
+      }
+      expect(
+        builder.drafts.last.instructions.single,
+        (original.instructions.single as TransferSolInstructionDraft).copyWith(
+          amount: TransferSolAmount.fixed(Lamports(BigInt.from(999995000))),
+        ),
+      );
+      expect(find.text('2,000 CU'), findsOneWidget);
+      expect(find.text('Limit: 2,200 CU'), findsOneWidget);
+      expect(find.text('Limit: 3,300 bytes'), findsOneWidget);
+      expect(find.text('Last valid block height'), findsNothing);
+      expect(find.text('1,200'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        container.read(transactionCreationViewModelProvider).requireValue,
+        same(original),
+      );
+      expect(find.text('Max'), findsOneWidget);
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(blockhashReader.calls, 2);
+      expect(simulator.calls, 4);
+    },
+  );
+
+  testWidgets(
+    'shows the simulation context without a logs action for empty logs',
+    (tester) async {
+      await openMaxReview(tester);
+      simulator.logs = [];
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Simulation'), findsOneWidget);
+      expect(find.textContaining(' · Slot 102'), findsOneWidget);
+      expect(find.text('Logs'), findsNothing);
+      expect(find.text('Compute units'), findsOneWidget);
+    },
+  );
+
+  testWidgets('copies the full scrollable simulation log in the dialog', (
+    tester,
+  ) async {
+    await openMaxReview(tester);
+    final lines = List.generate(80, (i) => 'Simulation line $i');
+    simulator.logs = lines;
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Logs'));
+    await tester.pumpAndSettle();
+    final content = find.text(lines.join('\n'));
+    final surface = tester.widget<Material>(
+      find.ancestor(of: content, matching: find.byType(Material)).first,
+    );
+    expect(
+      surface.color,
+      Theme.of(tester.element(content)).colorScheme.surfaceContainerLowest,
+    );
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.tap(find.byTooltip('Copy logs'));
+    await tester.pumpAndSettle();
+    expect(copied, lines.join('\n'));
+    expect(find.text('Logs copied.'), findsOneWidget);
+    final before = tester.getTopLeft(content).dy;
+    await tester.drag(
+      find.widgetWithText(AlertDialog, 'Simulation logs'),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(content).dy, lessThan(before));
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets(
+    'retries temporary reads but keeps simulation errors and logs visible',
+    (tester) async {
+      await openMaxReview(tester);
+      blockhashReader.transientFailures = 1;
+      simulator.error = TransactionExecutionError.instruction(
+        instructionIndex: InstructionIndex(0),
+        kind: 'Custom',
+        customCode: CustomProgramErrorCode(17),
+      );
+      await tester.tap(find.text('Review'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('Review unavailable'), findsNothing);
+      expect(find.byType(TransactionCreationView), findsOneWidget);
+      expect(
+        find.byType(TransactionReviewView, skipOffstage: false),
+        findsNothing,
+      );
+      expect(
+        tester.widget<FilledButton>(find.bySubtype<FilledButton>()).onPressed,
+        isNull,
+      );
+      await tester.pumpAndSettle();
+      expect(blockhashReader.calls, 2);
+      expect(
+        find.widgetWithText(AlertDialog, 'Simulation failed'),
+        findsOneWidget,
+      );
+      expect(find.byType(TransactionCreationView), findsOneWidget);
+      expect(
+        find.byType(TransactionReviewView, skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(
+        find.text('Instruction #0 · Custom program error 17'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Simulation logs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Simulation log 1'), findsOneWidget);
+      expect(simulator.calls, 1);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create transaction'), findsOneWidget);
+      expect(find.text('Max'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      simulator.error = null;
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionReviewView), findsOneWidget);
+      expect(simulator.calls, 3);
+    },
+  );
+
+  testWidgets(
+    'reviews Create idempotent alone with explicit message settings',
+    (tester) async {
+      await openHistory(tester, 900);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      final mint = MintAccountAddress(address(41));
+      final ata = TokenAccountAddress(address(55));
+      associatedAddressDeriver.addresses[(
+            second,
+            mint,
+            TokenProgram.token2022,
+          )] =
+          ata;
+      final model = container.read(
+        transactionCreationViewModelProvider.notifier,
+      );
+      model.save(
+        InstructionDraft.createIdempotent(
+          funder: first,
+          wallet: second,
+          mint: mint,
+          tokenProgram: TokenProgram.token2022,
+        ),
+      );
+      model.updateConfig((config) {
+        return config.copyWith(
+          computeUnitLimit: ComputeUnitLimit.fixed(
+            ComputeUnits(BigInt.from(10000)),
+          ),
+          loadedAccountsDataSizeLimit: LoadedAccountsDataSizeLimit.fixed(
+            TransactionByteSize(65536),
+          ),
+          heapSize: TransactionByteSize(32768),
+          priorityFee: Lamports(BigInt.from(500)),
+        );
+      });
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create idempotent'), findsOneWidget);
+      final tile = find.byType(TransactionReviewInstructionTile);
+      expect(
+        find.descendant(of: tile, matching: find.text(ata.value.toBase58())),
+        findsOneWidget,
+      );
+      expect(find.text('Funder'), findsNothing);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(TransactionReviewInstructionDialog);
+      expect(
+        tester
+            .widgetList<TokenFieldLabel>(
+              find.descendant(
+                of: dialog,
+                matching: find.byType(TokenFieldLabel),
+              ),
+            )
+            .map((field) => field.label),
+        ['Funder', 'Associated token account', 'Wallet', 'Mint'],
+      );
+      expect(find.text('Token program'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(
+            TransactionWalletAddress,
+            mint.value.toBase58(),
+          ),
+          matching: find.text('Token-2022'),
+        ),
+        findsOneWidget,
+      );
+      for (final address in [second, mint.value, ata.value]) {
+        expect(
+          find.descendant(of: dialog, matching: find.text(address.toBase58())),
+          findsOneWidget,
+        );
+      }
+      expect(
+        tester
+            .widget<TransactionWalletAddress>(
+              find.widgetWithText(
+                TransactionWalletAddress,
+                mint.value.toBase58(),
+              ),
+            )
+            .avatar,
+        isA<TokenAvatar>(),
+      );
+      expect(
+        tester
+            .widget<TokenAccountAvatar>(
+              find.descendant(
+                of: dialog,
+                matching: find.byType(TokenAccountAvatar),
+              ),
+            )
+            .owner,
+        second,
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(find.text('Limit: 10,000 CU'), findsOneWidget);
+      expect(find.text('Limit: 65,536 bytes'), findsOneWidget);
+      expect(find.text('32,768 bytes'), findsOneWidget);
+      expect(
+        find.text('Includes a priority fee of 500 lamports'),
+        findsOneWidget,
+      );
+      expect(simulator.calls, 1);
+    },
+  );
+
+  testWidgets('ignores a late simulation error after cancelling review', (
+    tester,
+  ) async {
+    await openMaxReview(tester);
+    final pending = Completer<void>();
+    simulator.pending = pending;
+    simulator.error = const TransactionExecutionError.transaction(
+      'AccountNotFound',
+    );
+    await tester.tap(find.text('Review'));
+    await tester.pump();
+    expect(simulator.calls, 1);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(TransactionReviewView), findsNothing);
+    expect(find.text('Max'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.bySubtype<FilledButton>()).onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('back cancels simulation retries without leaving the editor', (
+    tester,
+  ) async {
+    await openMaxReview(tester);
+    blockhashReader.transientFailures = 5;
+    await tester.tap(find.text('Review'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    expect(blockhashReader.calls, 1);
+    expect(simulator.calls, 0);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Max'), findsOneWidget);
+  });
+
   testWidgets(
     'single-pane Review stays at the bottom while instructions scroll',
     (
@@ -823,6 +1694,7 @@ void main() {
         ('Transfer checked', 'Token Program', second, first),
       ]) {
         final tile = find.widgetWithText(ListTile, title);
+        expectInstructionAvatars(tester, tile, [source, destination]);
         final name = tester.getRect(find.text(title));
         final label = tester.getRect(find.text(program));
         expect(label.left, name.right + 8);
@@ -888,6 +1760,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create idempotent'));
       await tester.pumpAndSettle();
+      final heading = find.byType(InstructionDialogTitle);
+      expect(heading, findsOneWidget);
+      expect(
+        find.descendant(of: heading, matching: find.textContaining('#')),
+        findsNothing,
+      );
       expect(
         find.byType(AlertDialog),
         width < 600 ? findsNothing : findsOneWidget,
@@ -989,6 +1867,26 @@ void main() {
         of: tile,
         matching: find.byIcon(Icons.arrow_forward),
       );
+      expectInstructionAvatars(tester, tile, [
+        second,
+        original.value,
+        originalAddress,
+      ]);
+      expect(
+        find.descendant(of: tile, matching: find.byType(TokenAvatar)),
+        findsNWidgets(2),
+      );
+      expect(
+        tester
+            .widget<TokenAccountAvatar>(
+              find.descendant(
+                of: tile,
+                matching: find.byType(TokenAccountAvatar),
+              ),
+            )
+            .owner,
+        second,
+      );
       final row = [wallet, plus, mint, arrow, ata];
       for (var i = 1; i < row.length; i++) {
         expect(
@@ -1038,6 +1936,13 @@ void main() {
       final updatedAddress = tester
           .widget<TransactionWalletAddress>(associated)
           .address!;
+      expect(
+        find.descendant(
+          of: heading,
+          matching: find.text('#0 · Associated Token Program'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(ata, findsNothing);
@@ -1071,7 +1976,7 @@ void main() {
     });
 
     testWidgets(
-      'previews and copies the current associated address at $width',
+      'previews the associated address without a copy button at $width',
       (tester) async {
         final mint = exampleToken().mintAccount.copyWith(
           address: MintAccountAddress(
@@ -1095,7 +2000,6 @@ void main() {
 
         final fields = find.byType(TextFormField);
         final label = find.text('Associated token account');
-        final copy = find.byTooltip('Copy associated token account address');
         const initial = '5os4kc32895qa1smTDGsAVXRiisXRo4UJWauUePnas1u';
         const updated = 'aqxoAhCwpy3oB1BpNw9hL1HdLYLgPpbPjzxDrrQj3Fs';
         final wallet = address(0);
@@ -1115,12 +2019,19 @@ void main() {
         expect(find.text(initial), findsOneWidget);
         expect(
           tester.getTopLeft(label).dy,
-          greaterThan(tester.getBottomLeft(fields.last).dy),
+          greaterThan(tester.getBottomLeft(find.text('Funder')).dy),
+        );
+        expect(
+          tester.getBottomLeft(find.text(initial)).dy,
+          lessThan(tester.getTopLeft(fields.first).dy),
+        );
+        expect(
+          tester.getBottomLeft(fields.first).dy,
+          lessThan(tester.getTopLeft(fields.last).dy),
         );
         await tester.enterText(fields.first, 'invalid');
         await tester.pumpAndSettle();
         expect(label, findsNothing);
-        expect(copy, findsNothing);
         await tester.enterText(
           fields.first,
           wallet.toBase58(),
@@ -1129,24 +2040,18 @@ void main() {
         expect(find.text(initial), findsNothing);
         expect(find.text(updated), findsOneWidget);
         expect(reads, [mint.address]);
-        String? copied;
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (
-          call,
-        ) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = call.arguments['text'] as String;
-          }
-          return null;
-        });
-        addTearDown(
-          () =>
-              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        final associated = find.widgetWithText(
+          TransactionWalletAddress,
+          'Associated token account',
         );
-        await tester.tap(copy);
-        await tester.pumpAndSettle();
-        expect(copied, updated);
-        expect(find.text('Account address copied.'), findsOneWidget);
+        expect(
+          find.descendant(of: associated, matching: find.byIcon(Icons.copy)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: associated, matching: find.byType(SelectionArea)),
+          findsOneWidget,
+        );
       },
     );
 
@@ -1345,6 +2250,13 @@ void main() {
       addTearDown(holdings.changes.close);
       final accounts = _ReviewAccounts(holdings.holdings);
       await openHistory(tester, width, holdings: holdings, accounts: accounts);
+      accounts.accounts[first] = Account.system(
+        SystemAccount(
+          address: first,
+          lamports: Lamports(BigInt.from(1000000000)),
+          data: AccountData(Uint8List(0)),
+        ),
+      );
       final recent = address(53);
       final ata = TokenAccountAddress(address(50));
       final owned = TokenAccountAddress(address(51));
@@ -1396,6 +2308,15 @@ void main() {
       }
 
       await openTransfer();
+      final heading = find.byType(InstructionDialogTitle);
+      expect(
+        find.descendant(of: heading, matching: find.textContaining('#')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: heading, matching: find.text('Token Program')),
+        findsOneWidget,
+      );
       expect(find.text('Recent'), findsOneWidget);
       expect(find.text('My accounts'), findsOneWidget);
       expect(find.text('Created in this transaction'), findsNothing);
@@ -1428,6 +2349,10 @@ void main() {
         findsOneWidget,
       );
       expect(instructions(), isEmpty);
+      expect(
+        find.descendant(of: heading, matching: find.textContaining('#')),
+        findsNothing,
+      );
       await add();
       final creation = InstructionDraft.createIdempotent(
         funder: first,
@@ -1445,7 +2370,29 @@ void main() {
         authority: first,
       );
       expect(instructions(), [creation, transfer]);
+      void expectTransferAvatars(Finder tile) {
+        expectInstructionAvatars(tester, tile, [
+          token.accounts.last.address.value,
+          ata.value,
+        ]);
+        final avatars = find.descendant(
+          of: tile,
+          matching: find.byType(TokenAccountAvatar),
+        );
+        expect(
+          tester
+              .widgetList<TokenAccountAvatar>(avatars)
+              .map((avatar) => avatar.owner),
+          [first, recent],
+        );
+      }
+
+      expectTransferAvatars(find.widgetWithText(ListTile, 'Transfer checked'));
       await openTransfer();
+      expect(
+        find.descendant(of: heading, matching: find.textContaining('#')),
+        findsNothing,
+      );
       expect(find.text('Created in this transaction'), findsOneWidget);
       expect(
         tester.widget<InstructionWalletTile>(tiles.first).address,
@@ -1461,12 +2408,268 @@ void main() {
       );
       await add();
       expect(instructions(), [creation, transfer, transfer]);
+      builder.additionalAccounts.add(
+        TransactionAccount(
+          pubkey: ata.value,
+          signer: false,
+          writable: true,
+          source: TransactionAccountSource.transaction,
+        ),
+      );
+      simulator.preBalances = [
+        Lamports(BigInt.from(1000000000)),
+        Lamports(BigInt.zero),
+      ];
+      simulator.postBalances = [
+        Lamports(BigInt.from(997955720)),
+        Lamports(BigInt.from(2039280)),
+      ];
+      simulator.postTokenBalances = [
+        TransactionTokenBalance(
+          accountIndex: TransactionAccountIndex(1),
+          mint: mint.address,
+          owner: recent,
+          amount: TokenAmount(BigInt.from(200)),
+          decimals: mint.decimals,
+        ),
+      ];
 
       await tester.tap(find.text('Review'));
       await tester.pumpAndSettle();
-      expect(find.text('Token destinations verified.'), findsOneWidget);
+      expect(find.textContaining(' · Slot 102'), findsOneWidget);
+      final reviewed = find.byType(TransactionReviewInstructionTile);
+      expect(reviewed, findsNWidgets(3));
+      expectInstructionAvatars(tester, reviewed.first, [
+        recent,
+        mint.address.value,
+        ata.value,
+      ]);
+      expectTransferAvatars(reviewed.at(1));
+      expect(find.text('1 EX'), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: reviewed,
+          matching: find.text(ata.value.toBase58()),
+        ),
+        findsNWidgets(3),
+      );
+      final rows = find.byType(TransactionReviewAccountTile);
+      await tester.scrollUntilVisible(
+        find.text('Accounts'),
+        160,
+        scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(rows, findsNWidgets(2));
+      final colors = Theme.of(tester.element(rows.first)).colorScheme;
+      for (final row in [rows.first, rows.last]) {
+        final surface = tester.widget<Material>(
+          find.descendant(of: row, matching: find.byType(Material)).first,
+        );
+        expect(surface.color, colors.surfaceContainerLowest);
+        expect(surface.elevation, 0);
+      }
+      final instructionSurface = tester.widget<Material>(
+        find
+            .descendant(of: reviewed.first, matching: find.byType(Material))
+            .first,
+      );
+      expect(instructionSurface.color, isNot(colors.surfaceContainerLowest));
+      expect(
+        find.descendant(of: rows.first, matching: find.text('System account')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.first,
+          matching: find.text('#0 · Fee payer · Writable'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.first,
+          matching: find.text('-0.00204428 SOL', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows.last, matching: find.text('#1 · Writable')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows.last, matching: find.text('Token account')),
+        findsOneWidget,
+      );
+      final changes = find.descendant(
+        of: rows.last,
+        matching: find.byType(TransactionBalanceChanges),
+      );
+      final avatar = find.descendant(
+        of: changes,
+        matching: find.byType(TokenAvatar),
+      );
+      expect(
+        tester.widget<TokenAvatar>(avatar).info.symbol,
+        const TokenSymbol('EX'),
+      );
+      expect(
+        find.descendant(of: changes, matching: find.byType(SolAvatar)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.last,
+          matching: find.text('+2 EX', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: rows.last,
+          matching: find.text('+0.00203928 SOL', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      for (var index = 0; index < 3; index++) {
+        expect(
+          find.descendant(
+            of: reviewed.at(index),
+            matching: find.text(
+              index == 0
+                  ? '#0 · Associated Token Program'
+                  : '#$index · Token Program',
+            ),
+          ),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(reviewed.first);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(TransactionReviewInstructionDialog);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text('#0 · Associated Token Program'),
+        ),
+        findsOneWidget,
+      );
+      final mintRows = find.widgetWithText(
+        TransactionWalletAddress,
+        mint.address.value.toBase58(),
+      );
+      expect(
+        find.descendant(
+          of: mintRows,
+          matching: find.text('Example token'),
+        ),
+        findsWidgets,
+      );
+      final mintRow = find.descendant(of: dialog, matching: mintRows);
+      expect(
+        find.descendant(of: mintRow, matching: find.byType(ListTile)),
+        findsOneWidget,
+      );
+      final name = find.descendant(
+        of: mintRow,
+        matching: find.text('Example token'),
+      );
+      final program = find.descendant(
+        of: mintRow,
+        matching: find.text('Token Program'),
+      );
+      expect(
+        tester.getTopLeft(program).dx,
+        greaterThan(tester.getTopRight(name).dx),
+      );
+      expect(
+        tester.getRect(program).overlaps(tester.getRect(name).inflate(10)),
+        isTrue,
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(reviewed.at(1));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: dialog, matching: find.text('#1 · Token Program')),
+        findsOneWidget,
+      );
+      final addresses = find.descendant(
+        of: dialog,
+        matching: find.byType(TransactionWalletAddress),
+      );
+      expect(
+        tester
+            .widgetList<TokenFieldLabel>(
+              find.descendant(
+                of: dialog,
+                matching: find.byType(TokenFieldLabel),
+              ),
+            )
+            .map((field) => field.label),
+        ['Source', 'Mint', 'Destination', 'Authority', 'Amount'],
+      );
+      final amount = find.descendant(
+        of: dialog,
+        matching: find.byType(TokenAmountLabel),
+      );
+      final amountContext = tester.element(amount);
+      final theme = Theme.of(amountContext);
+      final amountStyle = DefaultTextStyle.of(amountContext).style;
+      expect(amountStyle.fontSize, theme.textTheme.bodyLarge?.fontSize);
+      expect(amountStyle.color, theme.colorScheme.onSurface);
+      final amountLabel = find.descendant(
+        of: dialog,
+        matching: find.text('Amount'),
+      );
+      expect(
+        tester.getTopLeft(amount).dy,
+        greaterThan(tester.getBottomLeft(amountLabel).dy),
+      );
+      expect(
+        tester.getTopLeft(amountLabel).dy,
+        greaterThan(tester.getBottomLeft(addresses.last).dy),
+      );
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.widgetWithText(
+            TransactionWalletAddress,
+            'Example token',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widgetList<TokenAccountAvatar>(
+              find.descendant(
+                of: dialog,
+                matching: find.byType(TokenAccountAvatar),
+              ),
+            )
+            .map((avatar) => avatar.owner),
+        [first, recent],
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(reviewed.at(2));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: dialog, matching: find.text('#2 · Token Program')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(simulator.calls, 2);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(accounts.batches, [
         {ata.value},
+        {first, ata.value},
       ]);
       container.read(provider.notifier).reorder(0, 1);
       await tester.pumpAndSettle();
@@ -1476,11 +2679,22 @@ void main() {
         find.textContaining('Check the destination of instruction #0'),
         findsOneWidget,
       );
+      expect(
+        find.widgetWithText(AlertDialog, 'Review unavailable'),
+        findsOneWidget,
+      );
+      expect(
+        find.byType(TransactionReviewView, skipOffstage: false),
+        findsNothing,
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
       container.read(provider.notifier).remove(1);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Review'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Check the destination'), findsOneWidget);
+      expect(simulator.calls, 2);
     });
 
     testWidgets('checks unregistered destinations at $width', (tester) async {
@@ -1633,17 +2847,71 @@ void main() {
         matching: find.byType(TokenAccountAvatar),
       );
       expect(fieldAvatars, findsNothing);
+      final sourceField = find.byType(
+        DropdownMenuFormField<TokenAccountAddress>,
+      );
+      final mintField = find.byType(DropdownMenuFormField<MintAccountAddress>);
+      expect(
+        find.descendant(of: sourceField, matching: find.text('Source *')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: mintField, matching: find.text('Mint *')),
+        findsOneWidget,
+      );
+      final requiredHint = find.text('* Required');
+      expect(
+        find.descendant(of: sourceField, matching: requiredHint),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: mintField, matching: requiredHint),
+        findsOneWidget,
+      );
+      expect(
+        tester.getBottomLeft(sourceField).dy,
+        lessThan(tester.getTopLeft(mintField).dy),
+      );
+      await tester.tap(sourceField);
+      await tester.pumpAndSettle();
+      final sourceAddress = newer.accounts.first.address.value.toBase58();
+      await tester.tap(find.text(sourceAddress).hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: sourceField, matching: find.text(sourceAddress)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: mintField,
+          matching: find.text(newer.mintAccount.address.value.toBase58()),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sourceField, matching: requiredHint),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: sourceField, matching: find.text('Balance: 2')),
+        findsOneWidget,
+      );
+      expect(find.text('Token-2022'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(mintField).dy,
+        lessThan(tester.getTopLeft(fields.first).dy),
+      );
       await selectMint(original);
       expect(fieldAvatars, findsNWidgets(2));
       expect(
-        tester.widget<TransferFieldAvatar>(fieldAvatars.first).child,
+        tester.widget<TransferFieldAvatar>(fieldAvatars.last).child,
         isA<TokenAvatar>(),
       );
       expect(
         tester
             .widget<TokenAccountAvatar>(
               find.descendant(
-                of: fieldAvatars.last,
+                of: fieldAvatars.first,
                 matching: find.byType(TokenAccountAvatar),
               ),
             )
@@ -1724,7 +2992,7 @@ void main() {
       expect(find.widgetWithText(TextFormField, '1.23'), findsOneWidget);
       await selectMint(newer);
       expect(destinationAvatar, findsNothing);
-      expect(find.text('Token-2022'), findsOneWidget);
+      expect(find.text('#0 · Token-2022'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, '1.23'), findsNothing);
       expect(
         find.widgetWithText(TextFormField, recipient.address.value.toBase58()),
@@ -1772,8 +3040,29 @@ void main() {
           tester.widget<TokenAccountAvatar>(destinationAvatar).owner,
           first,
         );
-        expect(find.text('Token-2022'), findsOneWidget);
+        expect(find.text('#0 · Token-2022'), findsOneWidget);
       }
+      holdings.changes.add([original]);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: sourceField,
+          matching: find.text(
+            'This source is unavailable. Select another token account.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: mintField, matching: requiredHint),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+            .onPressed,
+        isNull,
+      );
       holdings.changes.add([
         newer.copyWith(
           accounts: [
@@ -2217,6 +3506,12 @@ void main() {
       expect(find.byType(BottomSheet), compact ? findsOneWidget : findsNothing);
       await tester.tap(find.text('Transfer SOL'));
       await tester.pumpAndSettle();
+      final heading = find.byType(InstructionDialogTitle);
+      expect(heading, findsOneWidget);
+      expect(
+        find.descendant(of: heading, matching: find.textContaining('#')),
+        findsNothing,
+      );
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.byType(AlertDialog), compact ? findsNothing : findsOneWidget);
       expect(
@@ -2229,6 +3524,14 @@ void main() {
       final fields = find.byType(TextFormField);
       expectFixedAddress(tester, 'Source');
       expect(fields, findsNWidgets(2));
+      expect(
+        tester.getBottomLeft(find.text('Source')).dy,
+        lessThan(tester.getTopLeft(find.text('Destination *')).dy),
+      );
+      expect(
+        tester.getBottomLeft(find.text('Destination *')).dy,
+        lessThan(tester.getTopLeft(find.text('Amount *')).dy),
+      );
       await tester.enterText(fields.first, '0OIl');
       await tester.enterText(fields.last, '0.0000000001');
       expect(find.text('Enter a valid Solana address.'), findsNothing);
@@ -2277,6 +3580,13 @@ void main() {
         '1.000000001',
       );
       await tester.enterText(fields.last, '2.5');
+      expect(
+        find.descendant(
+          of: heading,
+          matching: find.text('#0 · System Program'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('2.5 SOL'), findsOneWidget);

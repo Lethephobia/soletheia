@@ -8,3 +8,4 @@ export 'responsive/list_detail_panes.dart';
 export 'responsive/list_pane.dart';
 export 'responsive/pane_breakpoint.dart';
 export 'responsive/wallet_account_pane_body.dart';
+export 'responsive/wrapping_title.dart';

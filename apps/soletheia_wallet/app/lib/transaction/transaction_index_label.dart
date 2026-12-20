@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 class TransactionIndexLabel extends StatelessWidget {
-  const TransactionIndexLabel(this.index, {super.key, this.roles});
+  const TransactionIndexLabel(this.index, {super.key, this.suffix});
 
   final String index;
-  final String? roles;
+  final String? suffix;
 
   @override
   Widget build(BuildContext context) {
-    return Text(roles == null ? '#$index' : '#$index · $roles');
+    return Text(suffix == null ? '#$index' : '#$index · $suffix');
   }
 }

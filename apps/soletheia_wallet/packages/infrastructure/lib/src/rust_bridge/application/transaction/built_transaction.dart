@@ -10,19 +10,20 @@ import '../account/account_address.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'signable_transaction.dart';
+import 'transaction_account.dart';
 
 /// Account keys are in the same order as the balances returned by simulation.
 class BuiltTransaction {
   final SignableTransaction transaction;
-  final List<AccountAddress> accountKeys;
+  final List<TransactionAccount> accounts;
 
   const BuiltTransaction({
     required this.transaction,
-    required this.accountKeys,
+    required this.accounts,
   });
 
   @override
-  int get hashCode => transaction.hashCode ^ accountKeys.hashCode;
+  int get hashCode => transaction.hashCode ^ accounts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -30,5 +31,5 @@ class BuiltTransaction {
       other is BuiltTransaction &&
           runtimeType == other.runtimeType &&
           transaction == other.transaction &&
-          accountKeys == other.accountKeys;
+          accounts == other.accounts;
 }

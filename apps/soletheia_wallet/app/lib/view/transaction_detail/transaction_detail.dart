@@ -8,12 +8,12 @@ import '../../responsive.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_field_label.dart';
+import '../../transaction/transaction_account_item.dart';
+import '../../transaction/transaction_balance_changes.dart';
 import '../../transaction/transaction_account_tile.dart';
 import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
 import '../../transaction/transaction_logs_button.dart';
-import 'transaction_account_item.dart';
-import 'transaction_balance_changes.dart';
 import 'transaction_block_field.dart';
 import 'transaction_status_field.dart';
 

@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderSubscription;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_mints.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
 import 'create_idempotent_instruction_edit_view_state.dart';
-import 'create_idempotent_mint.dart';
 
 part 'create_idempotent_instruction_edit_view_model.g.dart';
 
@@ -56,7 +56,7 @@ class CreateIdempotentInstructionEditViewModel
     final address = AccountAddress.tryParse(input.trim());
     if (address == null) return null;
     _mint = ref.listen(
-      createIdempotentMintProvider(MintAccountAddress(address)),
+      createIdempotentMintViewModelProvider(MintAccountAddress(address)),
       (_, next) {
         state = state?.copyWith(mintAccount: next);
       },

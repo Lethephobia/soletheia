@@ -22,7 +22,6 @@ class CreateIdempotentMintTile extends StatelessWidget {
     final label = item.info.symbol?.value ?? item.info.name?.value;
     final address = Text(
       item.mint.address.value.toBase58(),
-      style: theme.textTheme.bodySmall,
     );
     return ListTile(
       leading: TokenAvatar(item.info),

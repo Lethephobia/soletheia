@@ -39,6 +39,7 @@ export 'transaction/transaction_account.dart';
 export 'transaction/transaction_account_index.dart';
 export 'transaction/transaction_account_index_exception.dart';
 export 'transaction/transaction_account_source.dart';
+export 'transaction/transaction_balances.dart';
 export 'transaction/transaction_builder.dart';
 export 'transaction/transaction_builder_exception.dart';
 export 'transaction/transaction_byte_size.dart';

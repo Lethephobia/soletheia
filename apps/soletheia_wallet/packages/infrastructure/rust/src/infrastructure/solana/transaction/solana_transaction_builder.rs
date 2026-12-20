@@ -2,8 +2,8 @@ use crate::application::{
     account::AccountAddress,
     token::TokenProgram,
     transaction::{
-        Blockhash, BuiltTransaction, InstructionDraft, SignableTransaction, TransactionBuilder,
-        TransactionBuilderError, TransactionConfig, TransactionDraft,
+        Blockhash, BuiltTransaction, InstructionDraft, SignableTransaction, TransactionAccount,
+        TransactionBuilder, TransactionBuilderError, TransactionConfig, TransactionDraft,
     },
 };
 use solana_address::Address;
@@ -14,6 +14,7 @@ use solana_system_interface::instruction::transfer;
 use solana_transaction::versioned::VersionedTransaction;
 use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
 use spl_token_interface::instruction::transfer_checked;
+use std::collections::HashSet;
 
 pub struct SolanaTransactionBuilder;
 
@@ -131,14 +132,20 @@ impl TransactionBuilder for SolanaTransactionBuilder {
             config,
         )
         .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
-        let account_keys = message
+        let accounts = message
             .account_keys
             .iter()
-            .map(|key| AccountAddress::new(key.to_bytes()))
+            .enumerate()
+            .map(|(index, key)| TransactionAccount {
+                pubkey: AccountAddress::new(key.to_bytes()),
+                signer: message.is_signer(index),
+                writable: message
+                    .is_maybe_writable_with_reserved_addresses(index, None::<&HashSet<Address>>),
+            })
             .collect();
         Ok(BuiltTransaction {
             transaction: Self::serialize(message)?,
-            account_keys,
+            accounts,
         })
     }
 }
@@ -225,9 +232,9 @@ mod tests {
                 panic!("expected a v1 message");
             };
             assert!(unsigned
-                .account_keys
+                .accounts
                 .iter()
-                .map(AccountAddress::value)
+                .map(|account| account.pubkey.value())
                 .eq(message.account_keys.iter().map(Address::as_array)));
             assert_eq!(message.lifetime_specifier.to_bytes(), blockhash);
             assert_eq!(message.config.compute_unit_limit, Some(1_400_000));
@@ -239,6 +246,10 @@ mod tests {
             assert_eq!(message.config.heap_size, None);
             assert_eq!(message.account_keys[0], Address::from(*fee_payer.value()));
             // Fee payer and SOL sender must be writable, token authority only signs.
+            assert!(unsigned.accounts[0].signer && unsigned.accounts[0].writable);
+            assert!(unsigned.accounts[1].signer && unsigned.accounts[1].writable);
+            assert!(unsigned.accounts[2].signer && !unsigned.accounts[2].writable);
+            assert!(unsigned.accounts[3..].iter().all(|account| !account.signer));
             assert_eq!(message.header.num_required_signatures, 3);
             assert_eq!(message.header.num_readonly_signed_accounts, 1);
             assert_eq!(message.account_keys[1], Address::from(*sol_source.value()));

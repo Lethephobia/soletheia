@@ -25,15 +25,7 @@ class SolBalanceCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const CircleAvatar(
-                  radius: TokenAvatar.radius,
-                  backgroundColor: Colors.black,
-                  child: Image(
-                    image: AssetImage('assets/solana/logomark.png'),
-                    width: 22,
-                    excludeFromSemantics: true,
-                  ),
-                ),
+                const SolAvatar(),
                 const SizedBox(width: _avatarSpacing),
                 Flexible(
                   child: SolAmountLabel(

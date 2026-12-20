@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../transaction/instruction_mints.dart';
+import '../transaction_creation/draft_token_owners_view_model.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
 import 'planned_token_accounts.dart';
 import 'transfer_checked_destination.dart';
@@ -93,22 +94,37 @@ class TransferCheckedInstructionEditViewModel
     final source =
         accounts.where((item) => item.isAssociated).firstOrNull ??
         accounts.first;
-    _destination?.close();
-    _destination = null;
-    state = form.copyWith(
-      mint: address,
-      source: source.address,
-      destination: '',
-      resolution: null,
-      amount: '',
-      submitted: false,
-    );
+    _selectAccount(form, source);
   }
 
   void selectSource(TokenAccountAddress? address) {
     final form = state;
     if (form == null || address == null || address == form.source) return;
-    state = _watchDestination(form.copyWith(source: address));
+    final source = form.sources.value
+        ?.expand((item) => item.accounts)
+        .where((account) => account.address == address)
+        .firstOrNull;
+    if (source == null) return;
+    _selectAccount(form, source);
+  }
+
+  void _selectAccount(
+    TransferCheckedInstructionEditViewState form,
+    TokenAccount source,
+  ) {
+    if (form.mint == source.mint) {
+      state = _watchDestination(form.copyWith(source: source.address));
+      return;
+    }
+    state = _watchDestination(
+      form.copyWith(
+        mint: source.mint,
+        source: source.address,
+        destination: '',
+        amount: '',
+        submitted: false,
+      ),
+    );
   }
 
   void editDestination(String value) {
@@ -137,6 +153,9 @@ class TransferCheckedInstructionEditViewModel
       state = form.copyWith(submitted: true);
       return false;
     }
+    ref
+        .read(draftTokenOwnersViewModelProvider.notifier)
+        .record(source: source, destination: destination);
     ref
         .read(transactionCreationViewModelProvider.notifier)
         .save(

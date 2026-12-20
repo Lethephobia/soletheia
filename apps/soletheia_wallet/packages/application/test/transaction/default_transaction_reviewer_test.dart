@@ -58,7 +58,15 @@ class _Builder implements TransactionBuilder {
     hashes.add(recentBlockhash);
     final built = BuiltTransaction(
       transaction: SignableTransaction(Uint8List.fromList([drafts.length])),
-      accountKeys: keys,
+      accounts: [
+        for (final key in keys)
+          TransactionAccount(
+            pubkey: key,
+            signer: key == draft.feePayer,
+            writable: true,
+            source: TransactionAccountSource.transaction,
+          ),
+      ],
     );
     results.add(built);
     return built;

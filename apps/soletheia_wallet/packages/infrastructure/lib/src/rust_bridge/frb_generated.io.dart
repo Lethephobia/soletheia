@@ -53,6 +53,7 @@ import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
 import 'application/transaction/signable_transaction.dart';
 import 'application/transaction/signed_transaction.dart';
+import 'application/transaction/transaction_account.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
@@ -345,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TransactionAccount> dco_decode_list_transaction_account(dynamic raw);
+
+  @protected
   MetadataAddressDeriverError dco_decode_metadata_address_deriver_error(
     dynamic raw,
   );
@@ -451,6 +455,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TokenProgram dco_decode_token_program(dynamic raw);
+
+  @protected
+  TransactionAccount dco_decode_transaction_account(dynamic raw);
 
   @protected
   TransactionBuilderError dco_decode_transaction_builder_error(dynamic raw);
@@ -778,6 +785,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TransactionAccount> sse_decode_list_transaction_account(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MetadataAddressDeriverError sse_decode_metadata_address_deriver_error(
     SseDeserializer deserializer,
   );
@@ -924,6 +936,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TokenProgram sse_decode_token_program(SseDeserializer deserializer);
+
+  @protected
+  TransactionAccount sse_decode_transaction_account(
+    SseDeserializer deserializer,
+  );
 
   @protected
   TransactionBuilderError sse_decode_transaction_builder_error(
@@ -1320,6 +1337,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_transaction_account(
+    List<TransactionAccount> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_metadata_address_deriver_error(
     MetadataAddressDeriverError self,
     SseSerializer serializer,
@@ -1492,6 +1515,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_token_program(TokenProgram self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transaction_account(
+    TransactionAccount self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_transaction_builder_error(

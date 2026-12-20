@@ -30,6 +30,7 @@ const _transactionHistoryShellRoute =
             TypedGoRoute<TransactionCreationRoute>(
               path: 'create',
               routes: [
+                TypedGoRoute<TransactionReviewRoute>(path: 'review'),
                 TypedGoRoute<TransactionConfigEditRoute>(
                   path: 'message-config/:field',
                 ),

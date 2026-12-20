@@ -3,7 +3,6 @@ import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../clipboard/copy_value_button.dart';
 import '../../l10n.dart';
 import '../../token/token_account_avatar.dart';
 import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
@@ -38,12 +37,6 @@ class CreateIdempotentAssociatedTokenAccount extends ConsumerWidget {
         label: l10n.createIdempotentInstructionAssociatedTokenAccount,
         address: value.value,
         avatar: TokenAccountAvatar(owner: wallet, info: info),
-        trailing: CopyValueButton(
-          value: value.value.toBase58(),
-          copyTooltip: l10n.createIdempotentInstructionCopyAddress,
-          copiedMessage: l10n.accountAddressCopied,
-          copyFailureMessage: l10n.addressCopyError,
-        ),
       ),
       AsyncLoading() => Center(
         child: CircularProgressIndicator(

@@ -152,6 +152,28 @@ void main() {
             AccountAddress(bytes.sublist(42 + 32 * i, 42 + 32 * (i + 1))),
         ];
         expect(built.accountKeys, addresses);
+        expect(
+          built.accounts
+              .where((account) => account.signer)
+              .map((account) => account.pubkey),
+          [payer],
+        );
+        for (final account in built.accounts) {
+          expect(account.source, TransactionAccountSource.transaction);
+          if ([
+            payer,
+            source.value,
+            destination.value,
+          ].contains(account.pubkey)) {
+            expect(account.writable, isTrue);
+          } else if ([
+            mint.value,
+            solDestination,
+            program.address,
+          ].contains(account.pubkey)) {
+            expect(account.writable, isFalse);
+          }
+        }
         final configOffset = 42 + 32 * addressCount;
         final data = ByteData.sublistView(bytes);
         expect(data.getUint32(configOffset, Endian.little), 1400000);

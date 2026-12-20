@@ -2,6 +2,7 @@ import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../wallet_account.dart';
+import 'draft_token_owners_view_model.dart';
 
 part 'transaction_creation_view_model.g.dart';
 
@@ -9,6 +10,8 @@ part 'transaction_creation_view_model.g.dart';
 class TransactionCreationViewModel extends _$TransactionCreationViewModel {
   @override
   AsyncValue<TransactionDraft?> build() {
+    // Keep the avatar data alive while rows scroll offscreen or are undone.
+    ref.watch(draftTokenOwnersViewModelProvider.notifier);
     return ref.watch(currentWalletAccountAddressProvider).whenData((address) {
       if (address == null) return null;
       return TransactionDraft(feePayer: address);

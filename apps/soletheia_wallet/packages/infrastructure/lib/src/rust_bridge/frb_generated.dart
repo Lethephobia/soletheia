@@ -53,6 +53,7 @@ import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
 import 'application/transaction/signable_transaction.dart';
 import 'application/transaction/signed_transaction.dart';
+import 'application/transaction/transaction_account.dart';
 import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
@@ -1710,7 +1711,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return BuiltTransaction(
       transaction: dco_decode_signable_transaction(arr[0]),
-      accountKeys: dco_decode_list_account_address(arr[1]),
+      accounts: dco_decode_list_transaction_account(arr[1]),
     );
   }
 
@@ -1921,6 +1922,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return (raw as List<dynamic>)
         .map(dco_decode_record_string_json_value)
         .toList();
+  }
+
+  @protected
+  List<TransactionAccount> dco_decode_list_transaction_account(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_transaction_account).toList();
   }
 
   @protected
@@ -2363,6 +2370,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TokenProgram dco_decode_token_program(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return TokenProgram.values[raw as int];
+  }
+
+  @protected
+  TransactionAccount dco_decode_transaction_account(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return TransactionAccount(
+      pubkey: dco_decode_account_address(arr[0]),
+      signer: dco_decode_bool(arr[1]),
+      writable: dco_decode_bool(arr[2]),
+    );
   }
 
   @protected
@@ -2919,10 +2939,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BuiltTransaction sse_decode_built_transaction(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_transaction = sse_decode_signable_transaction(deserializer);
-    var var_accountKeys = sse_decode_list_account_address(deserializer);
+    var var_accounts = sse_decode_list_transaction_account(deserializer);
     return BuiltTransaction(
       transaction: var_transaction,
-      accountKeys: var_accountKeys,
+      accounts: var_accounts,
     );
   }
 
@@ -3195,6 +3215,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <(String, JsonValue)>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_record_string_json_value(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TransactionAccount> sse_decode_list_transaction_account(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TransactionAccount>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_transaction_account(deserializer));
     }
     return ans_;
   }
@@ -3725,6 +3759,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return TokenProgram.values[inner];
+  }
+
+  @protected
+  TransactionAccount sse_decode_transaction_account(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pubkey = sse_decode_account_address(deserializer);
+    var var_signer = sse_decode_bool(deserializer);
+    var var_writable = sse_decode_bool(deserializer);
+    return TransactionAccount(
+      pubkey: var_pubkey,
+      signer: var_signer,
+      writable: var_writable,
+    );
   }
 
   @protected
@@ -4352,7 +4401,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_signable_transaction(self.transaction, serializer);
-    sse_encode_list_account_address(self.accountKeys, serializer);
+    sse_encode_list_transaction_account(self.accounts, serializer);
   }
 
   @protected
@@ -4599,6 +4648,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_record_string_json_value(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_transaction_account(
+    List<TransactionAccount> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_transaction_account(item, serializer);
     }
   }
 
@@ -5072,6 +5133,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_token_program(TokenProgram self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_transaction_account(
+    TransactionAccount self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_account_address(self.pubkey, serializer);
+    sse_encode_bool(self.signer, serializer);
+    sse_encode_bool(self.writable, serializer);
   }
 
   @protected

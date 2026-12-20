@@ -23,6 +23,7 @@ class AccountListTile extends ConsumerWidget {
     this.isClosed = false,
     this.canOpen = true,
     this.titleSuffix,
+    this.wrapTitleSuffix = false,
     this.trailing,
     this.isFirst = true,
     this.isLast = true,
@@ -35,6 +36,7 @@ class AccountListTile extends ConsumerWidget {
   final bool isClosed;
   final bool canOpen;
   final Widget? titleSuffix;
+  final bool wrapTitleSuffix;
   final Widget? trailing;
   final bool isFirst;
   final bool isLast;
@@ -101,6 +103,7 @@ class AccountListTile extends ConsumerWidget {
       },
       title: name,
       titleSuffix: titleSuffix,
+      wrapTitleSuffix: wrapTitleSuffix,
       subtitle: Text(
         key,
         maxLines: 1,

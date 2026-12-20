@@ -1,0 +1,231 @@
+import 'package:application/account.dart';
+import 'package:application/token.dart';
+import 'package:application/transaction.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n.dart';
+import '../../token/token_account_avatar.dart';
+import '../../token/token_avatar.dart';
+import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
+import '../../transaction/create_idempotent_mint_view_model.dart';
+import '../../transaction/instruction_address_label.dart';
+import '../../transaction/transaction_index_label.dart';
+import '../../transaction/transfer_checked_mint_view_model.dart';
+import 'transaction_review_instruction_dialog.dart';
+
+class TransactionReviewInstructionTile extends ConsumerWidget {
+  const TransactionReviewInstructionTile({
+    super.key,
+    required this.index,
+    required this.instruction,
+    required this.tokenOwners,
+  });
+
+  final int index;
+  final InstructionDraft instruction;
+  final Map<(MintAccountAddress, TokenAccountAddress), AccountAddress>
+  tokenOwners;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final String program;
+    final String title;
+    final String? amount;
+    final Widget firstAddress;
+    final Widget secondAddress;
+    Widget? associatedAddress;
+    switch (instruction) {
+      case TransferSolInstructionDraft(
+        :final source,
+        :final destination,
+        amount: final transfer,
+      ):
+        program = l10n.transactionCreationSystemProgram;
+        title = l10n.transactionCreationTransferSol;
+        firstAddress = InstructionAddressLabel(address: source);
+        secondAddress = InstructionAddressLabel(address: destination);
+        amount = switch (transfer) {
+          FixedTransferSolAmount(:final lamports) => l10n.tokenAmountWithSymbol(
+            formatDecimal(
+              lamports.toSol().toDecimalString(),
+              l10n.localeName,
+            ),
+            l10n.tokenSolUnit,
+          ),
+          MaxTransferSolAmount() => l10n.transactionCreationMaxAmount,
+        };
+      case TransferCheckedInstructionDraft(
+        :final source,
+        :final destination,
+        :final mint,
+        amount: final transfer,
+        :final decimals,
+        :final tokenProgram,
+      ):
+        program = switch (tokenProgram) {
+          TokenProgram.original => l10n.transactionCreationTokenProgram,
+          TokenProgram.token2022 => l10n.transactionCreationToken2022,
+        };
+        title = l10n.transactionCreationTransferChecked;
+        final held = ref.watch(transferCheckedMintViewModelProvider(mint));
+        final info = held?.info ?? const TokenDisplayInfo();
+        Widget tokenAddress(TokenAccountAddress address) {
+          final owner =
+              tokenOwners[(mint, address)] ??
+              held?.accounts
+                  .where((account) => account.address == address)
+                  .firstOrNull
+                  ?.owner;
+          return InstructionAddressLabel(
+            address: address.value,
+            avatar: owner == null
+                ? null
+                : TokenAccountAvatar(owner: owner, info: info),
+          );
+        }
+
+        firstAddress = tokenAddress(source);
+        secondAddress = tokenAddress(destination);
+        final value = formatDecimal(
+          transfer.toDecimalString(decimals),
+          l10n.localeName,
+        );
+        final symbol = info.symbol?.value.trim();
+        amount = symbol == null || symbol.isEmpty
+            ? value
+            : l10n.tokenAmountWithSymbol(value, symbol);
+      case CreateIdempotentInstructionDraft(
+        :final wallet,
+        :final mint,
+        :final tokenProgram,
+      ):
+        program = l10n.transactionCreationAssociatedTokenProgram;
+        title = l10n.transactionCreationCreateIdempotent;
+        amount = null;
+        final info =
+            ref
+                .watch(createIdempotentMintViewModelProvider(mint))
+                .value
+                ?.info ??
+            const TokenDisplayInfo();
+        firstAddress = InstructionAddressLabel(
+          address: wallet,
+          semanticsLabel: l10n.transactionCreationWalletAddress(
+            wallet.toBase58(),
+          ),
+        );
+        secondAddress = InstructionAddressLabel(
+          address: mint.value,
+          avatar: TokenAvatar(info),
+          semanticsLabel: l10n.transactionCreationMintAddress(
+            mint.value.toBase58(),
+          ),
+        );
+        final associated = ref.watch(
+          createIdempotentAssociatedTokenAccountViewModelProvider(
+            wallet: wallet,
+            mint: mint,
+            tokenProgram: tokenProgram,
+          ),
+        );
+        associatedAddress = switch (associated) {
+          AsyncData(:final value) => InstructionAddressLabel(
+            address: value.value,
+            avatar: TokenAccountAvatar(owner: wallet, info: info),
+            semanticsLabel: l10n.transactionCreationAssociatedTokenAddress(
+              value.value.toBase58(),
+            ),
+          ),
+          AsyncLoading() => const SizedBox.shrink(),
+          AsyncError() => Icon(
+            Icons.error_outline,
+            size: 16,
+            color: theme.colorScheme.error,
+            semanticLabel: l10n.createIdempotentInstructionDerivationError,
+          ),
+        };
+    }
+    final supporting = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        horizontalTitleGap: 8,
+        title: Row(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+              flex: 3,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Flexible(
+              flex: 2,
+              child: DefaultTextStyle.merge(
+                style: supporting,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                child: TransactionIndexLabel(index.toString(), suffix: program),
+              ),
+            ),
+          ],
+        ),
+        subtitle: Row(
+          spacing: 4,
+          children: [
+            Expanded(child: firstAddress),
+            if (associatedAddress != null)
+              const Icon(Icons.add, size: 16)
+            else
+              const Icon(Icons.arrow_forward, size: 16),
+            Expanded(child: secondAddress),
+            if (associatedAddress != null) ...[
+              const Icon(Icons.arrow_forward, size: 16),
+              Expanded(child: associatedAddress),
+            ],
+          ],
+        ),
+        trailing: switch (amount) {
+          null => null,
+          final value => LayoutBuilder(
+            builder: (context, constraints) {
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.45,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                  ),
+                ),
+              );
+            },
+          ),
+        },
+        onTap: () {
+          showDialog<void>(
+            context: context,
+            builder: (context) => TransactionReviewInstructionDialog(
+              index: index,
+              instruction: instruction,
+              tokenOwners: tokenOwners,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

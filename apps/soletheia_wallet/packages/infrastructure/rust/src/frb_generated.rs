@@ -952,13 +952,12 @@ impl SseDecode for crate::application::transaction::built_transaction::BuiltTran
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_transaction = <crate::application::transaction::signable_transaction::SignableTransaction>::sse_decode(deserializer);
-        let mut var_accountKeys =
-            <Vec<crate::application::account::account_address::AccountAddress>>::sse_decode(
-                deserializer,
-            );
+        let mut var_accounts = <Vec<
+            crate::application::transaction::transaction_account::TransactionAccount,
+        >>::sse_decode(deserializer);
         return crate::application::transaction::built_transaction::BuiltTransaction {
             transaction: var_transaction,
-            account_keys: var_accountKeys,
+            accounts: var_accounts,
         };
     }
 }
@@ -1273,6 +1272,18 @@ impl SseDecode for Vec<(String, crate::application::json::json_value::JsonValue)
                     deserializer,
                 ),
             );
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::application::transaction::transaction_account::TransactionAccount> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::application::transaction::transaction_account::TransactionAccount>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1739,6 +1750,23 @@ impl SseDecode for crate::application::token::token_program::TokenProgram {
     }
 }
 
+impl SseDecode for crate::application::transaction::transaction_account::TransactionAccount {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_pubkey =
+            <crate::application::account::account_address::AccountAddress>::sse_decode(
+                deserializer,
+            );
+        let mut var_signer = <bool>::sse_decode(deserializer);
+        let mut var_writable = <bool>::sse_decode(deserializer);
+        return crate::application::transaction::transaction_account::TransactionAccount {
+            pubkey: var_pubkey,
+            signer: var_signer,
+            writable: var_writable,
+        };
+    }
+}
+
 impl SseDecode
     for crate::application::transaction::transaction_builder_error::TransactionBuilderError
 {
@@ -2158,7 +2186,7 @@ impl flutter_rust_bridge::IntoDart
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.transaction.into_into_dart().into_dart(),
-            self.account_keys.into_into_dart().into_dart(),
+            self.accounts.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3018,6 +3046,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::application::token::token_program:
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
+    for crate::application::transaction::transaction_account::TransactionAccount
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.pubkey.into_into_dart().into_dart(),
+            self.signer.into_into_dart().into_dart(),
+            self.writable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::transaction::transaction_account::TransactionAccount
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::transaction::transaction_account::TransactionAccount,
+    > for crate::application::transaction::transaction_account::TransactionAccount
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::transaction::transaction_account::TransactionAccount {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
     for crate::application::transaction::transaction_builder_error::TransactionBuilderError
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -3401,8 +3457,8 @@ impl SseEncode for crate::application::transaction::built_transaction::BuiltTran
             self.transaction,
             serializer,
         );
-        <Vec<crate::application::account::account_address::AccountAddress>>::sse_encode(
-            self.account_keys,
+        <Vec<crate::application::transaction::transaction_account::TransactionAccount>>::sse_encode(
+            self.accounts,
             serializer,
         );
     }
@@ -3632,6 +3688,18 @@ impl SseEncode for Vec<(String, crate::application::json::json_value::JsonValue)
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <(String, crate::application::json::json_value::JsonValue)>::sse_encode(
+                item, serializer,
+            );
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::application::transaction::transaction_account::TransactionAccount> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::application::transaction::transaction_account::TransactionAccount>::sse_encode(
                 item, serializer,
             );
         }
@@ -3993,6 +4061,18 @@ impl SseEncode for crate::application::token::token_program::TokenProgram {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::application::transaction::transaction_account::TransactionAccount {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::application::account::account_address::AccountAddress>::sse_encode(
+            self.pubkey,
+            serializer,
+        );
+        <bool>::sse_encode(self.signer, serializer);
+        <bool>::sse_encode(self.writable, serializer);
     }
 }
 

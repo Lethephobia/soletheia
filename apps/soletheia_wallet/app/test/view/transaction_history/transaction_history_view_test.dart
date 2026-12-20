@@ -14,8 +14,11 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/program/program_avatar.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/token/sol_avatar.dart';
+import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/transaction/transaction_account_tile.dart';
+import 'package:soletheia/transaction/transaction_balance_changes.dart';
 import 'package:soletheia/view/account_detail.dart';
 import 'package:soletheia/view/program_idl_detail.dart';
 import 'package:soletheia/view/program_idl_reference.dart';
@@ -404,6 +407,22 @@ void main() {
         await tester.pumpAndSettle();
         final token = tester.getRect(find.text('-1.23 USDC'));
         final sol = tester.getRect(find.text('+0.1 SOL'));
+        final changes = find.ancestor(
+          of: find.text('-1.23 USDC'),
+          matching: find.byType(TransactionBalanceChanges),
+        );
+        for (final (type, amount) in [(TokenAvatar, token), (SolAvatar, sol)]) {
+          final avatar = find.descendant(
+            of: changes,
+            matching: find.byType(type),
+          );
+          final bounds = tester.getRect(
+            find.ancestor(of: avatar, matching: find.byType(FittedBox)).first,
+          );
+          expect(bounds.size, const Size.square(16));
+          expect(bounds.right + 4, closeTo(amount.left, 0.1));
+          expect(bounds.center.dy, closeTo(amount.center.dy, 0.1));
+        }
         expect(token.bottom, lessThanOrEqualTo(sol.top));
         expect(token.right, closeTo(sol.right, 0.1));
         expect(tester.takeException(), isNull);
@@ -552,6 +571,14 @@ void main() {
     ]) {
       final tile = tester.widget<TransactionAccountTile>(tiles.at(position));
       final trailing = find.byWidget(tile.trailing!);
+      expect(
+        find.descendant(of: trailing, matching: find.byType(SolAvatar)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trailing, matching: find.byType(TokenAvatar)),
+        findsNothing,
+      );
       expect(
         find.descendant(of: trailing, matching: find.byType(Text)),
         findsOneWidget,

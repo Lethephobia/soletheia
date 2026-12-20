@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
 import 'signable_transaction.dart';
+import 'transaction_account.dart';
 
 part 'built_transaction.freezed.dart';
 
@@ -10,9 +11,13 @@ part 'built_transaction.freezed.dart';
 final class BuiltTransaction with _$BuiltTransaction {
   BuiltTransaction({
     required this.transaction,
-    required List<AccountAddress> accountKeys,
-  }) : accountKeys = List.unmodifiable(accountKeys);
+    required List<TransactionAccount> accounts,
+  }) : accounts = List.unmodifiable(accounts);
 
   final SignableTransaction transaction;
-  final List<AccountAddress> accountKeys;
+  final List<TransactionAccount> accounts;
+
+  List<AccountAddress> get accountKeys {
+    return [for (final account in accounts) account.pubkey];
+  }
 }

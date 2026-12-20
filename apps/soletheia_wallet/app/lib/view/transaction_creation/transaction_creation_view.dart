@@ -4,26 +4,44 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../form.dart';
 import '../../l10n.dart';
-import '../../responsive.dart';
+import '../../routing/root.dart';
+import '../../transaction/transaction_draft_layout.dart';
+import '../transaction_review.dart';
 import 'add_instruction_button.dart';
 import 'transaction_creation_settings.dart';
 import 'transaction_creation_view_model.dart';
 import 'transaction_instruction_draft_tile.dart';
-import 'transfer_checked_review_view_model.dart';
 
 class TransactionCreationView extends ConsumerWidget {
   const TransactionCreationView({super.key});
-
-  static const _singlePaneMaxWidth = 560.0;
-  static const _instructionsMaxWidth = 720.0;
-  static const _settingsWidth = 360.0;
-  static const _paneSpacing = 24.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Undo applies only until the next change to this draft.
     ref.listen(transactionCreationViewModelProvider, (_, _) {
       ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    });
+    final reviewModel = ref.read(transactionReviewViewModelProvider.notifier);
+    final reviewing = ref.watch(
+      transactionReviewViewModelProvider.select((state) => state.isLoading),
+    );
+    ref.listen(transactionReviewViewModelProvider, (previous, next) async {
+      if (previous?.isLoading != true ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      switch (next) {
+        case AsyncData(value: _?):
+          await const TransactionReviewRoute().push<void>(context);
+        case AsyncError(:final error):
+          await showDialog<void>(
+            context: context,
+            builder: (context) => TransactionReviewFailureDialog(error: error),
+          );
+        case AsyncLoading() || AsyncData(value: null):
+          return;
+      }
+      if (context.mounted) reviewModel.reset();
     });
     final draft = ref.watch(transactionCreationViewModelProvider).value;
     final model = ref.read(transactionCreationViewModelProvider.notifier);
@@ -43,42 +61,20 @@ class TransactionCreationView extends ConsumerWidget {
       feePayer: draft?.feePayer,
       config: draft?.config,
     );
-    final checking =
-        ref.watch(transferCheckedReviewViewModelProvider) is AsyncLoading;
-    ref.listen(transferCheckedReviewViewModelProvider, (_, next) {
-      final message = switch (next) {
-        AsyncData(value: final index?) => l10n.transferCheckedReviewInvalid(
-          index.value,
-        ),
-        AsyncData() => l10n.transferCheckedReviewValid,
-        AsyncError() => l10n.transferCheckedDerivationFailed,
-        null || AsyncLoading() => null,
-      };
-      if (message == null) return;
-      ScaffoldMessenger.of(context)
-        ..removeCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    });
     final review = FilledButton.tonal(
-      onPressed:
-          checking ||
-              instructions.whereType<TransferCheckedInstructionDraft>().isEmpty
+      onPressed: instructions.isEmpty || reviewing
           ? null
-          : ref.read(transferCheckedReviewViewModelProvider.notifier).review,
+          : () {
+              ScaffoldMessenger.of(context).removeCurrentSnackBar();
+              reviewModel.review();
+            },
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 56),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         textStyle: theme.textTheme.titleMedium,
         visualDensity: VisualDensity.standard,
       ),
-      child: checking
-          ? SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(
-                semanticsLabel: l10n.transferCheckedReviewChecking,
-              ),
-            )
-          : Text(l10n.transactionCreationReviewLabel),
+      child: Text(l10n.transactionCreationReviewLabel),
     );
 
     final settingsPane = Material(
@@ -104,83 +100,105 @@ class TransactionCreationView extends ConsumerWidget {
       hasChanges:
           instructions.isNotEmpty ||
           (draft != null && draft.config != const TransactionConfigDraft()),
-      locked: false,
-      child: Scaffold(
-        appBar: AppBar(title: Text(l10n.transactionCreationTitle)),
-        body: SafeArea(
-          top: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final breakpoint = Bp.fromConstraints(constraints);
-              final split = breakpoint.isAtLeast(Bp.expanded);
-              final padding = breakpoint == Bp.compact ? 16.0 : 24.0;
-              final list = ReorderableListView.builder(
-                padding: EdgeInsets.symmetric(vertical: padding),
-                header: header,
-                buildDefaultDragHandles: false,
-                itemCount: instructions.length,
-                onReorderItem: model.reorder,
-                itemBuilder: (context, index) {
-                  final instruction = instructions[index];
-                  return TransactionInstructionDraftTile(
-                    key: ObjectKey(instruction),
-                    index: index,
-                    instruction: instruction,
-                    reorderable: instructions.length > 1,
-                  );
-                },
-                footer: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 24,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AddInstructionButton(enabled: draft != null),
+      locked: reviewing,
+      child: PopScope<void>(
+        canPop: !reviewing,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && reviewing) reviewModel.reset();
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.transactionCreationTitle),
+            leading: reviewing
+                ? CloseButton(onPressed: reviewModel.reset)
+                : null,
+            bottom: reviewing
+                ? PreferredSize(
+                    preferredSize: const Size.fromHeight(4),
+                    child: LinearProgressIndicator(
+                      semanticsLabel: l10n.transactionReviewLoading,
                     ),
-                    if (!split) settings,
-                  ],
-                ),
-              );
-              return Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: padding),
-                  child: SizedBox(
-                    width: split
-                        ? _instructionsMaxWidth + _paneSpacing + _settingsWidth
-                        : _singlePaneMaxWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: _paneSpacing,
-                            children: [
-                              Expanded(child: list),
-                              if (split)
-                                SizedBox(
-                                  width: _settingsWidth,
-                                  child: Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      vertical: padding,
-                                    ),
-                                    child: settingsPane,
-                                  ),
-                                ),
-                            ],
-                          ),
+                  )
+                : null,
+          ),
+          body: ExcludeFocus(
+            excluding: reviewing,
+            child: AbsorbPointer(
+              absorbing: reviewing,
+              child: SafeArea(
+                top: false,
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(scrollbars: false),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final layout = TransactionDraftLayout(constraints);
+                      final list = ReorderableListView.builder(
+                        padding: layout.instructionsPadding.resolve(
+                          Directionality.of(context),
                         ),
-                        if (!split)
-                          Padding(
-                            padding: EdgeInsets.only(top: 8, bottom: padding),
-                            child: review,
+                        header: header,
+                        buildDefaultDragHandles: false,
+                        itemCount: instructions.length,
+                        onReorderItem: model.reorder,
+                        itemBuilder: (context, index) {
+                          final instruction = instructions[index];
+                          return TransactionInstructionDraftTile(
+                            key: ObjectKey(instruction),
+                            index: index,
+                            instruction: instruction,
+                            reorderable: instructions.length > 1,
+                          );
+                        },
+                        footer: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 24,
+                          children: [
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: AddInstructionButton(
+                                enabled: draft != null,
+                              ),
+                            ),
+                            if (!layout.split) settings,
+                          ],
+                        ),
+                      );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: list),
+                                if (layout.split)
+                                  SizedBox(
+                                    width: layout.summaryPaneWidth,
+                                    child: Padding(
+                                      padding: layout.summaryPadding,
+                                      child: settingsPane,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                      ],
-                    ),
+                          if (!layout.split)
+                            Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                top: 8,
+                                end: layout.horizontalInset,
+                                bottom: layout.verticalInset,
+                              ),
+                              child: review,
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ),
       ),

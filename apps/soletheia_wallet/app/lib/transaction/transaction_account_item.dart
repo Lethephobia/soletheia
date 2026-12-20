@@ -10,7 +10,7 @@ abstract class TransactionAccountItem with _$TransactionAccountItem {
     required TransactionAccountIndex index,
     @Default(false) bool isPrevious,
     TransactionTokenBalanceChange? tokenChange,
-    TokenSymbol? symbol,
+    @Default(TokenDisplayInfo()) TokenDisplayInfo tokenInfo,
     ({Lamports before, Lamports after})? solChange,
   }) = _TransactionAccountItem;
 }

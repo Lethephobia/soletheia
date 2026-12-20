@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../form.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../transaction/instruction_dialog_title.dart';
 import '../../transaction/instruction_wallet_field.dart';
 import '../../transaction/transaction_wallet_address.dart';
 import 'transfer_sol_destination_error.dart';
@@ -21,7 +22,11 @@ class TransferSolInstructionEditView extends ConsumerWidget {
     final model = ref.read(provider.notifier);
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    final title = Text(l10n.transferSolInstructionEditTitle);
+    final title = InstructionDialogTitle(
+      title: l10n.transferSolInstructionEditTitle,
+      index: index,
+      program: l10n.transactionCreationSystemProgram,
+    );
     final submit = TextButton(
       onPressed: form == null
           ? null
