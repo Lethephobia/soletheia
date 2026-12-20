@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:soletheia/inscription.dart';
+import 'package:soletheia/json.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/token.dart';
 import 'package:soletheia/transaction.dart';
@@ -43,6 +44,12 @@ void main() {
     final sender = container.listen(transactionSenderProvider, (_, _) {});
     final first = history.read() as JsonRpcTransactionHistoryReader;
     expect(first.client.endpoint, Cluster.mainnet.defaultEndpoint.value);
+    final deserializer = container.read(jsonDeserializerProvider);
+    expect(first.client.deserializer, same(deserializer));
+    expect(first.webSocketClient.deserializer, same(deserializer));
+    final verifier =
+        container.read(rpcEndpointVerifierProvider) as JsonRpcEndpointVerifier;
+    expect(verifier.deserializer, same(deserializer));
     expect(
       first.client,
       same((blockhash.read() as JsonRpcBlockhashReader).client),

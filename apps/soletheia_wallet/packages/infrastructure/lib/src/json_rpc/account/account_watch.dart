@@ -35,15 +35,13 @@ class AccountWatch {
     try {
       final roots = _roots.keys.toSet();
       if (!_watch.hasSubscriptions) await _watch.subscribe(roots);
-      final raw = await client.accounts.read(
+      final raw = await _watch.read(
+        client,
         changed == null ? roots : roots.intersection(changed),
-        commitment: JsonRpcAccountWatch.commitment,
-        minContextSlot: _watch.minContextSlot,
       );
       if (_watch.isStopped) return const {};
-      if (raw.slot > _watch.minContextSlot) _watch.minContextSlot = raw.slot;
-      _raw.addAll(raw.accounts);
-      for (final entry in raw.accounts.entries) {
+      _raw.addAll(raw);
+      for (final entry in raw.entries) {
         final info = entry.value;
         final related = info == null
             ? null
@@ -58,11 +56,12 @@ class AccountWatch {
       await _watch.subscribe({...roots, ...related});
       if (_watch.isStopped) return const {};
       _headers.removeWhere((key, _) => !related.contains(key));
-      final refreshedDependencies = raw.accounts.keys
+      final refreshedDependencies = raw.keys
           .map((root) => _dependencies[root])
           .nonNulls
           .toSet();
-      final headers = await client.accounts.read(
+      final headers = await _watch.read(
+        client,
         related.where(
           (key) =>
               changed == null ||
@@ -70,16 +69,13 @@ class AccountWatch {
               !_headers.containsKey(key) ||
               refreshedDependencies.contains(key),
         ),
-        minContextSlot: _watch.minContextSlot,
-        commitment: JsonRpcAccountWatch.commitment,
         dataLength: ProgramAccountDecoder.programDataHeaderLength,
       );
       if (_watch.isStopped) return const {};
-      _headers.addAll(headers.accounts);
+      _headers.addAll(headers);
       for (final entry in _roots.entries) {
         final dependency = _dependencies[entry.key];
-        if (!raw.accounts.containsKey(entry.key) &&
-            !headers.accounts.containsKey(dependency)) {
+        if (!raw.containsKey(entry.key) && !headers.containsKey(dependency)) {
           continue;
         }
         final info = _raw[entry.key];

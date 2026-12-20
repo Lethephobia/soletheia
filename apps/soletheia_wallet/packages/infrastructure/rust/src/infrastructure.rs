@@ -2,6 +2,7 @@ pub mod bip39;
 pub mod getrandom;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod keychain;
+pub mod serde_json;
 pub mod solana;
 
 #[cfg(any(target_os = "ios", target_os = "macos"))]

@@ -6,11 +6,15 @@ import 'package:application/account.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
-    show stringifyJsonWithBigInts;
+import 'package:infrastructure/rust.dart';
+import 'package:infrastructure/src/json_rpc/json_rpc_value_encoder.dart';
 
 class ClusterProgressRpcFixture extends JsonRpcWebSocketClient {
-  ClusterProgressRpcFixture() : super(Uri.parse('ws://localhost'));
+  ClusterProgressRpcFixture()
+    : super(
+        Uri.parse('ws://localhost'),
+        deserializer: const RustJsonDeserializer(),
+      );
 
   final requests = <Map<String, dynamic>>[];
   final epochInfo = <String, Object?>{
@@ -45,6 +49,7 @@ class ClusterProgressRpcFixture extends JsonRpcWebSocketClient {
 
   late final client = JsonRpcClient(
     Uri.parse('http://localhost'),
+    deserializer: const RustJsonDeserializer(),
     client: MockClient((request) async {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       requests.add(body);
@@ -64,7 +69,7 @@ class ClusterProgressRpcFixture extends JsonRpcWebSocketClient {
         _ => throw StateError('Unexpected method: $method'),
       };
       return http.Response(
-        stringifyJsonWithBigInts({
+        JsonRpcValueEncoder.encode({
           'jsonrpc': '2.0',
           'id': body['id'],
           'result': result,

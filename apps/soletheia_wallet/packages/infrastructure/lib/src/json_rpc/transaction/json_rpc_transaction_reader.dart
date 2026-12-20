@@ -26,7 +26,10 @@ class JsonRpcTransactionReader implements TransactionReader {
 
     Future<void> read() async {
       try {
-        final transaction = await fetchBySignature(signature);
+        final transaction = await _fetch(
+          signature,
+          isCancelled: () => !controller.hasListener || controller.isClosed,
+        );
         if (!controller.hasListener) return;
         final delays = config.notFoundRetryDelays;
         if (transaction == null && attempt < delays.length) {
@@ -49,9 +52,19 @@ class JsonRpcTransactionReader implements TransactionReader {
   }
 
   @override
-  Future<Transaction?> fetchBySignature(TransactionSignature signature) async {
+  Future<Transaction?> fetchBySignature(TransactionSignature signature) {
+    return _fetch(signature);
+  }
+
+  Future<Transaction?> _fetch(
+    TransactionSignature signature, {
+    bool Function()? isCancelled,
+  }) async {
     try {
-      final response = await client.call(GetTransaction(signature));
+      final response = await client.call(
+        GetTransaction(signature),
+        isCancelled: isCancelled,
+      );
       return response.result;
     } on TransactionReaderException {
       rethrow;

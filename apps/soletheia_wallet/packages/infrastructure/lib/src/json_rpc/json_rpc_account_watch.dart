@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 
 import 'account_slot_subscription.dart';
+import 'json_rpc_account_data.dart';
+import 'json_rpc_client.dart';
 import 'json_rpc_subscription_event.dart';
 import 'json_rpc_watch.dart';
 import 'json_rpc_web_socket_client.dart';
@@ -22,9 +24,13 @@ class JsonRpcAccountWatch<T> {
   bool get isStopped => _stopped;
   final _dirty = <String>{};
   StreamSubscription<JsonRpcSubscriptionEvent<String, int>>? _subscription;
+  StreamSubscription<JsonRpcSubscriptionEvent<String, int>>? _previous;
+  Timer? _handover;
   late final _events = StreamController<JsonRpcSubscriptionEvent<String, int>>(
     onCancel: () async {
       _stopped = true;
+      _handover?.cancel();
+      await _previous?.cancel();
       await _subscription?.cancel();
     },
   );
@@ -33,8 +39,10 @@ class JsonRpcAccountWatch<T> {
     if (_stopped || const SetEquality<String>().equals(addresses, _addresses)) {
       return;
     }
-    await _subscription?.cancel();
+    _handover?.cancel();
+    await _previous?.cancel();
     if (_stopped) return;
+    _previous = _subscription;
     _addresses = addresses;
     _subscription = socket
         .subscribe({
@@ -44,7 +52,47 @@ class JsonRpcAccountWatch<T> {
               commitment: commitment,
             ),
         })
-        .listen(_events.add, onError: _events.addError);
+        .listen((event) {
+          if (_stopped) return;
+          if (event case JsonRpcNotification(:final result)) {
+            if (result > minContextSlot) minContextSlot = result;
+          }
+          if (!identical(addresses, _addresses)) {
+            // An old key may no longer exist in the new dependency set.
+            _events.add(const JsonRpcSubscriptionsReady());
+            return;
+          }
+          if (event is JsonRpcSubscriptionsReady) _finishHandover();
+          _events.add(event);
+        }, onError: _events.addError);
+    if (_previous != null) {
+      // Keep the prior feed until acknowledgement, but bound the overlap
+      // when the replacement socket is unavailable.
+      _handover = Timer(socket.config.handoverTimeout, _finishHandover);
+    }
+  }
+
+  void _finishHandover() {
+    _handover?.cancel();
+    unawaited(_previous?.cancel());
+    _previous = null;
+  }
+
+  Future<Map<String, JsonRpcAccountData?>> read(
+    JsonRpcClient client,
+    Iterable<String> addresses, {
+    int? dataLength,
+  }) async {
+    if (_stopped) return const {};
+    final snapshot = await client.accounts.read(
+      addresses,
+      minContextSlot: minContextSlot,
+      commitment: commitment,
+      dataLength: dataLength,
+      isCancelled: () => _stopped,
+    );
+    if (snapshot.slot > minContextSlot) minContextSlot = snapshot.slot;
+    return snapshot.accounts;
   }
 
   /// A null change set requests a full snapshot, including after a failed read.
@@ -53,10 +101,7 @@ class JsonRpcAccountWatch<T> {
     final snapshots = JsonRpcWatch<T>(refreshInterval: refreshInterval)
         .watch<String, int>(
           events: _events.stream,
-          onNotification: (address, slot) {
-            _dirty.add(address);
-            if (slot > minContextSlot) minContextSlot = slot;
-          },
+          onNotification: (address, _) => _dirty.add(address),
           read: ({required bool refreshAll}) async {
             final changed = refreshAll || needsRefresh ? null : Set.of(_dirty);
             _dirty.clear();

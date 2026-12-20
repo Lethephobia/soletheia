@@ -14,6 +14,7 @@ import 'package:soletheia/network.dart';
 import 'package:soletheia/token.dart';
 
 import '../support/test_cluster_selection_store.dart';
+import '../support/test_json_deserializer.dart';
 
 void main() {
   test('uses the selected RPC for inscription artwork and reloads it on endpoint changes', () async {
@@ -55,7 +56,11 @@ void main() {
             );
           });
           ref.onDispose(client.close);
-          return JsonRpcClient(endpoint.value, client: client);
+          return JsonRpcClient(
+            endpoint.value,
+            deserializer: const TestJsonDeserializer(),
+            client: client,
+          );
         }),
       ],
     );

@@ -1,5 +1,4 @@
 import 'package:application/account.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart';
 
 import 'json_rpc_account_data.dart';
 import 'json_rpc_exception.dart';
@@ -36,22 +35,17 @@ class GetMultipleAccounts
   }
 
   @override
-  Object? decodeEnvelope(String source) => parseJsonWithBigInts(source);
-
-  @override
   ({int slot, Map<String, JsonRpcAccountData?> accounts}) decodeResult(
     Object? json,
   ) {
     if (json
         case {
-          'context': {'slot': final BigInt slot},
+          'context': {'slot': final int slot},
           'value': final List<dynamic> values,
         }
-        when slot.isValidInt &&
-            !slot.isNegative &&
-            values.length == addresses.length) {
+        when slot >= minContextSlot && values.length == addresses.length) {
       return (
-        slot: slot.toInt(),
+        slot: slot,
         accounts: {
           for (var i = 0; i < values.length; i++)
             addresses[i]: values[i] == null

@@ -27,10 +27,12 @@ class JsonRpcSolBalanceReader implements SolBalanceReader {
       address: AccountSlotSubscription.account(address, commitment: commitment),
     });
     var slot = 0;
+    var cancelled = false;
     return JsonRpcWatch<Lamports>(
       refreshInterval: config.refreshInterval,
     ).watch(
       events: events,
+      onCancel: () => cancelled = true,
       onNotification: (_, next) {
         if (next > slot) slot = next;
       },
@@ -38,8 +40,10 @@ class JsonRpcSolBalanceReader implements SolBalanceReader {
         try {
           final response = await client.call(
             GetBalance(address, commitment: commitment, minContextSlot: slot),
+            isCancelled: () => cancelled,
           );
-          return response.result;
+          if (response.result.slot > slot) slot = response.result.slot;
+          return response.result.balance;
         } on Exception {
           throw const SolBalanceReadFailed();
         }

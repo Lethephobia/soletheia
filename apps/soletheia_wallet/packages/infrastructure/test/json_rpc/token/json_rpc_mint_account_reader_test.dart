@@ -9,10 +9,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:infrastructure/rust.dart';
+import 'package:infrastructure/src/json_rpc/token/simulate_metadata_emit.dart';
 import 'package:test/test.dart';
 
 class _Socket extends JsonRpcWebSocketClient {
-  _Socket() : super(Uri.parse('ws://localhost'));
+  _Socket()
+    : super(
+        Uri.parse('ws://localhost'),
+        deserializer: const RustJsonDeserializer(),
+      );
 
   Set<String> addresses = {};
   late void Function(String) notify;
@@ -164,6 +169,7 @@ void main() {
         return reply(base58.encode(Uint8List(32)..first = 12));
       }
       if (rpc['method'] == 'simulateTransaction') {
+        expect(rpc['params'][1]['minContextSlot'], 100);
         final transaction = base64Decode(rpc['params'][0] as String);
         expect(rpc['params'][1]['sigVerify'], false);
         expect(rpc['params'][1]['replaceRecentBlockhash'], true);
@@ -175,6 +181,7 @@ void main() {
         if (large) {
           if (data[8] == 0) {
             return reply({
+              'context': {'slot': 100},
               'value': {'err': 'too large'},
             });
           }
@@ -185,6 +192,7 @@ void main() {
           );
         }
         return reply({
+          'context': {'slot': 100},
           'value': {
             'err': null,
             'returnData': {
@@ -196,6 +204,7 @@ void main() {
       }
       expect(rpc['method'], 'getMultipleAccounts');
       final addresses = List<String>.from(rpc['params'][0] as List);
+      expect(rpc['params'][1]['minContextSlot'], requests.isEmpty ? 0 : 100);
       requests.add(addresses);
       return http.Response(
         jsonEncode({
@@ -220,7 +229,11 @@ void main() {
     });
     final reader = JsonRpcMintAccountReader(
       metadataAddressDeriver: const RustMetadataAddressDeriver(),
-      client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+      client: JsonRpcClient(
+        Uri.parse('http://localhost'),
+        deserializer: const RustJsonDeserializer(),
+        client: client,
+      ),
       webSocketClient: socket,
     );
     final stream = StreamIterator(reader.watchMany({mint, self}));
@@ -383,7 +396,11 @@ void main() {
     });
     final reader = JsonRpcMintAccountReader(
       metadataAddressDeriver: const RustMetadataAddressDeriver(),
-      client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+      client: JsonRpcClient(
+        Uri.parse('http://localhost'),
+        deserializer: const RustJsonDeserializer(),
+        client: client,
+      ),
       webSocketClient: socket,
     );
     final stream = StreamIterator(reader.watchMany(mints.toSet()));
@@ -447,7 +464,11 @@ void main() {
       });
       final reader = JsonRpcMintAccountReader(
         metadataAddressDeriver: const RustMetadataAddressDeriver(),
-        client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+        client: JsonRpcClient(
+          Uri.parse('http://localhost'),
+          deserializer: const RustJsonDeserializer(),
+          client: client,
+        ),
         webSocketClient: socket,
       );
       final stream = StreamIterator(reader.watchMany({mint}));
@@ -518,7 +539,11 @@ void main() {
         });
         final reader = JsonRpcMintAccountReader(
           metadataAddressDeriver: const RustMetadataAddressDeriver(),
-          client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+          client: JsonRpcClient(
+            Uri.parse('http://localhost'),
+            deserializer: const RustJsonDeserializer(),
+            client: client,
+          ),
           webSocketClient: socket,
         );
         final stream = StreamIterator(reader.watchMany({mint}));
@@ -587,7 +612,11 @@ void main() {
     });
     final reader = JsonRpcMintAccountReader(
       metadataAddressDeriver: const RustMetadataAddressDeriver(),
-      client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+      client: JsonRpcClient(
+        Uri.parse('http://localhost'),
+        deserializer: const RustJsonDeserializer(),
+        client: client,
+      ),
       webSocketClient: _Socket(),
       config: const JsonRpcMintAccountReaderConfig(
         refreshInterval: Duration(milliseconds: 10),
@@ -632,7 +661,11 @@ void main() {
     });
     final reader = JsonRpcMintAccountReader(
       metadataAddressDeriver: const RustMetadataAddressDeriver(),
-      client: JsonRpcClient(Uri.parse('http://localhost'), client: client),
+      client: JsonRpcClient(
+        Uri.parse('http://localhost'),
+        deserializer: const RustJsonDeserializer(),
+        client: client,
+      ),
       webSocketClient: _Socket(),
     );
     expect(await reader.watchMany({}).first, isEmpty);
@@ -656,5 +689,30 @@ void main() {
       ),
     });
     expect(requests, [100, 2]);
+  });
+
+  test('metadata simulation requires a current response context', () {
+    const method = SimulateMetadataEmit(
+      address: 'mint',
+      owner: 'program',
+      feePayer: 'payer',
+      minContextSlot: 111,
+    );
+    for (final slot in [null, 110]) {
+      expect(
+        () => method.decodeResult({
+          if (slot != null) 'context': {'slot': slot},
+          'value': {'err': null},
+        }),
+        throwsA(isA<JsonRpcInvalidResponse>()),
+      );
+    }
+    expect(
+      method.decodeResult({
+        'context': {'slot': 111},
+        'value': {'err': null},
+      }),
+      isNull,
+    );
   });
 }

@@ -1,33 +1,26 @@
-import 'dart:async';
-
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:collection/collection.dart';
 
-import '../account_slot_subscription.dart';
+import '../json_rpc_account_watch.dart';
 import '../json_rpc_client.dart';
-import '../json_rpc_subscription_event.dart';
-import '../json_rpc_watch.dart';
 import '../json_rpc_web_socket_client.dart';
 import 'get_slot_leader.dart';
 import 'json_rpc_mint_account_reader_config.dart';
 import 'metadata_account.dart';
 import 'simulate_metadata_emit.dart';
-import 'token_account_rpc.dart';
 
 class MintAccountWatch {
   MintAccountWatch(
     this.metadataAddressDeriver,
     this.client,
-    this.socket,
-    this.config,
+    JsonRpcWebSocketClient socket,
+    JsonRpcMintAccountReaderConfig config,
     this.mints,
-  );
+  ) : _watch = JsonRpcAccountWatch(socket, config.refreshInterval);
 
   final MetadataAddressDeriver metadataAddressDeriver;
   final JsonRpcClient client;
-  final JsonRpcWebSocketClient socket;
-  final JsonRpcMintAccountReaderConfig config;
+  final JsonRpcAccountWatch<Map<MintAccountAddress, MintAccount>> _watch;
   final Set<MintAccountAddress> mints;
   late final _addresses = {
     for (final mint in mints) mint: mint.value.toBase58(),
@@ -42,84 +35,23 @@ class MintAccountWatch {
   final _accounts = <String, MetadataAccount?>{};
   final _emitted = <MintAccountAddress, TokenMetadata?>{};
   final _editionAddresses = <MintAccountAddress, Future<String>>{};
-  final _dirty = <String>{};
-  var _slot = 0;
-  var _subscribed = <String>{};
-  StreamSubscription<JsonRpcSubscriptionEvent<String, int>>? _subscription;
-  late final _events = StreamController<JsonRpcSubscriptionEvent<String, int>>(
-    onCancel: () async {
-      _stopped = true;
-      await _subscription?.cancel();
-    },
-  );
-  bool _stopped = false;
 
-  Stream<Map<MintAccountAddress, MintAccount>> get stream {
-    final snapshots =
-        JsonRpcWatch<Map<MintAccountAddress, MintAccount>>(
-          refreshInterval: config.refreshInterval,
-        ).watch<String, int>(
-          events: _events.stream,
-          onNotification: (address, slot) {
-            _dirty.add(address);
-            if (slot > _slot) _slot = slot;
-          },
-          read: _read,
-        );
-    Map<MintAccountAddress, MintAccount>? previous;
-    const equality = MapEquality<MintAccountAddress, MintAccount>();
-    return snapshots.transform(
-      StreamTransformer.fromHandlers(
-        handleData: (snapshot, sink) {
-          if (equality.equals(previous, snapshot)) return;
-          previous = snapshot;
-          sink.add(snapshot);
-        },
-        handleError: (Object error, StackTrace stack, sink) {
-          previous = null;
-          sink.addError(error, stack);
-        },
-      ),
-    );
-  }
-
-  Future<void> _subscribe(Set<String> addresses) async {
-    if (_stopped ||
-        const SetEquality<String>().equals(_subscribed, addresses)) {
-      return;
-    }
-    await _subscription?.cancel();
-    if (_stopped) return;
-    _subscribed = addresses;
-    _subscription = socket
-        .subscribe({
-          for (final address in addresses)
-            address: AccountSlotSubscription.account(
-              address,
-              commitment: TokenAccountRpc.commitment,
-            ),
-        })
-        .listen(_events.add, onError: _events.addError);
-  }
+  Stream<Map<MintAccountAddress, MintAccount>> get stream =>
+      _watch.snapshots(_read);
 
   Future<void> _fetch(Iterable<String> addresses) async {
-    if (_stopped) return;
-    final snapshot = await client.accounts.read(
-      addresses,
-      minContextSlot: _slot,
-      commitment: TokenAccountRpc.commitment,
-    );
-    for (final entry in snapshot.accounts.entries) {
+    final snapshot = await _watch.read(client, addresses);
+    for (final entry in snapshot.entries) {
       final raw = entry.value;
       _accounts[entry.key] = raw == null ? null : MetadataAccount(raw);
     }
   }
 
-  Future<Map<MintAccountAddress, MintAccount>> _read({
-    required bool refreshAll,
-  }) async {
-    final dirty = Set.of(_dirty);
-    _dirty.clear();
+  Future<Map<MintAccountAddress, MintAccount>> _read(
+    Set<String>? changed,
+  ) async {
+    final refreshAll = changed == null;
+    final dirty = changed ?? const <String>{};
     try {
       final pdas = Map<MintAccountAddress, String>.fromIterables(
         mints,
@@ -172,7 +104,7 @@ class MintAccountWatch {
         ...pointers.values,
         ...editions.values,
       }.difference(base);
-      await _subscribe({...base, ...external});
+      await _watch.subscribe({...base, ...external});
       await _fetch(
         external.where(
           (address) =>
@@ -227,15 +159,21 @@ class MintAccountWatch {
                 !_emitted.containsKey(mint)) {
               // A validator identity supplies the simulation's fee payer without
               // requiring a funded wallet or requesting a user signature.
-              feePayer ??= (await client.call(const GetSlotLeader())).result;
-              if (_stopped) break;
+              feePayer ??= (await client.call(
+                const GetSlotLeader(),
+                isCancelled: () => _watch.isStopped,
+              )).result;
+              if (_watch.isStopped) break;
               final method = SimulateMetadataEmit(
                 address: pointer,
                 owner: target.owner,
                 feePayer: feePayer,
-                minContextSlot: _slot,
+                minContextSlot: _watch.minContextSlot,
               );
-              final bytes = await method.read(client);
+              final bytes = await method.read(
+                client,
+                isCancelled: () => _watch.isStopped,
+              );
               _emitted[mint] = bytes == null
                   ? null
                   : MetadataAccount.readEmitted(bytes, mint, source);
@@ -254,7 +192,6 @@ class MintAccountWatch {
       }
       return Map.unmodifiable(result);
     } on Exception catch (error) {
-      _dirty.addAll(dirty);
       throw MintAccountReadFailed(error);
     }
   }

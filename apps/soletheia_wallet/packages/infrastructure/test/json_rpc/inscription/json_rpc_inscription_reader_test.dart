@@ -8,9 +8,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/http.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const address = '5qbg8ACDT7xgLuMXUkXoiKU1u2KyLwMU81qPHNUsSmL4';
   const logo = 'bkJLHtSgWVjAvNH2QxESfUpH5sUozgeDPhht8DnCD3b';
   const owner = '1NSCRfGeyo7wPUazGbaPBUsTM49e1k2aXewHGARfzSo';
@@ -30,6 +34,7 @@ void main() {
     httpRequests = [];
     final rpc = JsonRpcClient(
       endpoint,
+      deserializer: const RustJsonDeserializer(),
       client: MockClient((request) async {
         expect(request.method, 'POST');
         expect(request.url, endpoint);

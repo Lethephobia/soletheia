@@ -1,5 +1,6 @@
 rust_input: >-
   crate::api::init,
+  crate::api::json::deserialize_json,
   crate::api::account::derive_anchor_idl_address,
   crate::api::account::derive_metaplex_metadata_address,
   crate::api::account::derive_pmp_record_address,

@@ -1,9 +1,10 @@
 import 'package:application/token.dart';
 
 import '../json_rpc_exception.dart';
+import '../json_rpc_integer.dart';
 import '../json_rpc_method.dart';
 
-class GetBalance extends JsonRpcMethod<Lamports> {
+class GetBalance extends JsonRpcMethod<({int slot, Lamports balance})> {
   const GetBalance(
     this.owner, {
     required this.commitment,
@@ -23,9 +24,13 @@ class GetBalance extends JsonRpcMethod<Lamports> {
   }
 
   @override
-  Lamports decodeResult(Object? json) {
-    if (json case {'value': final int lamports} when lamports >= 0) {
-      return Lamports(BigInt.from(lamports));
+  ({int slot, Lamports balance}) decodeResult(Object? json) {
+    if (json case {'context': {'slot': final int slot}, 'value': final lamports}
+        when slot >= minContextSlot) {
+      return (
+        slot: slot,
+        balance: Lamports(JsonRpcInteger.unsigned(lamports, 64)),
+      );
     }
     throw const JsonRpcInvalidResponse();
   }

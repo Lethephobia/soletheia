@@ -21,6 +21,8 @@ void main() {
   const original = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
   const extensions = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
   late HttpServer server;
+  late int contextSlot;
+  int? extensionSlot;
   late Uri endpoint;
   late http.Client httpClient;
   late StreamIterator<List<TokenAccount>> balances;
@@ -77,6 +79,8 @@ void main() {
     sol = null;
     watchingSol = false;
     lamports = 123;
+    contextSlot = 123;
+    extensionSlot = null;
     rejectSocket = false;
     rejectHttp = false;
     subscribed = Completer();
@@ -154,7 +158,13 @@ void main() {
             'error': {'code': -1}
           else
             'result': {
-              'context': {'slot': 123},
+              'context': {
+                'slot':
+                    rpc['method'] == 'getTokenAccountsByOwner' &&
+                        params[1]['programId'] == extensions
+                    ? extensionSlot ?? contextSlot
+                    : contextSlot,
+              },
               'value': value,
             },
         }),
@@ -179,9 +189,14 @@ void main() {
     final reader = JsonRpcTokenAccountReader(
       associatedTokenAccountAddressDeriver:
           const RustAssociatedTokenAccountAddressDeriver(),
-      client: JsonRpcClient(endpoint, client: httpClient),
+      client: JsonRpcClient(
+        endpoint,
+        deserializer: const RustJsonDeserializer(),
+        client: httpClient,
+      ),
       webSocketClient: JsonRpcWebSocketClient(
         endpoint.replace(scheme: 'ws'),
+        deserializer: const RustJsonDeserializer(),
         config: const JsonRpcWebSocketClientConfig(
           reconnectInterval: Duration(milliseconds: 20),
         ),
@@ -225,10 +240,7 @@ void main() {
     const mint = 'So11111111111111111111111111111111111111112';
     const originalAta = 'aqxoAhCwpy3oB1BpNw9hL1HdLYLgPpbPjzxDrrQj3Fs';
     const extensionsAta = '2sZUUBGq1i6aE47ZoxCaCW89jmYm2EXLPPmNMgMDXHMS';
-    const otherOwner = '11111111111111111111111111111112';
-    const otherAta = '5os4kc32895qa1smTDGsAVXRiisXRo4UJWauUePnas1u';
     accounts[original] = [
-      {...token(mint, '1', accountOwner: otherOwner), 'pubkey': otherAta},
       {...token(mint, '0'), 'pubkey': originalAta},
       token(mint, '10'),
     ];
@@ -239,11 +251,11 @@ void main() {
     watch();
     expect(await balances.moveNext(), isTrue);
     await subscribed.future;
-    final other = balances.current.singleWhere(
-      (a) => base58.encode(a.address.value.bytes) == otherAta,
+    final associated = balances.current.singleWhere(
+      (a) => base58.encode(a.address.value.bytes) == originalAta,
     );
-    expect(base58.encode(other.owner.bytes), otherOwner);
-    expect(other.program, TokenProgram.original);
+    expect(associated.owner, owner);
+    expect(associated.program, TokenProgram.original);
     final token2022 = balances.current.singleWhere(
       (a) => base58.encode(a.address.value.bytes) == extensionsAta,
     );
@@ -255,7 +267,6 @@ void main() {
       },
       {
         originalAta: true,
-        otherAta: true,
         extensionsAta: true,
         base58.encode(Uint8List(32)..last = 1): false,
         base58.encode(Uint8List(32)..last = 2): false,
@@ -322,7 +333,7 @@ void main() {
         requests.map((r) => r['method']),
         everyElement('getTokenAccountsByOwner'),
       );
-      expect(requests.first['params'].last['minContextSlot'], 42);
+      expect(requests.first['params'].last['minContextSlot'], 123);
 
       subscribed = Completer();
       accounts[original] = [];
@@ -342,19 +353,30 @@ void main() {
       await subscribed.future;
       await balances.cancel();
       await disconnected.future;
-      final rpc = JsonRpcClient(endpoint, client: httpClient);
+      final rpc = JsonRpcClient(
+        endpoint,
+        deserializer: const RustJsonDeserializer(),
+        client: httpClient,
+      );
       final response = await rpc.call(
         GetBalance(ownerText, commitment: 'confirmed', minContextSlot: 0),
       );
-      expect(response.result, Lamports(BigInt.from(lamports)));
+      expect(response.result.balance, Lamports(BigInt.from(lamports)));
     },
   );
 
   void watchSol({Duration interval = const Duration(minutes: 1)}) {
     watchingSol = true;
     final reader = JsonRpcSolBalanceReader(
-      client: JsonRpcClient(endpoint, client: httpClient),
-      webSocketClient: JsonRpcWebSocketClient(endpoint.replace(scheme: 'ws')),
+      client: JsonRpcClient(
+        endpoint,
+        deserializer: const RustJsonDeserializer(),
+        client: httpClient,
+      ),
+      webSocketClient: JsonRpcWebSocketClient(
+        endpoint.replace(scheme: 'ws'),
+        deserializer: const RustJsonDeserializer(),
+      ),
       config: JsonRpcSolBalanceReaderConfig(refreshInterval: interval),
     );
     sol = StreamIterator(reader.watch(owner));
@@ -387,7 +409,7 @@ void main() {
       expect(sol!.current, Lamports(BigInt.from(222)));
       expect(requests.single['method'], 'getBalance');
 
-      expect(requests.single['params'].last['minContextSlot'], 43);
+      expect(requests.single['params'].last['minContextSlot'], 123);
       await sol!.cancel();
       await disconnected.future;
     },
@@ -420,6 +442,63 @@ void main() {
       );
     },
   );
+
+  test(
+    'rejects an account with the correct program but a different token owner',
+    () async {
+      rejectSocket = true;
+      accounts[original] = [
+        token(ownerText, '1', accountOwner: '11111111111111111111111111111112'),
+      ];
+      watch();
+      await expectLater(
+        balances.moveNext(),
+        throwsA(isA<TokenAccountReadFailed>()),
+      );
+    },
+  );
+
+  for (final program in [original, extensions]) {
+    test(
+      'rejects a duplicate address when the second entry belongs to $program',
+      () async {
+        rejectSocket = true;
+        accounts[original] = [token(ownerText, '1')];
+        accounts[program]!.add(token(ownerText, '2', programId: program));
+        watch();
+        await expectLater(
+          balances.moveNext(),
+          throwsA(isA<TokenAccountReadFailed>()),
+        );
+      },
+    );
+  }
+
+  test(
+    'SOL polling rejects a response older than the last HTTP snapshot',
+    () async {
+      rejectSocket = true;
+      watchSol(interval: const Duration(milliseconds: 60));
+      expect(await sol!.moveNext(), isTrue);
+      contextSlot = 122;
+      lamports = 0;
+      await expectLater(sol!.moveNext(), throwsA(isA<SolBalanceReadFailed>()));
+      expect(requests.last['params'].last['minContextSlot'], 123);
+    },
+  );
+
+  test('both token programs use the highest successful HTTP slot', () async {
+    rejectSocket = true;
+    extensionSlot = 130;
+    watch(interval: const Duration(milliseconds: 60));
+    expect(await balances.moveNext(), isTrue);
+    contextSlot = 129;
+    await expectLater(
+      balances.moveNext(),
+      throwsA(isA<TokenAccountReadFailed>()),
+    );
+    expect(requests.last['params'].last['minContextSlot'], 130);
+  });
 
   test('rejects invalid binary token account data', () async {
     rejectSocket = true;

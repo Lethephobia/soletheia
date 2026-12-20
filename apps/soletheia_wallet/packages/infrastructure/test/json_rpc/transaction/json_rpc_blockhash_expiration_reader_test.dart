@@ -1,19 +1,25 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:application/json.dart';
 import 'package:application/network.dart';
 import 'package:application/transaction.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
-    show stringifyJsonWithBigInts;
+import 'package:infrastructure/rust.dart';
+import 'package:infrastructure/src/json_rpc/json_rpc_value_encoder.dart';
 import 'package:test/test.dart';
 
+import '../../support/test_json_deserializer.dart';
+
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   final limit = BlockHeight(BigInt.from(100));
-  late BlockhashExpirationReader reader;
+  late http.Client client;
   late Object? height;
   late int calls;
   Completer<void>? pending;
@@ -22,7 +28,7 @@ void main() {
     calls = 0;
     height = 99;
     pending = null;
-    final client = MockClient((request) async {
+    client = MockClient((request) async {
       calls++;
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       expect(body['method'], 'getBlockHeight');
@@ -31,7 +37,7 @@ void main() {
       ]);
       await pending?.future;
       return http.Response(
-        stringifyJsonWithBigInts({
+        JsonRpcValueEncoder.encode({
           'jsonrpc': '2.0',
           'id': body['id'],
           'result': height,
@@ -40,14 +46,20 @@ void main() {
       );
     });
     addTearDown(client.close);
-    reader = JsonRpcBlockhashExpirationReader(
+  });
+
+  BlockhashExpirationReader reader({
+    JsonDeserializer deserializer = const TestJsonDeserializer(),
+  }) {
+    return JsonRpcBlockhashExpirationReader(
       client: JsonRpcClient(
         Uri.https('rpc.example'),
+        deserializer: deserializer,
         client: client,
         config: const JsonRpcClientConfig(timeout: Duration(seconds: 30)),
       ),
     );
-  });
+  }
 
   test(
     'the last valid block height is inclusive and expiration ends polling',
@@ -55,7 +67,7 @@ void main() {
       fakeAsync((time) {
         final values = <bool>[];
         var done = false;
-        reader
+        reader()
             .watch(lastValidBlockHeight: limit)
             .listen(values.add, onDone: () => done = true);
         time.flushMicrotasks();
@@ -76,7 +88,7 @@ void main() {
   test('accepts a finalized height across the unsigned 64-bit range', () async {
     final max = (BigInt.one << 64) - BigInt.one;
     height = max;
-    final stream = reader.watch(
+    final stream = reader(deserializer: const RustJsonDeserializer()).watch(
       lastValidBlockHeight: BlockHeight(max - BigInt.one),
     );
     expect(await stream.single, isTrue);
@@ -89,7 +101,7 @@ void main() {
       fakeAsync((time) {
         final values = <bool>[];
         final errors = <Object>[];
-        final subscription = reader
+        final subscription = reader()
             .watch(lastValidBlockHeight: limit)
             .listen(values.add, onError: errors.add);
         time.flushMicrotasks();
@@ -118,7 +130,7 @@ void main() {
     fakeAsync((time) {
       pending = Completer<void>();
       final values = <bool>[];
-      final subscription = reader
+      final subscription = reader()
           .watch(lastValidBlockHeight: limit)
           .listen(values.add);
       time.elapse(const Duration(seconds: 15));

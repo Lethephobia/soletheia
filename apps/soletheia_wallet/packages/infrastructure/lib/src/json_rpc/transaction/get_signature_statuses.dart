@@ -4,7 +4,6 @@ import 'package:application/transaction.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
 import 'transaction_execution_error_decoder.dart';
-import 'transaction_rpc_decoder.dart';
 
 class GetSignatureStatuses extends JsonRpcMethod<TransactionConfirmation?> {
   const GetSignatureStatuses(this.signature) : super('getSignatureStatuses');
@@ -16,11 +15,6 @@ class GetSignatureStatuses extends JsonRpcMethod<TransactionConfirmation?> {
     [signature.toBase58()],
     {'searchTransactionHistory': true},
   ];
-
-  @override
-  Object? decodeEnvelope(String source) {
-    return TransactionRpcDecoder.decodeEnvelope(source);
-  }
 
   @override
   TransactionConfirmation? decodeResult(Object? json) {

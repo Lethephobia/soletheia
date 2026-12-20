@@ -3,11 +3,15 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 import '../../support/account_rpc_fixture.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const upgradeable = 'BPFLoaderUpgradeab1e11111111111111111111111';
   const legacy = 'BPFLoader2111111111111111111111111111111111';
   final address = AccountAddress(Uint8List(32)..last = 1);

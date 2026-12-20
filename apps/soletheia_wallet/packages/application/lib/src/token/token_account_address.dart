@@ -6,5 +6,6 @@ part 'token_account_address.freezed.dart';
 
 @Freezed(copyWith: false)
 sealed class TokenAccountAddress with _$TokenAccountAddress {
-  const factory TokenAccountAddress(AccountAddress value) = _TokenAccountAddress;
+  const factory TokenAccountAddress(AccountAddress value) =
+      _TokenAccountAddress;
 }

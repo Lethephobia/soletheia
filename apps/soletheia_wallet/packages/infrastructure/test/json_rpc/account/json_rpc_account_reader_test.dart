@@ -136,6 +136,28 @@ void main() {
     },
   );
 
+  test('keeps the ProgramData context slot for the next root read', () async {
+    rpc.setAccount(key, loader, [2, 0, 0, 0, ...data.bytes], executable: true);
+    rpc.setAccount(data.toBase58(), loader, programData());
+    final iterator = StreamIterator(reader.watchByAddress(program));
+    addTearDown(iterator.cancel);
+    expect(await iterator.moveNext(), isTrue);
+
+    rpc.requests.clear();
+    rpc.contextSlot = 125;
+    rpc.setAccount(data.toBase58(), loader, programData(authority: authority));
+    rpc.notify(data.toBase58(), 110);
+    expect(await iterator.moveNext(), isTrue);
+    expect(rpc.requests.single.params.last['minContextSlot'], 110);
+
+    rpc.requests.clear();
+    rpc.accounts.remove(key);
+    rpc.notify(key, 115);
+    expect(await iterator.moveNext(), isTrue);
+    expect(iterator.current, isNull);
+    expect(rpc.requests.first.params.last['minContextSlot'], 125);
+  });
+
   test('batches roots and header slices, then reads only dirty keys', () async {
     final other = AccountAddress(Uint8List(32)..last = 99);
     final secondData = AccountAddress(Uint8List(32)..last = 100);
@@ -181,6 +203,7 @@ void main() {
     rpc.requests.clear();
     rpc.setAccount(data.toBase58(), loader, programData());
     rpc.setAccount(secondData.toBase58(), loader, programData());
+    rpc.contextSlot = 111;
     rpc.notify(data.toBase58(), 110);
     rpc.notify(secondData.toBase58(), 111);
     expect(await iterator.moveNext(), isTrue);
@@ -225,6 +248,7 @@ void main() {
     expect(account.data.bytes, [8, 7]);
     expect(rpc.requests, hasLength(1));
     rpc.setAccount(key, authority.toBase58(), [4, 5]);
+    rpc.contextSlot = 101;
     rpc.notify(key, 101);
     expect(await iterator.moveNext(), isTrue);
     expect(

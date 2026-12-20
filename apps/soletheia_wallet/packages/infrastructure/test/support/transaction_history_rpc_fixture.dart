@@ -7,9 +7,14 @@ import 'package:application/transaction.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 
 class TransactionHistoryRpcFixture extends JsonRpcWebSocketClient {
-  TransactionHistoryRpcFixture() : super(Uri.parse('ws://localhost'));
+  TransactionHistoryRpcFixture()
+    : super(
+        Uri.parse('ws://localhost'),
+        deserializer: const RustJsonDeserializer(),
+      );
 
   final address = AccountAddress(Uint8List(32));
   final rows = <Map<String, Object?>>[];
@@ -24,6 +29,7 @@ class TransactionHistoryRpcFixture extends JsonRpcWebSocketClient {
 
   late final client = JsonRpcClient(
     Uri.parse('http://localhost'),
+    deserializer: const RustJsonDeserializer(),
     client: MockClient((request) async {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       final params = body['params'] as List<dynamic>;

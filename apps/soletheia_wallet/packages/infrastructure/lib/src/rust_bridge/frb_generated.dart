@@ -6,6 +6,7 @@
 import 'api/account/derive_anchor_idl_address.dart';
 import 'api/account/derive_metaplex_metadata_address.dart';
 import 'api/account/derive_pmp_record_address.dart';
+import 'api/json/deserialize_json.dart';
 import 'api/token/derive_associated_token_account_address.dart';
 import 'api/transaction/build_transaction.dart';
 import 'api/transaction/sign_transaction.dart';
@@ -20,6 +21,8 @@ import 'api/wallet_account/import_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/import_private_key_wallet_account_keys.dart';
 import 'application/account/account_address.dart';
 import 'application/account/metadata_address_deriver_error.dart';
+import 'application/json/json_deserializer_error.dart';
+import 'application/json/json_value.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/keypair_json_encoder_error.dart';
@@ -135,7 +138,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1681467651;
+  int get rustContentHash => -375798822;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -238,6 +241,10 @@ abstract class RustLibApi extends BaseApi {
     required AccountAddress program,
     required U8Array16 seed,
     AccountAddress? authority,
+  });
+
+  Future<JsonValue> crateApiJsonDeserializeJsonDeserializeJson({
+    required List<int> source,
   });
 
   Uint8List crateApiWalletAccountEncodeKeypairJsonEncodeKeypairJson({
@@ -985,6 +992,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<JsonValue> crateApiJsonDeserializeJsonDeserializeJson({
+    required List<int> source,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(source, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_json_value,
+          decodeErrorData: sse_decode_json_deserializer_error,
+        ),
+        constMeta: kCrateApiJsonDeserializeJsonDeserializeJsonConstMeta,
+        argValues: [source],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiJsonDeserializeJsonDeserializeJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "deserialize_json",
+        argNames: ["source"],
+      );
+
+  @override
   Uint8List crateApiWalletAccountEncodeKeypairJsonEncodeKeypairJson({
     required AccountAddress address,
     required String base58,
@@ -995,7 +1035,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_account_address(address, serializer);
           sse_encode_String(base58, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -1028,7 +1068,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -1062,7 +1102,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -1108,7 +1148,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1145,7 +1185,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1178,7 +1218,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1208,7 +1248,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1246,7 +1286,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1377,6 +1417,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return VanitySearchControlImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  Map<String, JsonValue> dco_decode_Map_String_json_value_None(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Map.fromEntries(
+      dco_decode_list_record_string_json_value(raw)
+          .map((e) => MapEntry(e.$1, e.$2)),
+    );
   }
 
   @protected
@@ -1643,6 +1692,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   InstructionDraft dco_decode_instruction_draft(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -1668,6 +1723,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           wallet: dco_decode_box_autoadd_account_address(raw[2]),
           tokenProgram: dco_decode_token_program(raw[3]),
           mint: dco_decode_box_autoadd_mint_account_address(raw[4]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  JsonDeserializerError dco_decode_json_deserializer_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return JsonDeserializerError.values[raw as int];
+  }
+
+  @protected
+  JsonValue dco_decode_json_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return JsonValue_Null();
+      case 1:
+        return JsonValue_Boolean(
+          dco_decode_bool(raw[1]),
+        );
+      case 2:
+        return JsonValue_Integer(
+          dco_decode_i_64(raw[1]),
+        );
+      case 3:
+        return JsonValue_Unsigned(
+          dco_decode_u_64(raw[1]),
+        );
+      case 4:
+        return JsonValue_Decimal(
+          dco_decode_f_64(raw[1]),
+        );
+      case 5:
+        return JsonValue_Text(
+          dco_decode_String(raw[1]),
+        );
+      case 6:
+        return JsonValue_Array(
+          dco_decode_list_json_value(raw[1]),
+        );
+      case 7:
+        return JsonValue_Object(
+          dco_decode_Map_String_json_value_None(raw[1]),
         );
       default:
         throw Exception("unreachable");
@@ -1750,6 +1850,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<JsonValue> dco_decode_list_json_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_json_value).toList();
+  }
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as List<int>;
@@ -1759,6 +1865,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<(String, JsonValue)> dco_decode_list_record_string_json_value(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_record_string_json_value)
+        .toList();
   }
 
   @protected
@@ -2130,6 +2246,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  (String, JsonValue) dco_decode_record_string_json_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) {
+      throw Exception('Expected 2 elements, got ${arr.length}');
+    }
+    return (
+      dco_decode_String(arr[0]),
+      dco_decode_json_value(arr[1]),
+    );
+  }
+
+  @protected
   SignableTransaction dco_decode_signable_transaction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2457,6 +2586,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Map<String, JsonValue> sse_decode_Map_String_json_value_None(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_list_record_string_json_value(deserializer);
+    return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
+  }
+
+  @protected
   BoxError
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
     SseDeserializer deserializer,
@@ -2751,6 +2889,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
   InstructionDraft sse_decode_instruction_draft(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2805,6 +2949,49 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           tokenProgram: var_tokenProgram,
           mint: var_mint,
         );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  JsonDeserializerError sse_decode_json_deserializer_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return JsonDeserializerError.values[inner];
+  }
+
+  @protected
+  JsonValue sse_decode_json_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return JsonValue_Null();
+      case 1:
+        var var_field0 = sse_decode_bool(deserializer);
+        return JsonValue_Boolean(var_field0);
+      case 2:
+        var var_field0 = sse_decode_i_64(deserializer);
+        return JsonValue_Integer(var_field0);
+      case 3:
+        var var_field0 = sse_decode_u_64(deserializer);
+        return JsonValue_Unsigned(var_field0);
+      case 4:
+        var var_field0 = sse_decode_f_64(deserializer);
+        return JsonValue_Decimal(var_field0);
+      case 5:
+        var var_field0 = sse_decode_String(deserializer);
+        return JsonValue_Text(var_field0);
+      case 6:
+        var var_field0 = sse_decode_list_json_value(deserializer);
+        return JsonValue_Array(var_field0);
+      case 7:
+        var var_field0 = sse_decode_Map_String_json_value_None(deserializer);
+        return JsonValue_Object(var_field0);
       default:
         throw UnimplementedError('');
     }
@@ -2916,6 +3103,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<JsonValue> sse_decode_list_json_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <JsonValue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_json_value(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -2927,6 +3126,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<(String, JsonValue)> sse_decode_list_record_string_json_value(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <(String, JsonValue)>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_record_string_json_value(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -3400,6 +3613,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  (String, JsonValue) sse_decode_record_string_json_value(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_field0 = sse_decode_String(deserializer);
+    var var_field1 = sse_decode_json_value(deserializer);
+    return (var_field0, var_field1);
+  }
+
+  @protected
   SignableTransaction sse_decode_signable_transaction(
     SseDeserializer deserializer,
   ) {
@@ -3748,6 +3971,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_Map_String_json_value_None(
+    Map<String, JsonValue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_record_string_json_value(
+      self.entries.map((e) => (e.key, e.value)).toList(),
+      serializer,
+    );
+  }
+
+  @protected
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBoxdynErrorSendSync(
     BoxError self,
@@ -4072,6 +4307,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
   void sse_encode_instruction_draft(
     InstructionDraft self,
     SseSerializer serializer,
@@ -4115,6 +4356,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_account_address(wallet, serializer);
         sse_encode_token_program(tokenProgram, serializer);
         sse_encode_box_autoadd_mint_account_address(mint, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_json_deserializer_error(
+    JsonDeserializerError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_json_value(JsonValue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case JsonValue_Null():
+        sse_encode_i_32(0, serializer);
+      case JsonValue_Boolean(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_bool(field0, serializer);
+      case JsonValue_Integer(field0: final field0):
+        sse_encode_i_32(2, serializer);
+        sse_encode_i_64(field0, serializer);
+      case JsonValue_Unsigned(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_u_64(field0, serializer);
+      case JsonValue_Decimal(field0: final field0):
+        sse_encode_i_32(4, serializer);
+        sse_encode_f_64(field0, serializer);
+      case JsonValue_Text(field0: final field0):
+        sse_encode_i_32(5, serializer);
+        sse_encode_String(field0, serializer);
+      case JsonValue_Array(field0: final field0):
+        sse_encode_i_32(6, serializer);
+        sse_encode_list_json_value(field0, serializer);
+      case JsonValue_Object(field0: final field0):
+        sse_encode_i_32(7, serializer);
+        sse_encode_Map_String_json_value_None(field0, serializer);
     }
   }
 
@@ -4210,6 +4490,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_json_value(
+    List<JsonValue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_json_value(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_loose(
     List<int> self,
     SseSerializer serializer,
@@ -4229,6 +4521,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_record_string_json_value(
+    List<(String, JsonValue)> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_record_string_json_value(item, serializer);
+    }
   }
 
   @protected
@@ -4646,6 +4950,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case PrivateKeyWalletAccountKeyImporterError_UnsupportedPlatform():
         sse_encode_i_32(2, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_record_string_json_value(
+    (String, JsonValue) self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.$1, serializer);
+    sse_encode_json_value(self.$2, serializer);
   }
 
   @protected

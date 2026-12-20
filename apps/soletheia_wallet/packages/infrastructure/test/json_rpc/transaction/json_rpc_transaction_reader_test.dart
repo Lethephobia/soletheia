@@ -9,11 +9,16 @@ import 'package:fake_async/fake_async.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
-    show stringifyJsonWithBigInts;
+import 'package:infrastructure/rust.dart';
+import 'package:infrastructure/src/json_rpc/json_rpc_value_encoder.dart';
 import 'package:test/test.dart';
 
+import '../../support/test_json_deserializer.dart';
+
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   AccountAddress key(int n) => AccountAddress(Uint8List(32)..last = n);
   final signature = TransactionSignature(Uint8List(64)..last = 1);
   final second = TransactionSignature(Uint8List(64)..last = 2);
@@ -74,7 +79,7 @@ void main() {
         },
       ]);
       return http.Response(
-        stringifyJsonWithBigInts({
+        JsonRpcValueEncoder.encode({
           'jsonrpc': '2.0',
           'id': body['id'],
           if (errorCode == null)
@@ -88,7 +93,11 @@ void main() {
     });
     addTearDown(httpClient.close);
     final TransactionReader reader = JsonRpcTransactionReader(
-      client: JsonRpcClient(endpoint, client: httpClient),
+      client: JsonRpcClient(
+        endpoint,
+        deserializer: const RustJsonDeserializer(),
+        client: httpClient,
+      ),
     );
     return reader.fetchBySignature(signature);
   }
@@ -117,7 +126,11 @@ void main() {
       });
       addTearDown(client.close);
       reader = JsonRpcTransactionReader(
-        client: JsonRpcClient(endpoint, client: client),
+        client: JsonRpcClient(
+          endpoint,
+          deserializer: const TestJsonDeserializer(),
+          client: client,
+        ),
         config: const JsonRpcTransactionReaderConfig(
           notFoundRetryDelays: [Duration(seconds: 1), Duration(seconds: 2)],
         ),

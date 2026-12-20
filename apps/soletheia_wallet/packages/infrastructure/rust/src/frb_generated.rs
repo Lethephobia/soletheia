@@ -47,7 +47,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1681467651;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -375798822;
 
 // Section: executor
 
@@ -472,6 +472,43 @@ let api_authority = <Option<crate::application::account::account_address::Accoun
                     })())
                 } })
 }
+fn wire__crate__api__json__deserialize_json__deserialize_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "deserialize_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_source = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<
+                    _,
+                    crate::application::json::json_deserializer_error::JsonDeserializerError,
+                >((move || {
+                    let output_ok =
+                        crate::api::json::deserialize_json::deserialize_json(api_source)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -769,6 +806,19 @@ impl SseDecode for VanitySearchControl {
 }
 
 impl SseDecode
+    for std::collections::HashMap<String, crate::application::json::json_value::JsonValue>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner =
+            <Vec<(String, crate::application::json::json_value::JsonValue)>>::sse_decode(
+                deserializer,
+            );
+        return inner.into_iter().collect();
+    }
+}
+
+impl SseDecode
     for RustOpaqueMoi<
         flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Box<dyn Error + Send + Sync>>,
     >
@@ -883,6 +933,13 @@ impl SseDecode for i32 {
     }
 }
 
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for crate::application::transaction::instruction_draft::InstructionDraft {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -938,6 +995,66 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
                     );
                 let mut var_mint = <crate::application::token::mint_account_address::MintAccountAddress>::sse_decode(deserializer);
                 return crate::application::transaction::instruction_draft::InstructionDraft::CreateIdempotent{funder: var_funder, wallet: var_wallet, token_program: var_tokenProgram, mint: var_mint};
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::application::json::json_deserializer_error::JsonDeserializerError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::application::json::json_deserializer_error::JsonDeserializerError::InvalidJson,
+            _ => unreachable!("Invalid variant for JsonDeserializerError: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::application::json::json_value::JsonValue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::application::json::json_value::JsonValue::Null;
+            }
+            1 => {
+                let mut var_field0 = <bool>::sse_decode(deserializer);
+                return crate::application::json::json_value::JsonValue::Boolean(var_field0);
+            }
+            2 => {
+                let mut var_field0 = <i64>::sse_decode(deserializer);
+                return crate::application::json::json_value::JsonValue::Integer(var_field0);
+            }
+            3 => {
+                let mut var_field0 = <u64>::sse_decode(deserializer);
+                return crate::application::json::json_value::JsonValue::Unsigned(var_field0);
+            }
+            4 => {
+                let mut var_field0 = <f64>::sse_decode(deserializer);
+                return crate::application::json::json_value::JsonValue::Decimal(var_field0);
+            }
+            5 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::application::json::json_value::JsonValue::Text(var_field0);
+            }
+            6 => {
+                let mut var_field0 =
+                    <Vec<crate::application::json::json_value::JsonValue>>::sse_decode(
+                        deserializer,
+                    );
+                return crate::application::json::json_value::JsonValue::Array(var_field0);
+            }
+            7 => {
+                let mut var_field0 = <std::collections::HashMap<
+                    String,
+                    crate::application::json::json_value::JsonValue,
+                >>::sse_decode(deserializer);
+                return crate::application::json::json_value::JsonValue::Object(var_field0);
             }
             _ => {
                 unimplemented!("");
@@ -1069,6 +1186,18 @@ impl SseDecode for Vec<crate::application::transaction::instruction_draft::Instr
     }
 }
 
+impl SseDecode for Vec<crate::application::json::json_value::JsonValue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::application::json::json_value::JsonValue>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1076,6 +1205,22 @@ impl SseDecode for Vec<u8> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<u8>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<(String, crate::application::json::json_value::JsonValue)> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(
+                <(String, crate::application::json::json_value::JsonValue)>::sse_decode(
+                    deserializer,
+                ),
+            );
         }
         return ans_;
     }
@@ -1471,6 +1616,16 @@ return crate::application::wallet_account::private_key_wallet_account_key_import
  _ => { unimplemented!(""); }}}
                 }
 
+impl SseDecode for (String, crate::application::json::json_value::JsonValue) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field0 = <String>::sse_decode(deserializer);
+        let mut var_field1 =
+            <crate::application::json::json_value::JsonValue>::sse_decode(deserializer);
+        return (var_field0, var_field1);
+    }
+}
+
 impl SseDecode for crate::application::transaction::signable_transaction::SignableTransaction {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1768,13 +1923,14 @@ fn pde_ffi_dispatcher_primary_impl(
 15 => wire__crate__api__account__derive_metaplex_metadata_address__derive_metaplex_metadata_address_impl(port, ptr, rust_vec_len, data_len),
 16 => wire__crate__api__wallet_account__derive_mnemonic_wallet_account_keys__derive_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
 17 => wire__crate__api__account__derive_pmp_record_address__derive_pmp_record_address_impl(port, ptr, rust_vec_len, data_len),
-19 => wire__crate__api__wallet_account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
-20 => wire__crate__api__wallet_account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
-21 => wire__crate__api__wallet_account__import_mnemonic_wallet_account_keys__import_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
-22 => wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
-23 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
-24 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
-25 => wire__crate__api__transaction__sign_transaction__sign_transaction_impl(port, ptr, rust_vec_len, data_len),
+18 => wire__crate__api__json__deserialize_json__deserialize_json_impl(port, ptr, rust_vec_len, data_len),
+20 => wire__crate__api__wallet_account__export_mnemonic__export_mnemonic_impl(port, ptr, rust_vec_len, data_len),
+21 => wire__crate__api__wallet_account__export_private_key__export_private_key_impl(port, ptr, rust_vec_len, data_len),
+22 => wire__crate__api__wallet_account__import_mnemonic_wallet_account_keys__import_mnemonic_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+23 => wire__crate__api__wallet_account__import_private_key_wallet_account_keys__import_private_key_wallet_account_keys_impl(port, ptr, rust_vec_len, data_len),
+24 => wire__crate__api__init__init_impl(port, ptr, rust_vec_len, data_len),
+25 => wire__crate__api__vanity__measure_vanity_search_rate__measure_vanity_search_rate_impl(port, ptr, rust_vec_len, data_len),
+26 => wire__crate__api__transaction__sign_transaction__sign_transaction_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1795,7 +1951,7 @@ fn pde_ffi_dispatcher_sync_impl(
 7 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_cancel_impl(ptr, rust_vec_len, data_len),
 9 => wire__crate__application__vanity__vanity_search_control__VanitySearchControl_new_impl(ptr, rust_vec_len, data_len),
 14 => wire__crate__api__token__derive_associated_token_account_address__derive_associated_token_account_address_impl(ptr, rust_vec_len, data_len),
-18 => wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
+19 => wire__crate__api__wallet_account__encode_keypair_json__encode_keypair_json_impl(ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
 }
@@ -1998,6 +2154,75 @@ impl
     fn into_into_dart(
         self,
     ) -> crate::application::transaction::instruction_draft::InstructionDraft {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::application::json::json_deserializer_error::JsonDeserializerError
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::InvalidJson => 0.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::json::json_deserializer_error::JsonDeserializerError
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::json::json_deserializer_error::JsonDeserializerError,
+    > for crate::application::json::json_deserializer_error::JsonDeserializerError
+{
+    fn into_into_dart(
+        self,
+    ) -> crate::application::json::json_deserializer_error::JsonDeserializerError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::json::json_value::JsonValue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::application::json::json_value::JsonValue::Null => [0.into_dart()].into_dart(),
+            crate::application::json::json_value::JsonValue::Boolean(field0) => {
+                [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::application::json::json_value::JsonValue::Integer(field0) => {
+                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::application::json::json_value::JsonValue::Unsigned(field0) => {
+                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::application::json::json_value::JsonValue::Decimal(field0) => {
+                [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::application::json::json_value::JsonValue::Text(field0) => {
+                [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::application::json::json_value::JsonValue::Array(field0) => {
+                [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::application::json::json_value::JsonValue::Object(field0) => {
+                [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::json::json_value::JsonValue
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::json::json_value::JsonValue>
+    for crate::application::json::json_value::JsonValue
+{
+    fn into_into_dart(self) -> crate::application::json::json_value::JsonValue {
         self
     }
 }
@@ -2982,6 +3207,18 @@ impl SseEncode for VanitySearchControl {
 }
 
 impl SseEncode
+    for std::collections::HashMap<String, crate::application::json::json_value::JsonValue>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<(String, crate::application::json::json_value::JsonValue)>>::sse_encode(
+            self.into_iter().collect(),
+            serializer,
+        );
+    }
+}
+
+impl SseEncode
     for RustOpaqueMoi<
         flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Box<dyn Error + Send + Sync>>,
     >
@@ -3098,6 +3335,13 @@ impl SseEncode for i32 {
     }
 }
 
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for crate::application::transaction::instruction_draft::InstructionDraft {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3119,6 +3363,58 @@ crate::application::transaction::instruction_draft::InstructionDraft::CreateIdem
 <crate::application::token::mint_account_address::MintAccountAddress>::sse_encode(mint, serializer);
  }
  _ => { unimplemented!(""); }}
+    }
+}
+
+impl SseEncode for crate::application::json::json_deserializer_error::JsonDeserializerError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(match self {crate::application::json::json_deserializer_error::JsonDeserializerError::InvalidJson => { 0 }
+ _ => { unimplemented!(""); }}, serializer);
+    }
+}
+
+impl SseEncode for crate::application::json::json_value::JsonValue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::application::json::json_value::JsonValue::Null => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::application::json::json_value::JsonValue::Boolean(field0) => {
+                <i32>::sse_encode(1, serializer);
+                <bool>::sse_encode(field0, serializer);
+            }
+            crate::application::json::json_value::JsonValue::Integer(field0) => {
+                <i32>::sse_encode(2, serializer);
+                <i64>::sse_encode(field0, serializer);
+            }
+            crate::application::json::json_value::JsonValue::Unsigned(field0) => {
+                <i32>::sse_encode(3, serializer);
+                <u64>::sse_encode(field0, serializer);
+            }
+            crate::application::json::json_value::JsonValue::Decimal(field0) => {
+                <i32>::sse_encode(4, serializer);
+                <f64>::sse_encode(field0, serializer);
+            }
+            crate::application::json::json_value::JsonValue::Text(field0) => {
+                <i32>::sse_encode(5, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::application::json::json_value::JsonValue::Array(field0) => {
+                <i32>::sse_encode(6, serializer);
+                <Vec<crate::application::json::json_value::JsonValue>>::sse_encode(
+                    field0, serializer,
+                );
+            }
+            crate::application::json::json_value::JsonValue::Object(field0) => {
+                <i32>::sse_encode(7, serializer);
+                <std::collections::HashMap<String, crate::application::json::json_value::JsonValue>>::sse_encode(field0, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -3216,12 +3512,34 @@ impl SseEncode for Vec<crate::application::transaction::instruction_draft::Instr
     }
 }
 
+impl SseEncode for Vec<crate::application::json::json_value::JsonValue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::application::json::json_value::JsonValue>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <u8>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<(String, crate::application::json::json_value::JsonValue)> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <(String, crate::application::json::json_value::JsonValue)>::sse_encode(
+                item, serializer,
+            );
         }
     }
 }
@@ -3522,6 +3840,14 @@ crate::application::wallet_account::private_key_wallet_account_key_importer_erro
 crate::application::wallet_account::private_key_wallet_account_key_importer_error::PrivateKeyWalletAccountKeyImporterError::UnsupportedPlatform => { <i32>::sse_encode(2, serializer);  }
  _ => { unimplemented!(""); }}}
                 }
+
+impl SseEncode for (String, crate::application::json::json_value::JsonValue) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.0, serializer);
+        <crate::application::json::json_value::JsonValue>::sse_encode(self.1, serializer);
+    }
+}
 
 impl SseEncode for crate::application::transaction::signable_transaction::SignableTransaction {
     // Codec=Sse (Serialization based), see doc to use other codecs

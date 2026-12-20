@@ -24,9 +24,19 @@ class JsonRpcTransactionConfirmationReader
   @override
   Future<TransactionConfirmation?> fetchBySignature(
     TransactionSignature signature,
-  ) async {
+  ) {
+    return _fetch(signature);
+  }
+
+  Future<TransactionConfirmation?> _fetch(
+    TransactionSignature signature, {
+    bool Function()? isCancelled,
+  }) async {
     try {
-      final response = await client.call(GetSignatureStatuses(signature));
+      final response = await client.call(
+        GetSignatureStatuses(signature),
+        isCancelled: isCancelled,
+      );
       return response.result;
     } on Exception catch (error) {
       throw TransactionConfirmationReadFailed(error);
@@ -77,7 +87,12 @@ class JsonRpcTransactionConfirmationReader
       do {
         pending = false;
         try {
-          publish(await fetchBySignature(signature));
+          publish(
+            await _fetch(
+              signature,
+              isCancelled: () => !controller.hasListener || controller.isClosed,
+            ),
+          );
         } on TransactionConfirmationReaderException catch (error, stack) {
           if (!controller.hasListener || controller.isClosed) return;
           hasPrevious = false;

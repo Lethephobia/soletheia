@@ -59,8 +59,11 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
     ];
   }
 
-  Future<Uint8List?> read(JsonRpcClient client) async {
-    final full = (await client.call(this)).result;
+  Future<Uint8List?> read(
+    JsonRpcClient client, {
+    bool Function()? isCancelled,
+  }) async {
+    final full = (await client.call(this, isCancelled: isCancelled)).result;
     if (full != null) return full;
 
     // Return data is limited to 1024 bytes. For larger metadata, read only
@@ -75,6 +78,7 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
           start: start,
           end: end,
         ),
+        isCancelled: isCancelled,
       );
       final bytes = response.result;
       return bytes?.length == end - start ? bytes : null;
@@ -105,6 +109,11 @@ class SimulateMetadataEmit extends JsonRpcMethod<Uint8List?> {
 
   @override
   Uint8List? decodeResult(Object? json) {
+    if (json case {'context': {'slot': final int slot}}) {
+      if (slot < (minContextSlot ?? 0)) throw const JsonRpcInvalidResponse();
+    } else {
+      throw const JsonRpcInvalidResponse();
+    }
     if (json case {
       'value': {
         'err': null,

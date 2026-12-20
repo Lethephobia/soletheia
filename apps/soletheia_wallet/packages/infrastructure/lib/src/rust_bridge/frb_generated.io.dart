@@ -6,6 +6,7 @@
 import 'api/account/derive_anchor_idl_address.dart';
 import 'api/account/derive_metaplex_metadata_address.dart';
 import 'api/account/derive_pmp_record_address.dart';
+import 'api/json/deserialize_json.dart';
 import 'api/token/derive_associated_token_account_address.dart';
 import 'api/transaction/build_transaction.dart';
 import 'api/transaction/sign_transaction.dart';
@@ -20,6 +21,8 @@ import 'api/wallet_account/import_mnemonic_wallet_account_keys.dart';
 import 'api/wallet_account/import_private_key_wallet_account_keys.dart';
 import 'application/account/account_address.dart';
 import 'application/account/metadata_address_deriver_error.dart';
+import 'application/json/json_deserializer_error.dart';
+import 'application/json/json_value.dart';
 import 'application/keypair/derivation_path.dart';
 import 'application/keypair/keypair_deriver_error.dart';
 import 'application/keypair/keypair_json_encoder_error.dart';
@@ -148,6 +151,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
     dynamic raw,
   );
+
+  @protected
+  Map<String, JsonValue> dco_decode_Map_String_json_value_None(dynamic raw);
 
   @protected
   BoxError
@@ -284,7 +290,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
   InstructionDraft dco_decode_instruction_draft(dynamic raw);
+
+  @protected
+  JsonDeserializerError dco_decode_json_deserializer_error(dynamic raw);
+
+  @protected
+  JsonValue dco_decode_json_value(dynamic raw);
 
   @protected
   KeypairDeriverError dco_decode_keypair_deriver_error(dynamic raw);
@@ -311,10 +326,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<InstructionDraft> dco_decode_list_instruction_draft(dynamic raw);
 
   @protected
+  List<JsonValue> dco_decode_list_json_value(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<(String, JsonValue)> dco_decode_list_record_string_json_value(
+    dynamic raw,
+  );
 
   @protected
   MetadataAddressDeriverError dco_decode_metadata_address_deriver_error(
@@ -402,6 +425,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PrivateKeyWalletAccountKeyImporterError
   dco_decode_private_key_wallet_account_key_importer_error(dynamic raw);
+
+  @protected
+  (String, JsonValue) dco_decode_record_string_json_value(dynamic raw);
 
   @protected
   SignableTransaction dco_decode_signable_transaction(dynamic raw);
@@ -509,6 +535,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   VanitySearchControl
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Map<String, JsonValue> sse_decode_Map_String_json_value_None(
     SseDeserializer deserializer,
   );
 
@@ -675,7 +706,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
   InstructionDraft sse_decode_instruction_draft(SseDeserializer deserializer);
+
+  @protected
+  JsonDeserializerError sse_decode_json_deserializer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  JsonValue sse_decode_json_value(SseDeserializer deserializer);
 
   @protected
   KeypairDeriverError sse_decode_keypair_deriver_error(
@@ -714,10 +756,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<JsonValue> sse_decode_list_json_value(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<(String, JsonValue)> sse_decode_list_record_string_json_value(
+    SseDeserializer deserializer,
+  );
 
   @protected
   MetadataAddressDeriverError sse_decode_metadata_address_deriver_error(
@@ -837,6 +887,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   PrivateKeyWalletAccountKeyImporterError
   sse_decode_private_key_wallet_account_key_importer_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  (String, JsonValue) sse_decode_record_string_json_value(
     SseDeserializer deserializer,
   );
 
@@ -965,6 +1020,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVanitySearchControl(
     VanitySearchControl self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Map_String_json_value_None(
+    Map<String, JsonValue> self,
     SseSerializer serializer,
   );
 
@@ -1164,10 +1225,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_instruction_draft(
     InstructionDraft self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_json_deserializer_error(
+    JsonDeserializerError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_json_value(JsonValue self, SseSerializer serializer);
 
   @protected
   void sse_encode_keypair_deriver_error(
@@ -1212,11 +1285,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_json_value(
+    List<JsonValue> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_record_string_json_value(
+    List<(String, JsonValue)> self,
     SseSerializer serializer,
   );
 
@@ -1358,6 +1443,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_private_key_wallet_account_key_importer_error(
     PrivateKeyWalletAccountKeyImporterError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_record_string_json_value(
+    (String, JsonValue) self,
     SseSerializer serializer,
   );
 

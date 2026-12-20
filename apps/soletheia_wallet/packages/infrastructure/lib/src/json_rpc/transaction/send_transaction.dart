@@ -5,7 +5,6 @@ import 'package:application/transaction.dart';
 
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
-import 'transaction_rpc_decoder.dart';
 
 class SendTransaction extends JsonRpcMethod<TransactionSignature> {
   const SendTransaction(this.transaction, {required this.minContextSlot})
@@ -25,11 +24,6 @@ class SendTransaction extends JsonRpcMethod<TransactionSignature> {
         'minContextSlot': minContextSlot.value,
       },
     ];
-  }
-
-  @override
-  Object? decodeEnvelope(String source) {
-    return TransactionRpcDecoder.decodeEnvelope(source);
   }
 
   @override

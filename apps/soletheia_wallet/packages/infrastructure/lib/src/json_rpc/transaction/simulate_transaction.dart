@@ -6,6 +6,7 @@ import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 
 import '../json_rpc_exception.dart';
+import '../json_rpc_integer.dart';
 import '../json_rpc_method.dart';
 import 'transaction_execution_error_decoder.dart';
 import 'transaction_rpc_decoder.dart';
@@ -30,11 +31,6 @@ class SimulateTransaction extends JsonRpcMethod<TransactionSimulation> {
         'minContextSlot': minContextSlot.value,
       },
     ];
-  }
-
-  @override
-  Object? decodeEnvelope(String source) {
-    return TransactionRpcDecoder.decodeEnvelope(source);
   }
 
   @override
@@ -67,18 +63,18 @@ class SimulateTransaction extends JsonRpcMethod<TransactionSimulation> {
         unitsConsumed: switch (value['unitsConsumed']) {
           null => null,
           final units => ComputeUnits(
-            TransactionRpcDecoder.unsigned(units, 64),
+            JsonRpcInteger.unsigned(units, 64),
           ),
         },
         loadedAccountsDataSize: switch (value['loadedAccountsDataSize']) {
           null => null,
           final size => TransactionByteSize(
-            TransactionRpcDecoder.unsigned(size, 32).toInt(),
+            JsonRpcInteger.unsigned(size, 32).toInt(),
           ),
         },
         fee: switch (value['fee']) {
           null => null,
-          final fee => Lamports(TransactionRpcDecoder.unsigned(fee, 64)),
+          final fee => Lamports(JsonRpcInteger.unsigned(fee, 64)),
         },
         returnData: switch (value['returnData']) {
           null => null,

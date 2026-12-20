@@ -25,7 +25,10 @@ class JsonRpcBlockhashExpirationReader implements BlockhashExpirationReader {
 
     Future<void> read() async {
       try {
-        final response = await client.call(const GetBlockHeight());
+        final response = await client.call(
+          const GetBlockHeight(),
+          isCancelled: () => !controller.hasListener,
+        );
         if (!controller.hasListener) return;
         if (response.result.value > lastValidBlockHeight.value) {
           controller.add(true);

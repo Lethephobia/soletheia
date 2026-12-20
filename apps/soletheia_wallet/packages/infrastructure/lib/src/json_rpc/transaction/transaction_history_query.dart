@@ -60,6 +60,7 @@ class TransactionHistoryQuery {
         commitment: commitment,
         minContextSlot: minContextSlot,
       ),
+      isCancelled: () => _cancelled,
     );
     return result.result;
   }

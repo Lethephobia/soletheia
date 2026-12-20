@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:application/network.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 import '../../support/cluster_progress_rpc_fixture.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   late ClusterProgressRpcFixture rpc;
   setUp(() => rpc = ClusterProgressRpcFixture());
 
@@ -83,6 +87,21 @@ void main() {
     expect(rpc.listening, isFalse);
   });
 
+  test('a late first slot acknowledgement keeps the epoch, a reconnect refreshes it', () async {
+    final values = watch();
+    await next(values);
+    rpc.reconnect();
+    rpc.notify(63);
+    expect((await next(values)).currentSlot, Slot(63));
+    expect(rpc.methods.where((m) => m == 'getEpochInfo'), hasLength(1));
+    // The cached slot 62 is now below the minimum required by the notification.
+    rpc.reconnect();
+    await expectLater(
+      values.moveNext(),
+      throwsA(isA<ClusterProgressReadFailed>()),
+    );
+  });
+
   test('refills a partial window and leaves unavailable leaders unknown until resync', () async {
     rpc.leaderResponse = [ClusterProgressRpcFixture.leader(62).toBase58()];
     final values = watch();
@@ -95,6 +114,7 @@ void main() {
     expect((await next(values)).currentLeader, isNull);
     expect(rpc.methods.where((m) => m == 'getSlotLeaders'), hasLength(2));
     rpc.leaderResponse = null;
+    rpc.epochInfo.addAll({'absoluteSlot': 64, 'epoch': 2, 'slotIndex': 0});
     rpc.epochInfo.remove('transactionCount');
     rpc.reconnect();
     final refreshed = await next(values);
@@ -167,6 +187,7 @@ void main() {
       });
       expect(await values.moveNext(), isTrue);
       final first = values.current;
+      rpc.reconnect();
       rpc.failingMethod = 'getEpochInfo';
       rpc.reconnect();
       expect(await values.moveNext(), isTrue);
@@ -200,6 +221,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(rpc.methods, ['getEpochInfo', 'getEpochSchedule']);
       rpc.failingMethod = null;
+      rpc.epochInfo.addAll({'absoluteSlot': 64, 'epoch': 2, 'slotIndex': 0});
       rpc.reconnect();
       expect(await values.moveNext(), isTrue);
       expect((values.current as ClusterProgress).currentSlot, Slot(64));

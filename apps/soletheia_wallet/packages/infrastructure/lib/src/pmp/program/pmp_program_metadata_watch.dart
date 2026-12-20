@@ -45,17 +45,6 @@ class PmpProgramMetadataWatch {
   Stream<Map<AccountAddress, ProgramMetadata>> get stream =>
       watch.snapshots(_read);
 
-  Future<Map<String, JsonRpcAccountData?>> _fetch(
-    Iterable<String> addresses,
-  ) async {
-    if (watch.isStopped) return const {};
-    return (await client.accounts.read(
-      addresses,
-      commitment: JsonRpcAccountWatch.commitment,
-      minContextSlot: watch.minContextSlot,
-    )).accounts;
-  }
-
   Future<Map<AccountAddress, ProgramMetadata>> _read(
     Set<String>? changed,
   ) async {
@@ -67,7 +56,8 @@ class PmpProgramMetadataWatch {
       final base = pdas.values.toSet();
       if (watch.isStopped) return const {};
       if (!watch.hasSubscriptions) await watch.subscribe(base);
-      final raw = await _fetch(
+      final raw = await watch.read(
+        client,
         changed == null ? base : base.intersection(changed),
       );
       for (final entry in pdas.entries) {
@@ -90,7 +80,8 @@ class PmpProgramMetadataWatch {
       await watch.subscribe({...base, ...external});
       _accounts.removeWhere((address, _) => !external.contains(address));
       _accounts.addAll(
-        await _fetch(
+        await watch.read(
+          client,
           external.where(
             (key) =>
                 changed == null ||

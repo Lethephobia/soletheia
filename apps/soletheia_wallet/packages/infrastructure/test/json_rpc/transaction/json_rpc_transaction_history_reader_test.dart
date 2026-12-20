@@ -5,11 +5,15 @@ import 'dart:io';
 import 'package:application/network.dart';
 import 'package:application/transaction.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 import '../../support/transaction_history_rpc_fixture.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   late TransactionHistoryRpcFixture rpc;
   late JsonRpcTransactionHistoryReader reader;
   final signature = TransactionHistoryRpcFixture.signature;
@@ -320,6 +324,7 @@ void main() {
         client: rpc.client,
         webSocketClient: JsonRpcWebSocketClient(
           Uri.parse('ws://127.0.0.1:${server.port}'),
+          deserializer: const RustJsonDeserializer(),
           config: const JsonRpcWebSocketClientConfig(
             reconnectInterval: Duration(milliseconds: 5),
           ),

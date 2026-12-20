@@ -605,7 +605,7 @@ void main() {
       ),
     );
     expect(first.json.value, legacy);
-    expect((rpc.requests.last.params.last as Map)['minContextSlot'], 42);
+    expect((rpc.requests.last.params.last as Map)['minContextSlot'], 100);
 
     rpc.setAccount(
       fallback,

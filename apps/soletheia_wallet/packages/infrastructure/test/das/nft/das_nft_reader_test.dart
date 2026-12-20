@@ -12,6 +12,8 @@ import 'package:infrastructure/das.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:test/test.dart';
 
+import '../../support/test_json_deserializer.dart';
+
 class _Accounts implements TokenAccountReader {
   _Accounts(this.updates);
   final Stream<List<TokenAccount>> updates;
@@ -88,7 +90,11 @@ void main() {
     });
     addTearDown(client.close);
     return DasNftReader(
-      JsonRpcClient(endpoint, client: client),
+      JsonRpcClient(
+        endpoint,
+        deserializer: const TestJsonDeserializer(),
+        client: client,
+      ),
       accountReader: accountReader ?? _Accounts(Stream.value([])),
       mintReader: mintReader ?? _Mints(),
       config: config,

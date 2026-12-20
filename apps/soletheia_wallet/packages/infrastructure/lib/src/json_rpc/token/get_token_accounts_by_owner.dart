@@ -1,12 +1,12 @@
 import 'package:application/account.dart';
 import 'package:application/token.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart';
 
 import '../json_rpc_account_data.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
 
-class GetTokenAccountsByOwner extends JsonRpcMethod<List<JsonRpcAccountData>> {
+class GetTokenAccountsByOwner
+    extends JsonRpcMethod<({int slot, List<JsonRpcAccountData> accounts})> {
   const GetTokenAccountsByOwner(
     this.owner, {
     required this.program,
@@ -33,12 +33,14 @@ class GetTokenAccountsByOwner extends JsonRpcMethod<List<JsonRpcAccountData>> {
   }
 
   @override
-  Object? decodeEnvelope(String source) => parseJsonWithBigInts(source);
-
-  @override
-  List<JsonRpcAccountData> decodeResult(Object? json) {
-    if (json case {'value': final List accounts}) {
-      return [for (final entry in accounts) _decodeAccount(entry)];
+  ({int slot, List<JsonRpcAccountData> accounts}) decodeResult(Object? json) {
+    if (json
+        case {'context': {'slot': final int slot}, 'value': final List accounts}
+        when slot >= minContextSlot) {
+      return (
+        slot: slot,
+        accounts: [for (final entry in accounts) _decodeAccount(entry)],
+      );
     }
     throw const JsonRpcInvalidResponse();
   }

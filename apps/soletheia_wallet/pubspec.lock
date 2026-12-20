@@ -913,22 +913,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  solana_kit_errors:
-    dependency: transitive
-    description:
-      name: solana_kit_errors
-      sha256: c3327380f5cccc7839efaa06700b4c16d9a9d89d8c8e31408a6fec7d0bfd7284
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.11.1"
-  solana_kit_rpc_spec_types:
-    dependency: transitive
-    description:
-      name: solana_kit_rpc_spec_types
-      sha256: "621423164dd162775849a16961974be5832cf8a1871be8e74c8c03a346ed9d0f"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.11.1"
   source_gen:
     dependency: transitive
     description:

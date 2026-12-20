@@ -41,10 +41,12 @@ class PythAssetPriceReader implements AssetPriceReader {
     });
     final latest = <Asset, PriceObservation>{};
     var minSlot = 0;
+    var cancelled = false;
     return JsonRpcWatch<Map<Asset, PriceObservation>>(
       refreshInterval: config.refreshInterval,
     ).watch(
       events: events,
+      onCancel: () => cancelled = true,
       onNotification: (_, slot) {
         if (slot > minSlot) minSlot = slot;
       },
@@ -54,7 +56,9 @@ class PythAssetPriceReader implements AssetPriceReader {
             addresses,
             minContextSlot: minSlot,
             commitment: _commitment,
+            isCancelled: () => cancelled,
           );
+          if (records.slot > minSlot) minSlot = records.slot;
           final snapshot = <Asset, PriceObservation>{};
           for (final entry in feeds.entries) {
             final raw = records.accounts[entry.value.address];

@@ -31,12 +31,20 @@ class JsonRpcClusterProgressReader implements ClusterProgressReader {
     Map<Slot, AccountAddress> leaders = const {};
     var waitingForSync = false;
     var cancelled = false;
+    var awaitingFirstAck = true;
 
     const subscription = SlotSubscribe();
     final events = webSocketClient
         .subscribe({subscription.method: subscription})
         .where((event) {
+          // A slot feed continuously publishes the current position. Only a
+          // reconnect needs to invalidate a successful initial HTTP snapshot.
+          if (event is JsonRpcSubscriptionsReady && awaitingFirstAck) {
+            awaitingFirstAck = false;
+            return waitingForSync;
+          }
           if (event case JsonRpcNotification(:final result)) {
+            awaitingFirstAck = false;
             final previous = slotInfo;
             if (previous != null && result.slot.isBefore(previous.slot)) {
               return false;
@@ -63,6 +71,7 @@ class JsonRpcClusterProgressReader implements ClusterProgressReader {
           if (refreshAll || info == null) {
             final observed = (await client.call(
               GetEpochInfo(minContextSlot: slotInfo?.slot),
+              isCancelled: () => cancelled,
             )).result;
             if (info == null ||
                 !observed.absoluteSlot.isBefore(info.absoluteSlot)) {
@@ -72,6 +81,7 @@ class JsonRpcClusterProgressReader implements ClusterProgressReader {
           if (cancelled) throw const ClusterProgressReadFailed();
           final schedule = epochSchedule ??= (await client.call(
             const GetEpochSchedule(),
+            isCancelled: () => cancelled,
           )).result;
           waitingForSync = false;
 
@@ -90,6 +100,7 @@ class JsonRpcClusterProgressReader implements ClusterProgressReader {
             unavailableLeadersFrom = slot;
             leaders = (await client.call(
               GetSlotLeaders(slot, config.leaderWindowSize),
+              isCancelled: () => cancelled,
             )).result;
             if (leaders.isNotEmpty) unavailableLeadersFrom = null;
           }

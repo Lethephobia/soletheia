@@ -1,4 +1,5 @@
 pub mod account;
+pub mod json;
 pub mod keypair;
 pub mod mnemonic;
 pub mod storage;

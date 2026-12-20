@@ -8,11 +8,14 @@ import 'package:application/transaction.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart'
-    show stringifyJsonWithBigInts;
+import 'package:infrastructure/rust.dart';
+import 'package:infrastructure/src/json_rpc/json_rpc_value_encoder.dart';
 import 'package:test/test.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   final endpoint = Uri.https('rpc.example');
   final transaction = SignableTransaction(Uint8List.fromList([1, 0, 254, 255]));
   final minContextSlot = Slot(120);
@@ -49,7 +52,7 @@ void main() {
         },
       ]);
       return http.Response(
-        stringifyJsonWithBigInts({
+        JsonRpcValueEncoder.encode({
           'jsonrpc': '2.0',
           'id': body['id'],
           ...response,
@@ -59,7 +62,11 @@ void main() {
     });
     addTearDown(client.close);
     simulator = JsonRpcTransactionSimulator(
-      client: JsonRpcClient(endpoint, client: client),
+      client: JsonRpcClient(
+        endpoint,
+        deserializer: const RustJsonDeserializer(),
+        client: client,
+      ),
     );
   });
 

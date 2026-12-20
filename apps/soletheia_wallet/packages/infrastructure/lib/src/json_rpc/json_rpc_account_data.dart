@@ -5,6 +5,7 @@ import 'package:application/account.dart';
 import 'package:application/token.dart';
 
 import 'json_rpc_exception.dart';
+import 'json_rpc_integer.dart';
 
 /// The unclassified account returned by the binary JSON-RPC methods.
 class JsonRpcAccountData {
@@ -17,18 +18,16 @@ class JsonRpcAccountData {
   });
 
   factory JsonRpcAccountData.fromJson(AccountAddress address, Object? json) {
-    if (json
-        case {
-          'owner': final String owner,
-          'lamports': final BigInt lamports,
-          'executable': final bool executable,
-          'data': [final String encoded, 'base64'],
-        }
-        when !lamports.isNegative && lamports.bitLength <= 64) {
+    if (json case {
+      'owner': final String owner,
+      'lamports': final lamports,
+      'executable': final bool executable,
+      'data': [final String encoded, 'base64'],
+    }) {
       return JsonRpcAccountData(
         address: address,
         owner: AccountAddress.fromBase58(owner),
-        lamports: Lamports(lamports),
+        lamports: Lamports(JsonRpcInteger.unsigned(lamports, 64)),
         executable: executable,
         data: AccountData(base64Decode(encoded)),
       );

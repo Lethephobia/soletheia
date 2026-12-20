@@ -63,16 +63,6 @@ class PmpProgramIdlWatch {
     };
   }
 
-  Future<Map<String, JsonRpcAccountData?>> _fetch(
-    Iterable<String> addresses,
-  ) async {
-    return (await client.accounts.read(
-      addresses,
-      minContextSlot: watch.minContextSlot,
-      commitment: JsonRpcAccountWatch.commitment,
-    )).accounts;
-  }
-
   Future<Map<AccountAddress, ProgramIdl?>> _read(Set<String>? changed) async {
     try {
       final addresses =
@@ -87,7 +77,8 @@ class PmpProgramIdlWatch {
       if (!watch.hasSubscriptions) await watch.subscribe(roots);
       // Resolve a changed publication against fresh fallback candidates for the
       // same program, even if their notifications have not arrived yet.
-      final updated = await _fetch(
+      final updated = await watch.read(
+        client,
         changed == null
             ? roots
             : {
@@ -121,7 +112,8 @@ class PmpProgramIdlWatch {
       await watch.subscribe(subscribed);
       if (watch.isStopped) return const {};
       _accounts.removeWhere((key, _) => !subscribed.contains(key));
-      final referenced = await _fetch(
+      final referenced = await watch.read(
+        client,
         external.where(
           (key) =>
               !updated.containsKey(key) &&

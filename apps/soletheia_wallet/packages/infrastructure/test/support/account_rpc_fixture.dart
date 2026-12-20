@@ -4,22 +4,29 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
-import 'package:solana_kit_rpc_spec_types/solana_kit_rpc_spec_types.dart';
+import 'package:infrastructure/rust.dart';
+import 'package:infrastructure/src/json_rpc/json_rpc_value_encoder.dart';
 
 class AccountRpcFixture extends JsonRpcWebSocketClient {
-  AccountRpcFixture() : super(Uri.parse('ws://localhost'));
+  AccountRpcFixture()
+    : super(
+        Uri.parse('ws://localhost'),
+        deserializer: const RustJsonDeserializer(),
+      );
 
   final accounts = <String, Map<String, Object>>{};
   final requests = <({String method, List<dynamic> params})>[];
   Set<String> subscriptions = {};
   late void Function(String, int) notify;
   late void Function() reconnect;
+  int contextSlot = 100;
   int status = 200;
   String? slotLeader;
   Map<String, Object?>? simulation;
 
   late final client = JsonRpcClient(
     Uri.parse('http://localhost'),
+    deserializer: const RustJsonDeserializer(),
     client: MockClient((request) async {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       final params = body['params'] as List<dynamic>;
@@ -40,12 +47,12 @@ class AccountRpcFixture extends JsonRpcWebSocketClient {
           _ => throw StateError(method),
         };
         result = {
-          'context': {'slot': 100},
+          'context': {'slot': contextSlot},
           'value': value,
         };
       }
       return http.Response(
-        stringifyJsonWithBigInts({
+        JsonRpcValueEncoder.encode({
           'jsonrpc': '2.0',
           'id': body['id'],
           'result': result,
@@ -73,10 +80,11 @@ class AccountRpcFixture extends JsonRpcWebSocketClient {
   Stream<JsonRpcSubscriptionEvent<K, T>> subscribe<K extends Object, T>(
     Map<K, JsonRpcSubscription<T>> requests,
   ) {
-    subscriptions = requests.keys.cast<String>().toSet();
+    final keys = requests.keys.cast<String>().toSet();
+    subscriptions = keys;
     final controller = StreamController<JsonRpcSubscriptionEvent<K, T>>(
       onCancel: () {
-        subscriptions = {};
+        if (identical(subscriptions, keys)) subscriptions = {};
       },
     );
     reconnect = () => controller.add(JsonRpcSubscriptionsReady<K, T>());

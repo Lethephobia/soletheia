@@ -11,10 +11,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:infrastructure/pyth.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 class _Socket extends JsonRpcWebSocketClient {
-  _Socket() : super(Uri.parse('ws://localhost'));
+  _Socket()
+    : super(
+        Uri.parse('ws://localhost'),
+        deserializer: const RustJsonDeserializer(),
+      );
 
   final events =
       StreamController<JsonRpcSubscriptionEvent<String, int>>.broadcast();
@@ -33,6 +38,9 @@ class _Socket extends JsonRpcWebSocketClient {
 }
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   const sol = Asset.sol();
   final usdc = Asset.token(
     MintAccountAddress(
@@ -106,7 +114,11 @@ void main() {
       );
     });
     addTearDown(transport.close);
-    client = JsonRpcClient(Uri.parse('https://rpc.test'), client: transport);
+    client = JsonRpcClient(
+      Uri.parse('https://rpc.test'),
+      deserializer: const RustJsonDeserializer(),
+      client: transport,
+    );
   });
 
   test(
@@ -155,7 +167,7 @@ void main() {
       socket.events.add(const JsonRpcNotification(solAddress, 40));
       expect(await prices.moveNext(), isTrue);
       expect(prices.current[sol], next);
-      expect(minSlots, [0, 42, 42]);
+      expect(minSlots, [0, 100, 100]);
       await prices.cancel();
       expect(socket.events.hasListener, isFalse);
     },

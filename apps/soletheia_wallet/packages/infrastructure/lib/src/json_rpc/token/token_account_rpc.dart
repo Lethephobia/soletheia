@@ -14,9 +14,10 @@ class TokenAccountRpc {
 
   static const commitment = 'confirmed';
 
-  Future<List<TokenAccount>> _readProgram(
+  Future<({int slot, List<TokenAccount> accounts})> _readProgram(
     TokenProgram program,
     int slot,
+    bool Function() isCancelled,
   ) async {
     final response = await client.call(
       GetTokenAccountsByOwner(
@@ -25,24 +26,41 @@ class TokenAccountRpc {
         commitment: commitment,
         minContextSlot: slot,
       ),
+      isCancelled: isCancelled,
     );
     final decoder = TokenAccountDecoder(program, addressDeriver);
     final accounts = <TokenAccount>[];
-    for (final raw in response.result) {
+    for (final raw in response.result.accounts) {
       final account = await decoder.read(raw);
-      if (account == null) throw const JsonRpcInvalidResponse();
+      if (account == null || account.owner.toBase58() != owner) {
+        throw const JsonRpcInvalidResponse();
+      }
       accounts.add(account);
     }
-    return accounts;
+    return (slot: response.result.slot, accounts: accounts);
   }
 
-  Future<List<TokenAccount>> readTokens(int slot) async {
+  Future<({int slot, List<TokenAccount> accounts})> readTokens(
+    int slot, {
+    required bool Function() isCancelled,
+  }) async {
     final responses = await Future.wait([
-      for (final program in TokenProgram.values) _readProgram(program, slot),
+      for (final program in TokenProgram.values)
+        _readProgram(program, slot, isCancelled),
     ]);
-    return [for (final response in responses) ...response]..sort(
+    final seen = <TokenAccountAddress>{};
+    final accounts = <TokenAccount>[];
+    for (final response in responses) {
+      if (response.slot > slot) slot = response.slot;
+      for (final account in response.accounts) {
+        if (!seen.add(account.address)) throw const JsonRpcInvalidResponse();
+        accounts.add(account);
+      }
+    }
+    accounts.sort(
       (a, b) =>
           a.address.value.toBase58().compareTo(b.address.value.toBase58()),
     );
+    return (slot: slot, accounts: accounts);
   }
 }

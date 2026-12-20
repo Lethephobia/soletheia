@@ -39,16 +39,23 @@ class JsonRpcTokenAccountReader implements TokenAccountReader {
         ),
     });
     var slot = 0;
+    var cancelled = false;
     return JsonRpcWatch<List<TokenAccount>>(
       refreshInterval: config.refreshInterval,
     ).watch(
       events: events,
+      onCancel: () => cancelled = true,
       onNotification: (_, next) {
         if (next > slot) slot = next;
       },
       read: ({required refreshAll}) async {
         try {
-          return await rpc.readTokens(slot);
+          final response = await rpc.readTokens(
+            slot,
+            isCancelled: () => cancelled,
+          );
+          if (response.slot > slot) slot = response.slot;
+          return response.accounts;
         } on Exception {
           throw const TokenAccountReadFailed();
         }

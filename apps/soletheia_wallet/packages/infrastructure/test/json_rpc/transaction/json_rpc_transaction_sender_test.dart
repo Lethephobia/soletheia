@@ -6,9 +6,13 @@ import 'package:application/transaction.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
+import 'package:infrastructure/rust.dart';
 import 'package:test/test.dart';
 
 void main() {
+  setUpAll(initializeRust);
+  tearDownAll(RustLib.dispose);
+
   final endpoint = Uri.https('rpc.example');
   final signature = TransactionSignature(Uint8List(64)..last = 255);
   final transaction = SignedTransaction(
@@ -64,6 +68,7 @@ void main() {
     sender = JsonRpcTransactionSender(
       client: JsonRpcClient(
         endpoint,
+        deserializer: const RustJsonDeserializer(),
         client: client,
         config: const JsonRpcClientConfig(
           minContextSlotRetryDelays: [Duration.zero],

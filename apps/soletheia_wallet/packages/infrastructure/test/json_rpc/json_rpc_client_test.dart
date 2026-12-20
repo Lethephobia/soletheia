@@ -9,6 +9,8 @@ import 'package:infrastructure/json_rpc.dart';
 import 'package:infrastructure/src/json_rpc/token/get_balance.dart';
 import 'package:test/test.dart';
 
+import '../support/test_json_deserializer.dart';
+
 void main() {
   final endpoint = Uri.parse('https://rpc.example');
   final rateLimited = throwsA(
@@ -34,9 +36,14 @@ void main() {
         );
       });
       addTearDown(transport.close);
-      final rpc = JsonRpcClient(endpoint, client: transport);
+      final rpc = JsonRpcClient(
+        endpoint,
+        deserializer: const TestJsonDeserializer(),
+        client: transport,
+      );
       final other = JsonRpcClient(
         Uri.parse('https://other.example'),
+        deserializer: const TestJsonDeserializer(),
         client: transport,
       );
       unawaited(expectLater(rpc.call(const _Echo('first')), rateLimited));
@@ -67,7 +74,11 @@ void main() {
         };
       });
       addTearDown(transport.close);
-      final rpc = JsonRpcClient(endpoint, client: transport);
+      final rpc = JsonRpcClient(
+        endpoint,
+        deserializer: const TestJsonDeserializer(),
+        client: transport,
+      );
       for (var i = 0; i < 3; i++) {
         unawaited(expectLater(rpc.call(const _Echo('parallel')), rateLimited));
       }
@@ -112,7 +123,11 @@ void main() {
           return http.Response('', 429, headers: {'retry-after': ?value});
         });
         addTearDown(transport.close);
-        final rpc = JsonRpcClient(endpoint, client: transport);
+        final rpc = JsonRpcClient(
+          endpoint,
+          deserializer: const TestJsonDeserializer(),
+          client: transport,
+        );
         for (var i = 0; i < values.length; i++) {
           unawaited(expectLater(rpc.call(const _Echo('read')), rateLimited));
           time.flushMicrotasks();
@@ -145,7 +160,11 @@ void main() {
       );
     });
     addTearDown(transport.close);
-    final rpc = JsonRpcClient(endpoint, client: transport);
+    final rpc = JsonRpcClient(
+      endpoint,
+      deserializer: const TestJsonDeserializer(),
+      client: transport,
+    );
     final responses = await Future.wait([
       rpc.call(const _Echo('one')),
       rpc.call(const _Echo('two', 2)),
@@ -170,7 +189,10 @@ void main() {
               'jsonrpc': '2.0',
               'id': body['id'],
               if (catchesUp && attempts == 3)
-                'result': {'value': 42}
+                'result': {
+                  'context': {'slot': 123},
+                  'value': 42,
+                }
               else
                 'error': {
                   'code': -32016,
@@ -183,6 +205,7 @@ void main() {
         addTearDown(transport.close);
         final rpc = JsonRpcClient(
           endpoint,
+          deserializer: const TestJsonDeserializer(),
           client: transport,
           config: const JsonRpcClientConfig(
             minContextSlotRetryDelays: [Duration.zero, Duration.zero],
@@ -196,7 +219,7 @@ void main() {
           ),
         );
         if (catchesUp) {
-          expect((await call).result.value, BigInt.from(42));
+          expect((await call).result.balance.value, BigInt.from(42));
         } else {
           await expectLater(
             call,
@@ -230,7 +253,11 @@ void main() {
       );
     });
     addTearDown(transport.close);
-    final rpc = JsonRpcClient(endpoint, client: transport);
+    final rpc = JsonRpcClient(
+      endpoint,
+      deserializer: const TestJsonDeserializer(),
+      client: transport,
+    );
     await expectLater(
       rpc.call(const _Echo('mismatch')),
       throwsA(isA<JsonRpcInvalidResponse>()),

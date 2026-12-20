@@ -3,6 +3,7 @@ import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 
 import '../json_rpc_exception.dart';
+import '../json_rpc_integer.dart';
 import '../json_rpc_method.dart';
 import 'instruction_log_decoder.dart';
 import 'transaction_account_decoder.dart';
@@ -28,11 +29,6 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
     ];
   }
 
-  @override
-  Object? decodeEnvelope(String source) {
-    return TransactionRpcDecoder.decodeEnvelope(source);
-  }
-
   static TransactionConfig? _config(Object? raw) {
     if (raw == null) return null;
     if (raw is! Map<String, Object?>) throw const JsonRpcInvalidResponse();
@@ -43,20 +39,20 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
     return TransactionConfig(
       computeUnitLimit: limit == null
           ? null
-          : ComputeUnits(TransactionRpcDecoder.unsigned(limit, 32)),
+          : ComputeUnits(JsonRpcInteger.unsigned(limit, 32)),
       loadedAccountsDataSizeLimit: loaded == null
           ? null
           : TransactionByteSize(
-              TransactionRpcDecoder.unsigned(loaded, 32).toInt(),
+              JsonRpcInteger.unsigned(loaded, 32).toInt(),
             ),
       heapSize: heap == null
           ? null
           : TransactionByteSize(
-              TransactionRpcDecoder.unsigned(heap, 32).toInt(),
+              JsonRpcInteger.unsigned(heap, 32).toInt(),
             ),
       priorityFee: fee == null
           ? null
-          : Lamports(TransactionRpcDecoder.unsigned(fee, 64)),
+          : Lamports(JsonRpcInteger.unsigned(fee, 64)),
     );
   }
 
@@ -133,16 +129,16 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
         meta: switch (meta) {
           null => null,
           {'fee': final fee, 'err': final err} => TransactionMeta(
-            fee: Lamports(TransactionRpcDecoder.unsigned(fee, 64)),
+            fee: Lamports(JsonRpcInteger.unsigned(fee, 64)),
             computeUnitsConsumed: switch (meta['computeUnitsConsumed']) {
               final units? => ComputeUnits(
-                TransactionRpcDecoder.unsigned(units, 64),
+                JsonRpcInteger.unsigned(units, 64),
               ),
               null => null,
             },
             costUnits: switch (meta['costUnits']) {
               final units? => CostUnits(
-                TransactionRpcDecoder.unsigned(units, 64),
+                JsonRpcInteger.unsigned(units, 64),
               ),
               null => null,
             },

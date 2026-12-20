@@ -1,5 +1,6 @@
 export 'rust/account.dart';
 export 'rust/initialize_rust.dart';
+export 'rust/json.dart';
 export 'rust/mnemonic.dart';
 export 'rust/token.dart';
 export 'rust/transaction.dart';

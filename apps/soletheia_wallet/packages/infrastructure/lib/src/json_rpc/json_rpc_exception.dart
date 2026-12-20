@@ -21,3 +21,7 @@ final class JsonRpcHttpError extends JsonRpcException {
 
   final int statusCode;
 }
+
+final class JsonRpcRequestCancelled extends JsonRpcException {
+  const JsonRpcRequestCancelled();
+}

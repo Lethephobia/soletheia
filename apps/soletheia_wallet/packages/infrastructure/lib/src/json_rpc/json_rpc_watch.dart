@@ -33,12 +33,16 @@ class JsonRpcWatch<T> {
         pending = false;
         final fullRefresh = fullRefreshPending;
         fullRefreshPending = false;
+        if (fullRefresh) poll?.cancel();
         try {
           final value = await read(refreshAll: fullRefresh);
           if (!stopped) controller.add(value);
         } on Object catch (error, stack) {
           if (!stopped) controller.addError(error, stack);
         } finally {
+          if (fullRefresh && !stopped) {
+            poll = Timer(refreshInterval, () => schedule(refreshAll: true));
+          }
           reading = false;
           if (pending) schedule();
         }
@@ -48,10 +52,6 @@ class JsonRpcWatch<T> {
     controller = StreamController<T>(
       onListen: () {
         schedule(refreshAll: true);
-        poll = Timer.periodic(
-          refreshInterval,
-          (_) => schedule(refreshAll: true),
-        );
         subscription = events.listen(
           (event) {
             switch (event) {

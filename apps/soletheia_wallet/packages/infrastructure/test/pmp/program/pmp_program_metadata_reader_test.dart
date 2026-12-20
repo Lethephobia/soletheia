@@ -232,7 +232,7 @@ void main() {
     rpc.notify(rpc.subscriptions.first, 99);
     expect(await iterator.moveNext(), isTrue);
     expect(iterator.current, isEmpty);
-    expect(rpc.requests.last.params.last['minContextSlot'], 99);
+    expect(rpc.requests.last.params.last['minContextSlot'], 100);
   });
 
   test(

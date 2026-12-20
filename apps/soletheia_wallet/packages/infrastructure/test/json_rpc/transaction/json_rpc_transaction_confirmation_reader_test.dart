@@ -10,8 +10,14 @@ import 'package:http/testing.dart';
 import 'package:infrastructure/json_rpc.dart';
 import 'package:test/test.dart';
 
+import '../../support/test_json_deserializer.dart';
+
 class _Socket extends JsonRpcWebSocketClient {
-  _Socket(this.signature) : super(Uri.parse('ws://localhost'));
+  _Socket(this.signature)
+    : super(
+        Uri.parse('ws://localhost'),
+        deserializer: const TestJsonDeserializer(),
+      );
 
   final TransactionSignature signature;
   late void Function(TransactionConfirmationStatus, {Object? err}) notify;
@@ -91,7 +97,11 @@ void main() {
     });
     addTearDown(client.close);
     reader = JsonRpcTransactionConfirmationReader(
-      client: JsonRpcClient(Uri.https('rpc.example'), client: client),
+      client: JsonRpcClient(
+        Uri.https('rpc.example'),
+        deserializer: const TestJsonDeserializer(),
+        client: client,
+      ),
       webSocketClient: socket,
     );
   });
