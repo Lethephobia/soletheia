@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 
@@ -27,13 +28,13 @@ final class RustTransactionBuilder implements TransactionBuilder {
   const RustTransactionBuilder();
 
   @override
-  Future<SignableTransaction> build({
+  Future<BuiltTransaction> build({
     required TransactionDraft draft,
     required Blockhash recentBlockhash,
     required TransactionConfig config,
   }) async {
     try {
-      final transaction = await rust.buildTransaction(
+      final built = await rust.buildTransaction(
         draft: rust.TransactionDraft(
           feePayer: rust.AccountAddress(
             value: rust.U8Array32(draft.feePayer.bytes),
@@ -45,7 +46,12 @@ final class RustTransactionBuilder implements TransactionBuilder {
         ),
         config: _config(config),
       );
-      return SignableTransaction(transaction.value);
+      return BuiltTransaction(
+        transaction: SignableTransaction(built.transaction.value),
+        accountKeys: [
+          for (final key in built.accountKeys) AccountAddress(key.value.inner),
+        ],
+      );
     } on rust.TransactionBuilderError catch (error) {
       throw switch (error) {
         rust.TransactionBuilderError_NoInstructions() =>

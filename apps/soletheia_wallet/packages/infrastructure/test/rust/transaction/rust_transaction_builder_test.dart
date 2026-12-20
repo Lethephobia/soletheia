@@ -42,7 +42,7 @@ void main() {
     );
   }
 
-  Future<SignableTransaction> build(
+  Future<BuiltTransaction> build(
     List<InstructionDraft> instructions, {
     TransactionConfig? config,
   }) {
@@ -84,11 +84,11 @@ void main() {
     );
     final actual = await build(resolved.instructions);
     final expected = await build([transfer(BigInt.from(5000))]);
-    expect(actual.bytes, expected.bytes);
+    expect(actual, expected);
   });
 
   test('encodes a v1 SOL transfer with all four config fields', () async {
-    final transaction = await build(
+    final built = await build(
       [transfer(maxAmount)],
       config: TransactionConfig(
         computeUnitLimit: ComputeUnits(BigInt.from(65536)),
@@ -97,7 +97,7 @@ void main() {
         priorityFee: Lamports(BigInt.from(500)),
       ),
     );
-    final bytes = transaction.bytes;
+    final bytes = built.transaction.bytes;
     final data = ByteData.sublistView(bytes);
     // Version, header, config mask, blockhash, instruction and address counts.
     expect(bytes.sublist(0, 8), [0x81, 1, 0, 1, 31, 0, 0, 0]);
@@ -134,7 +134,7 @@ void main() {
     test(
       'builds ATA creation and checked transfer for ${program.name}',
       () async {
-        final transaction = await build([
+        final built = await build([
           InstructionDraft.createIdempotent(
             funder: payer,
             wallet: solDestination,
@@ -143,7 +143,7 @@ void main() {
           ),
           checked(program, maxAmount),
         ]);
-        final bytes = transaction.bytes;
+        final bytes = built.transaction.bytes;
         expect(bytes[0], 0x81);
         expect(bytes[40], 2);
         final addressCount = bytes[41];
@@ -151,6 +151,7 @@ void main() {
           for (var i = 0; i < addressCount; i++)
             AccountAddress(bytes.sublist(42 + 32 * i, 42 + 32 * (i + 1))),
         ];
+        expect(built.accountKeys, addresses);
         final configOffset = 42 + 32 * addressCount;
         final data = ByteData.sublistView(bytes);
         expect(data.getUint32(configOffset, Endian.little), 1400000);

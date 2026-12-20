@@ -1,7 +1,8 @@
 use crate::application::{
+    account::AccountAddress,
     token::TokenProgram,
     transaction::{
-        Blockhash, InstructionDraft, SignableTransaction, TransactionBuilder,
+        Blockhash, BuiltTransaction, InstructionDraft, SignableTransaction, TransactionBuilder,
         TransactionBuilderError, TransactionConfig, TransactionDraft,
     },
 };
@@ -113,7 +114,7 @@ impl TransactionBuilder for SolanaTransactionBuilder {
         draft: &TransactionDraft,
         recent_blockhash: Blockhash,
         config: TransactionConfig,
-    ) -> Result<SignableTransaction, TransactionBuilderError> {
+    ) -> Result<BuiltTransaction, TransactionBuilderError> {
         if draft.instructions.is_empty() {
             return Err(TransactionBuilderError::NoInstructions);
         }
@@ -130,14 +131,21 @@ impl TransactionBuilder for SolanaTransactionBuilder {
             config,
         )
         .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
-        Self::serialize(message)
+        let account_keys = message
+            .account_keys
+            .iter()
+            .map(|key| AccountAddress::new(key.to_bytes()))
+            .collect();
+        Ok(BuiltTransaction {
+            transaction: Self::serialize(message)?,
+            account_keys,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::account::AccountAddress;
     use crate::application::token::{
         Lamports, MintAccountAddress, TokenAccountAddress, TokenAmount, TokenDecimals,
     };
@@ -209,12 +217,18 @@ mod tests {
                     TransactionConfig::for_simulation(),
                 )
                 .unwrap();
-            assert_eq!(unsigned.value()[0], v1::V1_PREFIX);
-            let transaction: VersionedTransaction = wincode::deserialize(unsigned.value()).unwrap();
+            assert_eq!(unsigned.transaction.value()[0], v1::V1_PREFIX);
+            let transaction: VersionedTransaction =
+                wincode::deserialize(unsigned.transaction.value()).unwrap();
             transaction.sanitize().unwrap();
             let VersionedMessage::V1(message) = transaction.message else {
                 panic!("expected a v1 message");
             };
+            assert!(unsigned
+                .account_keys
+                .iter()
+                .map(AccountAddress::value)
+                .eq(message.account_keys.iter().map(Address::as_array)));
             assert_eq!(message.lifetime_specifier.to_bytes(), blockhash);
             assert_eq!(message.config.compute_unit_limit, Some(1_400_000));
             assert_eq!(
@@ -319,7 +333,8 @@ mod tests {
             let unsigned = SolanaTransactionBuilder
                 .build(&draft, blockhash, config)
                 .unwrap();
-            let transaction: VersionedTransaction = wincode::deserialize(unsigned.value()).unwrap();
+            let transaction: VersionedTransaction =
+                wincode::deserialize(unsigned.transaction.value()).unwrap();
             let VersionedMessage::V1(message) = transaction.message else {
                 panic!("expected a v1 message");
             };
@@ -415,8 +430,9 @@ mod tests {
                 TransactionConfig::for_simulation(),
             )
             .unwrap();
-        assert!(unsigned.value().len() > 1232);
-        let transaction: VersionedTransaction = wincode::deserialize(unsigned.value()).unwrap();
+        assert!(unsigned.transaction.value().len() > 1232);
+        let transaction: VersionedTransaction =
+            wincode::deserialize(unsigned.transaction.value()).unwrap();
         assert_eq!(transaction.message.instructions().len(), 31);
         assert_eq!(transaction.signatures.len(), 1);
     }

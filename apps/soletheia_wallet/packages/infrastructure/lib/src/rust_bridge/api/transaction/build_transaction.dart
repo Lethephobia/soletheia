@@ -11,6 +11,7 @@ import '../../application/token/token_amount.dart';
 import '../../application/token/token_decimals.dart';
 import '../../application/token/token_program.dart';
 import '../../application/transaction/blockhash.dart';
+import '../../application/transaction/built_transaction.dart';
 import '../../application/transaction/compute_units.dart';
 import '../../application/transaction/instruction_draft.dart';
 import '../../application/transaction/signable_transaction.dart';
@@ -23,7 +24,7 @@ import '../../lib.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-Future<SignableTransaction> buildTransaction({
+Future<BuiltTransaction> buildTransaction({
   required TransactionDraft draft,
   required Blockhash recentBlockhash,
   required TransactionConfig config,

@@ -48,6 +48,7 @@ import 'application/token/token_amount.dart';
 import 'application/token/token_decimals.dart';
 import 'application/token/token_program.dart';
 import 'application/transaction/blockhash.dart';
+import 'application/transaction/built_transaction.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
 import 'application/transaction/signable_transaction.dart';
@@ -280,6 +281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  BuiltTransaction dco_decode_built_transaction(dynamic raw);
 
   @protected
   ComputeUnits dco_decode_compute_units(dynamic raw);
@@ -696,6 +700,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  BuiltTransaction sse_decode_built_transaction(SseDeserializer deserializer);
 
   @protected
   ComputeUnits sse_decode_compute_units(SseDeserializer deserializer);
@@ -1215,6 +1222,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_built_transaction(
+    BuiltTransaction self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_compute_units(ComputeUnits self, SseSerializer serializer);

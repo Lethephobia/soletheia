@@ -61,10 +61,10 @@ void main() {
         config: DefaultTransactionConfigResolver().forSimulation(draft.config),
       );
       await expectLater(
-        signer.sign(transaction: built, signers: [authority]),
+        signer.sign(transaction: built.transaction, signers: [authority]),
         throwsA(isA<TransactionSignerMismatch>()),
       );
-      final tampered = Uint8List.fromList(built.bytes)..last = 1;
+      final tampered = Uint8List.fromList(built.transaction.bytes)..last = 1;
       await expectLater(
         signer.sign(
           transaction: SignableTransaction(tampered),

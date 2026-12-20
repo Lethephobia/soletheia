@@ -48,6 +48,7 @@ import 'application/token/token_amount.dart';
 import 'application/token/token_decimals.dart';
 import 'application/token/token_program.dart';
 import 'application/transaction/blockhash.dart';
+import 'application/transaction/built_transaction.dart';
 import 'application/transaction/compute_units.dart';
 import 'application/transaction/instruction_draft.dart';
 import 'application/transaction/signable_transaction.dart';
@@ -188,8 +189,7 @@ abstract class RustLibApi extends BaseApi {
   VanitySearchControl
   crateApplicationVanityVanitySearchControlVanitySearchControlNew();
 
-  Future<SignableTransaction>
-  crateApiTransactionBuildTransactionBuildTransaction({
+  Future<BuiltTransaction> crateApiTransactionBuildTransactionBuildTransaction({
     required TransactionDraft draft,
     required Blockhash recentBlockhash,
     required TransactionConfig config,
@@ -643,8 +643,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<SignableTransaction>
-  crateApiTransactionBuildTransactionBuildTransaction({
+  Future<BuiltTransaction> crateApiTransactionBuildTransactionBuildTransaction({
     required TransactionDraft draft,
     required Blockhash recentBlockhash,
     required TransactionConfig config,
@@ -664,7 +663,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_signable_transaction,
+          decodeSuccessData: sse_decode_built_transaction,
           decodeErrorData: sse_decode_transaction_builder_error,
         ),
         constMeta:
@@ -1701,6 +1700,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
+  }
+
+  @protected
+  BuiltTransaction dco_decode_built_transaction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return BuiltTransaction(
+      transaction: dco_decode_signable_transaction(arr[0]),
+      accountKeys: dco_decode_list_account_address(arr[1]),
+    );
   }
 
   @protected
@@ -2902,6 +2913,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  BuiltTransaction sse_decode_built_transaction(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_transaction = sse_decode_signable_transaction(deserializer);
+    var var_accountKeys = sse_decode_list_account_address(deserializer);
+    return BuiltTransaction(
+      transaction: var_transaction,
+      accountKeys: var_accountKeys,
+    );
   }
 
   @protected
@@ -4321,6 +4343,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_built_transaction(
+    BuiltTransaction self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_signable_transaction(self.transaction, serializer);
+    sse_encode_list_account_address(self.accountKeys, serializer);
   }
 
   @protected

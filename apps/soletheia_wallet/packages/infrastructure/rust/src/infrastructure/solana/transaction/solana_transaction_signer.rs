@@ -146,6 +146,7 @@ mod tests {
                 TransactionConfig::for_simulation(),
             )
             .unwrap()
+            .transaction
     }
 
     #[test]

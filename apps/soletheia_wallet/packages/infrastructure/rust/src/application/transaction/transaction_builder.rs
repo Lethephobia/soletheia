@@ -1,5 +1,5 @@
 use super::{
-    Blockhash, SignableTransaction, TransactionBuilderError, TransactionConfig, TransactionDraft,
+    Blockhash, BuiltTransaction, TransactionBuilderError, TransactionConfig, TransactionDraft,
 };
 
 pub trait TransactionBuilder {
@@ -8,5 +8,5 @@ pub trait TransactionBuilder {
         draft: &TransactionDraft,
         recent_blockhash: Blockhash,
         config: TransactionConfig,
-    ) -> Result<SignableTransaction, TransactionBuilderError>;
+    ) -> Result<BuiltTransaction, TransactionBuilderError>;
 }

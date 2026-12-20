@@ -1,4 +1,5 @@
 pub(crate) mod blockhash;
+pub(crate) mod built_transaction;
 pub(crate) mod compute_units;
 pub(crate) mod instruction_draft;
 pub(crate) mod signable_transaction;
@@ -13,6 +14,7 @@ pub(crate) mod transaction_signer_error;
 pub(crate) mod transaction_signing_result;
 
 pub use blockhash::Blockhash;
+pub use built_transaction::BuiltTransaction;
 pub use compute_units::ComputeUnits;
 pub use instruction_draft::InstructionDraft;
 pub use signable_transaction::SignableTransaction;
