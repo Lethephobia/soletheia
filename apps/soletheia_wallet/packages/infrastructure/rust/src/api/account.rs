@@ -1,7 +1,9 @@
 pub mod derive_anchor_idl_address;
 pub mod derive_metaplex_metadata_address;
 pub mod derive_pmp_record_address;
+pub mod is_account_address_on_curve;
 
 pub use derive_anchor_idl_address::derive_anchor_idl_address;
 pub use derive_metaplex_metadata_address::derive_metaplex_metadata_address;
 pub use derive_pmp_record_address::derive_pmp_record_address;
+pub use is_account_address_on_curve::is_account_address_on_curve;

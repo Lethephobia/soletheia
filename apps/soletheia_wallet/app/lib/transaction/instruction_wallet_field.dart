@@ -27,7 +27,6 @@ class InstructionWalletField extends ConsumerStatefulWidget {
     required this.clearTooltip,
     this.prefixIcon,
     this.planned = const [],
-    this.onOwnerSelected,
   });
 
   final AccountAddress source;
@@ -42,7 +41,6 @@ class InstructionWalletField extends ConsumerStatefulWidget {
   final String clearTooltip;
   final Widget? prefixIcon;
   final List<AccountAddress> planned;
-  final ValueChanged<AccountAddress>? onOwnerSelected;
 
   @override
   ConsumerState<InstructionWalletField> createState() {
@@ -92,12 +90,7 @@ class _InstructionWalletFieldState
 
   void _select(AccountAddress address) {
     _focus.unfocus();
-    final selectOwner = widget.onOwnerSelected;
-    if (selectOwner != null && !widget.planned.contains(address)) {
-      selectOwner(address);
-    } else {
-      widget.onChanged(address.toBase58());
-    }
+    widget.onChanged(address.toBase58());
   }
 
   void _move(List<AccountAddress> options, int step) {

@@ -15,7 +15,6 @@ Stream<TransferCheckedDestination?> transferCheckedDestination(
   Ref ref, {
   required int? index,
   required AccountAddress input,
-  required bool asOwner,
   required TokenAccountAddress source,
   required MintAccountAddress mint,
   required TokenProgram tokenProgram,
@@ -26,7 +25,6 @@ Stream<TransferCheckedDestination?> transferCheckedDestination(
     return watchWithRetry(() {
       return resolver.watch(
         input: input,
-        asOwner: asOwner,
         source: source,
         mint: mint,
         tokenProgram: tokenProgram,

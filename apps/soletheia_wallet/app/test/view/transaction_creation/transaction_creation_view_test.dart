@@ -31,6 +31,11 @@ class _ReviewAccounts extends TestChainAccounts {
   final batches = <Set<AccountAddress>>[];
 
   @override
+  Stream<Account?> watchByAddress(AccountAddress address) async* {
+    yield accounts[address];
+  }
+
+  @override
   Stream<Map<AccountAddress, Account?>> watchMany(
     Set<AccountAddress> addresses,
   ) {
@@ -50,6 +55,17 @@ class _SolReader implements SolBalanceReader {
     owners.add(owner);
     yield Lamports(BigInt.from(3000000000));
     yield* changes.stream;
+  }
+}
+
+class _CurveChecker implements AccountAddressCurveChecker {
+  _CurveChecker(this.onCurve);
+
+  final Set<AccountAddress> onCurve;
+
+  @override
+  bool isOnCurve(AccountAddress address) {
+    return onCurve.contains(address);
   }
 }
 
@@ -236,6 +252,12 @@ void main() {
     addTearDown(history.updates.close);
     associatedAddressDeriver = _AssociatedTokenAccountAddressDeriver();
     container = await walletAccountTestContainer(
+      accountAddressCurveChecker: _CurveChecker({
+        first,
+        second,
+        address(42),
+        address(53),
+      }),
       associatedTokenAccountAddressDeriver: associatedAddressDeriver,
       repository: repository,
       destinationHistory: history,
@@ -1461,9 +1483,7 @@ void main() {
       expect(find.textContaining('Check the destination'), findsOneWidget);
     });
 
-    testWidgets('confirms a missing owner before adding an ATA at $width', (
-      tester,
-    ) async {
+    testWidgets('checks unregistered destinations at $width', (tester) async {
       final token = exampleToken();
       final holdings = _Holdings([token]);
       addTearDown(holdings.changes.close);
@@ -1471,15 +1491,18 @@ void main() {
         tester,
         width,
         holdings: holdings,
-        accounts: TestChainAccounts(holdings.holdings),
+        accounts: _ReviewAccounts(holdings.holdings),
       );
+      history.entries.add(address(43));
       await tester.tap(find.byTooltip('Create transaction'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add instruction'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Transfer checked'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownMenuFormField<MintAccountAddress>));
+      await tester.tap(
+        find.byType(DropdownMenuFormField<MintAccountAddress>),
+      );
       await tester.pumpAndSettle();
       await tester.tap(
         find
@@ -1489,7 +1512,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       final fields = find.byType(TextFormField);
-      await tester.enterText(fields.first, address(42).toBase58());
+      await tester.tap(fields.first);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(InstructionWalletTile, address(43).toBase58()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This off-curve address'), findsOneWidget);
+      expect(find.text('Associated token account'), findsNothing);
       await tester.enterText(fields.last, '1');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add'));
@@ -1501,8 +1531,27 @@ void main() {
             .instructions,
         isEmpty,
       );
-      await tester.tap(find.text('Use as owner'));
+      await tester.tap(find.byTooltip('Clear destination'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Scan destination address'));
+      await tester.pumpAndSettle();
+      tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
+        BarcodeCapture(
+          barcodes: [
+            Barcode(
+              format: BarcodeFormat.qrCode,
+              rawValue: address(44).toBase58(),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This off-curve address'), findsOneWidget);
+      expect(associatedAddressDeriver.addresses, isEmpty);
+      await tester.enterText(fields.first, address(42).toBase58());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Owner account not found'), findsOneWidget);
+      expect(find.textContaining('This off-curve address'), findsNothing);
       expect(
         find.textContaining('Create idempotent will be added'),
         findsOneWidget,

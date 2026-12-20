@@ -6,6 +6,7 @@
 import 'api/account/derive_anchor_idl_address.dart';
 import 'api/account/derive_metaplex_metadata_address.dart';
 import 'api/account/derive_pmp_record_address.dart';
+import 'api/account/is_account_address_on_curve.dart';
 import 'api/json/deserialize_json.dart';
 import 'api/token/derive_associated_token_account_address.dart';
 import 'api/transaction/build_transaction.dart';

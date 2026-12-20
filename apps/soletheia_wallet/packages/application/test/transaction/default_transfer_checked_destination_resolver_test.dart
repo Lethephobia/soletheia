@@ -26,6 +26,17 @@ class _Accounts extends Fake implements AccountReader {
   }
 }
 
+class _CurveChecker implements AccountAddressCurveChecker {
+  _CurveChecker(this.onCurve);
+
+  final Set<AccountAddress> onCurve;
+
+  @override
+  bool isOnCurve(AccountAddress address) {
+    return onCurve.contains(address);
+  }
+}
+
 class _Deriver implements AssociatedTokenAccountAddressDeriver {
   final addresses =
       <
@@ -90,19 +101,18 @@ void main() {
     deriver.addresses[(owner, mint, program)] = ata;
     resolver = DefaultTransferCheckedDestinationResolver(
       accountReader: accounts,
+      accountAddressCurveChecker: _CurveChecker({owner, payer}),
       associatedTokenAccountAddressDeriver: deriver,
     );
   });
 
   Future<TransferCheckedDestination?> resolve(
     AccountAddress input, {
-    bool asOwner = false,
     List<InstructionDraft> before = const [],
   }) async {
     return resolver
         .watch(
           input: input,
-          asOwner: asOwner,
           mint: mint,
           tokenProgram: program,
           source: source,
@@ -118,21 +128,34 @@ void main() {
   }
 
   test(
-    'requires confirmation before treating a missing address as an owner',
+    'resolves an absent on-curve owner and flags it even with an existing ATA',
     () async {
-      expect(
-        await resolve(owner),
-        TransferCheckedDestination.unconfirmedOwner(owner),
+      final expected = ResolvedTransferCheckedDestination(
+        address: ata,
+        owner: owner,
+        fromOwner: true,
+        ownerAccountMissing: true,
+        requiresCreation: true,
       );
-      expect(
-        await resolve(owner, asOwner: true),
-        TransferCheckedDestination.resolved(
-          address: ata,
-          owner: owner,
-          fromOwner: true,
-          requiresCreation: true,
+      expect(await resolve(owner), expected);
+      accounts.records[ata.value] = Account.data(DataAccount.token(token));
+      expect(await resolve(owner), expected.copyWith(requiresCreation: false));
+    },
+  );
+
+  test(
+    'does not derive an ATA for an unknown or system-owned off-curve address',
+    () async {
+      const rejected = TransferCheckedDestination.offCurveOwner();
+      expect(await resolve(other.value), rejected);
+      accounts.records[other.value] = Account.system(
+        SystemAccount(
+          address: other.value,
+          data: token.data,
+          lamports: token.lamports,
         ),
       );
+      expect(await resolve(other.value), rejected);
     },
   );
 
@@ -168,17 +191,17 @@ void main() {
   });
 
   test('reuses the preceding create for both owner and ATA inputs', () async {
-    for (final asOwner in [false, true]) {
+    for (final fromOwner in [false, true]) {
       expect(
         await resolve(
-          asOwner ? owner : ata.value,
-          asOwner: asOwner,
+          fromOwner ? owner : ata.value,
           before: [creation],
         ),
         TransferCheckedDestination.resolved(
           address: ata,
           owner: owner,
-          fromOwner: asOwner,
+          fromOwner: fromOwner,
+          ownerAccountMissing: fromOwner,
           requiresCreation: false,
         ),
       );
@@ -196,7 +219,7 @@ void main() {
         token.copyWith(owner: payer),
       ]) {
         accounts.records[ata.value] = Account.data(DataAccount.token(invalid));
-        expect(await resolve(owner, asOwner: true), isNull);
+        expect(await resolve(owner), isNull);
         expect(await resolve(ata.value, before: [creation]), isNull);
       }
     },
@@ -246,8 +269,9 @@ void main() {
         review([transfer]),
         throwsA(isA<TransferCheckedDestinationReadFailed>()),
       );
+      accounts.offline = false;
       await expectLater(
-        resolve(payer, asOwner: true),
+        resolve(payer),
         throwsA(isA<TransferCheckedDestinationDerivationFailed>()),
       );
     },

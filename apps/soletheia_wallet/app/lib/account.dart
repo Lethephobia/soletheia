@@ -1,5 +1,6 @@
 export 'account/account.dart';
 export 'account/account_address_avatar.dart';
+export 'account/account_address_curve_checker.dart';
 export 'account/account_list_tile.dart';
 export 'account/account_reader.dart';
 export 'account/copyable_address.dart';

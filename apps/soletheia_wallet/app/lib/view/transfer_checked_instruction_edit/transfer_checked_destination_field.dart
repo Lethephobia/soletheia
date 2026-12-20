@@ -26,16 +26,14 @@ class TransferCheckedDestinationField extends ConsumerWidget {
     final model = ref.read(provider.notifier);
     final l10n = AppLocalizations.of(context);
     final destination = form.validDestination;
-    final unknown =
-        form.resolution is AsyncData &&
-        form.resolution?.value is UnconfirmedTransferCheckedOwner;
     final error = switch (form.resolution) {
+      AsyncData(value: OffCurveTransferCheckedOwner()) =>
+        l10n.transferCheckedInstructionOffCurveOwner,
       AsyncError() when !form.checkingDestination =>
         l10n.transferCheckedDerivationFailed,
       _
           when form.submitted &&
               !form.checkingDestination &&
-              !unknown &&
               destination == null =>
         l10n.transferCheckedInstructionInvalidDestination,
       _ => null,
@@ -52,12 +50,9 @@ class TransferCheckedDestinationField extends ConsumerWidget {
           address: destination?.fromOwner == true ? destination?.owner : null,
           planned: form.plannedAddresses,
           onChanged: model.editDestination,
-          onOwnerSelected: (owner) {
-            model.editDestination(owner.toBase58(), asOwner: true);
-          },
           label: l10n.transferCheckedInstructionDestination,
-          helper: unknown
-              ? l10n.transferCheckedInstructionUnknown
+          helper: destination?.ownerAccountMissing == true
+              ? l10n.transferCheckedInstructionMissingOwner
               : l10n.transferCheckedInstructionDestinationHint,
           scanTooltip: l10n.transferCheckedInstructionScanDestination,
           clearTooltip: l10n.transferInstructionClearDestination,
@@ -77,16 +72,6 @@ class TransferCheckedDestinationField extends ConsumerWidget {
             _ => null,
           },
         ),
-        if (unknown)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () {
-                model.editDestination(form.destination, asOwner: true);
-              },
-              child: Text(l10n.transferCheckedInstructionUseOwner),
-            ),
-          ),
         if (destination != null && destination.fromOwner)
           TransactionWalletAddress(
             label: l10n.transferCheckedInstructionAssociated,

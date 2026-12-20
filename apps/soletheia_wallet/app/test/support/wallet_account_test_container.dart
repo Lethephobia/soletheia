@@ -211,6 +211,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   TransactionConfirmationReader? confirmationReader,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
+  AccountAddressCurveChecker? accountAddressCurveChecker,
   AssociatedTokenAccountAddressDeriver? associatedTokenAccountAddressDeriver,
   ProgramIdlReader Function(RpcEndpoint)? programIdlReader,
   ProgramIdlSearchHistoryRepository? idlHistory,
@@ -249,6 +250,10 @@ Future<ProviderContainer> walletAccountTestContainer({
         return holdingReader?.call(endpoint) ??
             _EmptyFungibleTokenHoldingReader();
       }),
+      if (accountAddressCurveChecker != null)
+        accountAddressCurveCheckerProvider.overrideWithValue(
+          accountAddressCurveChecker,
+        ),
       if (associatedTokenAccountAddressDeriver != null)
         associatedTokenAccountAddressDeriverProvider.overrideWithValue(
           associatedTokenAccountAddressDeriver,

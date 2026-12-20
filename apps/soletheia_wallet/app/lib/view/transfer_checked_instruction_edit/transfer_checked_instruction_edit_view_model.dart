@@ -71,7 +71,6 @@ class TransferCheckedInstructionEditViewModel
       transferCheckedDestinationProvider(
         index: index,
         input: input,
-        asOwner: form.asOwner,
         mint: mint.address,
         tokenProgram: mint.program,
         source: source,
@@ -101,7 +100,6 @@ class TransferCheckedInstructionEditViewModel
       source: source.address,
       destination: '',
       resolution: null,
-      asOwner: false,
       amount: '',
       submitted: false,
     );
@@ -113,11 +111,11 @@ class TransferCheckedInstructionEditViewModel
     state = _watchDestination(form.copyWith(source: address));
   }
 
-  void editDestination(String value, {bool asOwner = false}) {
+  void editDestination(String value) {
     final form = state;
     if (form == null) return;
     state = _watchDestination(
-      form.copyWith(destination: value, asOwner: asOwner),
+      form.copyWith(destination: value),
     );
   }
 

@@ -1,5 +1,6 @@
 import '../account/account.dart';
 import '../account/account_address.dart';
+import '../account/account_address_curve_checker.dart';
 import '../account/account_reader.dart';
 import '../account/account_reader_exception.dart';
 import '../account/data_account.dart';
@@ -19,10 +20,12 @@ final class DefaultTransferCheckedDestinationResolver
     implements TransferCheckedDestinationResolver {
   const DefaultTransferCheckedDestinationResolver({
     required this.accountReader,
+    required this.accountAddressCurveChecker,
     required this.associatedTokenAccountAddressDeriver,
   });
 
   final AccountReader accountReader;
+  final AccountAddressCurveChecker accountAddressCurveChecker;
   final AssociatedTokenAccountAddressDeriver
   associatedTokenAccountAddressDeriver;
 
@@ -60,55 +63,62 @@ final class DefaultTransferCheckedDestinationResolver
   @override
   Stream<TransferCheckedDestination?> watch({
     required AccountAddress input,
-    required bool asOwner,
     required MintAccountAddress mint,
     required TokenProgram tokenProgram,
     required TokenAccountAddress source,
     required Map<TokenAccountAddress, CreateIdempotentInstructionDraft> planned,
   }) async* {
     try {
-      if (!asOwner) {
-        final address = TokenAccountAddress(input);
-        await for (final account in accountReader.watchByAddress(input)) {
-          if (account is SystemAccountVariant &&
-              account.data.space == 0 &&
-              account.address == input &&
-              address != source &&
-              !planned.containsKey(address)) {
-            asOwner = true;
-            break;
-          }
-          if (account == null &&
-              !planned.containsKey(address) &&
-              address != source) {
-            yield TransferCheckedDestination.unconfirmedOwner(input);
-          } else {
-            yield _resolve(
-              address: address,
-              account: account,
-              source: source,
-              mint: mint,
-              tokenProgram: tokenProgram,
-              creation: planned[address],
-            );
-          }
-        }
-        if (!asOwner) return;
+      final direct = TokenAccountAddress(input);
+      if (direct == source) {
+        yield null;
+        return;
       }
+      final creation = planned[direct];
+      bool? ownerAccountMissing;
+      await for (final account in accountReader.watchByAddress(input)) {
+        // Token accounts, including ATAs, can themselves be off-curve.
+        if (creation != null || account is DataAccountVariant) {
+          yield _resolve(
+            address: direct,
+            account: account,
+            source: source,
+            mint: mint,
+            tokenProgram: tokenProgram,
+            creation: creation,
+          );
+          continue;
+        }
+        if (account != null &&
+            (account is! SystemAccountVariant ||
+                account.data.space != 0 ||
+                account.address != input)) {
+          yield null;
+          continue;
+        }
+        if (!accountAddressCurveChecker.isOnCurve(input)) {
+          yield const TransferCheckedDestination.offCurveOwner();
+          continue;
+        }
+        ownerAccountMissing = account == null;
+        break;
+      }
+      if (ownerAccountMissing == null) return;
       final address = await associatedTokenAccountAddressDeriver.derive(
         wallet: input,
         mint: mint,
         tokenProgram: tokenProgram,
       );
-      await for (final account in accountReader.watchByAddress(address.value)) {
+      await for (final token in accountReader.watchByAddress(address.value)) {
         yield _resolve(
           address: address,
-          account: account,
+          account: token,
           source: source,
           mint: mint,
           tokenProgram: tokenProgram,
           creation: planned[address],
           owner: input,
+          ownerAccountMissing: ownerAccountMissing,
         );
       }
     } on AssociatedTokenAccountAddressDeriverException catch (error) {
@@ -126,6 +136,7 @@ final class DefaultTransferCheckedDestinationResolver
     required TokenProgram tokenProgram,
     required CreateIdempotentInstructionDraft? creation,
     AccountAddress? owner,
+    bool ownerAccountMissing = false,
   }) {
     if (address == source) return null;
     if (creation != null &&
@@ -149,6 +160,7 @@ final class DefaultTransferCheckedDestinationResolver
         address: address,
         owner: value.owner,
         fromOwner: owner != null,
+        ownerAccountMissing: ownerAccountMissing,
         requiresCreation: false,
       );
     }
@@ -157,6 +169,7 @@ final class DefaultTransferCheckedDestinationResolver
       address: address,
       owner: expectedOwner,
       fromOwner: owner != null,
+      ownerAccountMissing: ownerAccountMissing,
       requiresCreation: creation == null,
     );
   }

@@ -7,15 +7,14 @@ part 'transfer_checked_destination.freezed.dart';
 
 @freezed
 sealed class TransferCheckedDestination with _$TransferCheckedDestination {
-  /// An absent address could be an owner, a missing token account or a typo.
-  const factory TransferCheckedDestination.unconfirmedOwner(
-    AccountAddress address,
-  ) = UnconfirmedTransferCheckedOwner;
+  const factory TransferCheckedDestination.offCurveOwner() =
+      OffCurveTransferCheckedOwner;
 
   const factory TransferCheckedDestination.resolved({
     required TokenAccountAddress address,
     required AccountAddress owner,
     required bool fromOwner,
+    @Default(false) bool ownerAccountMissing,
     required bool requiresCreation,
   }) = ResolvedTransferCheckedDestination;
 }

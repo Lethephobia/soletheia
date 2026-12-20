@@ -20,7 +20,6 @@ abstract class TransferCheckedInstructionEditViewState
     TokenAccountAddress? source,
     required String destination,
     AsyncValue<TransferCheckedDestination?>? resolution,
-    @Default(false) bool asOwner,
     @Default({})
     Map<TokenAccountAddress, CreateIdempotentInstructionDraft> planned,
     required String amount,

@@ -13,11 +13,10 @@ abstract interface class TransferCheckedDestinationResolver {
     Iterable<InstructionDraft> instructions,
   );
 
-  /// Emits null for an invalid destination. A missing address must be explicitly
-  /// selected as an owner unless an earlier instruction creates that account.
+  /// Recognizes existing and planned token accounts before resolving owners.
+  /// Returns an explicit off-curve rejection or null for other invalid inputs.
   Stream<TransferCheckedDestination?> watch({
     required AccountAddress input,
-    required bool asOwner,
     required MintAccountAddress mint,
     required TokenProgram tokenProgram,
     required TokenAccountAddress source,

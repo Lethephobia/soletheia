@@ -6,6 +6,7 @@
 import 'api/account/derive_anchor_idl_address.dart';
 import 'api/account/derive_metaplex_metadata_address.dart';
 import 'api/account/derive_pmp_record_address.dart';
+import 'api/account/is_account_address_on_curve.dart';
 import 'api/json/deserialize_json.dart';
 import 'api/token/derive_associated_token_account_address.dart';
 import 'api/transaction/build_transaction.dart';
@@ -138,7 +139,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -375798822;
+  int get rustContentHash => 1396489205;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -273,6 +274,10 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiInitInit();
+
+  bool crateApiAccountIsAccountAddressOnCurveIsAccountAddressOnCurve({
+    required AccountAddress address,
+  });
 
   Future<double?>
   crateApiVanityMeasureVanitySearchRateMeasureVanitySearchRate();
@@ -1239,6 +1244,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  bool crateApiAccountIsAccountAddressOnCurveIsAccountAddressOnCurve({
+    required AccountAddress address,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_account_address(address, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApiAccountIsAccountAddressOnCurveIsAccountAddressOnCurveConstMeta,
+        argValues: [address],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiAccountIsAccountAddressOnCurveIsAccountAddressOnCurveConstMeta =>
+      const TaskConstMeta(
+        debugName: "is_account_address_on_curve",
+        argNames: ["address"],
+      );
+
+  @override
   Future<double?>
   crateApiVanityMeasureVanitySearchRateMeasureVanitySearchRate() {
     return handler.executeNormal(
@@ -1248,7 +1283,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1286,7 +1321,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 27,
             port: port_,
           );
         },

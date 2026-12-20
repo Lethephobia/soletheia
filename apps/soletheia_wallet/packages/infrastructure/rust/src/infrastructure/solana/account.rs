@@ -1,3 +1,5 @@
+mod solana_account_address_curve_checker;
 mod solana_metadata_address_deriver;
 
+pub use solana_account_address_curve_checker::SolanaAccountAddressCurveChecker;
 pub use solana_metadata_address_deriver::SolanaMetadataAddressDeriver;
