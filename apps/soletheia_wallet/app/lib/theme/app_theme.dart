@@ -2,10 +2,31 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
+  static const _solanaPurple = Color(0xFF9945FF);
+  static const _solanaGreen = Color(0xFF14F195);
+
   static ThemeData get dark {
+    const variant = DynamicSchemeVariant.vibrant;
+    final purple = ColorScheme.fromSeed(
+      seedColor: _solanaPurple,
+      brightness: Brightness.dark,
+      dynamicSchemeVariant: variant,
+    );
     final base = ThemeData(
       brightness: Brightness.dark,
-      colorSchemeSeed: Colors.deepPurple,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: _solanaGreen,
+        brightness: Brightness.dark,
+        dynamicSchemeVariant: variant,
+        tertiary: purple.primary,
+        onTertiary: purple.onPrimary,
+        tertiaryContainer: purple.primaryContainer,
+        onTertiaryContainer: purple.onPrimaryContainer,
+        tertiaryFixed: purple.primaryFixed,
+        tertiaryFixedDim: purple.primaryFixedDim,
+        onTertiaryFixed: purple.onPrimaryFixed,
+        onTertiaryFixedVariant: purple.onPrimaryFixedVariant,
+      ),
       inputDecorationTheme: const InputDecorationThemeData(
         border: OutlineInputBorder(),
       ),
