@@ -2,8 +2,9 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../routing/root.dart';
 import '../../responsive.dart';
+import '../../routing/root.dart';
+import '../../routing/token_list.dart';
 import '../../token.dart';
 import 'mint_detail_tile.dart';
 import 'token_account_tile.dart';
@@ -39,6 +40,9 @@ class TokenHoldingDetail extends StatelessWidget {
                       ? tokenDisplayName(mint.address, info)
                       : symbol,
                   onReceive: () => const ReceiveRoute().goRelative(context),
+                  onSend: () => TokenSendRoute(
+                    mint: mint.address.value.toBase58(),
+                  ).push<void>(context),
                 ),
                 const SizedBox(height: _groupSpacing),
                 Semantics(

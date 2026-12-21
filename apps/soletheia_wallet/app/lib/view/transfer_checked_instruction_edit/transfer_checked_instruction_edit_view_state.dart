@@ -16,6 +16,7 @@ abstract class TransferCheckedInstructionEditViewState
   const factory TransferCheckedInstructionEditViewState({
     required AsyncValue<List<InstructionMint>> sources,
     TransferCheckedInstructionDraft? original,
+    TokenAccount? initialSource,
     MintAccountAddress? mint,
     TokenAccountAddress? source,
     required String destination,
@@ -38,10 +39,20 @@ abstract class TransferCheckedInstructionEditViewState
         .firstOrNull;
   }
 
+  TokenAccount? preferredSource(MintAccountAddress address) {
+    final accounts = sources.value
+        ?.where((item) => item.mint.address == address)
+        .firstOrNull
+        ?.accounts;
+    if (accounts == null) return null;
+    return accounts.where((item) => item.isAssociated).firstOrNull ??
+        accounts.firstOrNull;
+  }
+
   bool get hasChanges {
     final initial = original;
-    return mint != initial?.mint ||
-        source != initial?.source ||
+    return mint != (initial?.mint ?? initialSource?.mint) ||
+        source != (initial?.source ?? initialSource?.address) ||
         destination != (initial?.destination.value.toBase58() ?? '') ||
         amount != (initial?.amount.toDecimalString(initial.decimals) ?? '');
   }

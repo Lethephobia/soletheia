@@ -20,7 +20,10 @@ class TransferCheckedInstructionEditViewModel
   ProviderSubscription<AsyncValue<TransferCheckedDestination?>>? _destination;
 
   @override
-  TransferCheckedInstructionEditViewState? build(int? index) {
+  TransferCheckedInstructionEditViewState? build(
+    int? index, {
+    MintAccountAddress? initialMint,
+  }) {
     final draft = ref.watch(transactionCreationViewModelProvider).value;
     if (draft == null) return null;
     TransferCheckedInstructionDraft? original;
@@ -30,6 +33,19 @@ class TransferCheckedInstructionEditViewModel
       if (instruction is! TransferCheckedInstructionDraft) return null;
       original = instruction;
     }
+    TransferCheckedInstructionEditViewState preselect(
+      TransferCheckedInstructionEditViewState form,
+    ) {
+      if (initialMint == null || form.mint != null) return form;
+      final source = form.preferredSource(initialMint);
+      if (source == null) return form;
+      return form.copyWith(
+        initialSource: source,
+        mint: source.mint,
+        source: source.address,
+      );
+    }
+
     final planned = ref.listen(plannedTokenAccountsProvider(index), (_, next) {
       state = state?.copyWith(planned: next.value ?? const {});
     });
@@ -39,22 +55,21 @@ class TransferCheckedInstructionEditViewModel
     ) {
       final previous = state;
       if (previous == null) return;
-      final form = previous.copyWith(sources: next);
+      final form = preselect(previous.copyWith(sources: next));
       state = previous.selected?.mint.program == form.selected?.mint.program
           ? form
           : _watchDestination(form);
     });
-    return _watchDestination(
-      TransferCheckedInstructionEditViewState(
-        sources: sources.read(),
-        planned: planned.read().value ?? const {},
-        original: original,
-        mint: original?.mint,
-        source: original?.source,
-        destination: original?.destination.value.toBase58() ?? '',
-        amount: original?.amount.toDecimalString(original.decimals) ?? '',
-      ),
+    final form = TransferCheckedInstructionEditViewState(
+      sources: sources.read(),
+      planned: planned.read().value ?? const {},
+      original: original,
+      mint: original?.mint,
+      source: original?.source,
+      destination: original?.destination.value.toBase58() ?? '',
+      amount: original?.amount.toDecimalString(original.decimals) ?? '',
     );
+    return _watchDestination(preselect(form));
   }
 
   TransferCheckedInstructionEditViewState _watchDestination(
@@ -86,14 +101,8 @@ class TransferCheckedInstructionEditViewModel
   void selectMint(MintAccountAddress? address) {
     final form = state;
     if (form == null || address == null || address == form.mint) return;
-    final accounts = form.sources.value
-        ?.where((item) => item.mint.address == address)
-        .firstOrNull
-        ?.accounts;
-    if (accounts == null) return;
-    final source =
-        accounts.where((item) => item.isAssociated).firstOrNull ??
-        accounts.first;
+    final source = form.preferredSource(address);
+    if (source == null) return;
     _selectAccount(form, source);
   }
 

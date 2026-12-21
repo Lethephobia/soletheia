@@ -4,4 +4,5 @@ export 'router.dart'
         TokenListShellRoute,
         TokenListRoute,
         NftDetailRoute,
-        TokenHoldingDetailRoute;
+        TokenHoldingDetailRoute,
+        TokenSendRoute;

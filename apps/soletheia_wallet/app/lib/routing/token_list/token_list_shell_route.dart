@@ -38,6 +38,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
         ),
         _receiveRoute,
         TypedGoRoute<ScanRoute>(path: 'scan'),
+        TypedGoRoute<TokenSendRoute>(path: 'send'),
         _clusterSwitchRoute,
         _settingsShellRoute,
         _walletAccountListShellRoute,

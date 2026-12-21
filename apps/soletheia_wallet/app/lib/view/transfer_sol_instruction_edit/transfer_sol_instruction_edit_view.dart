@@ -11,9 +11,14 @@ import 'transfer_sol_destination_error.dart';
 import 'transfer_sol_instruction_edit_view_model.dart';
 
 class TransferSolInstructionEditView extends ConsumerWidget {
-  const TransferSolInstructionEditView({super.key, this.index});
+  const TransferSolInstructionEditView({
+    super.key,
+    this.index,
+    required this.onSaved,
+  });
 
   final int? index;
+  final VoidCallback onSaved;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,7 +36,7 @@ class TransferSolInstructionEditView extends ConsumerWidget {
       onPressed: form == null
           ? null
           : () {
-              if (model.save()) Navigator.of(context).pop();
+              if (model.save()) onSaved();
             },
       child: Text(
         index == null

@@ -19,9 +19,16 @@ class TransferCheckedInstructionEditRoute extends GoRouteData
 }
 
 class _TransferCheckedInstructionEditPage extends Page<void> {
-  const _TransferCheckedInstructionEditPage({required super.key, this.index});
+  const _TransferCheckedInstructionEditPage({
+    required super.key,
+    this.index,
+    this.initialMint,
+    this.onSaved,
+  });
 
   final int? index;
+  final MintAccountAddress? initialMint;
+  final VoidCallback? onSaved;
 
   @override
   Route<void> createRoute(BuildContext context) {
@@ -29,7 +36,11 @@ class _TransferCheckedInstructionEditPage extends Page<void> {
       context: context,
       settings: this,
       useSafeArea: false,
-      builder: (_) => TransferCheckedInstructionEditView(index: index),
+      builder: (context) => TransferCheckedInstructionEditView(
+        index: index,
+        initialMint: initialMint,
+        onSaved: onSaved ?? () => Navigator.of(context).pop(),
+      ),
     );
   }
 }

@@ -23,6 +23,8 @@ import 'package:soletheia/transaction/instruction_wallet_tile.dart';
 import 'package:soletheia/transaction/transaction_balance_changes.dart';
 import 'package:soletheia/transaction/transaction_wallet_address.dart';
 import 'package:soletheia/transaction/transfer_field_avatar.dart';
+import 'package:soletheia/view/token_holding_detail.dart';
+import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/transaction_creation.dart';
 import 'package:soletheia/view/transaction_creation/transaction_creation_view_model.dart';
 import 'package:soletheia/view/transaction_detail.dart';
@@ -471,7 +473,7 @@ void main() {
     );
   }
 
-  Future<void> openHistory(
+  Future<void> openTokens(
     WidgetTester tester,
     double width, {
     SolBalanceReader? solReader,
@@ -528,10 +530,215 @@ void main() {
       UncontrolledProviderScope(container: container, child: const App()),
     );
     expect(find.byType(TransactionCreationFab), findsNothing);
+  }
+
+  Future<void> openHistory(
+    WidgetTester tester,
+    double width, {
+    SolBalanceReader? solReader,
+    MintAccountReader? mintReader,
+    _Holdings? holdings,
+    AccountReader? accounts,
+  }) async {
+    await openTokens(
+      tester,
+      width,
+      solReader: solReader,
+      mintReader: mintReader,
+      holdings: holdings,
+      accounts: accounts,
+    );
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Receive'), findsNothing);
   }
+
+  for (final width in [390.0, 1200.0]) {
+    testWidgets('Send SOL opens the editor before creating a draft at $width', (
+      tester,
+    ) async {
+      final sol = _SolReader();
+      addTearDown(sol.changes.close);
+      await openTokens(tester, width, solReader: sol);
+      final router = container.read(routerProvider);
+      final send = find.descendant(
+        of: find.byType(SolBalanceCard),
+        matching: find.text('Send'),
+      );
+      final provider = transactionCreationViewModelProvider;
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.toString(), '/tokens/send');
+      expect(
+        find.byType(TransactionCreationView, skipOffstage: false),
+        findsNothing,
+      );
+      expectFixedAddress(tester, 'Source');
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, second.toBase58());
+      await tester.enterText(fields.last, '0.25');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.toString(), '/transactions/create');
+      expect(find.byType(TransactionCreationView), findsOneWidget);
+      expect(container.read(provider).requireValue!.instructions, [
+        InstructionDraft.transferSol(
+          source: first,
+          destination: second,
+          amount: TransferSolAmount.fixed(Lamports(BigInt.from(250000000))),
+        ),
+      ]);
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transfer SOL').hitTestable().last);
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.first, second.toBase58());
+      await tester.enterText(fields.last, '0.5');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, hasLength(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens');
+      expect(container.read(provider.exists), isFalse);
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, isEmpty);
+    });
+
+    testWidgets(
+      'Send token prefills its ATA and preserves both instructions at $width',
+      (tester) async {
+        final token = exampleToken();
+        final mint = token.mintAccount;
+        final holdings = _Holdings([
+          holding(20, TokenProgram.token2022, 6),
+          token,
+        ]);
+        addTearDown(holdings.changes.close);
+        final accounts = _ReviewAccounts(holdings.holdings);
+        await openTokens(tester, width, holdings: holdings, accounts: accounts);
+        final router = container.read(routerProvider);
+        final provider = transactionCreationViewModelProvider;
+        final ata = TokenAccountAddress(address(50));
+        final recipient = (second, mint.address, mint.program);
+        associatedAddressDeriver.addresses[recipient] = ata;
+        await tester.tap(find.text('Example token'));
+        await tester.pumpAndSettle();
+        final detail = router.state.uri;
+        final send = find.descendant(
+          of: find.byType(TokenHoldingDetailView),
+          matching: find.text('Send'),
+        );
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/tokens/send');
+        expect(router.state.uri.queryParameters, {
+          'mint': mint.address.value.toBase58(),
+        });
+        expect(
+          find.byType(TransactionCreationView, skipOffstage: false),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(DropdownMenuFormField<TokenAccountAddress>),
+            matching: find.text(token.accounts.last.address.value.toBase58()),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(
+          width < 600 ? find.byTooltip('Close') : find.text('Cancel'),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri, detail);
+        expect(find.text('Discard'), findsNothing);
+        expect(container.read(provider.exists), isFalse);
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.first, second.toBase58());
+        await tester.pumpAndSettle();
+        await tester.enterText(fields.last, '1.25');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.toString(), '/transactions/create');
+        expect(find.byType(TransactionCreationView), findsOneWidget);
+        expect(container.read(provider).requireValue!.instructions, [
+          InstructionDraft.createIdempotent(
+            funder: first,
+            wallet: second,
+            mint: mint.address,
+            tokenProgram: mint.program,
+          ),
+          InstructionDraft.transferChecked(
+            source: token.accounts.last.address,
+            mint: mint.address,
+            destination: ata,
+            tokenProgram: mint.program,
+            amount: TokenAmount(BigInt.from(125)),
+            decimals: mint.decimals,
+            authority: first,
+          ),
+        ]);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Discard'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri, detail);
+        expect(find.byType(TokenHoldingDetailView), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    'Send waits for the requested Mint and keeps the selected source on refresh',
+    (tester) async {
+      final token = holding(20, TokenProgram.token2022, 6);
+      final mint = token.mintAccount.address;
+      final holdings = _Holdings([exampleToken()]);
+      addTearDown(holdings.changes.close);
+      await openTokens(tester, 1200, holdings: holdings);
+      final router = container.read(routerProvider);
+      router.go('/tokens/send?mint=${mint.value.toBase58()}');
+      await tester.pumpAndSettle();
+      final field = find.byType(DropdownMenuFormField<TokenAccountAddress>);
+      expect(find.byType(TextFormField), findsNothing);
+      final other = token.accounts.first;
+      final ata = token.accounts.last;
+      holdings.changes.add([
+        token.copyWith(accounts: [other, ata.copyWith(frozen: true)]),
+      ]);
+      await tester.pumpAndSettle();
+      final selected = find.descendant(
+        of: field,
+        matching: find.text(other.address.value.toBase58()),
+      );
+      expect(selected, findsOneWidget);
+      expect(find.text('Token-2022'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).last, '1.25');
+      holdings.changes.add([token]);
+      await tester.pumpAndSettle();
+      expect(selected, findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '1.25'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens');
+      expect(
+        container.read(transactionCreationViewModelProvider.exists),
+        isFalse,
+      );
+    },
+  );
 
   testWidgets(
     'compact History starts a fresh draft for the selected fee payer',

@@ -1,6 +1,7 @@
 import 'package:application/account.dart' show AccountAddress;
 import 'package:application/network.dart';
 import 'package:application/program.dart';
+import 'package:application/token.dart' show MintAccountAddress;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +80,7 @@ part 'token_list/nft_detail_route.dart';
 part 'token_list/token_holding_detail_route.dart';
 part 'token_list/token_list_route.dart';
 part 'token_list/token_list_shell_route.dart';
+part 'token_list/token_send_route.dart';
 part 'transaction_history/transaction_detail_route.dart';
 part 'transaction_history/transaction_history_route.dart';
 part 'transaction_history/transaction_history_shell_route.dart';

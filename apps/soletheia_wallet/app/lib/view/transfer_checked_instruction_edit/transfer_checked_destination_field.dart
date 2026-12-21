@@ -1,3 +1,4 @@
+import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,13 +12,21 @@ import '../../transaction/transfer_field_progress_indicator.dart';
 import 'transfer_checked_instruction_edit_view_model.dart';
 
 class TransferCheckedDestinationField extends ConsumerWidget {
-  const TransferCheckedDestinationField({super.key, required this.index});
+  const TransferCheckedDestinationField({
+    super.key,
+    required this.index,
+    required this.initialMint,
+  });
 
   final int? index;
+  final MintAccountAddress? initialMint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = transferCheckedInstructionEditViewModelProvider(index);
+    final provider = transferCheckedInstructionEditViewModelProvider(
+      index,
+      initialMint: initialMint,
+    );
     final form = ref.watch(provider);
     final selected = form?.selected;
     final source = form?.sourceAccount;

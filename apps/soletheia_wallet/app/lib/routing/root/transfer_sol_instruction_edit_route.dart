@@ -16,9 +16,14 @@ class TransferSolInstructionEditRoute extends GoRouteData
 }
 
 class _TransferSolInstructionEditPage extends Page<void> {
-  const _TransferSolInstructionEditPage({required super.key, this.index});
+  const _TransferSolInstructionEditPage({
+    required super.key,
+    this.index,
+    this.onSaved,
+  });
 
   final int? index;
+  final VoidCallback? onSaved;
 
   @override
   Route<void> createRoute(BuildContext context) {
@@ -26,7 +31,10 @@ class _TransferSolInstructionEditPage extends Page<void> {
       context: context,
       settings: this,
       useSafeArea: false,
-      builder: (_) => TransferSolInstructionEditView(index: index),
+      builder: (context) => TransferSolInstructionEditView(
+        index: index,
+        onSaved: onSaved ?? () => Navigator.of(context).pop(),
+      ),
     );
   }
 }

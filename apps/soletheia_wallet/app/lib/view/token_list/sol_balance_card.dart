@@ -2,6 +2,7 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../routing/token_list.dart';
 import '../../token.dart';
 
 class SolBalanceCard extends StatelessWidget {
@@ -36,7 +37,10 @@ class SolBalanceCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: _actionRowSpacing),
-            TokenBalanceActions(asset: l10n.tokenSolUnit),
+            TokenBalanceActions(
+              asset: l10n.tokenSolUnit,
+              onSend: () => const TokenSendRoute().push<void>(context),
+            ),
           ],
         ),
       ),

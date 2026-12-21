@@ -763,7 +763,7 @@ void main() {
     expect(heights.last, greaterThan(heights.first));
   });
 
-  testWidgets('previews Send and Swap on the SOL card', (tester) async {
+  testWidgets('previews Swap on the SOL card', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -771,11 +771,9 @@ void main() {
       ),
     );
     expect(find.byIcon(Icons.more_vert), findsNothing);
-    for (final label in ['Send', 'Swap']) {
-      await tester.tap(find.widgetWithText(FilledButton, label));
-      await tester.pumpAndSettle();
-      expect(find.text('Preview: ${label.toLowerCase()} SOL'), findsOneWidget);
-    }
+    await tester.tap(find.widgetWithText(FilledButton, 'Swap'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preview: swap SOL'), findsOneWidget);
   });
 
   testWidgets('uses the selected foreground for the entire token row', (
@@ -875,7 +873,7 @@ void main() {
     },
   );
 
-  testWidgets('opens Receive and previews Send and Swap for a holding', (
+  testWidgets('opens Receive and previews Swap for a holding', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -926,15 +924,10 @@ void main() {
       expect(router.state.uri.path, '$path/receive');
       await tester.pageBack();
       await tester.pumpAndSettle();
-      for (final label in ['Send', 'Swap']) {
-        await tester.tap(action(label));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Preview: ${label.toLowerCase()} USDC'),
-          findsOneWidget,
-        );
-        expect(router.state.uri.path, path);
-      }
+      await tester.tap(action('Swap'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preview: swap USDC'), findsOneWidget);
+      expect(router.state.uri.path, path);
     }
   });
 

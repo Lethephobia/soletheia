@@ -13,13 +13,23 @@ import 'transfer_checked_destination_field.dart';
 import 'transfer_checked_instruction_edit_view_model.dart';
 
 class TransferCheckedInstructionEditView extends ConsumerWidget {
-  const TransferCheckedInstructionEditView({super.key, this.index});
+  const TransferCheckedInstructionEditView({
+    super.key,
+    this.index,
+    this.initialMint,
+    required this.onSaved,
+  });
 
   final int? index;
+  final MintAccountAddress? initialMint;
+  final VoidCallback onSaved;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = transferCheckedInstructionEditViewModelProvider(index);
+    final provider = transferCheckedInstructionEditViewModelProvider(
+      index,
+      initialMint: initialMint,
+    );
     final form = ref.watch(provider);
     final model = ref.read(provider.notifier);
     final l10n = AppLocalizations.of(context);
@@ -45,7 +55,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
       onPressed: source == null || form!.checkingDestination
           ? null
           : () {
-              if (model.save()) Navigator.of(context).pop();
+              if (model.save()) onSaved();
             },
       child: Text(
         index == null
@@ -165,6 +175,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
             TransferCheckedDestinationField(
               key: ValueKey(selected.mint.address.value),
               index: index,
+              initialMint: initialMint,
             ),
             TextFormField(
               key: ValueKey((selected.mint.address, 'amount')),
