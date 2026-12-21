@@ -17,30 +17,30 @@ class TransactionReviewLogs extends StatelessWidget {
     return Material(
       color: theme.colorScheme.surfaceContainerLowest,
       borderRadius: BorderRadius.circular(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: CopyValueButton(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 104),
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: DetailSelectionArea(
+                child: Text(
+                  text,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+            ),
+            CopyValueButton(
               value: text,
               copyTooltip: l10n.transactionLogsCopy,
               copiedMessage: l10n.transactionLogsCopied,
               copyFailureMessage: l10n.transactionLogsCopyFailure,
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: DetailSelectionArea(
-              child: Text(
-                text,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

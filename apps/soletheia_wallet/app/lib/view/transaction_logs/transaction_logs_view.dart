@@ -50,27 +50,30 @@ class TransactionLogsView extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   sliver: SliverPadding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 8),
+                    padding: const EdgeInsets.all(12),
                     sliver: SliverCrossAxisGroup(
                       slivers: [
                         SliverCrossAxisExpanded(
                           flex: 1,
-                          sliver: SliverPadding(
-                            padding: const EdgeInsets.only(top: 8),
-                            sliver: SliverList.builder(
-                              itemCount: logs.length,
-                              itemBuilder: (context, index) =>
-                                  Text(logs[index], style: style),
-                            ),
+                          sliver: SliverList.builder(
+                            itemCount: logs.length,
+                            itemBuilder: (context, index) =>
+                                Text(logs[index], style: style),
                           ),
                         ),
                         SliverConstrainedCrossAxis(
                           maxExtent: kMinInteractiveDimension,
                           sliver: SliverToBoxAdapter(
-                            child: IconButton(
-                              tooltip: l10n.transactionLogsCopy,
-                              icon: const Icon(Icons.copy),
-                              onPressed: () => _copy(context, logs),
+                            child: SizedBox(
+                              height: 80,
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: IconButton(
+                                  tooltip: l10n.transactionLogsCopy,
+                                  icon: const Icon(Icons.copy),
+                                  onPressed: () => _copy(context, logs),
+                                ),
+                              ),
                             ),
                           ),
                         ),

@@ -15,6 +15,7 @@ import 'package:soletheia/token/sol_avatar.dart';
 import 'package:soletheia/token/token_account_avatar.dart';
 import 'package:soletheia/token/token_amount_label.dart';
 import 'package:soletheia/token/token_avatar.dart';
+import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/token/token_field_label.dart';
 import 'package:soletheia/transaction/instruction_address_label.dart';
 import 'package:soletheia/transaction/instruction_dialog_title.dart';
@@ -848,6 +849,20 @@ void main() {
           if (width < 840) {
             expect(viewport.right, width);
             expect(viewport.right - heading.right, heading.left);
+            if (reviewing) {
+              final slot = find.text('Simulation slot');
+              expect(tester.getTopLeft(slot).dx, heading.left);
+              expect(
+                find.descendant(
+                  of: list,
+                  matching: find.ancestor(
+                    of: slot,
+                    matching: find.byType(Material),
+                  ),
+                ),
+                findsNothing,
+              );
+            }
           } else {
             expect(viewport.right - heading.right, 24);
             final side = tester.getRect(
@@ -861,12 +876,19 @@ void main() {
                   .first,
             );
             if (reviewing) {
-              final summary = tester.getRect(
-                find.byType(TransactionReviewSummary),
-              );
+              final panel = find
+                  .ancestor(
+                    of: find.byType(TransactionReviewSummary),
+                    matching: find.byType(Material),
+                  )
+                  .first;
               expect(side.left, viewport.right);
               expect(side.right, width);
-              expect(side.right - summary.right, heading.left);
+              expect(side.right - tester.getRect(panel).right, heading.left);
+              expect(
+                tester.getTopLeft(find.text('Simulation slot')),
+                tester.getTopLeft(panel) + const Offset(16, 16),
+              );
             } else {
               expect(side.left, viewport.right);
               expect(
@@ -892,7 +914,7 @@ void main() {
       for (final width in [390.0, 720.0, 840.0, 1600.0, 390.0]) {
         tester.view.physicalSize = Size(width, 500);
         await tester.pumpAndSettle();
-        expect(find.bySubtype<FilledButton>(), findsOneWidget);
+        expect(button, findsOneWidget);
         expect(tester.widget<FilledButton>(button).onPressed, isNull);
         final bounds = tester.getRect(button);
         expect(bounds.height, 56);
@@ -907,11 +929,11 @@ void main() {
           await tester.drag(find.byType(ListView), const Offset(0, 400));
           await tester.pumpAndSettle();
         } else {
-          expect(bounds.bottom, panel.bottom - 16);
-          expect(bounds.right, panel.right - 16);
+          expect(bounds.bottomRight, panel.bottomRight);
           expect(
             bounds.top,
-            tester.getBottomLeft(find.widgetWithText(ListTile, 'Logs')).dy + 24,
+            tester.getBottomLeft(find.byType(TransactionReviewSettings)).dy +
+                24,
           );
           await tester.ensureVisible(button);
           await tester.pumpAndSettle();
@@ -1026,8 +1048,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Review transaction'), findsOneWidget);
       expect(find.text('Simulation succeeded'), findsNothing);
-      expect(find.textContaining(' · Slot 102'), findsOneWidget);
-      expect(find.text('Network fee'), findsOneWidget);
+      expect(find.text('102'), findsOneWidget);
+      expect(find.text('Estimated network fee'), findsOneWidget);
       expect(find.text('5,000 lamports'), findsOneWidget);
       expect(find.text('Fee payer spends'), findsNothing);
       expect(find.text('Fee payer receives'), findsNothing);
@@ -1045,36 +1067,56 @@ void main() {
         matching: find.text('Logs'),
       );
       final instruction = find.byType(TransactionReviewInstructionTile);
-      expect(
-        tester.getTopLeft(instruction).dy,
-        greaterThan(tester.getBottomLeft(summary).dy),
-      );
-      for (final width in [900.0, 390.0]) {
+      for (final width in [900.0, 720.0, 390.0]) {
         tester.view.physicalSize = Size(width, 844);
         await tester.pumpAndSettle();
         expect(find.byType(TransactionReviewSettings), findsOneWidget);
-        final logsTile = find.widgetWithText(ListTile, 'Logs');
-        final tileBounds = tester.getRect(logsTile);
-        final heading = find.text('Simulation');
-        final contextLabel = find.textContaining(' · Slot 102');
-        expect(
-          tester.getBottomLeft(heading).dy,
-          lessThanOrEqualTo(tester.getTopLeft(contextLabel).dy),
+        final logsButton = find.ancestor(
+          of: logs,
+          matching: find.bySubtype<OutlinedButton>(),
+        );
+        final buttonBounds = tester.getRect(logsButton);
+        expect(find.text('Simulation'), findsNothing);
+        final slot = find.widgetWithText(TokenDetailField, 'Simulation slot');
+        final value = find.descendant(of: slot, matching: find.text('102'));
+        final cluster = find.descendant(
+          of: slot,
+          matching: find.text('Mainnet'),
         );
         expect(
-          tester.getBottomLeft(contextLabel).dy,
-          lessThan(tester.getTopLeft(find.text('Network fee')).dy),
+          tester.getBottomLeft(value).dy,
+          lessThanOrEqualTo(tester.getTopLeft(cluster).dy),
         );
-        expect(tester.widget<ListTile>(logsTile).subtitle, isNull);
         expect(
-          find.descendant(of: logsTile, matching: find.byIcon(Icons.terminal)),
+          tester.getBottomLeft(slot).dy,
+          lessThan(tester.getTopLeft(find.text('Estimated network fee')).dy),
+        );
+        expect(
+          find.text('Simulated loaded accounts data size'),
           findsOneWidget,
         );
-        expect(tileBounds.top, tester.getBottomLeft(settings).dy + 16);
+        final details = tester
+            .getRect(value)
+            .expandToInclude(tester.getRect(cluster));
+        expect(buttonBounds.center.dy, closeTo(details.center.dy, 0.01));
+        expect(buttonBounds.left, closeTo(details.right + 16, 0.01));
+        expect(
+          find.descendant(
+            of: logsButton,
+            matching: find.byIcon(Icons.terminal),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getTopLeft(slot), tester.getTopLeft(summary));
         if (width < 840) {
+          final accounts = find.byType(TransactionReviewAccountTile);
           expect(
-            tileBounds.bottom,
-            lessThan(tester.getTopLeft(find.text('Instructions')).dy),
+            tester.getTopLeft(accounts.first).dy,
+            greaterThan(tester.getBottomLeft(instruction).dy),
+          );
+          expect(
+            tester.getTopLeft(summary).dy,
+            tester.getBottomLeft(accounts.last).dy + 24,
           );
         } else {
           expect(
@@ -1211,18 +1253,26 @@ void main() {
         await tester.tap(logs);
         await tester.pumpAndSettle();
         final logsDialog = find.widgetWithText(AlertDialog, 'Simulation logs');
-        expect(
-          find.descendant(
-            of: logsDialog,
-            matching: find.text('Simulation log 2'),
-          ),
-          findsOneWidget,
+        final line = find.descendant(
+          of: logsDialog,
+          matching: find.text('Simulation log 2'),
         );
-        expect(tester.getRect(logsTile), tileBounds);
+        final copy = find.ancestor(
+          of: find.byTooltip('Copy logs'),
+          matching: find.byType(IconButton),
+        );
+        final logSurface = find
+            .ancestor(of: line, matching: find.byType(Material))
+            .first;
+        final bounds = tester.getRect(logSurface).deflate(12);
+        expect(tester.getTopLeft(line), bounds.topLeft);
+        expect(tester.getTopRight(copy), bounds.topRight);
+        expect(tester.getSize(logSurface).height, 104);
+        expect(tester.getRect(logsButton), buttonBounds);
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
         expect(logsDialog, findsNothing);
-        expect(tester.getRect(logsTile), tileBounds);
+        expect(tester.getRect(logsButton), buttonBounds);
         expect(find.text('Simulation log 2'), findsNothing);
         if (width < 840) {
           await tester.ensureVisible(find.text(second.toBase58()));
@@ -1238,7 +1288,7 @@ void main() {
         );
         final computeUnits = find.descendant(
           of: settings,
-          matching: find.text('Compute units'),
+          matching: find.text('Simulated compute units'),
         );
         expect(
           find.ancestor(
@@ -1282,10 +1332,15 @@ void main() {
       simulator.logs = [];
       await tester.tap(find.text('Review'));
       await tester.pumpAndSettle();
-      expect(find.text('Simulation'), findsOneWidget);
-      expect(find.textContaining(' · Slot 102'), findsOneWidget);
+      expect(find.text('Simulation slot'), findsOneWidget);
+      expect(find.text('Mainnet'), findsOneWidget);
+      expect(find.text('102'), findsOneWidget);
       expect(find.text('Logs'), findsNothing);
-      expect(find.text('Compute units'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Simulation slot')).dy,
+        tester.getTopLeft(find.byType(TransactionReviewSummary)).dy,
+      );
+      expect(find.text('Simulated compute units'), findsOneWidget);
     },
   );
 
@@ -1300,11 +1355,21 @@ void main() {
     await tester.tap(find.text('Logs'));
     await tester.pumpAndSettle();
     final content = find.text(lines.join('\n'));
-    final surface = tester.widget<Material>(
-      find.ancestor(of: content, matching: find.byType(Material)).first,
+    final surface = find
+        .ancestor(of: content, matching: find.byType(Material))
+        .first;
+    final copy = find.ancestor(
+      of: find.byTooltip('Copy logs'),
+      matching: find.byType(IconButton),
     );
+    final bounds = tester.getRect(surface);
+    final logBounds = tester.getRect(content);
+    expect(logBounds.topLeft, bounds.deflate(12).topLeft);
+    expect(logBounds.bottom, bounds.bottom - 12);
+    expect(tester.getTopRight(copy), bounds.deflate(12).topRight);
+    expect(logBounds.right, lessThanOrEqualTo(tester.getTopLeft(copy).dx));
     expect(
-      surface.color,
+      tester.widget<Material>(surface).color,
       Theme.of(tester.element(content)).colorScheme.surfaceContainerLowest,
     );
     String? copied;
@@ -1318,7 +1383,7 @@ void main() {
     addTearDown(
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
-    await tester.tap(find.byTooltip('Copy logs'));
+    await tester.tap(copy);
     await tester.pumpAndSettle();
     expect(copied, lines.join('\n'));
     expect(find.text('Logs copied.'), findsOneWidget);
@@ -2436,7 +2501,7 @@ void main() {
 
       await tester.tap(find.text('Review'));
       await tester.pumpAndSettle();
-      expect(find.textContaining(' · Slot 102'), findsOneWidget);
+      expect(find.text('102'), findsOneWidget);
       final reviewed = find.byType(TransactionReviewInstructionTile);
       expect(reviewed, findsNWidgets(3));
       expectInstructionAvatars(tester, reviewed.first, [
@@ -2454,15 +2519,7 @@ void main() {
         findsNWidgets(3),
       );
       final rows = find.byType(TransactionReviewAccountTile);
-      await tester.scrollUntilVisible(
-        find.text('Accounts'),
-        160,
-        scrollable: find.descendant(
-          of: find.byType(ListView),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await tester.pumpAndSettle();
+      expect(find.text('Accounts').hitTestable(), findsOneWidget);
       expect(rows, findsNWidgets(2));
       final colors = Theme.of(tester.element(rows.first)).colorScheme;
       for (final row in [rows.first, rows.last]) {

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:clock/clock.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderParagraph, RenderSliver;
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -673,6 +673,7 @@ void main() {
             'child exit',
             'parent exit',
             'other output',
+            'final output',
           ],
           ranges: const {
             (0, null): InstructionLogRange(start: 0, end: 4),
@@ -709,13 +710,31 @@ void main() {
         await tester.tap(logsButton);
         await tester.pumpAndSettle();
         final title = find.text('Program logs');
-        final copy = find.byTooltip('Copy logs');
+        final copy = find.ancestor(
+          of: find.byTooltip('Copy logs'),
+          matching: find.byType(IconButton),
+        );
+        final lines = expectedText.split('\n');
+        final first = tester.getRect(find.text(lines.first));
+        final last = tester.getRect(find.text(lines.last));
+        final surface = tester.renderObject<RenderSliver>(
+          find.ancestor(
+            of: find.text(lines.first),
+            matching: find.byType(DecoratedSliver),
+          ),
+        );
+        final button = tester.getRect(copy);
+        expect(button.top, first.top);
+        expect(
+          surface.geometry!.scrollExtent,
+          lines.length > 5 ? last.bottom - first.top + 24 : 104,
+        );
         final pane = find
             .ancestor(of: title, matching: find.byType(Scaffold))
             .first;
         expect(
-          tester.getRect(copy).right,
-          closeTo(tester.getRect(pane).right - 20, 1),
+          button.right,
+          closeTo(tester.getRect(pane).right - 28, 1),
         );
         await tester.tap(copy);
         await tester.pump();
@@ -731,7 +750,7 @@ void main() {
       }
 
       await openLogs(
-        'parent entry\nchild entry\nchild exit\nparent exit\nother output',
+        'parent entry\nchild entry\nchild exit\nparent exit\nother output\nfinal output',
       );
       expect(find.text('parent entry'), findsOneWidget);
       expect(find.text('other output'), findsOneWidget);

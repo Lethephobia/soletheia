@@ -65,7 +65,6 @@ class _TransactionReviewViewState extends ConsumerState<TransactionReviewView> {
                 primary: false,
                 padding: layout.instructionsPadding,
                 children: [
-                  if (!layout.split) ...[summary, const SizedBox(height: 24)],
                   Text(
                     l10n.transactionCreationInstructions,
                     style: heading,
@@ -88,6 +87,7 @@ class _TransactionReviewViewState extends ConsumerState<TransactionReviewView> {
                       isLast: position == accounts.length - 1,
                     ),
                   ],
+                  if (!layout.split) ...[const SizedBox(height: 24), summary],
                 ],
               );
               if (!layout.split) {
@@ -115,7 +115,14 @@ class _TransactionReviewViewState extends ConsumerState<TransactionReviewView> {
                     child: SingleChildScrollView(
                       primary: false,
                       padding: layout.summaryPadding,
-                      child: summary,
+                      child: Material(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: summary,
+                        ),
+                      ),
                     ),
                   ),
                 ],
