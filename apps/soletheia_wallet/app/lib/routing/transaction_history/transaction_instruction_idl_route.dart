@@ -44,7 +44,6 @@ const _transactionInstructionIdlRoute =
     TypedRelativeGoRoute<TransactionInstructionIdlRoute>(
       path: 'program/:programId/idl/instructions/:entry',
       routes: [
-        _transactionInstructionIdlJsonRoute,
         _clusterSwitchRoute,
         _settingsShellRoute,
         _walletAccountListShellRoute,

@@ -14,7 +14,6 @@ class ProgramIdlJsonView extends ConsumerWidget {
   const ProgramIdlJsonView({
     super.key,
     required this.programId,
-    this.isFullscreen = false,
   });
 
   static const _padding = EdgeInsets.all(16);
@@ -22,7 +21,6 @@ class ProgramIdlJsonView extends ConsumerWidget {
   static const _contentPadding = EdgeInsetsDirectional.fromSTEB(12, 4, 4, 8);
   static const _textPadding = EdgeInsets.only(top: 8);
   final String programId;
-  final bool isFullscreen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,21 +33,7 @@ class ProgramIdlJsonView extends ConsumerWidget {
       AsyncData(value: final idl?) ||
       AsyncError(value: final idl?) => _document(context, ref, idl.json),
     };
-    if (!isFullscreen) {
-      return ProgramIdlScaffold(title: l10n.programIdlJson, body: body);
-    }
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.programIdlJson)),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (result.hasError)
-              LinearProgressIndicator(semanticsLabel: l10n.programIdlRetrying),
-            Expanded(child: body),
-          ],
-        ),
-      ),
-    );
+    return ProgramIdlScaffold(title: l10n.programIdlJson, body: body);
   }
 
   Widget _document(
