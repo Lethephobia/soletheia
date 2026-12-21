@@ -791,8 +791,6 @@
   "@programIdlReferenceOverview": {"description": "Button above the IDL search bar that opens the program overview."},
   "programIdlReferenceJson": "JSON",
   "@programIdlReferenceJson": {"description": "Button above the IDL search bar that opens the interface document as JSON."},
-  "programIdlViewJson": "View JSON",
-  "@programIdlViewJson": {"description": "Action opening the original interface document."},
   "programIdlSearch": "Search reference",
   "@programIdlSearch": {"description": "Search hint for filtering definitions by name, documentation or error code."},
   "programIdlSearchFor": "Search for “{query}”",

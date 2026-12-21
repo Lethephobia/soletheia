@@ -1295,7 +1295,15 @@ void main() {
         expect(find.byType(ProgramIdlDetailView), findsOneWidget);
         expect(find.text('Arguments'), findsOneWidget);
         expect(find.text('count'), findsOneWidget);
-        await tester.tap(find.byTooltip('View JSON'));
+        expect(find.byTooltip('View JSON'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(ProgramIdlDetailView),
+            matching: find.widgetWithIcon(IconButton, Icons.data_object),
+          ),
+          findsNothing,
+        );
+        router.go('${uri.path}/json');
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(router.state.uri.path, '${uri.path}/json');
