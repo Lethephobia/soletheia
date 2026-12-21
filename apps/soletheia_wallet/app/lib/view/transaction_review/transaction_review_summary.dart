@@ -2,7 +2,9 @@ import 'package:application/network.dart';
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../clipboard.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_detail_field.dart';
 import 'transaction_review_logs_button.dart';
@@ -13,11 +15,15 @@ class TransactionReviewSummary extends StatelessWidget {
     super.key,
     required this.review,
     required this.cluster,
+    required this.canOpenLogs,
+    this.signature,
     this.action,
   });
 
   final TransactionReview review;
   final Cluster cluster;
+  final bool canOpenLogs;
+  final TransactionSignature? signature;
   final Widget? action;
 
   @override
@@ -62,7 +68,7 @@ class TransactionReviewSummary extends StatelessWidget {
                 ),
               ),
               if (simulation.logs case final logs? when logs.isNotEmpty)
-                TransactionReviewLogsButton(logs: logs),
+                TransactionReviewLogsButton(logs: logs, enabled: canOpenLogs),
             ],
           ),
         ),
@@ -84,6 +90,18 @@ class TransactionReviewSummary extends StatelessWidget {
             ),
           ),
         TransactionReviewSettings(review: review),
+        if (signature case final id?)
+          TokenDetailField(
+            label: l10n.transactionDetailIdSignature,
+            value: DetailSelectionArea(
+              child: CopyableValue(
+                value: id.toBase58(),
+                copyFailureMessage: l10n.transactionDetailCopySignatureFailure,
+                copyTooltip: l10n.transactionDetailCopySignature,
+                copiedMessage: l10n.transactionDetailSignatureCopied,
+              ),
+            ),
+          ),
         if (action case final button?)
           Padding(
             padding: const EdgeInsets.only(top: 8),

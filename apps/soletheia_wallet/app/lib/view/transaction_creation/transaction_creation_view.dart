@@ -30,16 +30,18 @@ class TransactionCreationView extends ConsumerWidget {
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      switch (next) {
-        case AsyncData(value: _?):
-          await const TransactionReviewRoute().push<void>(context);
-        case AsyncError(:final error):
-          await showDialog<void>(
-            context: context,
-            builder: (context) => TransactionReviewFailureDialog(error: error),
-          );
-        case AsyncLoading() || AsyncData(value: null):
-          return;
+      final failure = switch (next) {
+        AsyncData(value: _?) =>
+          await const TransactionReviewRoute()
+              .push<TransactionReviewerException>(context),
+        AsyncError(:final error) => error,
+        AsyncLoading() || AsyncData(value: null) => null,
+      };
+      if (failure != null && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => TransactionReviewFailureDialog(error: failure),
+        );
       }
       if (context.mounted) reviewModel.reset();
     });

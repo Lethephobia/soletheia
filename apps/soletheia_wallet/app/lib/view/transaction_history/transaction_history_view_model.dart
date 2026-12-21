@@ -21,7 +21,11 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
           if (next case AsyncData(:final value)
               when oldBoundary != null && value.endCursor != oldBoundary) {
             // A fork replaced the boundary used by the older pages.
-            state = TransactionHistoryViewState(latest: next);
+            state = state.copyWith(
+              latest: next,
+              older: null,
+              isLoadingOlder: false,
+            );
           } else {
             state = state.copyWith(latest: next);
           }
@@ -44,6 +48,17 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
           latest: AsyncError(error, stackTrace),
         );
     }
+  }
+
+  // A signature notification can precede both getSignaturesForAddress and
+  // getTransaction. Keep its outcome without inventing a history row or slot.
+  void recordSubmission(
+    TransactionSignature signature,
+    TransactionConfirmation confirmation,
+  ) {
+    state = state.copyWith(
+      lastSubmission: (signature: signature, confirmation: confirmation),
+    );
   }
 
   Future<void> loadOlder() async {

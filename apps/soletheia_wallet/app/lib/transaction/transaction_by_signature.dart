@@ -16,7 +16,7 @@ Stream<Transaction?> transactionBySignature(
   WalletAccountNetworkQuery query,
   TransactionSignature signature,
   // Reopen the detail only if a fork changes the execution slot.
-  Slot slot,
+  Slot? slot,
 ) {
   final current = ref
       .watch(currentWalletAccountNetworkQueryProvider)

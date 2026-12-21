@@ -17,12 +17,18 @@ import 'transaction_review_instruction_dialog.dart';
 class TransactionReviewInstructionTile extends ConsumerWidget {
   const TransactionReviewInstructionTile({
     super.key,
+    required this.enabled,
     required this.index,
+    required this.isLast,
     required this.instruction,
     required this.tokenOwners,
   });
 
+  static const _outerCorner = Radius.circular(16);
+
+  final bool enabled;
   final int index;
+  final bool isLast;
   final InstructionDraft instruction;
   final Map<(MintAccountAddress, TokenAccountAddress), AccountAddress>
   tokenOwners;
@@ -153,6 +159,12 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
     );
     return Card(
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: index == 0 ? _outerCorner : Radius.zero,
+          bottom: isLast ? _outerCorner : Radius.zero,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -215,16 +227,18 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
             },
           ),
         },
-        onTap: () {
-          showDialog<void>(
-            context: context,
-            builder: (context) => TransactionReviewInstructionDialog(
-              index: index,
-              instruction: instruction,
-              tokenOwners: tokenOwners,
-            ),
-          );
-        },
+        onTap: !enabled
+            ? null
+            : () {
+                showDialog<void>(
+                  context: context,
+                  builder: (context) => TransactionReviewInstructionDialog(
+                    index: index,
+                    instruction: instruction,
+                    tokenOwners: tokenOwners,
+                  ),
+                );
+              },
       ),
     );
   }

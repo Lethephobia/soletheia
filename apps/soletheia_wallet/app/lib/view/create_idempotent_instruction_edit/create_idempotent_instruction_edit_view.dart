@@ -10,6 +10,7 @@ import '../../transaction/instruction_dialog_title.dart';
 import '../../transaction/instruction_wallet_field.dart';
 import '../../transaction/transaction_wallet_address.dart';
 import '../../transaction/transfer_field_avatar.dart';
+import '../../transaction/transfer_field_progress_indicator.dart';
 import 'create_idempotent_associated_token_account.dart';
 import 'create_idempotent_instruction_edit_view_model.dart';
 import 'create_idempotent_mint_field.dart';
@@ -98,12 +99,10 @@ class CreateIdempotentInstructionEditView extends ConsumerWidget {
                   AsyncData(value: final item?) => TransferFieldAvatar(
                     child: TokenAvatar(item.info),
                   ),
-                  AsyncLoading() || AsyncError() => Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: CircularProgressIndicator(
-                      semanticsLabel:
-                          l10n.createIdempotentInstructionCheckingMint,
-                    ),
+                  AsyncLoading() ||
+                  AsyncError() => TransferFieldProgressIndicator(
+                    semanticsLabel:
+                        l10n.createIdempotentInstructionCheckingMint,
                   ),
                   AsyncData() || null => null,
                 },

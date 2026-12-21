@@ -7,6 +7,7 @@ import '../../token/token_account_avatar.dart';
 import '../../transaction/instruction_wallet_field.dart';
 import '../../transaction/transaction_wallet_address.dart';
 import '../../transaction/transfer_field_avatar.dart';
+import '../../transaction/transfer_field_progress_indicator.dart';
 import 'transfer_checked_instruction_edit_view_model.dart';
 
 class TransferCheckedDestinationField extends ConsumerWidget {
@@ -58,9 +59,9 @@ class TransferCheckedDestinationField extends ConsumerWidget {
           clearTooltip: l10n.transferInstructionClearDestination,
           error: error,
           prefixIcon: switch (destination) {
-            _ when form.checkingDestination => const Padding(
-              padding: EdgeInsets.all(12),
-              child: CircularProgressIndicator(),
+            _ when form.checkingDestination => TransferFieldProgressIndicator(
+              semanticsLabel:
+                  l10n.transferCheckedInstructionCheckingDestination,
             ),
             ResolvedTransferCheckedDestination(
               fromOwner: false,

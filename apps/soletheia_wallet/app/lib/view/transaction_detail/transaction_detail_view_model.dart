@@ -19,14 +19,18 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
   @override
   AsyncValue<TransactionDetailViewState?> build(String signature) {
     final history = ref.watch(transactionHistoryViewModelProvider);
-    if (!history.latest.hasValue) {
-      return history.latest.whenData((_) => null);
-    }
     final TransactionSignature selected;
     try {
       selected = TransactionSignature.fromBase58(signature);
     } on TransactionSignatureException {
       return const AsyncData(null);
+    }
+    final submission = history.lastSubmission;
+    final submitted = submission?.signature == selected
+        ? submission?.confirmation
+        : null;
+    if (submitted == null && !history.latest.hasValue) {
+      return history.latest.whenData((_) => null);
     }
     var entry = history.entries
         .where((entry) => entry.signature == selected)
@@ -35,35 +39,59 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
         .watch(currentWalletAccountNetworkQueryProvider)
         .asData
         ?.value;
-    if (entry == null || query == null) return const AsyncData(null);
-    final current = entry.confirmationStatus;
-    if (current != TransactionConfirmationStatus.finalized) {
-      final provider = transactionConfirmationBySignatureProvider(
-        query,
-        selected,
-      );
-      final confirmation = ref.watch(provider).value;
-      if (confirmation case TransactionConfirmation(
-        :final confirmationStatus?,
-      )) {
-        // A lagging status endpoint must not downgrade confirmed history.
-        if (current == null || confirmationStatus.index > current.index) {
-          final slot = confirmation.slot ?? entry.slot;
-          final sameSlot = slot == entry.slot;
-          entry = entry.copyWith(
-            confirmationStatus: confirmationStatus,
-            slot: slot,
-            err: confirmation.err,
-            blockTime: sameSlot ? entry.blockTime : null,
-            transactionIndex: sameSlot ? entry.transactionIndex : null,
-          );
-        }
+    if (query == null || (entry == null && submitted == null)) {
+      return const AsyncData(null);
+    }
+    // Use the confirmation received in Review until the history catches up.
+    var confirmation = submitted;
+    if (entry?.confirmationStatus != TransactionConfirmationStatus.finalized &&
+        submitted?.confirmationStatus !=
+            TransactionConfirmationStatus.finalized) {
+      final live = ref
+          .watch(transactionConfirmationBySignatureProvider(query, selected))
+          .value;
+      if (live?.confirmationStatus case final status?
+          when status.index >= (submitted?.confirmationStatus?.index ?? 0)) {
+        confirmation = live;
+      }
+    }
+    final current = entry?.confirmationStatus;
+    if (confirmation case TransactionConfirmation(:final confirmationStatus?)
+        when current == null || confirmationStatus.index > current.index) {
+      final slot = confirmation.slot ?? entry?.slot;
+      if (slot != null) {
+        final sameSlot = entry?.slot == slot;
+        entry = TransactionHistoryEntry(
+          signature: selected,
+          slot: slot,
+          confirmationStatus: confirmationStatus,
+          err: confirmation.err,
+          memo: entry?.memo,
+          blockTime: sameSlot ? entry?.blockTime : null,
+          transactionIndex: sameSlot ? entry?.transactionIndex : null,
+        );
       }
     }
     final result = ref.watch(
-      transactionBySignatureProvider(query, selected, entry.slot),
+      transactionBySignatureProvider(query, selected, entry?.slot),
     );
     final transaction = result.asData?.value;
+    if (entry == null) {
+      // The submitted transaction can be confirmed before the history stream
+      // catches up. getTransaction uses confirmed commitment.
+      if (transaction == null) return result.whenData((_) => null);
+      if (transaction.signature != selected ||
+          transaction.feePayer.pubkey != query.address) {
+        return const AsyncData(null);
+      }
+      entry = TransactionHistoryEntry(
+        signature: selected,
+        slot: transaction.slot,
+        blockTime: transaction.blockTime,
+        confirmationStatus: confirmation?.confirmationStatus,
+        err: transaction.meta?.err ?? confirmation?.err,
+      );
+    }
     return AsyncData(
       TransactionDetailViewState(
         entry: entry,

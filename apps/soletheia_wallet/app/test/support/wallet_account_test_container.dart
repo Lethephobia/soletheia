@@ -212,6 +212,9 @@ Future<ProviderContainer> walletAccountTestContainer({
   BlockhashReader? blockhashReader,
   TransactionBuilder? transactionBuilder,
   TransactionSimulator? transactionSimulator,
+  TransactionSigner? transactionSigner,
+  TransactionSender? transactionSender,
+  TransactionSubmissionTracker? submissionTracker,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
   AccountAddressCurveChecker? accountAddressCurveChecker,
@@ -289,6 +292,14 @@ Future<ProviderContainer> walletAccountTestContainer({
         blockhashReaderProvider.overrideWithValue(blockhashReader),
       if (transactionBuilder != null)
         transactionBuilderProvider.overrideWithValue(transactionBuilder),
+      if (transactionSigner != null)
+        transactionSignerProvider.overrideWithValue(transactionSigner),
+      if (transactionSender != null)
+        transactionSenderProvider.overrideWithValue(transactionSender),
+      if (submissionTracker != null)
+        transactionSubmissionTrackerProvider.overrideWithValue(
+          submissionTracker,
+        ),
       if (transactionSimulator != null)
         transactionSimulatorProvider.overrideWithValue(transactionSimulator),
       transactionConfirmationReaderProvider.overrideWithValue(

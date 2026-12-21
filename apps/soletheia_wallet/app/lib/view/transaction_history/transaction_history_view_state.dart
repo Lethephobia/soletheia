@@ -11,6 +11,8 @@ abstract class TransactionHistoryViewState with _$TransactionHistoryViewState {
   const factory TransactionHistoryViewState({
     required AsyncValue<TransactionHistoryWindow> latest,
     TransactionHistoryWindow? older,
+    ({TransactionSignature signature, TransactionConfirmation confirmation})?
+    lastSubmission,
     @Default(false) bool isLoadingOlder,
   }) = _TransactionHistoryViewState;
 

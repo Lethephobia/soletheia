@@ -16,6 +16,8 @@ export 'transaction/transaction_sender.dart';
 export 'transaction/transaction_signer.dart';
 export 'transaction/transaction_simulator.dart';
 export 'transaction/transaction_submission_tracker.dart';
+export 'transaction/transaction_submitter.dart';
 export 'transaction/transaction_wallet_address.dart';
 export 'transaction/transfer_destination_history_repository.dart';
 export 'transaction/transfer_field_avatar.dart';
+export 'transaction/transfer_field_progress_indicator.dart';

@@ -25,6 +25,7 @@ import 'package:soletheia/transaction/transaction_wallet_address.dart';
 import 'package:soletheia/transaction/transfer_field_avatar.dart';
 import 'package:soletheia/view/transaction_creation.dart';
 import 'package:soletheia/view/transaction_creation/transaction_creation_view_model.dart';
+import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_review.dart';
 import 'package:soletheia/view/transaction_review/transaction_review_account_tile.dart';
 import 'package:soletheia/view/transaction_review/transaction_review_instruction_dialog.dart';
@@ -113,13 +114,95 @@ class _ReviewSimulator implements TransactionSimulator {
   }
 }
 
+class _Signer implements TransactionSigner {
+  final requests = <List<AccountAddress>>[];
+  TransactionSignerException? error;
+
+  @override
+  Future<TransactionSigningResult> sign({
+    required SignableTransaction transaction,
+    required List<AccountAddress> signers,
+  }) async {
+    requests.add(signers);
+    if (error case final failure?) throw failure;
+    return TransactionSigningResult.signed(
+      SignedTransaction(transaction.bytes),
+    );
+  }
+}
+
+class _Sender implements TransactionSender {
+  final signature = TransactionSignature(Uint8List(64)..first = 42);
+  final transactions = <SignedTransaction>[];
+  TransactionSenderException? error;
+
+  @override
+  Future<TransactionSignature> send(
+    SignedTransaction transaction, {
+    required Slot minContextSlot,
+  }) async {
+    transactions.add(transaction);
+    if (error case final failure?) throw failure;
+    return signature;
+  }
+}
+
+class _SubmittedTransactionReader implements TransactionReader {
+  _SubmittedTransactionReader(this.payer);
+
+  final AccountAddress payer;
+  final signatures = <TransactionSignature>[];
+
+  @override
+  Stream<Transaction?> watchBySignature(TransactionSignature signature) {
+    return fetchBySignature(signature).asStream();
+  }
+
+  @override
+  Future<Transaction?> fetchBySignature(TransactionSignature signature) async {
+    signatures.add(signature);
+    return Transaction(
+      version: TransactionVersion.v1,
+      slot: Slot(105),
+      blockTime: null,
+      signatures: [signature],
+      accounts: [
+        TransactionAccount(
+          pubkey: payer,
+          signer: true,
+          writable: true,
+          source: TransactionAccountSource.transaction,
+        ),
+      ],
+      instructions: [],
+      meta: null,
+    );
+  }
+}
+
+class _Tracker implements TransactionSubmissionTracker {
+  final requests = <(TransactionSignature, BlockHeight)>[];
+  final updates = StreamController<TransactionSubmissionStatus>.broadcast();
+
+  @override
+  Stream<TransactionSubmissionStatus> watch(
+    TransactionSignature signature, {
+    required BlockHeight lastValidBlockHeight,
+  }) {
+    requests.add((signature, lastValidBlockHeight));
+    return updates.stream;
+  }
+}
+
 class _ReviewAccounts extends TestChainAccounts {
   _ReviewAccounts(super.holdings);
 
   final batches = <Set<AccountAddress>>[];
+  Completer<void>? pending;
 
   @override
   Stream<Account?> watchByAddress(AccountAddress address) async* {
+    if (pending case final request?) await request.future;
     yield accounts[address];
   }
 
@@ -239,6 +322,10 @@ void main() {
   late _ReviewBlockhashReader blockhashReader;
   late _ReviewBuilder builder;
   late _ReviewSimulator simulator;
+  late _Signer signer;
+  late _Sender sender;
+  late _Tracker tracker;
+  late _SubmittedTransactionReader submittedReader;
 
   AccountAddress address(int n) => AccountAddress(Uint8List(32)..last = n);
   FungibleTokenHolding holding(int id, TokenProgram program, int decimals) {
@@ -349,6 +436,41 @@ void main() {
     expect(tester.getTopLeft(value).dx, tester.getTopRight(avatar).dx + 16);
   }
 
+  Future<void> expectFieldProgress(
+    WidgetTester tester,
+    Finder field,
+    String label,
+    VoidCallback resolve,
+  ) async {
+    await tester.pump();
+    final progress = find.descendant(
+      of: field,
+      matching: find.byType(CircularProgressIndicator),
+    );
+    final spinner = tester.widget<CircularProgressIndicator>(progress);
+    expect(spinner.strokeWidth, 2);
+    expect(spinner.semanticsLabel, label);
+    expect(tester.getSize(progress), const Size.square(20));
+    final center = tester.getCenter(progress) - tester.getTopLeft(field);
+    final input = find.descendant(
+      of: field,
+      matching: find.byType(EditableText),
+    );
+    final textInset = tester.getTopLeft(input).dx - tester.getTopLeft(field).dx;
+    resolve();
+    await tester.pumpAndSettle();
+    expect(progress, findsNothing);
+    final avatar = find.descendant(
+      of: field,
+      matching: find.byType(TransferFieldAvatar),
+    );
+    expect(tester.getCenter(avatar) - tester.getTopLeft(field), center);
+    expect(
+      tester.getTopLeft(input).dx - tester.getTopLeft(field).dx,
+      textInset,
+    );
+  }
+
   Future<void> openHistory(
     WidgetTester tester,
     double width, {
@@ -374,10 +496,19 @@ void main() {
     blockhashReader = _ReviewBlockhashReader();
     builder = _ReviewBuilder();
     simulator = _ReviewSimulator();
+    signer = _Signer();
+    sender = _Sender();
+    submittedReader = _SubmittedTransactionReader(first);
+    tracker = _Tracker();
+    addTearDown(tracker.updates.close);
     container = await walletAccountTestContainer(
       blockhashReader: blockhashReader,
       transactionBuilder: builder,
       transactionSimulator: simulator,
+      transactionSigner: signer,
+      transactionSender: sender,
+      submissionTracker: tracker,
+      transactionReader: (_) => submittedReader,
       accountAddressCurveChecker: _CurveChecker({
         first,
         second,
@@ -915,7 +1046,7 @@ void main() {
         tester.view.physicalSize = Size(width, 500);
         await tester.pumpAndSettle();
         expect(button, findsOneWidget);
-        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
         final bounds = tester.getRect(button);
         expect(bounds.height, 56);
         final panel = tester.getRect(summary);
@@ -941,6 +1072,361 @@ void main() {
         }
       }
       expect(simulator.calls, 2);
+    },
+  );
+
+  Future<void> openSubmission(WidgetTester tester) async {
+    await openMaxReview(tester);
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign & send'), findsOneWidget);
+  }
+
+  testWidgets(
+    'keeps review locked until confirmation then replaces both draft routes',
+    (tester) async {
+      await openSubmission(tester);
+      final pending = Completer<void>();
+      simulator.pending = pending;
+      final button = find.widgetWithText(FilledButton, 'Sign & send');
+      await tester.tap(button);
+      await tester.tap(button);
+      await tester.pump();
+      expect(button, findsNothing);
+      expect(find.text('Submitting…'), findsOneWidget);
+      expect(find.text('View history'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(TransactionReviewView), findsOneWidget);
+      expect(signer.requests, isEmpty);
+      pending.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(signer.requests, [
+        [first],
+      ]);
+      expect(sender.transactions.single.bytes, [4]);
+      expect(tracker.requests, [
+        (sender.signature, BlockHeight(BigInt.from(1200))),
+      ]);
+      expect(find.byType(TransactionReviewView), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Transaction submitted'), findsOneWidget);
+      expect(find.text('Waiting for confirmation'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('View history'), findsNothing);
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.text('Sign & send'), findsNothing);
+      expect(find.text(sender.signature.toBase58()), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(TransactionReviewView), findsOneWidget);
+      tracker.updates.add(
+        TransactionSubmissionStatus.confirmed(
+          TransactionConfirmation(
+            slot: Slot(105),
+            confirmationStatus: TransactionConfirmationStatus.confirmed,
+            err: null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionDetailView), findsOneWidget);
+      expect(find.text('Succeeded · Confirmed'), findsOneWidget);
+      expect(
+        find.byType(TransactionCreationView, skipOffstage: false),
+        findsNothing,
+      );
+      expect(
+        find.byType(TransactionReviewView, skipOffstage: false),
+        findsNothing,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionCreationFab), findsOneWidget);
+      expect(find.byType(TransactionReviewView), findsNothing);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions,
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets('leaving during tracking recovery ignores a late confirmation', (
+    tester,
+  ) async {
+    await openSubmission(tester);
+    await tester.tap(find.text('Sign & send'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tracker.updates.hasListener, isTrue);
+    tracker.updates.addError(TimeoutException('offline'));
+    await tester.pump();
+    await tester.tap(find.text('View history'));
+    tracker.updates.add(
+      const TransactionSubmissionStatus.confirmed(
+        TransactionConfirmation(
+          slot: null,
+          confirmationStatus: TransactionConfirmationStatus.confirmed,
+          err: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionCreationFab), findsOneWidget);
+    expect(container.read(routerProvider).state.uri.path, '/transactions');
+    expect(tracker.updates.hasListener, isFalse);
+    expect(submittedReader.signatures, isEmpty);
+    expect(sender.transactions, hasLength(1));
+  });
+
+  for (final width in [390.0, 960.0]) {
+    testWidgets(
+      'blocks review dialogs during submission and confirmation at $width',
+      (tester) async {
+        await openSubmission(tester);
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        final instruction = find.descendant(
+          of: find.byType(TransactionReviewInstructionTile),
+          matching: find.byType(ListTile),
+        );
+        final logs = find.ancestor(
+          of: find.text('Logs'),
+          matching: find.bySubtype<OutlinedButton>(),
+        );
+        expect(tester.widget<ListTile>(instruction).onTap, isNotNull);
+        expect(tester.widget<OutlinedButton>(logs).onPressed, isNotNull);
+
+        Future<void> expectDialogsBlocked() async {
+          expect(tester.widget<ListTile>(instruction).onTap, isNull);
+          expect(tester.widget<OutlinedButton>(logs).onPressed, isNull);
+          await tester.ensureVisible(instruction);
+          await tester.pump();
+          await tester.tap(instruction);
+          await tester.pump();
+          expect(find.byType(TransactionReviewInstructionDialog), findsNothing);
+          await tester.ensureVisible(logs);
+          await tester.pump();
+          await tester.tap(logs);
+          await tester.pump();
+          expect(find.text('Simulation logs'), findsNothing);
+        }
+
+        final pending = Completer<void>();
+        simulator.pending = pending;
+        await tester.tap(find.text('Sign & send'));
+        await tester.pump();
+        expect(find.text('Submitting…'), findsOneWidget);
+        await expectDialogsBlocked();
+        pending.complete();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Waiting for confirmation'), findsOneWidget);
+        await expectDialogsBlocked();
+
+        tracker.updates.add(const TransactionSubmissionStatus.expired());
+        await tester.pumpAndSettle();
+        expect(tester.widget<ListTile>(instruction).onTap, isNotNull);
+        expect(tester.widget<OutlinedButton>(logs).onPressed, isNotNull);
+        expect(find.text('View history'), findsOneWidget);
+      },
+    );
+
+    testWidgets('opens confirmed details before history catches up at $width', (
+      tester,
+    ) async {
+      await openSubmission(tester);
+      await tester.tap(find.text('Sign & send'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      tester.view.physicalSize = Size(width, 760);
+      await tester.pump();
+      expect(find.text('View transaction'), findsNothing);
+      tracker.updates.add(
+        const TransactionSubmissionStatus.confirmed(
+          TransactionConfirmation(
+            slot: null,
+            confirmationStatus: TransactionConfirmationStatus.confirmed,
+            err: null,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tracker.requests, hasLength(1));
+      await tester.pumpAndSettle();
+      expect(submittedReader.signatures, [sender.signature]);
+      expect(find.byType(TransactionDetailView), findsOneWidget);
+      expect(find.text('Signature (Transaction ID)'), findsOneWidget);
+      expect(find.text(sender.signature.toBase58()), findsOneWidget);
+      expect(find.text('Succeeded · Confirmed'), findsOneWidget);
+      expect(tracker.updates.hasListener, isFalse);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(container.read(routerProvider).state.uri.path, '/transactions');
+      expect(find.byType(TransactionReviewView), findsNothing);
+      expect(sender.transactions, hasLength(1));
+    });
+  }
+
+  testWidgets(
+    'recalculates Max and waits for explicit approval of the new amount',
+    (tester) async {
+      await openSubmission(tester);
+      tester.view.physicalSize = const Size(960, 844);
+      await tester.pumpAndSettle();
+      simulator.preBalances = [Lamports(BigInt.from(2000000000))];
+      await tester.tap(find.text('Sign & send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review changes'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('1.999995 SOL'), findsOneWidget);
+      expect(signer.requests, isEmpty);
+      expect(sender.transactions, isEmpty);
+      await tester.tap(find.text('Sign & send'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(signer.requests, [
+        [first],
+      ]);
+      expect(sender.transactions, hasLength(1));
+      tracker.updates.add(const TransactionSubmissionStatus.expired());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('blockhash expired'), findsOneWidget);
+      expect(find.byType(TransactionReviewView), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('View transaction'), findsNothing);
+      await tester.tap(find.text('View history'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionCreationFab), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'failed recheck returns to the editable draft with the simulation error',
+    (tester) async {
+      await openSubmission(tester);
+      simulator.error = const TransactionExecutionError.transaction(
+        'InsufficientFundsForFee',
+      );
+      await tester.tap(find.text('Sign & send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Simulation failed'), findsOneWidget);
+      expect(find.text('InsufficientFundsForFee'), findsOneWidget);
+      expect(find.byType(TransactionReviewView), findsNothing);
+      expect(find.text('Max'), findsOneWidget);
+      expect(signer.requests, isEmpty);
+      expect(sender.transactions, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'canceled authentication stays in review and unknown delivery goes to history',
+    (tester) async {
+      await openSubmission(tester);
+      signer.error = const TransactionSigningCanceled();
+      await tester.tap(find.text('Sign & send'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(sender.transactions, isEmpty);
+      signer.error = null;
+      sender.error = TransactionSendOutcomeUnknown(TimeoutException('offline'));
+      await tester.tap(find.text('Sign & send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Submission status unknown'), findsOneWidget);
+      await container
+          .read(transactionReviewViewModelProvider.notifier)
+          .submit();
+      await tester.pump(const Duration(seconds: 5));
+      expect(sender.transactions, hasLength(1));
+      expect(tracker.requests, isEmpty);
+      await tester.tap(find.text('View history'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionCreationFab), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'signing and preflight failures leave the review open without retrying',
+    (tester) async {
+      await openSubmission(tester);
+      signer.error = const TransactionSigningKeyNotFound();
+      await tester.tap(find.text('Sign & send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Transaction not sent'), findsOneWidget);
+      expect(find.textContaining('signing key'), findsOneWidget);
+      expect(sender.transactions, isEmpty);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      signer.error = null;
+      sender.error = TransactionPreflightFailed(Exception('preflight'));
+      await tester.tap(find.text('Sign & send'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('preflight checks'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionReviewView), findsOneWidget);
+      expect(sender.transactions, hasLength(1));
+      expect(tracker.requests, isEmpty);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Max'), findsOneWidget);
+    },
+  );
+
+  testWidgets('does not sign a draft requiring another wallet', (tester) async {
+    await openMaxReview(tester);
+    builder.additionalAccounts.add(
+      TransactionAccount(
+        pubkey: second,
+        signer: true,
+        writable: true,
+        source: TransactionAccountSource.transaction,
+      ),
+    );
+    simulator.preBalances.add(Lamports(BigInt.zero));
+    simulator.postBalances.add(Lamports(BigInt.from(999995000)));
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign & send'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('current account cannot sign'), findsOneWidget);
+    expect(signer.requests, isEmpty);
+    expect(sender.transactions, isEmpty);
+  });
+
+  testWidgets(
+    'retries tracking without resending and shows finalized execution errors',
+    (tester) async {
+      await openSubmission(tester);
+      await tester.tap(find.text('Sign & send'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      tracker.updates.addError(TimeoutException('offline'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(tracker.requests, hasLength(2));
+      expect(sender.transactions, hasLength(1));
+      tracker.updates.add(
+        TransactionSubmissionStatus.finalized(
+          TransactionConfirmation(
+            slot: Slot(105),
+            confirmationStatus: TransactionConfirmationStatus.finalized,
+            err: const TransactionExecutionError.transaction('AccountInUse'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Failed · Finalized'), findsOneWidget);
+      expect(find.text('AccountInUse'), findsOneWidget);
+      expect(find.byType(TransactionDetailView), findsOneWidget);
     },
   );
 
@@ -1067,6 +1553,15 @@ void main() {
         matching: find.text('Logs'),
       );
       final instruction = find.byType(TransactionReviewInstructionTile);
+      final card = tester.widget<Card>(
+        find.descendant(of: instruction, matching: find.byType(Card)),
+      );
+      expect(
+        card.shape,
+        const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+        ),
+      );
       for (final width in [900.0, 720.0, 390.0]) {
         tester.view.physicalSize = Size(width, 844);
         await tester.pumpAndSettle();
@@ -2050,10 +2545,11 @@ void main() {
             ),
           ),
         );
+        final pending = Completer<void>();
         final reads = <MintAccountAddress>[];
         final reader = TestMintAccountReader((addresses) {
           reads.addAll(addresses);
-          return Stream.value({mint.address: mint});
+          return pending.future.then((_) => {mint.address: mint}).asStream();
         });
         await openHistory(tester, width, mintReader: reader);
         await tester.tap(find.byTooltip('Create transaction'));
@@ -2077,7 +2573,12 @@ void main() {
           ),
         });
         await tester.enterText(fields.last, mint.address.value.toBase58());
-        await tester.pumpAndSettle();
+        await expectFieldProgress(
+          tester,
+          fields.last,
+          'Checking mint',
+          pending.complete,
+        );
         expect(label, findsNothing);
         await tester.enterText(fields.first, first.toBase58());
         await tester.pumpAndSettle();
@@ -2504,6 +3005,24 @@ void main() {
       expect(find.text('102'), findsOneWidget);
       final reviewed = find.byType(TransactionReviewInstructionTile);
       expect(reviewed, findsNWidgets(3));
+      const corner = Radius.circular(16);
+      for (final (index, radius) in const [
+        BorderRadius.vertical(top: corner),
+        BorderRadius.zero,
+        BorderRadius.vertical(bottom: corner),
+      ].indexed) {
+        final tile = reviewed.at(index);
+        final card = tester.widget<Card>(
+          find.descendant(of: tile, matching: find.byType(Card)),
+        );
+        expect(card.shape, RoundedRectangleBorder(borderRadius: radius));
+        if (index > 0) {
+          expect(
+            tester.getTopLeft(tile).dy,
+            tester.getBottomLeft(reviewed.at(index - 1)).dy + 2,
+          );
+        }
+      }
       expectInstructionAvatars(tester, reviewed.first, [
         recent,
         mint.address.value,
@@ -2857,7 +3376,7 @@ void main() {
       final newer = holding(20, TokenProgram.token2022, 6);
       final holdings = _Holdings([original, newer]);
       addTearDown(holdings.changes.close);
-      final accounts = TestChainAccounts(holdings.holdings);
+      final accounts = _ReviewAccounts(holdings.holdings);
       final recipient = original.accounts.first.copyWith(
         address: TokenAccountAddress(address(13)),
         owner: second,
@@ -2991,7 +3510,15 @@ void main() {
       expect(destinationAvatar, findsNothing);
       expect(find.textContaining('up to 2 decimal places'), findsOneWidget);
 
+      final pending = Completer<void>();
+      accounts.pending = pending;
       await tester.enterText(fields.first, recipient.address.value.toBase58());
+      await expectFieldProgress(
+        tester,
+        fields.first,
+        'Checking destination',
+        pending.complete,
+      );
       await tester.enterText(fields.last, '1.23');
       await tester.pumpAndSettle();
       expect(
