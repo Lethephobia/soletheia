@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:application/application.dart';
@@ -8,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../vanity.dart';
 import '../../wallet_account.dart';
+import '../vanity_search.dart';
 import 'mnemonic_creation_method.dart';
 import 'mnemonic_wallet_account_creation_status.dart';
 import 'mnemonic_wallet_account_creation_view_state.dart';
@@ -17,20 +17,35 @@ part 'mnemonic_wallet_account_creation_view_model.g.dart';
 @riverpod
 class MnemonicWalletAccountCreationViewModel
     extends _$MnemonicWalletAccountCreationViewModel {
-  Completer<void>? _vanitySearchCancellation;
   ProviderSubscription<AsyncValue<double?>>? _rateSubscription;
+  VanitySearchViewModel? _foregroundSearch;
 
   @override
   MnemonicWalletAccountCreationViewState build() {
-    ref.onDispose(cancelVanitySearch);
-    return const MnemonicWalletAccountCreationViewState();
+    ref.onDispose(() => _foregroundSearch?.cancelOnDispose());
+    final search = ref.listen(vanitySearchViewModelProvider, (_, next) {
+      final background = next.backgroundSearch != null;
+      if (state.hasBackgroundSearch != background) {
+        state = state.copyWith(hasBackgroundSearch: background);
+      }
+      if (next is VanitySearchRunning && !background) {
+        _updateSearchProgress(next.canCancel ? next.progress : null);
+      }
+    });
+    return MnemonicWalletAccountCreationViewState(
+      hasBackgroundSearch: search.read().backgroundSearch != null,
+    );
   }
 
   void cancelVanitySearch() {
-    final cancellation = _vanitySearchCancellation;
-    if (cancellation != null && !cancellation.isCompleted) {
-      cancellation.complete();
-    }
+    _foregroundSearch?.cancel();
+  }
+
+  bool runInBackground() {
+    if (_foregroundSearch?.runInBackground() != true) return false;
+    _foregroundSearch = null;
+    state = state.copyWith(passphrase: '', entropy: '');
+    return true;
   }
 
   void selectMethod(MnemonicCreationMethod method) {
@@ -181,35 +196,43 @@ class MnemonicWalletAccountCreationViewModel
       );
       return;
     }
-    final cancellation = mode is VanityMnemonicWalletAccountCreationMode
-        ? Completer<void>()
-        : null;
-    _vanitySearchCancellation = cancellation;
     state = pending.copyWith(
-      status: cancellation == null
-          ? const MnemonicWalletAccountCreationStatus.creating()
-          : const MnemonicWalletAccountCreationStatus.searching(
+      status: mode is VanityMnemonicWalletAccountCreationMode
+          ? const MnemonicWalletAccountCreationStatus.searching(
               VanitySearchProgress(attempts: 0, elapsed: Duration.zero),
-            ),
+            )
+          : const MnemonicWalletAccountCreationStatus.creating(),
     );
     final service = ref.read(mnemonicWalletAccountCreatorProvider);
     try {
       WalletAccount walletAccount;
       var needsSave = false;
       try {
-        walletAccount = await service.create(
-          wordlist: pending.wordlist,
-          mode: mode,
-          passphrase: MnemonicPassphrase(pending.passphrase),
-          derivationPath: path,
-          vanitySearchCancellation: cancellation?.future,
-          onVanitySearchProgress: cancellation == null
-              ? null
-              : _updateSearchProgress,
-        );
+        final passphrase = MnemonicPassphrase(pending.passphrase);
+        if (mode is VanityMnemonicWalletAccountCreationMode) {
+          final search = ref.read(vanitySearchViewModelProvider.notifier);
+          _foregroundSearch = search;
+          final result = await search.start(
+            wordlist: pending.wordlist,
+            mode: mode,
+            passphrase: passphrase,
+            derivationPath: path,
+          );
+          if (result == null) return;
+          walletAccount = result;
+        } else {
+          walletAccount = await service.create(
+            wordlist: pending.wordlist,
+            mode: mode,
+            passphrase: passphrase,
+            derivationPath: path,
+          );
+        }
       } on MnemonicWalletAccountCreatorException catch (error) {
         walletAccount = error.walletAccount;
         needsSave = true;
+      } finally {
+        _foregroundSearch = null;
       }
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -238,8 +261,6 @@ class MnemonicWalletAccountCreationViewModel
       state = state.copyWith(
         status: const MnemonicWalletAccountCreationStatus.creationFailed(),
       );
-    } finally {
-      _vanitySearchCancellation = null;
     }
   }
 

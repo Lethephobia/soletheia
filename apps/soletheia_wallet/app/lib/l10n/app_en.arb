@@ -157,6 +157,29 @@
   "@walletAccountListImportPrivateKey": { "description": "Account list menu action to import an account from its private key." },
   "privateKeyWalletAccountListImport": "Import private key",
   "@privateKeyWalletAccountListImport": { "description": "Button above the private key imports list that opens the import dialog." },
+  "walletAccountListVanitySearch": "Searching for vanity address",
+  "@walletAccountListVanitySearch": {"description": "Title of the active search row above the wallet accounts."},
+  "vanitySearchTitle": "Vanity address search",
+  "@vanitySearchTitle": {"description": "Title of the background vanity search progress dialog."},
+  "vanitySearchPrefix": "Prefix",
+  "@vanitySearchPrefix": {"description": "Requested initial characters in the vanity search progress dialog."},
+  "vanitySearchSuffix": "Suffix",
+  "@vanitySearchSuffix": {"description": "Requested final characters in the vanity search progress dialog."},
+  "vanitySearchAttempts": "Attempts",
+  "@vanitySearchAttempts": {"description": "Label for the number of addresses checked so far."},
+  "vanitySearchElapsed": "Elapsed time",
+  "@vanitySearchElapsed": {"description": "Label for time spent searching for a vanity address."},
+  "vanitySearchSeconds": "{seconds}s",
+  "@vanitySearchSeconds": {
+    "description": "Elapsed seconds in the background search progress dialog.",
+    "placeholders": {"seconds": {"type": "int", "format": "decimalPattern"}}
+  },
+  "vanitySearchSuccess": "Vanity account created.",
+  "@vanitySearchSuccess": {"description": "Confirmation after a background vanity account has been saved."},
+  "vanitySearchFailure": "Could not create the vanity account.",
+  "@vanitySearchFailure": {"description": "Notification when a background vanity search fails."},
+  "vanitySearchClose": "Close",
+  "@vanitySearchClose": {"description": "Closes the progress dialog without cancelling the search."},
   "walletAccountListTitle": "Accounts",
   "@walletAccountListTitle": {"description": "Title of the list used to select an account."},
   "walletAccountSwitchFailure": "Could not switch accounts.",
@@ -1508,6 +1531,10 @@
   "@mnemonicWalletAccountCreationCancelSearch": {
     "description": "Stops a running vanity search before storing a match."
   },
+  "mnemonicWalletAccountCreationRunInBackground": "Run in background",
+  "@mnemonicWalletAccountCreationRunInBackground": {"description": "Closes the account form and continues the vanity search while the app is running."},
+  "mnemonicWalletAccountCreationSearchInProgress": "A vanity search is already running. View its progress in Accounts.",
+  "@mnemonicWalletAccountCreationSearchInProgress": {"description": "Shown instead of vanity pattern fields when another search is active."},
   "mnemonicWalletAccountCreationSubmitLabel": "Create",
   "@mnemonicWalletAccountCreationSubmitLabel": {
     "description": "Button to create the account using the selected options."

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../vanity_search.dart';
+import 'vanity_search_tile.dart';
 import 'wallet_account_group_tile.dart';
 import 'wallet_account_list_actions.dart';
 import 'wallet_account_list_view_model.dart';
@@ -27,6 +29,10 @@ class WalletAccountListView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(walletAccountListViewModelProvider);
+    final searching = ref.watch(
+      vanitySearchViewModelProvider.select((s) => s.backgroundSearch != null),
+    );
+    final firstGroup = searching ? 2 : 1;
     final l10n = AppLocalizations.of(context);
     final isTwoPane = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     return Scaffold(
@@ -41,10 +47,12 @@ class WalletAccountListView extends ConsumerWidget {
           AsyncData(:final value) => ListView.separated(
             padding: _listPadding,
             primary: isTwoPane ? false : null,
-            itemCount: value.length + 1,
+            itemCount: value.length + firstGroup,
             separatorBuilder: (_, index) {
               if (index == 0) return const SizedBox(height: _actionGap);
-              final nextIsMnemonic = value[index].mnemonicId != null;
+              if (index < firstGroup) return const SizedBox(height: _groupGap);
+              final nextIsMnemonic =
+                  value[index + 1 - firstGroup].mnemonicId != null;
               return SizedBox(height: nextIsMnemonic ? _tileGap : _groupGap);
             },
             itemBuilder: (context, position) {
@@ -53,7 +61,10 @@ class WalletAccountListView extends ConsumerWidget {
                   child: WalletAccountListActions(),
                 );
               }
-              final index = position - 1;
+              if (position < firstGroup) {
+                return const WalletAccountPaneBody(child: VanitySearchTile());
+              }
+              final index = position - firstGroup;
               final isPrivateKeys = value[index].mnemonicId == null;
               final roundBottom =
                   index == value.length - 1 ||

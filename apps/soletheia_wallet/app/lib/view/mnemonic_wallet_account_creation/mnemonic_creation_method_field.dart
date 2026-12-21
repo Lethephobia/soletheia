@@ -46,7 +46,10 @@ class MnemonicCreationMethodField extends ConsumerWidget {
         if (form.method == MnemonicCreationMethod.customEntropy)
           const MnemonicCustomEntropyField(),
         if (form.method == MnemonicCreationMethod.vanity)
-          const MnemonicVanityPatternFields(),
+          if (form.hasBackgroundSearch && !form.isFormLocked)
+            Text(l10n.mnemonicWalletAccountCreationSearchInProgress)
+          else
+            const MnemonicVanityPatternFields(),
       ],
     );
   }

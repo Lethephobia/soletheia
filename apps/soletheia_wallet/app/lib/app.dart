@@ -5,6 +5,7 @@ import 'app_view_model.dart';
 import 'l10n.dart';
 import 'routing.dart';
 import 'theme.dart';
+import 'view/vanity_search.dart';
 
 class App extends ConsumerWidget {
   const App({super.key});
@@ -38,6 +39,7 @@ class App extends ConsumerWidget {
       );
     }
     return MaterialApp.router(
+      builder: (_, child) => VanitySearchFeedback(child: child!),
       onGenerateTitle: _title,
       localizationsDelegates: _delegates,
       supportedLocales: AppLocalizations.supportedLocales,

@@ -9,6 +9,7 @@ Future<void> completeWalletAccountAddition(
   Ref ref,
   WalletAccount account, {
   Future<void> Function(WalletAccount)? retrySave,
+  bool select = true,
 }) async {
   var attempt = 0;
   while (retrySave != null) {
@@ -21,6 +22,7 @@ Future<void> completeWalletAccountAddition(
     }
   }
 
+  if (!select) return;
   attempt = 0;
   while (ref.mounted) {
     try {

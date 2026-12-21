@@ -76,6 +76,193 @@ class _FailingRepository extends TestWalletAccountRepository {
 }
 
 void main() {
+  Future<ProviderContainer> startBackgroundSearch(
+    WidgetTester tester,
+    _TestKeys keys,
+    TestWalletAccountRepository repository, {
+    double width = 390,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 850);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final existing = WalletAccount(address: AccountAddress(Uint8List(32)));
+    await repository.save(const TestUnitOfWork(), existing);
+    final container = await walletAccountTestContainer(
+      repository: repository,
+      keyCreator: keys,
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    container.read(routerProvider).go('/tokens/accounts');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vanity'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Prefix'), 'So');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Create'));
+    await tester.pump();
+    await tester.tap(find.text('Run in background'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(container.read(routerProvider).state.uri.path, '/tokens/accounts');
+    expect(find.text('Searching for vanity address'), findsOneWidget);
+    expect(keys.calls, hasLength(1));
+    return container;
+  }
+
+  testWidgets('background progress can be reopened and cancelled in Accounts', (
+    tester,
+  ) async {
+    final keys = _TestKeys();
+    final repository = TestWalletAccountRepository();
+    final container = await startBackgroundSearch(tester, keys, repository);
+    final row = find.text('Searching for vanity address');
+    keys.reportProgress!(
+      const VanitySearchProgress(attempts: 1234, elapsed: Duration(seconds: 9)),
+    );
+    await tester.pump();
+    expect(find.text('1,234 attempts · 9s'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Vanity address search'), findsOneWidget);
+    expect(find.text('So'), findsOneWidget);
+    expect(find.text('Suffix'), findsNothing);
+    expect(find.text('1,234'), findsOneWidget);
+    keys.reportProgress!(
+      const VanitySearchProgress(
+        attempts: 2345,
+        elapsed: Duration(seconds: 17),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('2,345'), findsOneWidget);
+    expect(find.text('17s'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(keys.response.isCompleted, isFalse);
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Cancel search'));
+    await tester.pumpAndSettle();
+    expect(keys.response.isCompleted, isTrue);
+    expect(row, findsNothing);
+    expect(find.text('Vanity address search'), findsNothing);
+    expect(container.read(routerProvider).state.uri.path, '/tokens/accounts');
+    expect(await repository.watchAll().first, hasLength(1));
+  });
+
+  testWidgets(
+    'saving disables cancellation and completion closes only progress',
+    (
+      tester,
+    ) async {
+      final keys = _TestKeys();
+      final container = await startBackgroundSearch(
+        tester,
+        keys,
+        TestWalletAccountRepository(),
+        width: 1200,
+      );
+      final router = container.read(routerProvider);
+      router.go('/tokens/accounts/private-keys');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Searching for vanity address'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      keys.reportProgress!(null);
+      await tester.pump();
+      final cancel = find.widgetWithText(TextButton, 'Cancel search');
+      expect(tester.widget<TextButton>(cancel).onPressed, isNull);
+      final created = MnemonicWalletAccount(
+        address: AccountAddress(Uint8List(32)..[0] = 2),
+        mnemonicId: MnemonicId(Uint8List(16)),
+      );
+      keys.response.complete(created);
+      await tester.pumpAndSettle();
+      expect(find.text('Vanity address search'), findsNothing);
+      expect(find.text('Searching for vanity address'), findsNothing);
+      expect(find.text(created.address.toBase58()), findsOneWidget);
+      expect(router.state.uri.path, '/tokens/accounts/private-keys');
+    },
+  );
+
+  testWidgets('background completion preserves the current account and route', (
+    tester,
+  ) async {
+    final keys = _TestKeys();
+    final repository = _FailingRepository()..fail = false;
+    final container = await startBackgroundSearch(
+      tester,
+      keys,
+      repository,
+      width: 1200,
+    );
+    final router = container.read(routerProvider);
+    final address = await container.read(
+      currentWalletAccountAddressProvider.future,
+    );
+    router.go('/tokens');
+    await tester.pumpAndSettle();
+    expect(keys.response.isCompleted, isFalse);
+    final created = MnemonicWalletAccount(
+      address: AccountAddress(Uint8List(32)..[0] = 2),
+      mnemonicId: MnemonicId(Uint8List(16)),
+    );
+    repository.fail = true;
+    keys.reportProgress!(null);
+    keys.response.complete(created);
+    await tester.pump();
+    expect(find.text('Vanity account created.'), findsNothing);
+    repository.fail = false;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Vanity account created.'), findsOneWidget);
+    expect(keys.calls, hasLength(1));
+    expect(router.state.uri.path, '/tokens');
+    expect(
+      await container.read(currentWalletAccountAddressProvider.future),
+      address,
+    );
+    router.go('/tokens/accounts');
+    await tester.pumpAndSettle();
+    expect(find.text('Searching for vanity address'), findsNothing);
+    expect(find.text(created.address.toBase58()), findsOneWidget);
+  });
+
+  testWidgets('a second form cannot start another concurrent vanity search', (
+    tester,
+  ) async {
+    final keys = _TestKeys();
+    await startBackgroundSearch(tester, keys, TestWalletAccountRepository());
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Vanity'));
+    await tester.pump();
+    final submit = find.widgetWithText(TextButton, 'Create');
+    expect(tester.widget<TextButton>(submit).onPressed, isNull);
+    await tester.tap(find.text('Random'));
+    await tester.pump();
+    expect(tester.widget<TextButton>(submit).onPressed, isNotNull);
+    expect(keys.calls, hasLength(1));
+    keys.response.completeError(Exception('search failed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not create the vanity account.'), findsOneWidget);
+    await tester.tap(find.text('Vanity'));
+    await tester.pump();
+    expect(tester.widget<TextButton>(submit).onPressed, isNotNull);
+  });
+
   testWidgets('creating another account selects the created address', (
     tester,
   ) async {
@@ -195,6 +382,7 @@ void main() {
         ),
       );
       final stopButton = find.widgetWithText(TextButton, 'Cancel search');
+      expect(find.text('Run in background'), findsNothing);
       final compactPosition = tester.getCenter(stopButton);
       expect(find.text('0 attempts · 0s'), findsOneWidget);
       keys.reportProgress!(

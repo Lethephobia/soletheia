@@ -16,6 +16,7 @@ abstract class MnemonicWalletAccountCreationViewState
     @Default(MnemonicWordlist.english) MnemonicWordlist wordlist,
     @Default(MnemonicWordCount.words12) MnemonicWordCount wordCount,
     @Default(MnemonicCreationMethod.random) MnemonicCreationMethod method,
+    @Default(false) bool hasBackgroundSearch,
     @Default('') String prefix,
     @Default('') String suffix,
     VanitySearchEstimate? vanityEstimate,
@@ -50,7 +51,9 @@ abstract class MnemonicWalletAccountCreationViewState
         status is! MnemonicWalletAccountCreationFailed;
   }
 
-  bool get canSubmit => !isFormLocked;
+  bool get canSubmit =>
+      !isFormLocked &&
+      !(method == MnemonicCreationMethod.vanity && hasBackgroundSearch);
 
   EntropyValidationError? validateEntropy() {
     if (method != MnemonicCreationMethod.customEntropy) return null;

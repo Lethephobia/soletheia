@@ -1,5 +1,6 @@
 import 'package:bs58/bs58.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../form.dart';
@@ -71,6 +72,19 @@ class MnemonicWalletAccountCreationView extends ConsumerWidget {
         MnemonicVanitySearchProgress(progress: progress),
       _ => null,
     };
+    final backgroundButton =
+        progress != null &&
+            !OnboardingRoute.contains(GoRouterState.of(context).uri)
+        ? TextButton(
+            onPressed: () {
+              final model = ref.read(
+                mnemonicWalletAccountCreationViewModelProvider.notifier,
+              );
+              if (model.runInBackground()) Navigator.of(context).pop();
+            },
+            child: Text(l10n.mnemonicWalletAccountCreationRunInBackground),
+          )
+        : null;
     final createButton = TextButton(
       onPressed: progress != null
           ? ref
@@ -138,18 +152,20 @@ class MnemonicWalletAccountCreationView extends ConsumerWidget {
         _contentPadding,
         _contentPadding,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: _fieldSpacing,
         children: [
           if (progress != null)
-            Flexible(child: progress)
+            progress
           else
             TextButton(
               onPressed: cancel,
               child: Text(material.cancelButtonLabel),
             ),
           createButton,
+          ?backgroundButton,
         ],
       ),
     );
@@ -200,7 +216,11 @@ class MnemonicWalletAccountCreationView extends ConsumerWidget {
                             _contentPadding,
                             0,
                           ),
-                          child: progress,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [progress, ?backgroundButton],
+                          ),
                         ),
                       Expanded(
                         child: Align(
