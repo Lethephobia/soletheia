@@ -2247,6 +2247,23 @@ void main() {
     final text = tester.widget<Text>(label);
     expect(text.maxLines, 1);
     expect(text.overflow, TextOverflow.ellipsis);
+    final surface = find
+        .ancestor(of: label, matching: find.byType(Material))
+        .first;
+    final bounds = tester.getRect(surface);
+    final image = tester.getRect(
+      find.descendant(of: chip, matching: find.byType(FittedBox)).first,
+    );
+    final arrow = tester.getRect(
+      find.descendant(of: chip, matching: find.byIcon(Icons.arrow_drop_down)),
+    );
+    expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+    expect(bounds.height, 32);
+    expect(image.size, const Size.square(24));
+    expect(image.left - bounds.left, 4);
+    expect(tester.getRect(label).left - image.right, 4);
+    expect(arrow.left - tester.getRect(label).right, 4);
+    expect(bounds.right - arrow.right, 8);
     expect(
       tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
       isTrue,

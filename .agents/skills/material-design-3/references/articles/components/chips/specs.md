@@ -2,13 +2,48 @@
 
 [Official article](https://m3.material.io/components/chips/specs) · [Topic index](../../../components.md)
 
-Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-11-27.
+Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-12-22.
 
-### Tokens & specs
+## Expressive chips
 
-Select a component variant below to see its elements, attributes, tokens, and values.
+### Tokens & states
 
-Close
+| Configuration | Shape | Container | Outline | Label and icons |
+| --- | --- | --- | --- | --- |
+| Standard, unselected | 12dp corners | Transparent | 1dp outlineVariant | onSurfaceVariant |
+| Elevated filter, unselected | 12dp corners | surfaceContainerLow | None | onSurfaceVariant |
+| Selected | Fully rounded | secondaryContainer | None | onSecondaryContainer |
+
+A person represented by an input chip keeps the full shape even when unselected. Reserve the elevated filter for situations where the background makes a standard chip difficult to distinguish, such as an image.
+
+Check enabled, disabled, hovered, focused, pressed and draggable states where supported. Apply the interaction state layer independently of selection. Pressing a flat chip does not raise it. Use the platform's disabled color roles and focus indicator.
+
+### Measurements
+
+At default text size the visible container is 32dp high. Center the label and graphics vertically. The label uses labelLarge with a 20dp line height and 6dp above and below. Allow for text scaling. A 24dp avatar has 4dp above and below, and an 18dp icon has 7dp. Keep the interactive area at least 48dp high. See [Accessibility](accessibility.md) for separate actions.
+
+Read each diagram from the leading edge toward the trailing edge. All numbers are dp. A label at an exposed edge takes 16dp on a filter chip or 12dp on an input chip.
+
+| Content | Leading inset | Elements and internal gaps | Trailing inset |
+| --- | --- | --- | --- |
+| Filter, label only | 16 | Label | 16 |
+| Filter, leading icon | 8 | Icon 18 / 4 / label | 16 |
+| Filter, two icons | 8 | Icon 18 / 4 / label / 4 / icon 18 | 8 |
+| Input, remove action | 12 | Label / 4 / icon 18 | 8 |
+| Input, avatar and remove action | 4 | Avatar 24 / 4 / label / 4 / icon 18 | 8 |
+
+The comparison summary can suggest a 4dp outer icon inset. The dimension drawings and the leading and trailing icon padding tokens both give 8dp. Use 4dp for the internal gap and the exposed avatar edge. Keep at least 8dp **between** chips.
+
+| Token | Value |
+| --- | --- |
+| `md.comp.chips.gap.horizontal` | 4dp |
+| `md.comp.chips.with-leading-icon.padding.leading` | 8dp |
+| `md.comp.chips.with-trailing-icon.padding.trailing` | 8dp |
+| `md.comp.chips.input.with-avatar.padding.leading` | 4dp |
+
+## Baseline chips
+
+The following diagrams and token descriptions cover the earlier four variants. Use this section for baseline implementations.
 
 ### Assist chip
 

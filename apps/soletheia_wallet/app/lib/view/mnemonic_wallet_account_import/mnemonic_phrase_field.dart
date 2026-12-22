@@ -25,7 +25,7 @@ class _MnemonicPhraseFieldState extends State<MnemonicPhraseField> {
   // Gives software keyboards one character to delete when the draft is empty.
   static const _backspaceAnchor = '\u200B';
   static const _editorWidth = 120.0;
-  static const _spacing = 4.0;
+  static const _spacing = 8.0;
 
   final _controller = TextEditingController();
   final _focus = FocusNode();
@@ -197,6 +197,8 @@ class _MnemonicPhraseFieldState extends State<MnemonicPhraseField> {
               if (i == _index) editor,
               if (i < _words.length)
                 InputChip(
+                  visualDensity: VisualDensity.standard,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                   label: Text(
                     '${i + 1 + (i >= _index ? draftWordCount : 0)}. ${_words[i]}',
                   ),

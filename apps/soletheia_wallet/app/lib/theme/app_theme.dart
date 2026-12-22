@@ -1,6 +1,8 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'chip_border.dart';
+
 abstract final class AppTheme {
   static const _solanaPurple = Color(0xFF9945FF);
   static const _solanaGreen = Color(0xFF14F195);
@@ -46,6 +48,19 @@ abstract final class AppTheme {
         actionsPadding: const EdgeInsetsDirectional.only(end: 8),
       ),
       navigationRailTheme: NavigationRailThemeData(backgroundColor: background),
+      chipTheme: ChipThemeData(
+        shape: const WidgetStateOutlinedBorder.fromMap({
+          WidgetState.selected: StadiumBorder(),
+          WidgetState.any: ChipBorder(),
+        }),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? BorderSide.none : null,
+        ),
+        padding: const EdgeInsets.all(4),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+        pressElevation: 0,
+      ),
       menuButtonTheme: const MenuButtonThemeData(
         style: ButtonStyle(
           shape: WidgetStateProperty.fromMap({

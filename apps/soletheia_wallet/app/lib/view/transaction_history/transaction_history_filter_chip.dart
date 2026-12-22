@@ -16,7 +16,6 @@ class TransactionHistoryFilterChip extends ConsumerWidget {
   final bool hasDetail;
 
   static const _labelMaxWidth = 112.0;
-  static const _iconSize = 18.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,15 +41,18 @@ class TransactionHistoryFilterChip extends ConsumerWidget {
     Widget chip(VoidCallback open) {
       return FilterChip(
         showCheckmark: false,
+        visualDensity: VisualDensity.standard,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
         avatarBoxConstraints: const BoxConstraints.tightFor(
-          width: _iconSize,
-          height: _iconSize,
+          width: 24,
+          height: 24,
         ),
         avatar: FittedBox(child: avatar),
         onSelected: (_) => open(),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         label: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 8,
+          spacing: 4,
           children: [
             Flexible(
               child: ConstrainedBox(
@@ -62,7 +64,11 @@ class TransactionHistoryFilterChip extends ConsumerWidget {
                 ),
               ),
             ),
-            const Icon(Icons.arrow_drop_down, size: _iconSize),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
       );

@@ -2,29 +2,29 @@
 
 [Official article](https://m3.material.io/components/chips/overview) · [Topic index](../../../components.md)
 
-Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-11-27.
+Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-12-22.
 
-- Use chips to show options for a specific context
+## M3 Expressive
 
-- Four variants: assist Assist chips represent smart or automated actions that can span multiple apps, such as opening a calendar event from the home screen. , filter Filter chips use tags or descriptive words to filter content. They can be a good alternative to toggle buttons or checkboxes. , input Input chips represent discrete pieces of information entered by a user, such as Gmail contacts or filter options within a search field. , and suggestion Suggestion chips help narrow a user’s intent by presenting dynamically generated suggestions, such as suggested responses or search filters.
-
-- Chip elevation Elevation is the distance between two surfaces on the z-axis. More on elevation defaults to 0 but can be elevated if they need more visual separation
-
-*Illustration: 4 chip variants.*
-
-- Assist chip
-
-- Filter chip
-
-- Input chip
-
-- Suggestion chip
+A filter chip narrows the content being viewed. An input chip represents one item entered by the user. For contextual actions or suggestions, use extra-small outlined or elevated buttons with the square shape option.
 
 ### Availability & resources
 
-Close
+Check platform support before assuming that the defaults match the illustrations. Compose lists the Expressive filter, elevated filter and input chips as vibrant variants. The overview lists Flutter chips without a separate Expressive implementation. Android Views and Web do not list Expressive support in this snapshot.
 
-### Updates
+### August 2026 update
+
+| Feature | M3 baseline | M3 Expressive |
+| --- | --- | --- |
+| Variants | Assist, filter, input, suggestion | Filter, input |
+| Unselected corners | 8dp | 12dp |
+| Selected corners | 8dp | Fully rounded |
+| Gap between elements | 8dp | 4dp |
+| Leading visual | Icon or avatar | 18dp icon or 24dp avatar with different edge insets |
+
+The people input variant stays fully rounded in both states. Selection also changes the color roles. See [Specs](specs.md) for the edge insets in the diagrams and [Guidelines](guidelines.md) for when to show a check, menu or removal action.
+
+## Earlier updates
 
 Aug 2024
 
@@ -34,7 +34,7 @@ Updated stroke color from outline to outline variant.
 
 The stroke color was softened to improve visual hierarchy between chips and buttons
 
-### Differences from M2
+### Differences from M2 to baseline M3
 
 - Color: New color mappings and compatibility with dynamic color Dynamic color takes a single color from a user's wallpaper or in-app content and creates an accessible color scheme assigned to elements in the UI. More on dynamic color
 

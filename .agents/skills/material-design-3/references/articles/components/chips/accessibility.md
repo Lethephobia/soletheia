@@ -2,7 +2,7 @@
 
 [Official article](https://m3.material.io/components/chips/accessibility) · [Topic index](../../../components.md)
 
-Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-11-27.
+Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-12-22.
 
 ### Use cases
 
@@ -18,21 +18,21 @@ People should be able to do the following with assistive technology:
 
 The chip label needs at least 3:1 contrast with the background.
 
-A chip that performs an action should present the same semantics as a   button  Buttons let people take action and make choices with one tap.   More on buttons   to a platform's accessibility API.
+Give an actionable chip a button role. Expose its state and any additional action. For a mutually exclusive set, use radio semantics. Provide a visible interaction cue through context, a group label, an icon or a sufficiently contrasting outline. Keep keyboard focus distinct from selection.
 
 *Illustration: The chip label needs to pass 3:1 contrast.*
 
 High contrast helps differentiate chips clustered together
 
-#### Horizontal overflow
+#### Reflow methods
 
 When there are too many chips to fit on one row, provide a way to display them all at once and avoid scrolling.
 
-Reflow method: Use a filter chip as a leading element to reflow the horizontal list. This should shift down the content below and make room for all chips to show.
+Reflow method: Use a button as a leading element to reflow the horizontal list. This should shift down the content below and make room for all chips to show.
 
 *Illustration: Selecting a leading button pushes chips previously reachable only by scroll below, making them all visible.*
 
-The Show all filter chip is used to reflow the list, displaying all chips at once and pushing down the content below
+The Show all button is used to reflow the list, displaying all chips at once and pushing down the content below
 
 Menu method: Create a leading button to display all chip options in a menu. Use this option to avoid shifting the position of the content below.
 
@@ -59,13 +59,14 @@ To ensure that this density setting can be easily reverted when it's active, kee
 
 ### Labeling elements
 
-| Element | A11y label | Role (Web) | Role (Android Views (MDC-Android)) | Role (Jetpack Compose) |
-| --- | --- | --- | --- | --- |
-| Image / Icon within chip | Hide image | - | - | - |
-| Basic chip (one action) | “{chip content}” | gridcell | button | button |
-| Selectable chip | “{chip content}” | gridcell | radio button | checkbox |
-| Remove icon (no other action) | “Remove {chip content}” | - | - | - |
-| Two actions (e.g., select + remove) | “{chip content}.” Then “Remove {chip content}”. | button or checkbox | button or checkbox | button or checkbox |
+| Element | Accessible name | Semantics |
+| --- | --- | --- |
+| Decorative icon or image | Omit | Exclude from the accessibility tree |
+| Action or menu chip | Visible label | Button, with menu state if applicable |
+| Independently selectable chip | Visible label | Button with selection state |
+| Single choice in a set | Visible label | Radio button with checked state |
+| Remove as the only action | Removal action and item label | One button |
+| Edit or select plus remove | Item label and separate removal label | Two independently focusable controls |
 
 The accessibility label for a chip is the chip's label text. Additional actions, like remove, are labeled separately.
 
@@ -85,7 +86,7 @@ While multiple chips can be selected, only one can be in focus
 
 The accessibility label should align with each list item’s text label.
 
-For list items with text and an icon, the accessibility label should be marked as decorative to avoid redundant verbalizations.
+When an icon repeats the text, mark the icon as decorative so the item label is spoken once.
 
 *Illustration: Accessibility tags for a drop-down list chip.*
 
@@ -93,7 +94,7 @@ The accessibility label should be the text label
 
 #### Input chip remove action
 
-Display the remove icon whenever a chip can be removed. On mobile, if remove is the only chip action, the remove icon isn't necessary. Instead the chip can be removed by selecting it and pressing the Delete key on the keyboard.
+Use a trailing removal icon for removable input chips. Label the action with the item it removes. Each action needs a target of at least 48 × 48dp. Keep two-action chips at least 88dp wide and ensure their targets do not overlap.
 
 Each chip is a focusable element.
 

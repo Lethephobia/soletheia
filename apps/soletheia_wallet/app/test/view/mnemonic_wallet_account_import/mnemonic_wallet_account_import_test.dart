@@ -120,7 +120,19 @@ void main() {
       'あい two three four',
     );
     expect(find.widgetWithText(InputChip, '4. four'), findsOneWidget);
-    await tester.tap(find.widgetWithText(InputChip, '2. two'));
+    final second = find.widgetWithText(InputChip, '2. two');
+    final surface = find.descendant(
+      of: second,
+      matching: find.byType(Material),
+    );
+    expect(tester.getSize(second).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(surface).height, 32);
+    expect(
+      tester.getRect(second).left -
+          tester.getRect(find.widgetWithText(InputChip, '1. あい')).right,
+      8,
+    );
+    await tester.tap(second);
     await tester.pump();
     expect(tester.widget<TextField>(editor).controller!.text, 'two');
     expect(find.widgetWithText(InputChip, '3. three'), findsOneWidget);

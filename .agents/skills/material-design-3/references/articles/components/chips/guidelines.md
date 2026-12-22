@@ -2,7 +2,43 @@
 
 [Official article](https://m3.material.io/components/chips/guidelines) · [Topic index](../../../components.md)
 
-Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-11-27.
+Material Design by Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the rendered article to Markdown on 2026-12-22.
+
+## Expressive chips
+
+### Usage
+
+| User intent | Control | Example |
+| --- | --- | --- |
+| Narrow a collection or set a filter value | Filter chip | Choose a category above results |
+| Manage an item already entered | Input chip | Edit or remove a recipient |
+| Start an action or accept a suggestion | Extra-small square button, outlined or elevated | Open a suggested item |
+
+The Expressive update keeps filter and input chips. Check [Overview](overview.md) for the earlier variants. Use context and familiar interaction cues so people can recognize what each chip does.
+
+### Filter chips
+
+Place filters near the content they affect. Keep the selection model consistent within a group. Use single selection for mutually exclusive options and multiple selection for independent filters. Show selection through the shape and color change. A leading check can reinforce selection.
+
+- A single-action drop-down chip opens its menu from the entire surface. A trailing arrow indicates the menu. Show the active value in the label when appropriate.
+- If the body toggles a filter and the trailing icon opens a menu or removes the filter, provide distinct targets and focus stops. Avoid assigning two actions to the same hit area.
+- Prefer the standard outline on a stable background. An elevated filter can maintain separation over imagery or changing content.
+
+### Input chips
+
+Turn a completed entry into a compact item in the input area. The body can support editing, showing details or moving the item. Provide a trailing removal control for removable input, keeping it distinct from the body action. A leading avatar can identify a person. People chips keep the fully rounded shape across selection states.
+
+### Anatomy & layout
+
+- Use a short, single-line label. Aim for 20 characters or fewer and truncate when space runs out. Put meaningful information first.
+- Use a leading icon or avatar when it helps identify the item. Keep menu and removal icons at the trailing edge, respecting the reading direction.
+- Follow the [variant diagrams](specs.md) for each exposed edge. Leave 4dp between adjacent elements within the container and at least 8dp between chips.
+- Keep two-action chips at least 88dp wide and provide non-overlapping 48dp targets for each action, extending beyond the visible container as needed.
+- Let a group wrap or scroll horizontally. For a scrolling row, provide access to the complete set using the [reflow or menu patterns](accessibility.md). Keep labels legible at larger text scales.
+
+## Baseline chips
+
+The examples below document the earlier four-variant set. The Expressive sections above supersede its action variants, corner shapes and selection visuals.
 
 *Illustration: 4 chip variants: Assist, filter, input, and suggestion.*
 
@@ -109,7 +145,7 @@ There are four chip variants:
 
 #### Container
 
-All chips are slightly rounded with an 8dp corner.
+Baseline chips use 8dp corners.
 
 *Illustration: Diagram of rounded corner of chip container.*
 

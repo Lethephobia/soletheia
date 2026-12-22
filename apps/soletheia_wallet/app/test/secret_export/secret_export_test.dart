@@ -212,7 +212,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(save, findsNothing);
         expect(find.byType(Chip), findsNWidgets(words.length));
-        expect(find.widgetWithText(Chip, '1. ••••••'), findsOneWidget);
+        final maskedWord = find.widgetWithText(Chip, '1. ••••••');
+        expect(tester.getSize(maskedWord).height, 32);
+        final surface = tester.widget<Material>(
+          find.descendant(of: maskedWord, matching: find.byType(Material)),
+        );
+        expect(
+          (surface.shape! as RoundedRectangleBorder).borderRadius,
+          BorderRadius.circular(12),
+        );
         expect(find.widgetWithText(Chip, '24. ••••••'), findsOneWidget);
         expect(find.textContaining('word'), findsNothing);
         expect(find.bySemanticsLabel(RegExp(r'word\d+')), findsNothing);

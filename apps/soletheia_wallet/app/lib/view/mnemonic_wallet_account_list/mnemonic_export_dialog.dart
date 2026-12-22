@@ -26,7 +26,11 @@ class MnemonicExportDialog extends StatelessWidget {
         runSpacing: _spacing,
         children: [
           for (final (index, word) in mnemonic.words.indexed)
-            Chip(label: Text('${index + 1}. ${visible ? word : '••••••'}')),
+            Chip(
+              visualDensity: VisualDensity.standard,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              label: Text('${index + 1}. ${visible ? word : '••••••'}'),
+            ),
         ],
       ),
     );

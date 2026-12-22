@@ -52,6 +52,8 @@ Use cards for one subject and lists for scannable peers. Choose a menu for tempo
 
 Choose controls by value shape and commitment. Radio buttons represent a single choice, checkboxes independent choices in a set, and switches an immediately applied on/off setting. Sliders fit ranges; text fields allow direct entry.
 
+For [Expressive chips](articles/components/chips/overview.md), choose filter chips for filtering and input chips for individual entries. Use extra-small buttons for the actions previously covered by assist and suggestion chips. Check the [measurements](articles/components/chips/specs.md) for the actual combination of label, avatar and icons. The gap inside a chip differs from the spacing between chips.
+
 | Component | Overview | Specs | Guidelines | Accessibility |
 | --- | --- | --- | --- | --- |
 | Checkbox | [Overview](articles/components/checkbox/overview.md) | [Specs](articles/components/checkbox/specs.md) | [Guidelines](articles/components/checkbox/guidelines.md) | [Accessibility](articles/components/checkbox/accessibility.md) |
