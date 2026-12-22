@@ -544,13 +544,14 @@ void main() {
           ),
           findsOneWidget,
         );
-        await tester.tap(
-          find.widgetWithText(
-            TextButton,
-            MaterialLocalizations.of(tester.element(find.byType(AlertDialog)))
-                .cancelButtonLabel,
-          ),
+        final cancel = MaterialLocalizations.of(
+          tester.element(find.byType(AlertDialog)),
+        ).cancelButtonLabel;
+        expect(
+          DefaultTextStyle.of(tester.element(find.text('Delete'))).style.color,
+          DefaultTextStyle.of(tester.element(find.text(cancel))).style.color,
         );
+        await tester.tap(find.widgetWithText(TextButton, cancel));
         await tester.pumpAndSettle();
         expect(router.state.uri.path, beforeDeletion);
         await openDeletion(address);

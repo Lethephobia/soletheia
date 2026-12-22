@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account/account_address_avatar.dart';
 import 'package:soletheia/account/account_list_tile.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
@@ -15,6 +16,7 @@ import 'package:soletheia/program/program_avatar.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
 import 'package:soletheia/token/sol_avatar.dart';
+import 'package:soletheia/token/token_account_avatar.dart';
 import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/transaction/transaction_account_tile.dart';
@@ -79,10 +81,21 @@ class _Registry implements TokenRegistry {
     return {
       for (final mint in mints)
         mint: TokenRegistryEntry(
-          name: const TokenName('Example'),
+          name: TokenName(mint.value.bytes.last == 30 ? 'USD Coin' : ''),
           symbol: TokenSymbol(mint.value.bytes.last == 30 ? 'USDC' : 'USDT'),
         ),
     };
+  }
+}
+
+class _TokenAccounts implements TokenAccountReader {
+  final owners = <AccountAddress>[];
+  final accounts = <TokenAccount>[];
+
+  @override
+  Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) {
+    owners.add(owner);
+    return Stream.value(accounts);
   }
 }
 
@@ -291,6 +304,7 @@ void main() {
     AccountReader? accountReader,
     TokenRegistry? registry,
     MintAccountReader? mintReader,
+    TokenAccountReader? tokenAccountReader,
   }) async {
     final repo = TestWalletAccountRepository();
     for (final address in [first, second]) {
@@ -302,6 +316,7 @@ void main() {
       repository: repo,
       tokenRegistry: registry,
       mintReader: mintReader,
+      tokenAccountReader: tokenAccountReader,
       transactionReader: transactionReader,
       confirmationReader: confirmationReader,
       accountReader: accountReader == null ? null : (_) => accountReader,
@@ -1007,7 +1022,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Cross-program invocations'), findsOneWidget);
-      await tester.tap(find.text(first.toBase58()).first);
+      final instructionAddress = find.descendant(
+        of: find.byType(TransactionInstructionDetailView),
+        matching: find.text(first.toBase58()),
+      );
+      await tester.tap(instructionAddress.first);
       await tester.pumpAndSettle();
       expect(find.byType(AccountDetailView), findsOneWidget);
       await tester.pageBack();
@@ -1032,7 +1051,10 @@ void main() {
       expect(find.text('No data.'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      final payerSubtitle = find.text(first.toBase58());
+      final payerSubtitle = find.descendant(
+        of: find.byType(TransactionDetailView),
+        matching: find.text(first.toBase58()),
+      );
       final payerRoles = find.text('#0 · Fee payer · Writable');
       final payerRow = find.ancestor(
         of: payerSubtitle,
@@ -2191,6 +2213,352 @@ void main() {
     await tester.pump();
     await tester.pump();
   }
+
+  TokenAccount tokenAccount(int id, {int mint = 30, bool associated = true}) {
+    return TokenAccount(
+      owner: first,
+      mint: MintAccountAddress(AccountAddress(Uint8List(32)..last = mint)),
+      address: TokenAccountAddress(AccountAddress(Uint8List(32)..last = id)),
+      lamports: Lamports(BigInt.one),
+      data: AccountData(Uint8List(0)),
+      program: TokenProgram.original,
+      amount: TokenAmount(BigInt.zero),
+      delegatedAmount: TokenAmount(BigInt.zero),
+      isAssociated: associated,
+    );
+  }
+
+  void expectAddressChip(
+    WidgetTester tester,
+    AccountAddress address,
+    Type avatar,
+  ) {
+    final chip = find.byType(FilterChip);
+    expect(tester.widget<FilterChip>(chip).selected, isFalse);
+    expect(tester.widget<FilterChip>(chip).showCheckmark, isFalse);
+    expect(
+      find.descendant(of: chip, matching: find.byType(avatar)),
+      findsOneWidget,
+    );
+    final label = find.descendant(
+      of: chip,
+      matching: find.text(address.toBase58()),
+    );
+    final text = tester.widget<Text>(label);
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isTrue,
+    );
+  }
+
+  for (final width in [390.0, 760.0, 1400.0]) {
+    testWidgets('history address filter switches a single watch at $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 850);
+      addTearDown(tester.view.reset);
+      final tokens = _TokenAccounts();
+      final other = tokenAccount(42, associated: false);
+      tokens.accounts.addAll([
+        tokenAccount(41),
+        other,
+        tokenAccount(43, mint: 31),
+      ]);
+      final mints = _Mints();
+      final registry = _Registry();
+      final reader = _TransactionReader();
+      await openHistory(
+        tester,
+        tokenAccountReader: tokens,
+        transactionReader: (_) => reader,
+        mintReader: mints,
+        registry: registry,
+      );
+      mainnet.heads.single.add(window([3, 2]));
+      await tester.pumpAndSettle();
+      expect(tokens.owners, isEmpty);
+      expect(mainnet.addresses, [first]);
+      expectAddressChip(tester, first, AccountAddressAvatar);
+      if (width == 1400) {
+        await tester.tap(find.text('memo 3'));
+        await tester.pump();
+        reader.requests.single.complete(transaction(3));
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionDetailView), findsOneWidget);
+      }
+
+      await tester.tap(find.byType(FilterChip));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(BottomSheet),
+        width == 390 ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Wallet account'), findsNothing);
+      expect(find.text('Owner'), findsNothing);
+      final options = find.byType(width == 390 ? ListTile : MenuItemButton);
+      final owner = find.descendant(
+        of: options,
+        matching: find.text(first.toBase58()),
+      );
+      expect(owner, findsOneWidget);
+      final ownerRow = find.ancestor(of: owner, matching: options);
+      expect(
+        tester.getBottomLeft(ownerRow).dy,
+        lessThan(tester.getTopLeft(find.text('Token accounts')).dy),
+      );
+      final ownerCheck = find.descendant(
+        of: ownerRow,
+        matching: find.byIcon(Icons.check),
+      );
+      expect(
+        tester.getRect(ownerCheck).right,
+        lessThan(tester.getTopLeft(owner).dx),
+      );
+      expect(
+        find.descendant(
+          of: ownerRow,
+          matching: find.byType(AccountAddressAvatar),
+        ),
+        findsNothing,
+      );
+      final theme = Theme.of(tester.element(owner));
+      final colors = theme.colorScheme;
+      double contrast(Color first, Color second) {
+        final a = first.computeLuminance() + 0.05;
+        final b = second.computeLuminance() + 0.05;
+        return a > b ? a / b : b / a;
+      }
+
+      final panel = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.text('Token accounts'),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(
+        contrast(colors.tertiaryContainer, panel.color!),
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        contrast(colors.onTertiaryContainer, colors.tertiaryContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+      const selectedShape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      );
+      const normalShape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(4)),
+      );
+      if (width == 390) {
+        final tile = tester.widget<ListTile>(ownerRow);
+        expect(tile.selected, isTrue);
+        expect(tile.selectedTileColor, colors.tertiaryContainer);
+        expect(tile.shape, selectedShape);
+        expect(tile.subtitle, isNull);
+      } else {
+        final historyTile = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.widgetWithText(ListTile, 'memo 2'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(panel.color, colors.surfaceContainerHighest);
+        expect(panel.elevation, greaterThan(historyTile.elevation));
+        expect(contrast(panel.color!, historyTile.color!), greaterThan(1.3));
+        final button = tester.widget<MenuItemButton>(ownerRow);
+        expect(button.style?.shape?.resolve({}), selectedShape);
+        expect(theme.menuButtonTheme.style?.shape?.resolve({}), normalShape);
+        expect(
+          button.style?.backgroundColor?.resolve({}),
+          colors.tertiaryContainer,
+        );
+      }
+      expect(find.byType(TokenAccountAvatar), findsNWidgets(3));
+      expect(
+        tester.getTopLeft(find.text('Token accounts')).dx,
+        tester.getTopLeft(find.byType(TokenAccountAvatar).first).dx,
+      );
+      expect(
+        tester.widget<Text>(find.text(other.address.value.toBase58())).overflow,
+        TextOverflow.ellipsis,
+      );
+      expect(find.text('USD Coin'), findsNWidgets(2));
+      expect(
+        tester.widget<Text>(find.text('USD Coin').first).style?.fontSize,
+        theme.textTheme.bodySmall?.fontSize,
+      );
+      expect(find.text('USDC'), findsNothing);
+      expect(find.text('USDT'), findsOneWidget);
+      final address = find.text(other.address.value.toBase58());
+      expect(
+        tester.getTopLeft(address).dy,
+        lessThan(tester.getTopLeft(find.text('USD Coin').last).dy),
+      );
+      expect(mints.batches.single, {for (final a in tokens.accounts) a.mint});
+      expect(registry.batches, hasLength(1));
+      expect(tokens.owners, [first]);
+      expect(mainnet.addresses, [first]);
+      await tester.tap(address);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(mainnet.addresses, [first, other.address.value]);
+      expect(mainnet.heads.first.hasListener, isFalse);
+      expect(find.text('memo 3'), findsNothing);
+      expect(container.read(routerProvider).state.uri.path, '/transactions');
+      mainnet.heads.last.add(window([6]));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionDetailView), findsNothing);
+      if (width == 1400) {
+        expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+      }
+      expect(find.text('memo 6'), findsOneWidget);
+      expectAddressChip(tester, other.address.value, TokenAccountAvatar);
+      expect(find.textContaining('USDC'), findsNothing);
+      expect(find.text('USD Coin'), findsNothing);
+      expect(container.read(currentWalletAccountAddressProvider).value, first);
+      await tester.tap(find.byType(FilterChip));
+      await tester.pumpAndSettle();
+      expect(ownerCheck, findsNothing);
+      if (width == 390) {
+        expect(tester.widget<ListTile>(ownerRow).shape, normalShape);
+      }
+      final ownerAvatar = find.descendant(
+        of: ownerRow,
+        matching: find.byType(AccountAddressAvatar),
+      );
+      expect(
+        tester.getTopLeft(find.text('Token accounts')).dx,
+        tester.getTopLeft(ownerAvatar).dx,
+      );
+      final tokenAddress = find.descendant(of: options, matching: address);
+      final tokenRow = find.ancestor(of: tokenAddress, matching: options);
+      final tokenCheck = find.descendant(
+        of: tokenRow,
+        matching: find.byIcon(Icons.check),
+      );
+      expect(
+        tester.getRect(tokenCheck).right,
+        lessThan(tester.getTopLeft(tokenAddress).dx),
+      );
+      expect(
+        find.descendant(
+          of: tokenRow,
+          matching: find.byType(TokenAccountAvatar),
+        ),
+        findsNothing,
+      );
+      await tester.tap(owner);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(mainnet.addresses, [first, other.address.value, first]);
+      mainnet.heads.last.add(window([]));
+      await tester.pumpAndSettle();
+      expect(find.text('No transactions.'), findsOneWidget);
+      expectAddressChip(tester, first, AccountAddressAvatar);
+    });
+  }
+
+  testWidgets(
+    'history address filter survives resizing and resets on cluster change',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 850);
+      addTearDown(tester.view.reset);
+      final tokens = _TokenAccounts();
+      final token = tokenAccount(41);
+      tokens.accounts.add(token);
+      await openHistory(
+        tester,
+        tokenAccountReader: tokens,
+        mintReader: _Mints(),
+      );
+      mainnet.heads.single.add(window([]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilterChip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TokenAccountAvatar));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      mainnet.heads.last.add(window([3]));
+      await tester.pumpAndSettle();
+      for (final width in [1400.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 850);
+        await tester.pumpAndSettle();
+        expectAddressChip(tester, token.address.value, TokenAccountAvatar);
+        expect(find.text('memo 3'), findsOneWidget);
+        await tester.tap(find.byType(FilterChip));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Token account'));
+        await tester.pumpAndSettle();
+        expect(mainnet.addresses, [first, token.address.value]);
+      }
+      await container
+          .read(currentClusterProvider.notifier)
+          .select(Cluster.devnet);
+      await tester.pumpAndSettle();
+      expect(mainnet.heads.any((head) => head.hasListener), isFalse);
+      expect(custom.heads.any((head) => head.hasListener), isFalse);
+      await tester.tap(find.text('History'));
+      await tester.pump();
+      await tester.pump();
+      expect(custom.addresses, everyElement(first));
+      custom.heads.singleWhere((head) => head.hasListener).add(window([]));
+      await tester.pumpAndSettle();
+      expectAddressChip(tester, first, AccountAddressAvatar);
+      expect(find.text('memo 3'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'history address filter discards late pages with the same cursor',
+    (
+      tester,
+    ) async {
+      final tokens = _TokenAccounts();
+      final token = tokenAccount(41);
+      tokens.accounts.add(token);
+      await openHistory(
+        tester,
+        tokenAccountReader: tokens,
+        mintReader: _Mints(),
+        registry: _Registry(),
+      );
+      mainnet.heads.single.add(window([5], hasOlder: true));
+      await pumpPageRequest(tester);
+      expect(mainnet.pages, hasLength(1));
+      await tester.tap(find.byType(FilterChip));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      await tester.tap(find.byType(TokenAccountAvatar));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(mainnet.addresses, [first, token.address.value]);
+      mainnet.heads.last.add(window([5], hasOlder: true));
+      await pumpPageRequest(tester);
+      expect(mainnet.cursors, [entry(5).signature, entry(5).signature]);
+      mainnet.pages.first.complete(window([4]));
+      await tester.pump();
+      expect(find.text('memo 4'), findsNothing);
+      mainnet.pages.last.complete(window([2]));
+      await tester.pumpAndSettle();
+      expect(find.text('memo 2'), findsOneWidget);
+      expect(find.text('memo 4'), findsNothing);
+    },
+  );
 
   testWidgets(
     'keeps the selected signature across layout sizes and returns to the list',

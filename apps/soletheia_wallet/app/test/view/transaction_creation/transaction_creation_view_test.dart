@@ -3094,6 +3094,10 @@ void main() {
       expect(find.text('My accounts'), findsOneWidget);
       expect(find.text('Created in this transaction'), findsNothing);
       expect(
+        find.descendant(of: tiles, matching: find.text('Example token')),
+        findsNothing,
+      );
+      expect(
         tester
             .widgetList<InstructionWalletTile>(tiles)
             .map((tile) => tile.address),
@@ -3167,6 +3171,10 @@ void main() {
         findsNothing,
       );
       expect(find.text('Created in this transaction'), findsOneWidget);
+      expect(
+        find.descendant(of: tiles.first, matching: find.text('Example token')),
+        findsOneWidget,
+      );
       expect(
         tester.widget<InstructionWalletTile>(tiles.first).address,
         ata.value,
@@ -3658,6 +3666,32 @@ void main() {
       await tester.tap(sourceField);
       await tester.pumpAndSettle();
       final sourceAddress = newer.accounts.first.address.value.toBase58();
+      final namedAddress = find
+          .text(original.accounts.first.address.value.toBase58())
+          .hitTestable()
+          .last;
+      final sourceMenuItem = find.ancestor(
+        of: namedAddress,
+        matching: find.byType(MenuItemButton),
+      );
+      final tokenName = find.descendant(
+        of: sourceMenuItem,
+        matching: find.text('Example token'),
+      );
+      expect(
+        tester.getBottomLeft(namedAddress).dy,
+        lessThanOrEqualTo(tester.getTopLeft(tokenName).dy),
+      );
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(sourceAddress).hitTestable().last,
+            matching: find.byType(MenuItemButton),
+          ),
+          matching: find.text('Token account'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text(sourceAddress).hitTestable().last);
       await tester.pumpAndSettle();
       expect(

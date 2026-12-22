@@ -11,6 +11,8 @@ abstract final class AppTheme {
       seedColor: _solanaPurple,
       brightness: Brightness.dark,
       dynamicSchemeVariant: variant,
+      // Keep selected menu items distinct even on surfaceContainerHighest.
+      contrastLevel: 0.35,
     );
     final base = ThemeData(
       brightness: Brightness.dark,
@@ -46,11 +48,14 @@ abstract final class AppTheme {
       navigationRailTheme: NavigationRailThemeData(backgroundColor: background),
       menuButtonTheme: const MenuButtonThemeData(
         style: ButtonStyle(
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
+          shape: WidgetStateProperty.fromMap({
+            WidgetState.selected: RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(12)),
             ),
-          ),
+            WidgetState.any: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(4)),
+            ),
+          }),
         ),
       ),
       menuTheme: MenuThemeData(

@@ -33,6 +33,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
     final form = ref.watch(provider);
     final model = ref.read(provider.notifier);
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final material = MaterialLocalizations.of(context);
     final selected = form?.selected;
     final title = InstructionDialogTitle(
@@ -116,7 +117,27 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
                         info: item.info,
                       ),
                       label: account.address.value.toBase58(),
-                      labelWidget: Text(account.address.value.toBase58()),
+                      labelWidget: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            account.address.value.toBase58(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            item.info.name?.value ??
+                                item.info.symbol?.value ??
+                                l10n.transferCheckedInstructionTokenAccount,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
             ],
           ),
@@ -151,7 +172,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
                           case final label?)
                         Text(
                           label,
-                          style: Theme.of(context).textTheme.bodyLarge,
+                          style: theme.textTheme.bodyLarge,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -159,11 +180,9 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
                         item.mint.address.value.toBase58(),
                         style:
                             item.info.symbol == null && item.info.name == null
-                            ? Theme.of(context).textTheme.bodyLarge
-                            : Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                            ? theme.textTheme.bodyLarge
+                            : theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                       ),
                     ],

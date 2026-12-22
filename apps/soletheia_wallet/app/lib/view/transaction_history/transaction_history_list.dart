@@ -11,8 +11,7 @@ class TransactionHistoryList extends ConsumerWidget {
 
   final String? selectedSignature;
 
-  static const _padding = EdgeInsets.all(16);
-  static const _compactPadding = EdgeInsets.fromLTRB(16, 16, 16, 88);
+  static const _compactPadding = EdgeInsets.fromLTRB(16, 0, 16, 88);
   static const _footerPadding = EdgeInsets.only(top: 12);
   static const _rowSpacing = 2.0;
 
@@ -21,12 +20,9 @@ class TransactionHistoryList extends ConsumerWidget {
     final state = ref.watch(transactionHistoryViewModelProvider);
     final l10n = AppLocalizations.of(context);
     final entries = state.entries;
-    final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
-    final padding = switch (Bp.of(context)) {
-      Bp.compact => _compactPadding,
-      _ when wide => ListDetailPanes.listPadding,
-      _ => _padding,
-    };
+    final padding = Bp.of(context) == Bp.compact
+        ? _compactPadding
+        : ListDetailPanes.listPadding;
     final refreshing = state.latest.hasError;
     final list = CustomScrollView(
       key: const PageStorageKey('transaction-history'),
@@ -34,7 +30,7 @@ class TransactionHistoryList extends ConsumerWidget {
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
         SliverPadding(
-          padding: refreshing ? padding.copyWith(top: 0) : padding,
+          padding: padding,
           sliver: SliverMainAxisGroup(
             slivers: [
               if (entries.isEmpty)

@@ -11,11 +11,13 @@ class InstructionWalletTile extends StatelessWidget {
     required this.address,
     required this.highlighted,
     required this.onSelected,
+    this.supportingText,
     this.onOpenMenu,
     this.onRemove,
   });
 
   final AccountAddress address;
+  final String? supportingText;
   final bool highlighted;
   final ValueChanged<AccountAddress> onSelected;
   final void Function(AccountAddress, Offset)? onOpenMenu;
@@ -24,13 +26,31 @@ class InstructionWalletTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remove = onRemove;
+    final theme = Theme.of(context);
     final tile = ListTile(
       leading: AccountAddressAvatar(address: address, radius: 18),
-      title: Text(address.toBase58()),
+      title: Text(
+        address.toBase58(),
+        maxLines: supportingText == null ? null : 1,
+        overflow: supportingText == null ? null : TextOverflow.ellipsis,
+      ),
+      subtitle: switch (supportingText) {
+        final text? => Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: highlighted
+                ? theme.colorScheme.onSecondaryContainer
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        null => null,
+      },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       selected: highlighted,
-      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-      selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
+      selectedTileColor: theme.colorScheme.secondaryContainer,
+      selectedColor: theme.colorScheme.onSecondaryContainer,
       onTap: () => onSelected(address),
     );
     if (remove == null) return tile;

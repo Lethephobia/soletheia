@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -13,6 +14,7 @@ part 'latest_transaction_history.g.dart';
 Stream<TransactionHistoryWindow> latestTransactionHistory(
   Ref ref,
   WalletAccountNetworkQuery query,
+  AccountAddress address,
 ) {
   final current = ref
       .watch(currentWalletAccountNetworkQueryProvider)
@@ -23,7 +25,7 @@ Stream<TransactionHistoryWindow> latestTransactionHistory(
   final reader = ref.watch(transactionHistoryReaderProvider);
   return watchWithRetry(() {
     return reader.watchByAddress(
-      query.address,
+      address,
       window: const TransactionHistoryWindowRequest.latest(),
     );
   });

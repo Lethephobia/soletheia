@@ -110,9 +110,6 @@ class WalletAccountRowMenu extends ConsumerWidget {
               ),
             ),
             TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(dialogContext).colorScheme.error,
-              ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(l10n.walletAccountDeletionConfirmLabel),
             ),

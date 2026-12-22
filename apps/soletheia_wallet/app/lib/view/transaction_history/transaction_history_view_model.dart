@@ -5,6 +5,7 @@ import '../../retry/retry_backoff.dart';
 import '../../transaction/latest_transaction_history.dart';
 import '../../transaction/transaction_history_reader.dart';
 import '../../wallet_account.dart';
+import 'transaction_history_filter_view_model.dart';
 import 'transaction_history_view_state.dart';
 
 part 'transaction_history_view_model.g.dart';
@@ -15,7 +16,9 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
   TransactionHistoryViewState build() {
     switch (ref.watch(currentWalletAccountNetworkQueryProvider)) {
       case AsyncData(value: final query?):
-        final provider = latestTransactionHistoryProvider(query);
+        final filter = ref.watch(transactionHistoryFilterViewModelProvider);
+        final address = filter?.address ?? query.address;
+        final provider = latestTransactionHistoryProvider(query, address);
         final latest = ref.listen(provider, (_, next) {
           final oldBoundary = state.latest.value?.endCursor;
           if (next case AsyncData(:final value)
@@ -63,12 +66,11 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
 
   Future<void> loadOlder() async {
     final requestRef = ref;
-    final query = requestRef
-        .read(currentWalletAccountNetworkQueryProvider)
-        .asData
-        ?.value;
+    final address = requestRef
+        .read(transactionHistoryFilterViewModelProvider)
+        ?.address;
     final cursor = state.endCursor;
-    if (query == null ||
+    if (address == null ||
         cursor == null ||
         !state.hasOlder ||
         state.isLoadingOlder) {
@@ -80,7 +82,7 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
     while (requestRef.mounted && state.endCursor == cursor) {
       try {
         final page = await reader.fetchByAddress(
-          query.address,
+          address,
           window: TransactionHistoryWindowRequest.olderThan(cursor),
         );
         if (!requestRef.mounted || state.endCursor != cursor) return;

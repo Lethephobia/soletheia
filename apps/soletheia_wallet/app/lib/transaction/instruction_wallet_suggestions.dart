@@ -10,6 +10,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
     super.key,
     required this.anchor,
     required this.planned,
+    required this.plannedSupportingText,
     required this.recent,
     required this.accounts,
     required this.retrying,
@@ -22,6 +23,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
 
   final Rect anchor;
   final List<AccountAddress> planned;
+  final String? plannedSupportingText;
   final List<AccountAddress> recent;
   final List<AccountAddress> accounts;
   final bool retrying;
@@ -50,14 +52,15 @@ class InstructionWalletSuggestions extends StatelessWidget {
               ),
             ),
           ),
-        for (final (label, addresses, history) in [
-          (l10n.transferCheckedInstructionPlanned, planned, false),
-          (l10n.instructionWalletRecent, recent, true),
+        for (final (label, addresses, history, supportingText) in [
           (
-            l10n.instructionWalletMyAccounts,
-            accounts,
+            l10n.transferCheckedInstructionPlanned,
+            planned,
             false,
+            plannedSupportingText,
           ),
+          (l10n.instructionWalletRecent, recent, true, null),
+          (l10n.instructionWalletMyAccounts, accounts, false, null),
         ])
           if (addresses.isNotEmpty) ...[
             Padding(
@@ -76,6 +79,7 @@ class InstructionWalletSuggestions extends StatelessWidget {
               InstructionWalletTile(
                 key: address == highlighted ? highlightKey : ValueKey(address),
                 address: address,
+                supportingText: supportingText,
                 highlighted: address == highlighted,
                 onSelected: onSelected,
                 onOpenMenu: history ? onOpenMenu : null,

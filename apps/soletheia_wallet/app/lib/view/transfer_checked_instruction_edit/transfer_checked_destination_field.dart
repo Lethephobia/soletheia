@@ -59,6 +59,10 @@ class TransferCheckedDestinationField extends ConsumerWidget {
           value: form.destination,
           address: destination?.fromOwner == true ? destination?.owner : null,
           planned: form.plannedAddresses,
+          plannedSupportingText:
+              selected.info.name?.value ??
+              selected.info.symbol?.value ??
+              l10n.transferCheckedInstructionTokenAccount,
           onChanged: model.editDestination,
           label: l10n.transferCheckedInstructionDestination,
           helper: destination?.ownerAccountMissing == true

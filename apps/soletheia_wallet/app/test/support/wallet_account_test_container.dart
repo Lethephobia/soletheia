@@ -217,6 +217,7 @@ Future<ProviderContainer> walletAccountTestContainer({
   TransactionSubmissionTracker? submissionTracker,
   AccountReader Function(RpcEndpoint)? accountReader,
   MintAccountReader? mintReader,
+  TokenAccountReader? tokenAccountReader,
   AccountAddressCurveChecker? accountAddressCurveChecker,
   AssociatedTokenAccountAddressDeriver? associatedTokenAccountAddressDeriver,
   ProgramIdlReader Function(RpcEndpoint)? programIdlReader,
@@ -266,6 +267,8 @@ Future<ProviderContainer> walletAccountTestContainer({
         ),
       if (mintReader != null)
         mintAccountReaderProvider.overrideWithValue(mintReader),
+      if (tokenAccountReader != null)
+        tokenAccountReaderProvider.overrideWithValue(tokenAccountReader),
       accountReaderProvider.overrideWith((ref) {
         final endpoint = ref.watch(currentRpcEndpointProvider).requireValue;
         return accountReader?.call(endpoint) ?? _EmptyAccountReader();

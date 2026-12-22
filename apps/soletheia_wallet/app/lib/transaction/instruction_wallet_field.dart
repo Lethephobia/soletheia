@@ -27,6 +27,7 @@ class InstructionWalletField extends ConsumerStatefulWidget {
     required this.clearTooltip,
     this.prefixIcon,
     this.planned = const [],
+    this.plannedSupportingText,
   });
 
   final AccountAddress source;
@@ -41,6 +42,7 @@ class InstructionWalletField extends ConsumerStatefulWidget {
   final String clearTooltip;
   final Widget? prefixIcon;
   final List<AccountAddress> planned;
+  final String? plannedSupportingText;
 
   @override
   ConsumerState<InstructionWalletField> createState() {
@@ -248,6 +250,7 @@ class _InstructionWalletFieldState
               Offset.zero & info.childSize,
             ),
             planned: planned,
+            plannedSupportingText: widget.plannedSupportingText,
             recent: recent,
             accounts: accounts,
             retrying: state.retrying,
