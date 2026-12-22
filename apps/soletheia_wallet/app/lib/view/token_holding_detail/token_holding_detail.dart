@@ -23,6 +23,7 @@ class TokenHoldingDetail extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final mint = token.mintAccount;
+    final receiveAccount = token.accounts.firstOrNull;
     final symbol = info.symbol?.value.trim() ?? '';
     return SliverMainAxisGroup(
       slivers: [
@@ -36,7 +37,11 @@ class TokenHoldingDetail extends StatelessWidget {
                   asset: symbol.isEmpty
                       ? tokenDisplayName(mint.address, info)
                       : symbol,
-                  onReceive: () => const ReceiveRoute().goRelative(context),
+                  onReceive: receiveAccount == null
+                      ? null
+                      : () => ReceiveRoute(
+                          tokenAccount: receiveAccount.address.value.toBase58(),
+                        ).goRelative(context),
                   onSend: () => TokenSendRoute(
                     mint: mint.address.value.toBase58(),
                   ).push<void>(context),

@@ -13,6 +13,7 @@ void main() {
 
   Future<void> pumpCode(
     WidgetTester tester, {
+    ThemeData? theme,
     TokenDisplayInfo? token,
     ImageProvider? image,
   }) async {
@@ -22,6 +23,7 @@ void main() {
           tokenAvatarViewModelProvider.overrideWith((ref, _) => image),
         ],
         child: MaterialApp(
+          theme: theme,
           home: Center(
             child: ReceiveQrCode(
               address: '1' * 32,
@@ -33,12 +35,32 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<QrImageView>(qr).errorCorrectionLevel,
-      QrErrorCorrectLevel.H,
-    );
+    final code = tester.widget<QrImageView>(qr);
+    expect(code.errorCorrectionLevel, QrErrorCorrectLevel.H);
     expect(tester.getSize(qr), const Size.square(240));
   }
+
+  testWidgets('uses light QR modules on the lowest dark surface', (
+    tester,
+  ) async {
+    final theme = ThemeData.dark();
+    await pumpCode(tester, theme: theme);
+    final code = tester.widget<QrImageView>(qr);
+    expect(code.backgroundColor, theme.colorScheme.surfaceContainerLowest);
+    expect(code.eyeStyle.color, theme.colorScheme.primaryFixed);
+    expect(code.dataModuleStyle.color, theme.colorScheme.primaryFixed);
+  });
+
+  testWidgets('uses dark QR modules on the lowest light surface', (
+    tester,
+  ) async {
+    final theme = ThemeData.light();
+    await pumpCode(tester, theme: theme);
+    final code = tester.widget<QrImageView>(qr);
+    expect(code.backgroundColor, theme.colorScheme.surfaceContainerLowest);
+    expect(code.eyeStyle.color, theme.colorScheme.onPrimaryFixed);
+    expect(code.dataModuleStyle.color, theme.colorScheme.onPrimaryFixed);
+  });
 
   testWidgets('centers the Solana logo on a wallet QR code', (tester) async {
     await pumpCode(tester);

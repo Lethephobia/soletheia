@@ -17,6 +17,7 @@ class ReceiveAddress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final provider = receiveViewModelProvider(tokenAccount);
     final current = ref.watch(provider);
     final isToken = tokenAccount != null;
@@ -29,9 +30,12 @@ class ReceiveAddress extends ConsumerWidget {
               if (isToken) ...[
                 Text(
                   l10n.receiveTokenAccountAddress,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
               ],
               ReceiveQrCode(
                 address: address,
@@ -42,7 +46,7 @@ class ReceiveAddress extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Material(
-                color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                color: theme.colorScheme.surfaceContainerLowest,
                 borderRadius: _borderRadius,
                 child: Padding(
                   padding: _addressPadding,

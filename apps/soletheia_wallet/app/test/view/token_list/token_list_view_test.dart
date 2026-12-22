@@ -20,6 +20,7 @@ import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/token/token_detail_field.dart';
 import 'package:soletheia/token/token_detail_section.dart';
 import 'package:soletheia/view.dart';
+import 'package:soletheia/view/receive/receive_qr_code.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_holding_detail/token_holding_detail.dart';
@@ -81,12 +82,14 @@ class _OffchainMetadata implements TokenOffchainMetadataReader {
 class _Tokens implements FungibleTokenHoldingReader {
   _Tokens({
     this.extraAccounts = 0,
+    this.associatedIndex = 0,
     this.mintCount = 1,
     this.program = TokenProgram.original,
     this.metadata,
   });
 
   final int extraAccounts;
+  final int? associatedIndex;
   final int mintCount;
   final TokenProgram program;
   final TokenMetadata? metadata;
@@ -126,7 +129,7 @@ class _Tokens implements FungibleTokenHoldingReader {
             program: program,
             owner: owner,
             delegatedAmount: TokenAmount(BigInt.zero),
-            isAssociated: true,
+            isAssociated: associatedIndex == 0,
             address: TokenAccountAddress(
               AccountAddress(Uint8List(32)..last = 128),
             ),
@@ -140,7 +143,7 @@ class _Tokens implements FungibleTokenHoldingReader {
               program: program,
               owner: owner,
               delegatedAmount: TokenAmount(BigInt.zero),
-              isAssociated: false,
+              isAssociated: associatedIndex == i,
               address: TokenAccountAddress(
                 AccountAddress(Uint8List(32)..[31] = 128 + i),
               ),
@@ -336,11 +339,21 @@ void main() {
           await tester.tap(action('Receive'));
           await tester.pumpAndSettle();
           expect(find.byType(ReceiveView), findsOneWidget);
-          expect(find.text('Token account address'), findsOneWidget);
+          final label = find.text('Token account address');
+          final qr = find.byType(QrImageView);
+          final theme = Theme.of(tester.element(label));
+          expect(
+            tester.widget<Text>(label).style,
+            theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          );
+          expect(tester.getCenter(label).dx, tester.getCenter(qr).dx);
+          expect(tester.getTopLeft(qr).dy - tester.getBottomLeft(label).dy, 12);
           expect(find.byType(TokenAvatar), findsOneWidget);
           expect(find.byType(SolAvatar), findsOneWidget);
           expect(
-            tester.widget<QrImageView>(find.byType(QrImageView)).semanticsLabel,
+            tester.widget<QrImageView>(qr).semanticsLabel,
             'Token account QR code',
           );
           expect(
@@ -999,65 +1012,97 @@ void main() {
     },
   );
 
-  testWidgets('opens Receive and previews Swap for a holding', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    final repository = TestWalletAccountRepository();
-    await repository.save(
-      const TestUnitOfWork(),
-      WalletAccount(address: AccountAddress(Uint8List(32))),
-    );
-    final container = await walletAccountTestContainer(
-      repository: repository,
-      holdingReader: (_) => _Tokens(
-        extraAccounts: 2,
-        metadata: TokenMetadata(
-          source: TokenMetadataSource.metaplex(
-            address: AccountAddress(Uint8List(32)..last = 8),
-            owner: AccountAddress(
-              base58.decode('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'),
-            ),
-          ),
-          name: const TokenName('USD Coin'),
-          symbol: const TokenSymbol('USDC'),
-        ),
-      ),
-    );
-    await pumpWalletWidget(
-      tester,
-      UncontrolledProviderScope(container: container, child: const App()),
-    );
-    final router = container.read(routerProvider);
-    final path = '/tokens/mint/${'1' * 32}';
-    router.go(path);
-    for (final width in [390.0, 1200.0]) {
-      tester.view.physicalSize = Size(width, 844);
-      await tester.pumpAndSettle();
-      final detail = find.byType(TokenHoldingDetailView);
-      Finder action(String label) {
-        return find.descendant(
-          of: detail,
-          matching: find.widgetWithText(FilledButton, label),
+  for (final (associatedIndex, order) in [
+    (2, [130, 128, 129]),
+    (null, [128, 129, 130]),
+  ]) {
+    testWidgets(
+      'receives into the first token account ${associatedIndex == null ? 'without' : 'with'} an ATA',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final repository = TestWalletAccountRepository();
+        final owner = AccountAddress(Uint8List(32));
+        await repository.save(
+          const TestUnitOfWork(),
+          WalletAccount(address: owner),
         );
-      }
+        final holdings = _Tokens(
+          associatedIndex: associatedIndex,
+          extraAccounts: 2,
+          metadata: TokenMetadata(
+            source: TokenMetadataSource.metaplex(
+              address: AccountAddress(Uint8List(32)..last = 8),
+              owner: AccountAddress(
+                base58.decode('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'),
+              ),
+            ),
+            name: const TokenName('USD Coin'),
+            symbol: const TokenSymbol('USDC'),
+          ),
+        );
+        final tokens = await holdings.watchByOwner(owner).first;
+        final chain = TestChainAccounts(tokens);
+        final container = await walletAccountTestContainer(
+          repository: repository,
+          holdingReader: (_) => holdings,
+          accountReader: (_) => chain,
+          mintReader: chain.mintReader,
+        );
+        await pumpWalletWidget(
+          tester,
+          UncontrolledProviderScope(container: container, child: const App()),
+        );
+        final router = container.read(routerProvider);
+        final path = TokenHoldingDetailRoute(mint: owner.toBase58()).location;
+        final expected = [
+          for (final last in order) base58.encode(Uint8List(32)..last = last),
+        ];
+        Finder action(String label) {
+          return find.descendant(
+            of: find.byType(TokenHoldingDetailView),
+            matching: find.widgetWithText(FilledButton, label),
+          );
+        }
 
-      await tester.tap(action('Receive'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ReceiveView), findsOneWidget);
-      expect(router.state.uri.path, '$path/receive');
-      expect(find.byType(SolAvatar), findsOneWidget);
-      expect(find.byType(TokenAvatar), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tester.tap(action('Swap'));
-      await tester.pumpAndSettle();
-      expect(find.text('Preview: swap USDC'), findsOneWidget);
-      expect(router.state.uri.path, path);
-    }
-  });
+        router.go(path);
+        for (final width in [390.0, 1200.0]) {
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widgetList<TokenAccountTile>(find.byType(TokenAccountTile))
+                .map((tile) => tile.account.address.value.toBase58()),
+            expected,
+          );
+          await tester.tap(action('Receive'));
+          await tester.pumpAndSettle();
+          expect(find.byType(ReceiveView), findsOneWidget);
+          expect(router.state.uri.path, '$path/receive');
+          expect(find.byType(TokenAvatar), findsOneWidget);
+          expect(
+            tester.widget<ReceiveQrCode>(find.byType(ReceiveQrCode)).address,
+            expected.first,
+          );
+          expect(
+            tester.widget<SelectableText>(find.byType(SelectableText)).data,
+            expected.first,
+          );
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          await tester.tap(action('Swap'));
+          await tester.pumpAndSettle();
+          expect(find.text('Preview: swap USDC'), findsOneWidget);
+          expect(router.state.uri.path, path);
+        }
+        final emptyMint = tokens.first.mintAccount.address.value.toBase58();
+        router.go(TokenHoldingDetailRoute(mint: emptyMint).location);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(action('Receive')).enabled, isFalse);
+      },
+    );
+  }
 
   testWidgets(
     'resolves external metadata in account details with or without a referring mint',

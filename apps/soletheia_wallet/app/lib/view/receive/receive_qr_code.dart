@@ -18,6 +18,11 @@ class ReceiveQrCode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = switch (colors.brightness) {
+      Brightness.dark => colors.primaryFixed,
+      Brightness.light => colors.onPrimaryFixed,
+    };
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Stack(
@@ -30,23 +35,23 @@ class ReceiveQrCode extends StatelessWidget {
               size: 240,
               padding: const EdgeInsets.all(32),
               errorCorrectionLevel: QrErrorCorrectLevel.H,
-              backgroundColor: Colors.white,
-              eyeStyle: const QrEyeStyle(
+              backgroundColor: colors.surfaceContainerLowest,
+              eyeStyle: QrEyeStyle(
                 eyeShape: QrEyeShape.circle,
-                color: Colors.black,
+                color: foreground,
               ),
-              dataModuleStyle: const QrDataModuleStyle(
+              dataModuleStyle: QrDataModuleStyle(
                 dataModuleShape: QrDataModuleShape.circle,
-                color: Colors.black,
+                color: foreground,
               ),
               semanticsLabel: semanticsLabel,
             ),
           ),
           ExcludeSemantics(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
+                color: colors.surfaceContainerLowest,
               ),
               child: Padding(
                 padding: const EdgeInsets.all(3),

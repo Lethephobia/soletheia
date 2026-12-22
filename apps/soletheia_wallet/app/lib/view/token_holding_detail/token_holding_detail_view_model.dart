@@ -11,8 +11,13 @@ tokenHoldingDetailViewModel(Ref ref, String mint) {
   final balances = ref.watch(tokenListViewModelProvider).value;
   final holding = balances?.holdingFor(mint);
   if (balances == null || holding == null) return null;
+  final accounts = holding.accounts.toList()
+    ..sort((a, b) {
+      if (a.isAssociated != b.isAssociated) return a.isAssociated ? -1 : 1;
+      return a.address.value.toBase58().compareTo(b.address.value.toBase58());
+    });
   return (
-    holding: holding,
+    holding: holding.copyWith(accounts: accounts),
     info: balances.displayInfos[holding.mintAccount.address]!,
   );
 }

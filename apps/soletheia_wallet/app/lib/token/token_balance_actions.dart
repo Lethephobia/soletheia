@@ -13,7 +13,7 @@ class TokenBalanceActions extends StatelessWidget {
 
   final String asset;
   final VoidCallback onSend;
-  final VoidCallback onReceive;
+  final VoidCallback? onReceive;
 
   @override
   Widget build(BuildContext context) {
