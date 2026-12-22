@@ -16,7 +16,7 @@ sealed class TransactionHistoryEntry with _$TransactionHistoryEntry {
     required TransactionSignature signature,
     required Slot slot,
     TransactionExecutionError? err,
-    TransactionMemo? memo,
+    @Default([]) List<TransactionMemo> memos,
     BlockTime? blockTime,
     TransactionConfirmationStatus? confirmationStatus,
     TransactionIndex? transactionIndex,

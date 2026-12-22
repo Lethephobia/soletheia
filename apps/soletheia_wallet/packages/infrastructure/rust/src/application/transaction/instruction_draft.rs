@@ -1,3 +1,4 @@
+use super::TransactionMemo;
 use crate::application::{
     account::AccountAddress,
     token::{
@@ -26,5 +27,8 @@ pub enum InstructionDraft {
         wallet: AccountAddress,
         token_program: TokenProgram,
         mint: MintAccountAddress,
+    },
+    Memo {
+        memo: TransactionMemo,
     },
 }

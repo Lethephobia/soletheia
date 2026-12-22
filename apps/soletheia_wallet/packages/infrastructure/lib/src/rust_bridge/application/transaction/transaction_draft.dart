@@ -16,6 +16,8 @@ import 'instruction_draft.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'transaction_memo.dart';
+
 class TransactionDraft {
   final AccountAddress feePayer;
   final List<InstructionDraft> instructions;

@@ -6,6 +6,7 @@ import '../token/token_account_address.dart';
 import '../token/token_amount.dart';
 import '../token/token_decimals.dart';
 import '../token/token_program.dart';
+import 'transaction_memo.dart';
 import 'transfer_sol_amount.dart';
 
 part 'instruction_draft.freezed.dart';
@@ -38,4 +39,9 @@ sealed class InstructionDraft with _$InstructionDraft {
     required TokenProgram tokenProgram,
     required MintAccountAddress mint,
   }) = CreateIdempotentInstructionDraft;
+
+  /// Records a public UTF-8 memo with no additional signers.
+  const factory InstructionDraft.memo({
+    required TransactionMemo memo,
+  }) = MemoInstructionDraft;
 }

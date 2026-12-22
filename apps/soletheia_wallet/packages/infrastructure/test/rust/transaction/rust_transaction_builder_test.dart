@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
@@ -53,6 +54,27 @@ void main() {
       config: config ?? resolver.forSimulation(draft.config),
     );
   }
+
+  test('builds a UTF-8 memo after a transfer without another signer', () async {
+    const text = '  支払い 🧾\n#123  ';
+    final built = await build([
+      transfer(BigInt.one),
+      const InstructionDraft.memo(memo: TransactionMemo(text)),
+    ]);
+    final program = AccountAddress.fromBase58(
+      'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+    );
+    final memo = built.accounts.singleWhere((a) => a.pubkey == program);
+    expect(memo.writable, isFalse);
+    expect(memo.signer, isFalse);
+    expect(built.accounts.where((a) => a.signer).single.pubkey, payer);
+    final bytes = built.transaction.bytes;
+    final encoded = utf8.encode(text);
+    expect(bytes.sublist(bytes.length - 64 - encoded.length), [
+      ...encoded,
+      ...Uint8List(64),
+    ]);
+  });
 
   test('rejects an unresolved Max before calling Rust', () async {
     final instruction = InstructionDraft.transferSol(

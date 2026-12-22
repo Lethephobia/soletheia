@@ -45,6 +45,17 @@ void main() {
     return TransactionDraft(feePayer: payer, instructions: instructions);
   }
 
+  test('preserves memos around a Max transfer without reserving lamports', () {
+    const first = InstructionDraft.memo(memo: TransactionMemo('first'));
+    const last = InstructionDraft.memo(memo: TransactionMemo('last'));
+    final result = resolver.resolve(
+      draft([first, max(payer, destination), last]),
+      balances: {payer: lamports(100)},
+      fee: lamports(5),
+    );
+    expect(result, draft([first, transfer(payer, destination, 95), last]));
+  });
+
   test('passes through drafts without Max even without a balance snapshot', () {
     final original = draft([create, transfer(payer, destination, 10)]);
     expect(

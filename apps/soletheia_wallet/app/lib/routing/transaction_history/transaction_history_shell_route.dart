@@ -43,6 +43,7 @@ const _transactionHistoryShellRoute =
                 TypedGoRoute<CreateIdempotentInstructionEditRoute>(
                   path: 'create-idempotent',
                 ),
+                TypedGoRoute<MemoInstructionEditRoute>(path: 'memo'),
               ],
             ),
             TypedGoRoute<TransactionDetailRoute>(

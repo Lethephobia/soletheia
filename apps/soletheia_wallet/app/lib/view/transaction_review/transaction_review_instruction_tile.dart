@@ -40,9 +40,30 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
     final String program;
     final String title;
     final String? amount;
-    final Widget firstAddress;
-    final Widget secondAddress;
-    Widget? associatedAddress;
+    final Widget subtitle;
+
+    Widget addresses(
+      Widget firstAddress,
+      Widget secondAddress, [
+      Widget? associatedAddress,
+    ]) {
+      return Row(
+        spacing: 4,
+        children: [
+          Expanded(child: firstAddress),
+          if (associatedAddress != null)
+            const Icon(Icons.add, size: 16)
+          else
+            const Icon(Icons.arrow_forward, size: 16),
+          Expanded(child: secondAddress),
+          if (associatedAddress != null) ...[
+            const Icon(Icons.arrow_forward, size: 16),
+            Expanded(child: associatedAddress),
+          ],
+        ],
+      );
+    }
+
     switch (instruction) {
       case TransferSolInstructionDraft(
         :final source,
@@ -51,8 +72,10 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
       ):
         program = l10n.transactionCreationSystemProgram;
         title = l10n.transactionCreationTransferSol;
-        firstAddress = InstructionAddressLabel(address: source);
-        secondAddress = InstructionAddressLabel(address: destination);
+        subtitle = addresses(
+          InstructionAddressLabel(address: source),
+          InstructionAddressLabel(address: destination),
+        );
         amount = switch (transfer) {
           FixedTransferSolAmount(:final lamports) => l10n.tokenAmountWithSymbol(
             formatDecimal(
@@ -93,8 +116,7 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
           );
         }
 
-        firstAddress = tokenAddress(source);
-        secondAddress = tokenAddress(destination);
+        subtitle = addresses(tokenAddress(source), tokenAddress(destination));
         final value = formatDecimal(
           transfer.toDecimalString(decimals),
           l10n.localeName,
@@ -117,13 +139,13 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
                 .value
                 ?.info ??
             const TokenDisplayInfo();
-        firstAddress = InstructionAddressLabel(
+        final firstAddress = InstructionAddressLabel(
           address: wallet,
           semanticsLabel: l10n.transactionCreationWalletAddress(
             wallet.toBase58(),
           ),
         );
-        secondAddress = InstructionAddressLabel(
+        final secondAddress = InstructionAddressLabel(
           address: mint.value,
           avatar: TokenAvatar(info),
           semanticsLabel: l10n.transactionCreationMintAddress(
@@ -137,7 +159,7 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
             tokenProgram: tokenProgram,
           ),
         );
-        associatedAddress = switch (associated) {
+        final associatedAddress = switch (associated) {
           AsyncData(:final value) => InstructionAddressLabel(
             address: value.value,
             avatar: TokenAccountAvatar(owner: wallet, info: info),
@@ -153,6 +175,16 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
             semanticLabel: l10n.createIdempotentInstructionDerivationError,
           ),
         };
+        subtitle = addresses(firstAddress, secondAddress, associatedAddress);
+      case MemoInstructionDraft(:final memo):
+        title = l10n.transactionCreationMemo;
+        program = l10n.transactionCreationMemoProgram;
+        amount = null;
+        subtitle = Text(
+          memo.value.replaceAll(RegExp(r'[\r\n]+'), ' ').trim(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
     }
     final supporting = theme.textTheme.labelMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -193,21 +225,7 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
             ),
           ],
         ),
-        subtitle: Row(
-          spacing: 4,
-          children: [
-            Expanded(child: firstAddress),
-            if (associatedAddress != null)
-              const Icon(Icons.add, size: 16)
-            else
-              const Icon(Icons.arrow_forward, size: 16),
-            Expanded(child: secondAddress),
-            if (associatedAddress != null) ...[
-              const Icon(Icons.arrow_forward, size: 16),
-              Expanded(child: associatedAddress),
-            ],
-          ],
-        ),
+        subtitle: subtitle,
         trailing: switch (amount) {
           null => null,
           final value => LayoutBuilder(

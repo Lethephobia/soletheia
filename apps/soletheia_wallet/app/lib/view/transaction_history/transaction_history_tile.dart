@@ -30,7 +30,10 @@ class TransactionHistoryTile extends StatelessWidget {
     final slot = formatDecimal(entry.slot.value.toString(), l10n.localeName);
     final failed = entry.err != null;
     final timestamp = entry.blockTime?.value;
-    final memo = entry.memo?.value.replaceAll(_lineBreaks, ' ').trim();
+    final preview = entry.memos
+        .map((memo) => memo.value.replaceAll(_lineBreaks, ' ').trim())
+        .where((text) => text.isNotEmpty)
+        .join(' · ');
 
     return Material(
       color: colors.surfaceContainerLow,
@@ -73,8 +76,8 @@ class TransactionHistoryTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            if (memo != null && memo.isNotEmpty)
-              Text(memo, maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (preview.isNotEmpty)
+              Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),

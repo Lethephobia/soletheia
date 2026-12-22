@@ -72,7 +72,7 @@ final class DefaultTransactionDraftResolver
           if (needed[funder] case final debit?) {
             needed[funder] = debit + cost.value;
           }
-        case TransferCheckedInstructionDraft():
+        case TransferCheckedInstructionDraft() || MemoInstructionDraft():
           continue;
       }
     }
@@ -113,7 +113,7 @@ final class DefaultTransactionDraftResolver
           }
         case CreateIdempotentInstructionDraft(:final funder):
           if (costs[i] case final cost?) debit(funder, cost);
-        case TransferCheckedInstructionDraft():
+        case TransferCheckedInstructionDraft() || MemoInstructionDraft():
           continue;
       }
     }

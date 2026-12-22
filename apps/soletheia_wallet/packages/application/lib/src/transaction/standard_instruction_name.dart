@@ -12,6 +12,10 @@ abstract final class StandardInstructionName {
     'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
   );
 
+  static final _memo = AccountAddress.fromBase58(
+    'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+  );
+
   static const _system = [
     'CreateAccount',
     'Assign',
@@ -58,6 +62,7 @@ abstract final class StandardInstructionName {
   ];
 
   static String? lookup(AccountAddress programId, Uint8List data) {
+    if (programId == _memo) return 'Memo';
     if (programId == SystemAccount.programId) {
       if (data.length < 4) return null;
       final tag = ByteData.sublistView(data).getUint32(0, Endian.little);

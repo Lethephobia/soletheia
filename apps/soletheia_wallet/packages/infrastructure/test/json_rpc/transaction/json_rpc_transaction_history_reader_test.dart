@@ -154,7 +154,7 @@ void main() {
       BlockTime(DateTime.utc(2023, 11, 14, 22, 13, 20)),
     );
     expect(entries[0].blockTime!.value.isUtc, isTrue);
-    expect(entries[0].memo, const TransactionMemo('memo'));
+    expect(entries[0].memos, const [TransactionMemo('memo')]);
     expect(entries[0].transactionIndex, TransactionIndex(0));
     expect(
       entries[0].confirmationStatus,
@@ -199,6 +199,7 @@ void main() {
     final valid = Map.of(rpc.rows.single);
     final cases = [
       ('slot', -1, isA<SlotOutOfRange>()),
+      ('memo', 1, isA<JsonRpcInvalidResponse>()),
       ('blockTime', 8640000000001, isA<BlockTimeOutOfRange>()),
       ('transactionIndex', 0x100000000, isA<TransactionIndexOutOfRange>()),
       (
@@ -244,12 +245,52 @@ void main() {
     }
   });
 
+  test('splits memos at UTF-8 byte boundaries in instruction order', () async {
+    rpc.prepend(1, 4);
+    rpc.rows[0]['memo'] = '[12] 支払い済; [4] 🧾; [8] a; [1] b; [0] ; [4] 🧾';
+    rpc.rows[1]['memo'] = '[7]  A\r\nあ';
+    rpc.rows[2]['memo'] = '[4] \uFEFFX';
+    rpc.rows[3]['memo'] = null;
+    final page = await fetch(const TransactionHistoryWindowRequest.latest());
+    expect(page.entries[0].memos, const [
+      TransactionMemo('支払い済'),
+      TransactionMemo('🧾'),
+      TransactionMemo('a; [1] b'),
+      TransactionMemo(''),
+      TransactionMemo('🧾'),
+    ]);
+    expect(page.entries[1].memos, const [TransactionMemo(' A\r\nあ')]);
+    expect(page.entries[2].memos, const [TransactionMemo('\uFEFFX')]);
+    expect(page.entries[3].memos, isEmpty);
+  });
+
+  test(
+    'keeps the original text when memo framing is missing or incomplete',
+    () async {
+      const values = [
+        'memo; [3] two',
+        '[1] あ',
+        '[1] a; [4] two',
+        '[1] a; ',
+        '[1] a extra',
+        '[9999999999999999999999] text',
+        '[note] text',
+      ];
+      rpc.prepend(1, values.length);
+      for (final (i, value) in values.indexed) {
+        rpc.rows[i]['memo'] = value;
+      }
+      final page = await fetch(const TransactionHistoryWindowRequest.latest());
+      expect(page.entries.map((entry) => entry.memos.single.value), values);
+    },
+  );
+
   test('a present empty memo is distinct from an absent memo', () async {
     rpc.prepend(1, 2);
     rpc.rows.first['memo'] = '';
     final page = await fetch(const TransactionHistoryWindowRequest.latest());
-    expect(page.entries.first.memo, const TransactionMemo(''));
-    expect(page.entries.last.memo, isNull);
+    expect(page.entries.first.memos, const [TransactionMemo('')]);
+    expect(page.entries.last.memos, isEmpty);
   });
 
   test(
@@ -454,14 +495,14 @@ void main() {
       );
       expect(await older.moveNext(), isTrue);
       expect(signatures(older.current), [signature(3), signature(2)]);
-      rpc.rows[1]['memo'] = 'updated';
+      rpc.rows[1]['memo'] = '[7] updated; [3] two';
       rpc.prepend(5, 6);
       rpc.notify(2);
       expect(await older.moveNext(), isTrue);
       expect(signatures(older.current), [signature(3), signature(2)]);
       expect(
-        older.current.entries.first.memo,
-        const TransactionMemo('updated'),
+        older.current.entries.first.memos,
+        const [TransactionMemo('updated'), TransactionMemo('two')],
       );
     },
   );

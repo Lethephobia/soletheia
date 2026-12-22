@@ -52,6 +52,18 @@ class AddInstructionButton extends StatelessWidget {
             ),
           ],
         ),
+        (
+          heading: l10n.transactionCreationMemoProgram,
+          actions: [
+            (
+              label: l10n.transactionCreationMemo,
+              icon: Icons.notes,
+              onPressed: () {
+                const MemoInstructionEditRoute().push<void>(context);
+              },
+            ),
+          ],
+        ),
       ],
       builder: (toggle, _) {
         return OutlinedButton.icon(

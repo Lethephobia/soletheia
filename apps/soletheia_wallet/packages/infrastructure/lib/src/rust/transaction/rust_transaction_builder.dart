@@ -22,6 +22,8 @@ import '../../rust_bridge/application/transaction/transaction_config.dart'
     as rust;
 import '../../rust_bridge/application/transaction/transaction_draft.dart'
     as rust;
+import '../../rust_bridge/application/transaction/transaction_memo.dart'
+    as rust;
 import '../../rust_bridge/lib.dart' as rust;
 
 final class RustTransactionBuilder implements TransactionBuilder {
@@ -163,6 +165,11 @@ final class RustTransactionBuilder implements TransactionBuilder {
           ),
           amount: rust.TokenAmount(value: amount.value),
           decimals: rust.TokenDecimals(value: decimals.value),
+        );
+
+      case MemoInstructionDraft(:final memo):
+        return rust.InstructionDraft.memo(
+          memo: rust.TransactionMemo(value: memo.value),
         );
 
       case CreateIdempotentInstructionDraft(

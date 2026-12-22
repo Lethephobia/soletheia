@@ -58,6 +58,7 @@ import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
 import 'application/transaction/transaction_draft.dart';
+import 'application/transaction/transaction_memo.dart';
 import 'application/transaction/transaction_signer_error.dart';
 import 'application/transaction/transaction_signing_result.dart';
 import 'application/vanity/vanity_address_pattern.dart';
@@ -281,6 +282,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TransactionDraft dco_decode_box_autoadd_transaction_draft(dynamic raw);
 
   @protected
+  TransactionMemo dco_decode_box_autoadd_transaction_memo(dynamic raw);
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
@@ -470,6 +474,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TransactionDraft dco_decode_transaction_draft(dynamic raw);
+
+  @protected
+  TransactionMemo dco_decode_transaction_memo(dynamic raw);
 
   @protected
   TransactionSignerError dco_decode_transaction_signer_error(dynamic raw);
@@ -702,6 +709,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TransactionDraft sse_decode_box_autoadd_transaction_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TransactionMemo sse_decode_box_autoadd_transaction_memo(
     SseDeserializer deserializer,
   );
 
@@ -957,6 +969,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TransactionDraft sse_decode_transaction_draft(SseDeserializer deserializer);
+
+  @protected
+  TransactionMemo sse_decode_transaction_memo(SseDeserializer deserializer);
 
   @protected
   TransactionSignerError sse_decode_transaction_signer_error(
@@ -1234,6 +1249,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_transaction_draft(
     TransactionDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_transaction_memo(
+    TransactionMemo self,
     SseSerializer serializer,
   );
 
@@ -1543,6 +1564,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_transaction_draft(
     TransactionDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transaction_memo(
+    TransactionMemo self,
     SseSerializer serializer,
   );
 

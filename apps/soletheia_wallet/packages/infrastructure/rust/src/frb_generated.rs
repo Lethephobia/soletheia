@@ -1047,6 +1047,10 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
                 let mut var_mint = <crate::application::token::mint_account_address::MintAccountAddress>::sse_decode(deserializer);
                 return crate::application::transaction::instruction_draft::InstructionDraft::CreateIdempotent{funder: var_funder, wallet: var_wallet, token_program: var_tokenProgram, mint: var_mint};
             }
+            3 => {
+                let mut var_memo = <crate::application::transaction::transaction_memo::TransactionMemo>::sse_decode(deserializer);
+                return crate::application::transaction::instruction_draft::InstructionDraft::Memo{memo: var_memo};
+            }
             _ => {
                 unimplemented!("");
             }
@@ -1848,6 +1852,16 @@ impl SseDecode for crate::application::transaction::transaction_draft::Transacti
     }
 }
 
+impl SseDecode for crate::application::transaction::transaction_memo::TransactionMemo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_value = <String>::sse_decode(deserializer);
+        return crate::application::transaction::transaction_memo::TransactionMemo {
+            value: var_value,
+        };
+    }
+}
+
 impl SseDecode
     for crate::application::transaction::transaction_signer_error::TransactionSignerError
 {
@@ -2247,6 +2261,8 @@ funder.into_into_dart().into_dart(),
 wallet.into_into_dart().into_dart(),
 token_program.into_into_dart().into_dart(),
 mint.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::instruction_draft::InstructionDraft::Memo{memo} => { [3.into_dart(),
+memo.into_into_dart().into_dart()].into_dart() }
  _ => { unimplemented!(""); }}
     }
 }
@@ -3186,6 +3202,27 @@ impl
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart
+    for crate::application::transaction::transaction_memo::TransactionMemo
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.value.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::transaction::transaction_memo::TransactionMemo
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::application::transaction::transaction_memo::TransactionMemo,
+    > for crate::application::transaction::transaction_memo::TransactionMemo
+{
+    fn into_into_dart(self) -> crate::application::transaction::transaction_memo::TransactionMemo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
     for crate::application::transaction::transaction_signer_error::TransactionSignerError
 {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -3511,6 +3548,8 @@ crate::application::transaction::instruction_draft::InstructionDraft::CreateIdem
 <crate::application::account::account_address::AccountAddress>::sse_encode(wallet, serializer);
 <crate::application::token::token_program::TokenProgram>::sse_encode(token_program, serializer);
 <crate::application::token::mint_account_address::MintAccountAddress>::sse_encode(mint, serializer);
+ }
+crate::application::transaction::instruction_draft::InstructionDraft::Memo{memo} => { <i32>::sse_encode(3, serializer); <crate::application::transaction::transaction_memo::TransactionMemo>::sse_encode(memo, serializer);
  }
  _ => { unimplemented!(""); }}
     }
@@ -4130,6 +4169,13 @@ impl SseEncode for crate::application::transaction::transaction_draft::Transacti
             self.instructions,
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::application::transaction::transaction_memo::TransactionMemo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.value, serializer);
     }
 }
 

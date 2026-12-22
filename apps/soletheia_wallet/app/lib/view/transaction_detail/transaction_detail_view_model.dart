@@ -66,7 +66,7 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
           slot: slot,
           confirmationStatus: confirmationStatus,
           err: confirmation.err,
-          memo: entry?.memo,
+          memos: entry?.memos ?? const [],
           blockTime: sameSlot ? entry?.blockTime : null,
           transactionIndex: sameSlot ? entry?.transactionIndex : null,
         );

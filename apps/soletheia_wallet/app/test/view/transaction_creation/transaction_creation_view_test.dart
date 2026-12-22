@@ -4405,6 +4405,7 @@ void main() {
           ('System Program', 'Transfer SOL'),
           ('Token Program / Token-2022', 'Transfer checked'),
           ('Associated Token Program', 'Create idempotent'),
+          ('Memo Program', 'Memo'),
         ]) {
           final item = find.widgetWithText(
             width < 600 ? ListTile : MenuItemButton,
@@ -4423,6 +4424,76 @@ void main() {
         TargetPlatform.macOS,
       }),
     );
+
+    testWidgets('adds, edits and reviews a public memo at $width', (
+      tester,
+    ) async {
+      await openHistory(tester, width);
+      await tester.tap(find.byTooltip('Create transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add instruction'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Memo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Memo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Anyone can read'), findsOneWidget);
+      expect(
+        find.byType(AlertDialog),
+        width < 600 ? findsNothing : findsOneWidget,
+      );
+      final field = find.byType(TextFormField);
+      await tester.enterText(field, '   ');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a message.'), findsOneWidget);
+      final provider = transactionCreationViewModelProvider;
+      expect(container.read(provider).requireValue!.instructions, isEmpty);
+      await tester.enterText(field, 'First');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsOneWidget);
+      await tester.tap(find.text('Memo'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'First',
+      );
+      const text = '  支払い 🧾\n#123  ';
+      await tester.enterText(field, text);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(container.read(provider).requireValue!.instructions, [
+        const InstructionDraft.memo(memo: TransactionMemo(text)),
+      ]);
+      expect(find.text('支払い 🧾 #123'), findsOneWidget);
+      await tester.tap(find.text('Memo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, 'Discard me');
+      await tester.pumpAndSettle();
+      await tester.tap(
+        width < 600 ? find.byTooltip('Close') : find.text('Cancel'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      final row = find.byType(TransactionReviewInstructionTile);
+      expect(
+        find.descendant(of: row, matching: find.text('支払い 🧾 #123')),
+        findsOneWidget,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(TransactionReviewInstructionDialog),
+          matching: find.text(text),
+        ),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('adds, edits and discards SOL transfers at $width', (
       tester,

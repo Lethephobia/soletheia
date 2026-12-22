@@ -22,6 +22,7 @@ solana-message = "4.6"
 solana-system-interface = { version = "3", features = ["wincode"] }
 solana-transaction = { version = "4.3", features = ["wincode"] }
 spl-associated-token-account-interface = "2"
+spl-memo-interface = "2.1"
 spl-token-interface = "3"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }

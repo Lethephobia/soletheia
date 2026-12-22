@@ -15,6 +15,8 @@ import '../token/token_program.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+
+import 'transaction_memo.dart';
 part 'instruction_draft.freezed.dart';
 
 @freezed
@@ -41,4 +43,7 @@ sealed class InstructionDraft with _$InstructionDraft {
     required TokenProgram tokenProgram,
     required MintAccountAddress mint,
   }) = InstructionDraft_CreateIdempotent;
+  const factory InstructionDraft.memo({
+    required TransactionMemo memo,
+  }) = InstructionDraft_Memo;
 }

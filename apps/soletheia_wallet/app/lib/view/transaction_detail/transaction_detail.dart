@@ -86,6 +86,9 @@ class TransactionDetail extends StatelessWidget {
     );
     final detail = transaction.asData?.value;
     final signatures = detail?.signatures ?? [entry.signature];
+    final memos = entry.memos
+        .where((memo) => memo.value.trim().isNotEmpty)
+        .toList();
     final meta = detail?.meta;
     final config = detail?.transactionConfig;
     final limit = config?.computeUnitLimit;
@@ -205,10 +208,14 @@ class TransactionDetail extends StatelessWidget {
               label: l10n.transactionDetailPriorityFee,
               value: SolAmountLabel(lamports: priorityFee),
             ),
-          if (entry.memo case final memo? when memo.value.isNotEmpty)
+          if (memos.isNotEmpty)
             TokenDetailField(
-              label: l10n.transactionDetailMemo,
-              value: Text(memo.value),
+              label: l10n.transactionDetailMemos(memos.length),
+              value: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [for (final memo in memos) Text(memo.value)],
+              ),
             ),
         ],
       ),

@@ -58,6 +58,7 @@ import 'application/transaction/transaction_builder_error.dart';
 import 'application/transaction/transaction_byte_size.dart';
 import 'application/transaction/transaction_config.dart';
 import 'application/transaction/transaction_draft.dart';
+import 'application/transaction/transaction_memo.dart';
 import 'application/transaction/transaction_signer_error.dart';
 import 'application/transaction/transaction_signing_result.dart';
 import 'application/vanity/vanity_address_pattern.dart';
@@ -1698,6 +1699,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TransactionMemo dco_decode_box_autoadd_transaction_memo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_transaction_memo(raw);
+  }
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
@@ -1770,6 +1777,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           wallet: dco_decode_box_autoadd_account_address(raw[2]),
           tokenProgram: dco_decode_token_program(raw[3]),
           mint: dco_decode_box_autoadd_mint_account_address(raw[4]),
+        );
+      case 3:
+        return InstructionDraft_Memo(
+          memo: dco_decode_box_autoadd_transaction_memo(raw[1]),
         );
       default:
         throw Exception("unreachable");
@@ -2449,6 +2460,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TransactionMemo dco_decode_transaction_memo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return TransactionMemo(
+      value: dco_decode_String(arr[0]),
+    );
+  }
+
+  @protected
   TransactionSignerError dco_decode_transaction_signer_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -2930,6 +2952,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TransactionMemo sse_decode_box_autoadd_transaction_memo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_transaction_memo(deserializer));
+  }
+
+  @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
@@ -3026,6 +3056,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           tokenProgram: var_tokenProgram,
           mint: var_mint,
         );
+      case 3:
+        var var_memo = sse_decode_box_autoadd_transaction_memo(deserializer);
+        return InstructionDraft_Memo(memo: var_memo);
       default:
         throw UnimplementedError('');
     }
@@ -3850,6 +3883,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TransactionMemo sse_decode_transaction_memo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_String(deserializer);
+    return TransactionMemo(value: var_value);
+  }
+
+  @protected
   TransactionSignerError sse_decode_transaction_signer_error(
     SseDeserializer deserializer,
   ) {
@@ -4389,6 +4429,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_transaction_memo(
+    TransactionMemo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_transaction_memo(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
@@ -4472,6 +4521,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_account_address(wallet, serializer);
         sse_encode_token_program(tokenProgram, serializer);
         sse_encode_box_autoadd_mint_account_address(mint, serializer);
+      case InstructionDraft_Memo(memo: final memo):
+        sse_encode_i_32(3, serializer);
+        sse_encode_box_autoadd_transaction_memo(memo, serializer);
     }
   }
 
@@ -5207,6 +5259,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_account_address(self.feePayer, serializer);
     sse_encode_list_instruction_draft(self.instructions, serializer);
+  }
+
+  @protected
+  void sse_encode_transaction_memo(
+    TransactionMemo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.value, serializer);
   }
 
   @protected

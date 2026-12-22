@@ -48,6 +48,10 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
     final String program;
     final List<Widget> fields;
     switch (instruction) {
+      case MemoInstructionDraft(:final memo):
+        title = l10n.transactionCreationMemo;
+        program = l10n.transactionCreationMemoProgram;
+        fields = [Text(memo.value)];
       case TransferSolInstructionDraft(
         :final source,
         :final destination,

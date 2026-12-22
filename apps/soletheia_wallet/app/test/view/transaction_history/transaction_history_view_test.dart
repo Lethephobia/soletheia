@@ -199,7 +199,7 @@ void main() {
           ? const TransactionExecutionError.transaction('BlockhashNotFound')
           : null,
       confirmationStatus: TransactionConfirmationStatus.finalized,
-      memo: TransactionMemo('memo $id'),
+      memos: [TransactionMemo('memo $id')],
     );
   }
 
@@ -2243,7 +2243,8 @@ void main() {
       await openHistory(tester);
       const memo =
           'Payment\r\nfor December\nincluding all outstanding invoices and delivery fees.';
-      final transaction = entry(2).copyWith(memo: const TransactionMemo(memo));
+      final transaction = entry(2)
+          .copyWith(memos: const [TransactionMemo(memo)]);
       mainnet.heads.single.add(window([]).copyWith(entries: [transaction]));
       await tester.pumpAndSettle();
 
@@ -2259,10 +2260,38 @@ void main() {
       );
       await tester.tap(preview);
       await tester.pumpAndSettle();
+      expect(find.text('Memo'), findsOneWidget);
       expect(find.text(memo), findsOneWidget);
       expect(tester.widget<Text>(find.text(memo)).maxLines, isNull);
     },
   );
+
+  testWidgets('previews multiple memos on one line and shows each in detail', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.reset);
+    await openHistory(tester);
+    final transaction = entry(2).copyWith(
+      memos: const [
+        TransactionMemo('支払い; 済'),
+        TransactionMemo(''),
+        TransactionMemo('Receipt\n🧾'),
+      ],
+    );
+    mainnet.heads.single.add(window([]).copyWith(entries: [transaction]));
+    await tester.pumpAndSettle();
+    final preview = find.text('支払い; 済 · Receipt 🧾');
+    expect(tester.widget<Text>(preview).maxLines, 1);
+    await tester.tap(preview);
+    await tester.pumpAndSettle();
+    expect(find.text('Memos'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('支払い; 済')).dy,
+      lessThan(tester.getTopLeft(find.text('Receipt\n🧾')).dy),
+    );
+  });
 
   testWidgets('updates trailing time without reloading history', (
     tester,
@@ -2272,9 +2301,14 @@ void main() {
     addTearDown(tester.view.reset);
     await openHistory(tester);
     final time = clock.now().subtract(const Duration(seconds: 58));
-    final recent = entry(
-      3,
-    ).copyWith(blockTime: BlockTime(time), slot: Slot(345678901), memo: null);
+    final recent =
+        entry(
+          3,
+        ).copyWith(
+          blockTime: BlockTime(time),
+          slot: Slot(345678901),
+          memos: const [],
+        );
     final signature = recent.signature.toBase58();
     mainnet.heads.single.add(
       window([]).copyWith(

@@ -20,6 +20,7 @@ import '../../application/transaction/transaction_builder_error.dart';
 import '../../application/transaction/transaction_byte_size.dart';
 import '../../application/transaction/transaction_config.dart';
 import '../../application/transaction/transaction_draft.dart';
+import '../../application/transaction/transaction_memo.dart';
 import '../../frb_generated.dart';
 import '../../lib.dart';
 

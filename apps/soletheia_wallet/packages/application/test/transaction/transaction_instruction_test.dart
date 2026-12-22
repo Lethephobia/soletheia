@@ -445,6 +445,10 @@ void main() {
   });
 
   test('only uses standard wire tags for their specific programs', () {
+    final memo = AccountAddress.fromBase58(
+      'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+    );
+    expect(call('Hello'.codeUnits).resolveName(programId: memo), 'Memo');
     final budget = AccountAddress.fromBase58(
       'ComputeBudget111111111111111111111111111111',
     );

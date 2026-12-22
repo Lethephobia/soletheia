@@ -4,6 +4,7 @@ export 'router.dart'
         ClusterSwitchRoute,
         CreateIdempotentInstructionEditRoute,
         LicensesRoute,
+        MemoInstructionEditRoute,
         ReceiveRoute,
         ScanRoute,
         RpcEndpointEditRoute,

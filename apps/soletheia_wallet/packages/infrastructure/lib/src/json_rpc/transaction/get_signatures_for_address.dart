@@ -5,6 +5,7 @@ import 'package:application/transaction.dart';
 import '../json_rpc_exception.dart';
 import '../json_rpc_method.dart';
 import 'transaction_execution_error_decoder.dart';
+import 'transaction_memo_decoder.dart';
 
 class GetSignaturesForAddress
     extends JsonRpcMethod<List<TransactionHistoryEntry>> {
@@ -52,11 +53,9 @@ class GetSignaturesForAddress
       'slot': final int slot,
       'err': final err,
     }) {
-      final memo = json['memo'];
       final blockTime = json['blockTime'];
       final index = json['transactionIndex'];
-      if ((memo != null && memo is! String) ||
-          (blockTime != null && blockTime is! int) ||
+      if ((blockTime != null && blockTime is! int) ||
           (index != null && index is! int)) {
         throw const JsonRpcInvalidResponse();
       }
@@ -71,7 +70,7 @@ class GetSignaturesForAddress
         signature: TransactionSignature.fromBase58(signature),
         slot: Slot(slot),
         err: TransactionExecutionErrorDecoder.decode(err),
-        memo: memo is String ? TransactionMemo(memo) : null,
+        memos: TransactionMemoDecoder.decode(json['memo']),
         blockTime: blockTime is int
             ? BlockTime.fromUnixSeconds(blockTime)
             : null,

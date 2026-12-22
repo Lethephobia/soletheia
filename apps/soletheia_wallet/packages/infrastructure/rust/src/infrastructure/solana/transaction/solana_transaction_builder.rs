@@ -13,6 +13,7 @@ use solana_message::{v1, VersionedMessage};
 use solana_system_interface::instruction::transfer;
 use solana_transaction::versioned::VersionedTransaction;
 use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
+use spl_memo_interface::{instruction::build_memo, v3 as memo_program};
 use spl_token_interface::instruction::transfer_checked;
 use std::collections::HashSet;
 
@@ -41,6 +42,9 @@ impl SolanaTransactionBuilder {
 
     fn instruction(draft: &InstructionDraft) -> Result<Instruction, TransactionBuilderError> {
         match *draft {
+            InstructionDraft::Memo { ref memo } => {
+                Ok(build_memo(&memo_program::ID, memo.value().as_bytes(), &[]))
+            }
             InstructionDraft::TransferSol {
                 source,
                 destination,
@@ -156,12 +160,52 @@ mod tests {
     use crate::application::token::{
         Lamports, MintAccountAddress, TokenAccountAddress, TokenAmount, TokenDecimals,
     };
-    use crate::application::transaction::{ComputeUnits, TransactionByteSize};
+    use crate::application::transaction::{ComputeUnits, TransactionByteSize, TransactionMemo};
     use solana_system_interface::{instruction::SystemInstruction, program as system_program};
     use spl_associated_token_account_interface::{
         address::get_associated_token_address_with_program_id, program as associated_token_program,
     };
     use spl_token_interface::instruction::TokenInstruction;
+
+    #[test]
+    fn preserves_utf8_memos_in_order_without_adding_signers() {
+        let fee_payer = AccountAddress::new([1; 32]);
+        let texts = ["  支払い 🧾\n#123  ", "second"];
+        let draft = TransactionDraft {
+            fee_payer,
+            instructions: texts
+                .iter()
+                .map(|text| InstructionDraft::Memo {
+                    memo: TransactionMemo {
+                        value: text.to_string(),
+                    },
+                })
+                .collect(),
+        };
+        let built = SolanaTransactionBuilder
+            .build(
+                &draft,
+                Blockhash::new([9; 32]),
+                TransactionConfig::for_simulation(),
+            )
+            .unwrap();
+        let transaction: VersionedTransaction =
+            wincode::deserialize(built.transaction.value()).unwrap();
+        let VersionedMessage::V1(message) = transaction.message else {
+            panic!("expected a v1 transaction");
+        };
+        assert_eq!(message.header.num_required_signatures, 1);
+        assert_eq!(message.account_keys.len(), 2);
+        assert_eq!(message.instructions.len(), texts.len());
+        for (instruction, text) in message.instructions.iter().zip(texts) {
+            assert_eq!(
+                message.account_keys[usize::from(instruction.program_id_index)],
+                memo_program::ID
+            );
+            assert!(instruction.accounts.is_empty());
+            assert_eq!(instruction.data, text.as_bytes());
+        }
+    }
 
     #[test]
     fn compiles_ordered_transfers_and_idempotent_ata_creation_for_both_token_programs() {
