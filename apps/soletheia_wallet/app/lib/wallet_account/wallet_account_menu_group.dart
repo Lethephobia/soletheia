@@ -3,18 +3,20 @@ import 'package:material_ui/material_ui.dart';
 class WalletAccountMenuGroup extends StatelessWidget {
   const WalletAccountMenuGroup({
     super.key,
+    required this.color,
     this.shape = const RoundedRectangleBorder(),
     required this.children,
   });
 
-  final List<Widget> children;
   static const _padding = EdgeInsets.all(4);
+  final Color color;
   final ShapeBorder shape;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: color,
       shape: shape,
       child: Padding(
         padding: _padding,

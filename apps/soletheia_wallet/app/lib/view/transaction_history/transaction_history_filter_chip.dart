@@ -98,11 +98,6 @@ class TransactionHistoryFilterChip extends ConsumerWidget {
       });
     }
     return MenuAnchor(
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(
-          Theme.of(context).colorScheme.surfaceContainerHighest,
-        ),
-      ),
       menuChildren: [
         SizedBox(
           width: 320,

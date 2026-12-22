@@ -27,6 +27,7 @@ import 'package:soletheia/view/token_holding_detail/token_holding_detail.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 import 'package:soletheia/wallet_account.dart';
+import 'package:soletheia/wallet_account/wallet_account_menu_group.dart';
 import 'package:soletheia/wallet_account/wallet_account_menu_header.dart';
 
 import '../../support/pump_wallet_widget.dart';
@@ -838,11 +839,26 @@ void main() {
       return tester.widget<Material>(surface);
     }
 
-    final colors = Theme.of(tester.element(menu)).colorScheme;
-    expect(surfaceOf(menu).color, colors.surfaceContainerLow);
+    final theme = Theme.of(tester.element(menu));
+    final colors = theme.colorScheme;
+    final menuColor = theme.menuTheme.style?.backgroundColor?.resolve(const {});
+    expect(menuColor, colors.surfaceContainerHighest);
+    expect(surfaceOf(menu).color, menuColor);
+    final groups = find.byType(WalletAccountMenuGroup);
+    expect(groups, findsNWidgets(2));
+    var bottom = tester.getBottomLeft(menu).dy;
+    for (final group in [groups.first, groups.last]) {
+      expect(surfaceOf(group).color, menuColor);
+      expect(tester.getTopLeft(group).dy - bottom, 4);
+      bottom = tester.getBottomLeft(group).dy;
+    }
     final cardSurface = surfaceOf(card);
     expect(cardSurface.color, colors.surfaceContainerLow);
     expect(cardSurface.elevation, 1.0);
+    final contrast =
+        (surfaceOf(menu).color!.computeLuminance() + 0.05) /
+        (cardSurface.color!.computeLuminance() + 0.05);
+    expect(contrast, greaterThan(1.3));
   });
 
   testWidgets('reflows the exact SOL amount at 200% text size', (tester) async {

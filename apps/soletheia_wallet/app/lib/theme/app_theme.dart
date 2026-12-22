@@ -76,7 +76,7 @@ abstract final class AppTheme {
       menuTheme: MenuThemeData(
         style: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(
-            base.colorScheme.surfaceContainerLow,
+            base.colorScheme.surfaceContainerHighest,
           ),
           padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
           shape: const WidgetStatePropertyAll(

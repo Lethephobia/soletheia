@@ -98,9 +98,32 @@ void main() {
             find.byType(BottomSheet),
             width < 600 ? findsOneWidget : findsNothing,
           );
-          await tester.tap(
-            find.widgetWithText(width < 600 ? ListTile : MenuItemButton, label),
+          final action = find.widgetWithText(
+            width < 600 ? ListTile : MenuItemButton,
+            label,
           );
+          if (width >= 600 && path == list) {
+            final panel = find
+                .ancestor(of: action, matching: find.byType(Material))
+                .first;
+            final tile = find
+                .ancestor(of: firstTile, matching: find.byType(Material))
+                .first;
+            expect(
+              tester.getRect(panel).overlaps(tester.getRect(tile)),
+              isTrue,
+            );
+            final menuSurface = tester.widget<Material>(panel);
+            final tileSurface = tester.widget<Material>(tile);
+            final colors = Theme.of(tester.element(action)).colorScheme;
+            expect(menuSurface.color, colors.surfaceContainerHighest);
+            expect(menuSurface.elevation, greaterThan(tileSurface.elevation));
+            final contrast =
+                (menuSurface.color!.computeLuminance() + 0.05) /
+                (tileSurface.color!.computeLuminance() + 0.05);
+            expect(contrast, greaterThan(1.3));
+          }
+          await tester.tap(action);
           await tester.pumpAndSettle();
           expect(find.byType(view), findsOneWidget);
           router.pop();

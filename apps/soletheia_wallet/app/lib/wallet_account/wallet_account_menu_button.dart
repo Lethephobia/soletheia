@@ -98,6 +98,9 @@ class WalletAccountMenuButton extends ConsumerWidget {
         },
       );
     }
+    final menuColor =
+        MenuTheme.of(context).style?.backgroundColor?.resolve(const {}) ??
+        Theme.of(context).colorScheme.surfaceContainer;
     return MenuAnchor(
       crossAxisUnconstrained: false,
       style: const MenuStyle(
@@ -109,12 +112,10 @@ class WalletAccountMenuButton extends ConsumerWidget {
         padding: WidgetStatePropertyAll(EdgeInsets.zero),
       ),
       menuChildren: [
-        WalletAccountMenuHeader(
-          shape: _headerShape,
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-        ),
+        WalletAccountMenuHeader(shape: _headerShape, color: menuColor),
         _groupGap,
         WalletAccountMenuGroup(
+          color: menuColor,
           children: [
             MenuItemButton(
               onPressed: openWalletAccountList,
@@ -130,6 +131,7 @@ class WalletAccountMenuButton extends ConsumerWidget {
         ),
         _groupGap,
         WalletAccountMenuGroup(
+          color: menuColor,
           shape: _settingsShape,
           children: [
             MenuItemButton(
