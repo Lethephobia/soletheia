@@ -850,7 +850,7 @@ void main() {
       );
       expect(dividers, findsNWidgets(2));
       final rows = [
-        find.text('Status'),
+        find.text('Execution error'),
         find.text('Block time'),
         fee,
         find.text('Memo'),
@@ -923,18 +923,20 @@ void main() {
       expect(find.text('5,000 lamports'), findsOneWidget);
       expect(find.text('Transaction version'), findsNothing);
       expect(find.widgetWithText(AppBar, 'v0'), findsOneWidget);
-      final status = find.widgetWithText(TokenDetailField, 'Status');
-      for (final label in ['Failed · Finalized', 'BlockhashNotFound']) {
-        expect(
-          find.descendant(of: status, matching: find.text(label)),
-          findsOneWidget,
-        );
-      }
+      expect(find.widgetWithText(AppBar, 'Failed · Finalized'), findsOneWidget);
+      final failureIcon = find.descendant(
+        of: find.widgetWithText(AppBar, 'Failed · Finalized'),
+        matching: find.byIcon(Icons.close),
+      );
+      expect(tester.widget<Icon>(failureIcon).color, colors.error);
+      expect(find.text('Status'), findsNothing);
       expect(
-        find.descendant(of: status, matching: find.byIcon(Icons.close)),
+        find.descendant(
+          of: find.widgetWithText(TokenDetailField, 'Execution error'),
+          matching: find.text('BlockhashNotFound'),
+        ),
         findsOneWidget,
       );
-      expect(find.text('Execution error'), findsNothing);
       expect(find.text('Confirmation status'), findsNothing);
       expect(find.text('Signature (Transaction ID)'), findsOneWidget);
       expect(find.text('Instructions'), findsOneWidget);
@@ -1711,8 +1713,48 @@ void main() {
     expect(find.text(sample.signature.toBase58()), findsOneWidget);
     expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
     expect(find.byTooltip('Copy signature'), findsNWidgets(2));
+    final title = find.text('Transaction');
+    final version = find.text('Legacy');
+    final status = find.text('Succeeded · Finalized');
     expect(find.widgetWithText(AppBar, 'Legacy'), findsOneWidget);
-    expect(find.text('Succeeded · Finalized'), findsOneWidget);
+    expect(
+      find.widgetWithText(AppBar, 'Succeeded · Finalized'),
+      findsOneWidget,
+    );
+    expect(find.text('Status'), findsNothing);
+    expect(find.text('Execution error'), findsNothing);
+    expect(
+      tester.getRect(version).left,
+      greaterThan(tester.getRect(title).right),
+    );
+    expect(
+      tester.getRect(version).center.dy,
+      lessThan(tester.getRect(title).bottom),
+    );
+    expect(
+      tester.getRect(status).top,
+      greaterThanOrEqualTo(tester.getRect(title).bottom),
+    );
+    final check = find.descendant(
+      of: find.widgetWithText(AppBar, 'Succeeded · Finalized'),
+      matching: find.byIcon(Icons.check),
+    );
+    expect(tester.getRect(check).left, tester.getRect(title).left);
+    expect(tester.getRect(check).right, lessThan(tester.getRect(status).left));
+    expect(tester.getCenter(check).dy, tester.getCenter(status).dy);
+    expect(
+      tester.widget<Icon>(check).color,
+      Theme.of(tester.element(title)).colorScheme.primary,
+    );
+    final textTheme = Theme.of(tester.element(title)).textTheme;
+    expect(
+      tester.widget<Text>(version).style?.fontSize,
+      textTheme.bodyLarge?.fontSize,
+    );
+    expect(
+      DefaultTextStyle.of(tester.element(status)).style.fontSize,
+      textTheme.labelMedium?.fontSize,
+    );
     expect(
       find.descendant(
         of: find.widgetWithText(TokenDetailField, 'Block time'),
@@ -1888,6 +1930,41 @@ void main() {
     expect(reader.requests, hasLength(1));
   });
 
+  testWidgets('history colors execution and confirmation independently', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    mainnet.heads.single.add(
+      window([]).copyWith(
+        entries: [
+          entry(4).copyWith(confirmationStatus: null),
+          entry(3).copyWith(
+            confirmationStatus: TransactionConfirmationStatus.processed,
+          ),
+          entry(2),
+          entry(1),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final outcome = find.text('Succeeded');
+    final colors = Theme.of(tester.element(outcome)).colorScheme;
+    expect(tester.widget<Text>(outcome).style?.color, colors.primary);
+    for (final (label, result, confirmation) in [
+      ('Succeeded · Processed', colors.primary, colors.onSurfaceVariant),
+      ('Succeeded · Finalized', colors.primary, colors.tertiary),
+      ('Failed · Finalized', colors.error, colors.tertiary),
+    ]) {
+      final text = tester.widget<Text>(find.text(label));
+      final spans = (text.textSpan! as TextSpan).children!;
+      expect(spans.map((span) => span.style?.color ?? text.style?.color), [
+        result,
+        colors.onSurfaceVariant,
+        confirmation,
+      ]);
+    }
+  });
+
   testWidgets('updates confirmation without refreshing history or the body', (
     tester,
   ) async {
@@ -1909,12 +1986,23 @@ void main() {
     reader.requests.single.complete(transaction(2));
     await tester.pumpAndSettle();
     expect(confirmations.signatures, [confirmed.signature]);
-    final detail = find.byType(TransactionDetailView);
+    final appBar = find.descendant(
+      of: find.byType(TransactionDetailView),
+      matching: find.byType(AppBar),
+    );
     final status = find.descendant(
-      of: detail,
+      of: appBar,
       matching: find.text('Succeeded · Confirmed'),
     );
     expect(status, findsOneWidget);
+    final colors = Theme.of(tester.element(status)).colorScheme;
+    final confirmedLabel = tester.widget<Text>(status);
+    final spans = (confirmedLabel.textSpan! as TextSpan).children!;
+    expect(spans.first.style?.color, colors.primary);
+    expect(
+      spans.last.style?.color ?? confirmedLabel.style?.color,
+      colors.onSurfaceVariant,
+    );
     confirmations.changes.add(null);
     await tester.pump();
     expect(status, findsOneWidget);
@@ -1926,10 +2014,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: detail, matching: find.text('Succeeded · Finalized')),
-      findsOneWidget,
+    final finalized = find.descendant(
+      of: appBar,
+      matching: find.text('Succeeded · Finalized'),
     );
+    final finalizedSpan = tester.widget<Text>(finalized).textSpan! as TextSpan;
+    expect(finalizedSpan.children!.last.style?.color, colors.tertiary);
     expect(reader.requests, hasLength(1));
     expect(find.byType(DetailProgressIndicator), findsNothing);
     mainnet.heads.single.add(window([2]));

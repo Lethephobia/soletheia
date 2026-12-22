@@ -21,28 +21,6 @@ abstract final class TransactionHistoryLabels {
     ].join(' · ');
   }
 
-  static String status(
-    AppLocalizations l10n, {
-    required bool failed,
-    required TransactionConfirmationStatus? confirmationStatus,
-  }) {
-    final outcome = failed
-        ? l10n.transactionHistoryFailed
-        : l10n.transactionHistorySucceeded;
-    final confirmation = switch (confirmationStatus) {
-      TransactionConfirmationStatus.finalized =>
-        l10n.transactionHistoryFinalized,
-      TransactionConfirmationStatus.confirmed =>
-        l10n.transactionHistoryConfirmed,
-      TransactionConfirmationStatus.processed =>
-        l10n.transactionHistoryProcessed,
-      null => null,
-    };
-    return confirmation == null
-        ? outcome
-        : l10n.transactionHistoryStatus(outcome, confirmation);
-  }
-
   static String timestamp(DateTime timestamp) {
     final local = timestamp.toLocal();
     final offset = local.timeZoneOffset;

@@ -15,12 +15,13 @@ import '../../transaction/transaction_instruction_item.dart';
 import '../../transaction/transaction_instruction_tile.dart';
 import '../../transaction/transaction_logs_button.dart';
 import 'transaction_block_field.dart';
-import 'transaction_status_field.dart';
+import 'transaction_execution_error_field.dart';
 
 class TransactionDetail extends StatelessWidget {
   const TransactionDetail({
     super.key,
     required this.entry,
+    required this.error,
     required this.transaction,
     required this.instructions,
     required this.accounts,
@@ -33,6 +34,7 @@ class TransactionDetail extends StatelessWidget {
   static const _instructionGap = SizedBox(height: 8);
 
   final TransactionHistoryEntry entry;
+  final TransactionExecutionError? error;
   final AsyncValue<Transaction?> transaction;
   final List<TransactionInstructionItem> instructions;
   final List<TransactionAccountItem> accounts;
@@ -160,10 +162,8 @@ class TransactionDetail extends StatelessWidget {
                 copiedMessage: l10n.transactionDetailSignatureCopied,
               ),
             ),
-          TransactionStatusField(
-            error: meta == null ? entry.err : meta.err,
-            confirmationStatus: entry.confirmationStatus,
-          ),
+          if (error case final error?)
+            TransactionExecutionErrorField(error: error),
           TransactionBlockField(
             blockTime: detail?.blockTime ?? entry.blockTime,
             slot: detail?.slot ?? entry.slot,
