@@ -1,7 +1,7 @@
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../l10n.dart';
+import '../../l10n.dart';
 
 class TransactionStatusLabel extends StatelessWidget {
   const TransactionStatusLabel({

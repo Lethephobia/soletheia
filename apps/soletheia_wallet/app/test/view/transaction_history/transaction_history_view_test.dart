@@ -1930,40 +1930,61 @@ void main() {
     expect(reader.requests, hasLength(1));
   });
 
-  testWidgets('history colors execution and confirmation independently', (
-    tester,
-  ) async {
-    await openHistory(tester);
-    mainnet.heads.single.add(
-      window([]).copyWith(
-        entries: [
-          entry(4).copyWith(confirmationStatus: null),
-          entry(3).copyWith(
-            confirmationStatus: TransactionConfirmationStatus.processed,
-          ),
-          entry(2),
-          entry(1),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-    final outcome = find.text('Succeeded');
-    final colors = Theme.of(tester.element(outcome)).colorScheme;
-    expect(tester.widget<Text>(outcome).style?.color, colors.primary);
-    for (final (label, result, confirmation) in [
-      ('Succeeded · Processed', colors.primary, colors.onSurfaceVariant),
-      ('Succeeded · Finalized', colors.primary, colors.tertiary),
-      ('Failed · Finalized', colors.error, colors.tertiary),
-    ]) {
-      final text = tester.widget<Text>(find.text(label));
-      final spans = (text.textSpan! as TextSpan).children!;
-      expect(spans.map((span) => span.style?.color ?? text.style?.color), [
-        result,
-        colors.onSurfaceVariant,
-        confirmation,
-      ]);
-    }
-  });
+  testWidgets(
+    'history shows slots and detail colors execution and confirmation',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1400, 900);
+      addTearDown(tester.view.reset);
+      await openHistory(tester);
+      mainnet.heads.single.add(
+        window([]).copyWith(
+          entries: [
+            entry(4).copyWith(confirmationStatus: null),
+            entry(3).copyWith(
+              confirmationStatus: TransactionConfirmationStatus.processed,
+            ),
+            entry(2),
+            entry(1),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final id in [4, 3, 2, 1]) {
+        final row = find.widgetWithText(ListTile, 'memo $id');
+        expect(
+          find.descendant(of: row, matching: find.text('Slot $id')),
+          findsOneWidget,
+        );
+        final icon = tester.widget<ListTile>(row).leading! as Icon;
+        expect(icon.semanticLabel, id == 1 ? 'Failed' : 'Succeeded');
+      }
+      expect(find.textContaining('Succeeded'), findsNothing);
+      expect(find.textContaining('Failed'), findsNothing);
+      await tester.tap(find.text('memo 4'));
+      await tester.pumpAndSettle();
+      final outcome = find.text('Succeeded');
+      final colors = Theme.of(tester.element(outcome)).colorScheme;
+      expect(tester.widget<Text>(outcome).style?.color, colors.primary);
+      for (final (id, label, result, confirmation) in [
+        (3, 'Succeeded · Processed', colors.primary, colors.onSurfaceVariant),
+        (2, 'Succeeded · Finalized', colors.primary, colors.tertiary),
+        (1, 'Failed · Finalized', colors.error, colors.tertiary),
+      ]) {
+        await tester.tap(find.widgetWithText(ListTile, 'memo $id'));
+        await tester.pumpAndSettle();
+        final text = tester.widget<Text>(find.text(label));
+        final spans = (text.textSpan! as TextSpan).children!;
+        expect(spans.map((span) => span.style?.color ?? text.style?.color), [
+          result,
+          colors.onSurfaceVariant,
+          confirmation,
+        ]);
+      }
+    },
+  );
 
   testWidgets('updates confirmation without refreshing history or the body', (
     tester,
@@ -2200,7 +2221,9 @@ void main() {
     addTearDown(tester.view.reset);
     await openHistory(tester);
     final time = clock.now().subtract(const Duration(seconds: 58));
-    final recent = entry(3).copyWith(blockTime: BlockTime(time));
+    final recent = entry(
+      3,
+    ).copyWith(blockTime: BlockTime(time), slot: Slot(345678901), memo: null);
     final signature = recent.signature.toBase58();
     mainnet.heads.single.add(
       window([]).copyWith(
@@ -2223,7 +2246,7 @@ void main() {
       tester.widget<ListTile>(find.widgetWithText(ListTile, 'memo 2')).trailing,
       isNull,
     );
-    expect(find.text('Succeeded'), findsOneWidget);
+    expect(find.text('Slot 2'), findsOneWidget);
     expect(find.byTooltip(signature), findsNothing);
     final title = tester.widget<Text>(find.text(signature));
     expect(title.maxLines, 1);
@@ -2237,7 +2260,13 @@ void main() {
       tester.getRect(trailing).left,
       greaterThan(tester.getRect(find.text(signature)).right),
     );
-    expect(find.text('Slot 3'), findsNothing);
+    final slot = find.text('Slot 345,678,901');
+    expect(find.descendant(of: row, matching: slot), findsOneWidget);
+    expect(tester.widget<Text>(slot).maxLines, 1);
+    expect(
+      tester.renderObject<RenderParagraph>(slot).didExceedMaxLines,
+      isFalse,
+    );
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('1 min ago'), findsOneWidget);
     await tester.pump(const Duration(minutes: 4));
@@ -2920,9 +2949,9 @@ void main() {
         tester.getTopLeft(find.text('memo 4')).dy,
         lessThan(tester.getTopLeft(find.text('memo 1')).dy),
       );
-      expect(find.text('Slot 1'), findsNothing);
-      expect(find.text('Failed · Finalized'), findsOneWidget);
-      expect(find.text('Succeeded · Finalized'), findsNWidgets(3));
+      expect(find.text('Slot 1'), findsOneWidget);
+      expect(find.text('Failed · Finalized'), findsNothing);
+      expect(find.text('Succeeded · Finalized'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(mainnet.heads, hasLength(1));
     },

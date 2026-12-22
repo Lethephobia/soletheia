@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../transaction/transaction_status_label.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'transaction_detail.dart';
 import 'transaction_detail_view_model.dart';
+import 'transaction_status_label.dart';
 
 class TransactionDetailView extends ConsumerWidget {
   const TransactionDetailView({super.key, required this.signature});

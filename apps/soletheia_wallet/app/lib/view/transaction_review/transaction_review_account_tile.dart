@@ -8,9 +8,8 @@ import '../../account/account_list_tile.dart';
 import '../../l10n.dart';
 import '../../token/token_account_avatar.dart';
 import '../../token/token_detail_tile.dart';
+import '../../transaction/transaction_account_roles_label.dart';
 import '../../transaction/transaction_balance_changes.dart';
-import '../../transaction/transaction_history_labels.dart';
-import '../../transaction/transaction_index_label.dart';
 import '../../transaction/transfer_checked_mint_view_model.dart';
 import 'transaction_review_account.dart';
 
@@ -32,10 +31,7 @@ class TransactionReviewAccountTile extends ConsumerWidget {
     final item = row.item;
     final index = item.index;
     final account = row.account;
-    final suffix = TransactionIndexLabel(
-      index.value.toString(),
-      suffix: TransactionHistoryLabels.accountRoles(l10n, account, index),
-    );
+    final suffix = TransactionAccountRolesLabel(index: index, account: account);
     final trailing = item.tokenChange == null && item.solChange == null
         ? null
         : TransactionBalanceChanges(item: item);

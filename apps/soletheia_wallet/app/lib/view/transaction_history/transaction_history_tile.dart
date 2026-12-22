@@ -1,8 +1,8 @@
 import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n.dart';
 import '../../routing/transaction_history.dart';
-import '../../transaction/transaction_status_label.dart';
 import 'transaction_history_timestamp.dart';
 
 class TransactionHistoryTile extends StatelessWidget {
@@ -24,6 +24,7 @@ class TransactionHistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final signature = entry.signature.toBase58();
     final failed = entry.err != null;
@@ -44,6 +45,9 @@ class TransactionHistoryTile extends StatelessWidget {
         onTap: () => TransactionDetailRoute(signature: signature).go(context),
         leading: Icon(
           failed ? Icons.close : Icons.check,
+          semanticLabel: failed
+              ? l10n.transactionHistoryFailed
+              : l10n.transactionHistorySucceeded,
           size: 24,
           color: failed ? colors.error : colors.primary,
         ),
@@ -57,9 +61,12 @@ class TransactionHistoryTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TransactionStatusLabel(
-              failed: failed,
-              confirmationStatus: entry.confirmationStatus,
+            Text(
+              l10n.transactionHistorySlot(
+                formatDecimal(entry.slot.value.toString(), l10n.localeName),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             if (memo != null && memo.isNotEmpty)
               Text(memo, maxLines: 1, overflow: TextOverflow.ellipsis),

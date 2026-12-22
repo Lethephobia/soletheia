@@ -2,9 +2,7 @@ import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../account/account_list_tile.dart';
-import '../l10n.dart';
-import 'transaction_history_labels.dart';
-import 'transaction_index_label.dart';
+import 'transaction_account_roles_label.dart';
 
 class TransactionAccountTile extends StatelessWidget {
   const TransactionAccountTile({
@@ -26,7 +24,6 @@ class TransactionAccountTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final account = transaction.accountAt(index);
     return AccountListTile(
       isClosed:
@@ -35,10 +32,7 @@ class TransactionAccountTile extends StatelessWidget {
       address: account.pubkey,
       isFirst: isFirst,
       isLast: isLast,
-      titleSuffix: TransactionIndexLabel(
-        index.value.toString(),
-        suffix: TransactionHistoryLabels.accountRoles(l10n, account, index),
-      ),
+      titleSuffix: TransactionAccountRolesLabel(index: index, account: account),
       trailing: trailing,
     );
   }
