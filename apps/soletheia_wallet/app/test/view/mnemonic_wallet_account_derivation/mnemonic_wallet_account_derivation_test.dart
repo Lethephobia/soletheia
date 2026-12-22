@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:application/application.dart';
 import 'package:bs58/bs58.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,6 +56,28 @@ void main() {
       expect(
         tester.widget<TextFormField>(fields.last).controller!.text,
         "m/44'/501'/1'/0'",
+      );
+      await tester.tap(fields.last);
+      await tester.pumpAndSettle();
+      const suggestion = "m/44'/501'/2'/0'";
+      final panel = find
+          .ancestor(
+            of: find.text(suggestion),
+            matching: find.byType(PhysicalModel),
+          )
+          .first;
+      expect(
+        tester.widget<PhysicalModel>(panel).color,
+        MenuTheme.of(tester.element(fields.last)).style!.backgroundColor!
+            .resolve({}),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(fields.last).controller!.text,
+        suggestion,
       );
       await tester.enterText(fields.first, 'passphrase');
       await tester.enterText(fields.last, 'bad');

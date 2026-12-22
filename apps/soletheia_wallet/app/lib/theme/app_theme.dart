@@ -7,6 +7,17 @@ abstract final class AppTheme {
   static const _solanaPurple = Color(0xFF9945FF);
   static const _solanaGreen = Color(0xFF14F195);
 
+  static Color menuBackgroundColor(BuildContext context) {
+    return MenuTheme.of(context).style?.backgroundColor?.resolve(const {}) ??
+        Theme.of(context).colorScheme.surfaceContainer;
+  }
+
+  // Flutter's default Autocomplete options use a canvas Material.
+  static ThemeData autocomplete(BuildContext context) {
+    return Theme.of(context)
+        .copyWith(canvasColor: menuBackgroundColor(context));
+  }
+
   static ThemeData get dark {
     const variant = DynamicSchemeVariant.vibrant;
     final purple = ColorScheme.fromSeed(

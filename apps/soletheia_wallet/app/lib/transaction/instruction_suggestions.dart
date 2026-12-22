@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 class InstructionSuggestions extends StatelessWidget {
   const InstructionSuggestions({
     super.key,
@@ -14,7 +16,6 @@ class InstructionSuggestions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     // Dialog and SafeArea can consume the keyboard and system insets.
     final media = MediaQueryData.fromView(View.of(context));
     final above = anchor.top - media.viewPadding.top;
@@ -36,7 +37,7 @@ class InstructionSuggestions extends StatelessWidget {
             child: ExcludeFocus(
               child: Material(
                 elevation: 3,
-                color: theme.colorScheme.surfaceContainerLow,
+                color: AppTheme.menuBackgroundColor(context),
                 clipBehavior: Clip.antiAlias,
                 borderRadius: BorderRadius.circular(16),
                 child: ConstrainedBox(

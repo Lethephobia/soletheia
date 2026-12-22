@@ -8,6 +8,7 @@ import '../responsive.dart';
 import '../routing/root.dart';
 import '../routing/settings.dart';
 import '../routing/wallet_account_list.dart';
+import '../theme.dart';
 import '../view/wallet_account_list/wallet_account_list_view_model.dart';
 import 'wallet_account_menu_group.dart';
 import 'wallet_account_menu_header.dart';
@@ -98,9 +99,7 @@ class WalletAccountMenuButton extends ConsumerWidget {
         },
       );
     }
-    final menuColor =
-        MenuTheme.of(context).style?.backgroundColor?.resolve(const {}) ??
-        Theme.of(context).colorScheme.surfaceContainer;
+    final menuColor = AppTheme.menuBackgroundColor(context);
     return MenuAnchor(
       crossAxisUnconstrained: false,
       style: const MenuStyle(

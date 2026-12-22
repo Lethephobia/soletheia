@@ -375,6 +375,17 @@ void main() {
         ),
       );
 
+  void expectSuggestionMenuColor(WidgetTester tester, Finder option) {
+    final panel = find
+        .ancestor(of: option, matching: find.byType(Material))
+        .first;
+    final theme = Theme.of(tester.element(option));
+    expect(
+      tester.widget<Material>(panel).color,
+      theme.menuTheme.style!.backgroundColor!.resolve({}),
+    );
+  }
+
   void expectInstructionAvatars(
     WidgetTester tester,
     Finder tile,
@@ -2947,6 +2958,7 @@ void main() {
         expect(history.reads, [(Cluster.mainnet, first)]);
         expect(find.text('Recent'), findsOneWidget);
         expect(find.text('My accounts'), findsOneWidget);
+        expectSuggestionMenuColor(tester, find.text('My accounts'));
         expect(
           tester
               .widgetList<InstructionWalletTile>(tiles)
@@ -3035,6 +3047,7 @@ void main() {
       final secondMint = frozen.mintAccount.address.value.toBase58();
       expect(find.text(firstMint), findsOneWidget);
       expect(find.text(secondMint), findsOneWidget);
+      expectSuggestionMenuColor(tester, find.text(firstMint));
       expect(find.byType(TokenAvatar), findsNWidgets(2));
       for (final query in [
         'ex',
@@ -3185,6 +3198,7 @@ void main() {
       );
       expect(find.text('Recent'), findsOneWidget);
       expect(find.text('My accounts'), findsOneWidget);
+      expectSuggestionMenuColor(tester, find.text('My accounts'));
       expect(find.text('Created in this transaction'), findsNothing);
       expect(
         find.descendant(of: tiles, matching: find.text('Example token')),
@@ -4052,6 +4066,7 @@ void main() {
       }
       expect(find.text('Recent'), findsOneWidget);
       expect(find.text('My accounts'), findsOneWidget);
+      expectSuggestionMenuColor(tester, find.text('My accounts'));
       expect(find.text(second.toBase58()), findsOneWidget);
       expect(
         tester.getTopLeft(tiles.first).dy,

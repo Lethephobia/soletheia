@@ -205,6 +205,23 @@ void main() {
         }
         await tester.tap(find.text('Import mnemonic'));
         await tester.pumpAndSettle();
+        final path = find.widgetWithText(TextFormField, 'Derivation path*');
+        await tester.ensureVisible(path);
+        await tester.tap(path);
+        await tester.pumpAndSettle();
+        final panel = find
+            .ancestor(
+              of: find.text("m/44'/501'/1'/0'"),
+              matching: find.byType(PhysicalModel),
+            )
+            .first;
+        expect(
+          tester.widget<PhysicalModel>(panel).color,
+          MenuTheme.of(tester.element(path)).style!.backgroundColor!
+              .resolve({}),
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(TextButton, 'Import'));
         await tester.pumpAndSettle();
         expect(find.text('Enter a valid BIP-39 mnemonic.'), findsOneWidget);

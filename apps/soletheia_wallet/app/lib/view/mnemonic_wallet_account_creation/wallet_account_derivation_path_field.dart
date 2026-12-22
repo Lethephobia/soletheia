@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../theme.dart';
 import 'mnemonic_wallet_account_creation_view_model.dart';
 
 class WalletAccountDerivationPathField extends ConsumerWidget {
@@ -24,7 +25,7 @@ class WalletAccountDerivationPathField extends ConsumerWidget {
       mnemonicWalletAccountCreationViewModelProvider.notifier,
     );
     final l10n = AppLocalizations.of(context);
-    return Autocomplete<String>(
+    final field = Autocomplete<String>(
       initialValue: TextEditingValue(text: form.path),
       optionsBuilder: (value) {
         if (form.isFormLocked) return const [];
@@ -57,5 +58,6 @@ class WalletAccountDerivationPathField extends ConsumerWidget {
         );
       },
     );
+    return Theme(data: AppTheme.autocomplete(context), child: field);
   }
 }

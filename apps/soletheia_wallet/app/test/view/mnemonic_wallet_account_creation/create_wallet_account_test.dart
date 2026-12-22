@@ -739,6 +739,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("m/44'/501'/1'/0'"), findsOneWidget);
       expect(find.text("m/44'/501'/2'/0'"), findsOneWidget);
+      final panel = find
+          .ancestor(
+            of: find.text("m/44'/501'/1'/0'"),
+            matching: find.byType(PhysicalModel),
+          )
+          .first;
+      expect(
+        tester.widget<PhysicalModel>(panel).color,
+        MenuTheme.of(tester.element(path)).style!.backgroundColor!.resolve({}),
+      );
       await tester.enterText(path, 'm/44/501/2');
       await tester.pumpAndSettle();
       expect(find.text("m/44'/501'/1'/0'"), findsNothing);
