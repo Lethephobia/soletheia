@@ -43,8 +43,8 @@ class ProgramDetailView extends ConsumerWidget {
       flexibleTitle: name == null || name.isEmpty
           ? null
           : ProgramDetailTitle(name: name, logo: displayInfo.logo),
-      body: SliverPadding(
-        padding: DetailPane.contentPaddingOf(context, _padding),
+      body: DetailPaneContent.sliver(
+        padding: _padding,
         sliver: SliverList.list(
           children: [
             TokenDetailField(

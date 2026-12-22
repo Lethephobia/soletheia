@@ -51,118 +51,120 @@ class TransactionInstructionFields extends StatelessWidget {
     final roles = decoded?.accounts;
     final namedCount = roles?.length ?? 0;
     final hasRemaining = roles != null && namedCount < accounts.length;
-    return ListView(
-      primary: false,
-      padding: DetailPane.contentPaddingOf(context, _padding),
-      children: [
-        TransactionLogsButton(signature: signature, position: item.position),
-        TokenDetailSection(
-          children: [
-            if (description.isNotEmpty) Text(description),
-            TokenDetailField(
-              label: l10n.transactionInstructionProgram,
-              value: AccountListTile(
-                address: item.programId,
-                fallbackProgramName: item.programName,
-                titleSuffix: TransactionIndexLabel(
-                  instruction.programIdIndex.value.toString(),
-                ),
+    final children = <Widget>[
+      TransactionLogsButton(signature: signature, position: item.position),
+      TokenDetailSection(
+        children: [
+          if (description.isNotEmpty) Text(description),
+          TokenDetailField(
+            label: l10n.transactionInstructionProgram,
+            value: AccountListTile(
+              address: item.programId,
+              fallbackProgramName: item.programName,
+              titleSuffix: TransactionIndexLabel(
+                instruction.programIdIndex.value.toString(),
               ),
             ),
-            if ((item.idl, decoded) case (final idl?, final data?))
-              TokenDetailField(
-                label: l10n.transactionInstructionIdl,
-                value: TransactionInstructionIdlTile(
-                  programId: item.programId,
-                  source: idl.source,
-                  definition: data.definition,
-                ),
+          ),
+          if ((item.idl, decoded) case (final idl?, final data?))
+            TokenDetailField(
+              label: l10n.transactionInstructionIdl,
+              value: TransactionInstructionIdlTile(
+                programId: item.programId,
+                source: idl.source,
+                definition: data.definition,
               ),
-            if (item.computeUnitsConsumed case final units?)
-              TokenDetailField(
-                label: l10n.transactionInstructionComputeUnitsConsumed,
-                value: Text(
-                  l10n.transactionComputeAmount(
-                    formatDecimal(
-                      units.value.toString(),
-                      l10n.localeName,
-                    ),
+            ),
+          if (item.computeUnitsConsumed case final units?)
+            TokenDetailField(
+              label: l10n.transactionInstructionComputeUnitsConsumed,
+              value: Text(
+                l10n.transactionComputeAmount(
+                  formatDecimal(
+                    units.value.toString(),
+                    l10n.localeName,
                   ),
                 ),
               ),
-            if (instruction.stackHeight case final height?)
-              TokenDetailField(
-                label: l10n.transactionDetailStackHeight,
-                value: Text(height.value.toString()),
-              ),
-            if (arguments == null)
-              TokenDetailField(
-                label: l10n.transactionDetailInstructionData,
-                value: instruction.data.bytes.isEmpty
-                    ? Text(l10n.transactionDetailNoData)
-                    : CopyableValue(
-                        value: instruction.data.toBase58(),
-                        copyTooltip: l10n.transactionDetailCopyData,
-                        copiedMessage: l10n.transactionDetailDataCopied,
-                        copyFailureMessage:
-                            l10n.transactionDetailCopyDataFailure,
-                      ),
-              ),
-          ],
-        ),
-        if (invocations.isNotEmpty) ...[
-          _gap,
-          TokenFieldLabel(l10n.transactionInstructionCpi),
-          for (final (index, call) in invocations.indexed) ...[
-            if (index > 0) _rowGap,
-            TransactionInstructionTile(
-              signature: signature,
-              caller: position,
-              item: call,
-              isFirst: index == 0,
-              isLast: index == invocations.length - 1,
             ),
-          ],
+          if (instruction.stackHeight case final height?)
+            TokenDetailField(
+              label: l10n.transactionDetailStackHeight,
+              value: Text(height.value.toString()),
+            ),
+          if (arguments == null)
+            TokenDetailField(
+              label: l10n.transactionDetailInstructionData,
+              value: instruction.data.bytes.isEmpty
+                  ? Text(l10n.transactionDetailNoData)
+                  : CopyableValue(
+                      value: instruction.data.toBase58(),
+                      copyTooltip: l10n.transactionDetailCopyData,
+                      copiedMessage: l10n.transactionDetailDataCopied,
+                      copyFailureMessage: l10n.transactionDetailCopyDataFailure,
+                    ),
+            ),
         ],
-        if (arguments != null && arguments.isNotEmpty) ...[
-          _sectionDivider,
-          TransactionInstructionArguments(arguments: arguments),
+      ),
+      if (invocations.isNotEmpty) ...[
+        _gap,
+        TokenFieldLabel(l10n.transactionInstructionCpi),
+        for (final (index, call) in invocations.indexed) ...[
+          if (index > 0) _rowGap,
+          TransactionInstructionTile(
+            signature: signature,
+            caller: position,
+            item: call,
+            isFirst: index == 0,
+            isLast: index == invocations.length - 1,
+          ),
         ],
+      ],
+      if (arguments != null && arguments.isNotEmpty) ...[
         _sectionDivider,
-        if (roles != null)
-          for (final (position, role) in roles.indexed) ...[
-            if (position > 0) _gap,
-            TransactionInstructionFieldLabel(name: role.name, docs: role.docs),
-            TransactionAccountTile(
-              transaction: transaction,
-              index: accounts[position],
-            ),
-          ],
-        if (accounts.isEmpty || namedCount < accounts.length) ...[
-          if (namedCount > 0) _gap,
-          if (hasRemaining)
-            TransactionInstructionFieldLabel(
-              name: l10n.transactionInstructionRemainingAccounts,
-              docs: [
-                if (decoded?.definition case CodamaIdlInstruction(
-                  :final remainingAccounts,
-                ))
-                  for (final group in remainingAccounts) ...group.docs,
-              ],
-            )
-          else
-            TokenFieldLabel(l10n.transactionInstructionAccounts),
-          if (accounts.isEmpty) Text(l10n.transactionDetailNoAccounts),
-          for (var i = namedCount; i < accounts.length; i++) ...[
-            if (i > namedCount) _rowGap,
-            TransactionAccountTile(
-              transaction: transaction,
-              index: accounts[i],
-              isFirst: i == namedCount,
-              isLast: i == accounts.length - 1,
-            ),
-          ],
+        TransactionInstructionArguments(arguments: arguments),
+      ],
+      _sectionDivider,
+      if (roles != null)
+        for (final (position, role) in roles.indexed) ...[
+          if (position > 0) _gap,
+          TransactionInstructionFieldLabel(name: role.name, docs: role.docs),
+          TransactionAccountTile(
+            transaction: transaction,
+            index: accounts[position],
+          ),
         ],
+      if (accounts.isEmpty || namedCount < accounts.length) ...[
+        if (namedCount > 0) _gap,
+        if (hasRemaining)
+          TransactionInstructionFieldLabel(
+            name: l10n.transactionInstructionRemainingAccounts,
+            docs: [
+              if (decoded?.definition case CodamaIdlInstruction(
+                :final remainingAccounts,
+              ))
+                for (final group in remainingAccounts) ...group.docs,
+            ],
+          )
+        else
+          TokenFieldLabel(l10n.transactionInstructionAccounts),
+        if (accounts.isEmpty) Text(l10n.transactionDetailNoAccounts),
+        for (var i = namedCount; i < accounts.length; i++) ...[
+          if (i > namedCount) _rowGap,
+          TransactionAccountTile(
+            transaction: transaction,
+            index: accounts[i],
+            isFirst: i == namedCount,
+            isLast: i == accounts.length - 1,
+          ),
+        ],
+      ],
+    ];
+    return ListView(
+      primary: false,
+      padding: _padding,
+      children: [
+        for (final child in children) DetailPaneContent(child: child),
       ],
     );
   }

@@ -37,8 +37,8 @@ class ProgramIdlOverviewView extends ConsumerWidget {
               subtitle: version,
             ),
       actions: const [],
-      body: SliverPadding(
-        padding: DetailPane.contentPaddingOf(context, _padding),
+      body: DetailPaneContent.sliver(
+        padding: _padding,
         sliver: SliverToBoxAdapter(
           child: switch (state.idl) {
             AsyncLoading() ||

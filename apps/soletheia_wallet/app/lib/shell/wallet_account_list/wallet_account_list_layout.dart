@@ -33,7 +33,7 @@ class WalletAccountListLayout extends StatelessWidget {
             children: [
               ListPane(child: list),
               const SizedBox(width: _paneSpacing),
-              Expanded(child: DetailPane.measure(child: navigator)),
+              Expanded(child: navigator),
             ],
           ),
         ),

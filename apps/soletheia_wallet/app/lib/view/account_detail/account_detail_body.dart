@@ -16,8 +16,8 @@ class AccountDetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SliverPadding(
-      padding: DetailPane.contentPaddingOf(context, _padding),
+    return DetailPaneContent.sliver(
+      padding: _padding,
       sliver: SliverToBoxAdapter(
         child: TokenDetailSection(
           children: [

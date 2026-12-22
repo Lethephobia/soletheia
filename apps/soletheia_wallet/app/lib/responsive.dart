@@ -1,5 +1,5 @@
 export 'responsive/bp.dart';
-export 'responsive/detail_pane.dart';
+export 'responsive/detail_pane_content.dart';
 export 'responsive/detail_pane_placeholder.dart';
 export 'responsive/detail_progress_indicator.dart';
 export 'responsive/detail_selection_area.dart';

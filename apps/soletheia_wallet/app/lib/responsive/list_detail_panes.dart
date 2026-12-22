@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'detail_pane.dart';
 import 'list_pane.dart';
 
 class ListDetailPanes extends StatelessWidget {
@@ -27,7 +26,7 @@ class ListDetailPanes extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: _detailPadding,
-                child: DetailPane.measure(child: navigator),
+                child: navigator,
               ),
             ),
           ],

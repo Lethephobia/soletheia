@@ -43,16 +43,20 @@ class ProgramIdlDetailView extends ConsumerWidget {
       subtitle: programIdlCategoryKind(l10n, route.currentCategory),
       body: SingleChildScrollView(
         primary: false,
-        padding: DetailPane.contentPaddingOf(context, _padding),
-        child: SizedBox(
-          width: double.infinity,
-          child: switch (result) {
-            AsyncLoading() => const Center(child: CircularProgressIndicator()),
-            AsyncError(value: null) => const SizedBox.shrink(),
-            AsyncData(value: null) => Text(l10n.programIdlUnavailable),
-            AsyncData(value: final idl?) ||
-            AsyncError(value: final idl?) => _content(context, idl, entry),
-          },
+        padding: _padding,
+        child: DetailPaneContent(
+          child: SizedBox(
+            width: double.infinity,
+            child: switch (result) {
+              AsyncLoading() => const Center(
+                child: CircularProgressIndicator(),
+              ),
+              AsyncError(value: null) => const SizedBox.shrink(),
+              AsyncData(value: null) => Text(l10n.programIdlUnavailable),
+              AsyncData(value: final idl?) ||
+              AsyncError(value: final idl?) => _content(context, idl, entry),
+            },
+          ),
         ),
       ),
     );

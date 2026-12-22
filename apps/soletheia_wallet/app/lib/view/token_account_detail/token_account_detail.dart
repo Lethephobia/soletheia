@@ -27,11 +27,8 @@ class TokenAccountDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final reserve = account.isNative;
-    return SliverPadding(
-      padding: DetailPane.contentPaddingOf(
-        context,
-        const EdgeInsets.all(_groupSpacing),
-      ),
+    return DetailPaneContent.sliver(
+      padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
           if (isOwned) ...[

@@ -114,11 +114,8 @@ class MintDetail extends ConsumerWidget {
         ),
       ],
     );
-    return SliverPadding(
-      padding: DetailPane.contentPaddingOf(
-        context,
-        const EdgeInsets.all(_groupSpacing),
-      ),
+    return DetailPaneContent.sliver(
+      padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
           if (extra?.description case final description?

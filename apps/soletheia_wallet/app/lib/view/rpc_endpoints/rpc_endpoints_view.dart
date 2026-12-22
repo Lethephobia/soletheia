@@ -26,40 +26,40 @@ class RpcEndpointsView extends ConsumerWidget {
       AsyncData(:final value) => ListView.separated(
         key: ValueKey(wide),
         primary: wide ? false : null,
-        padding: wide
-            ? DetailPane.contentPaddingOf(context, _panePadding)
-            : _padding,
+        padding: wide ? _panePadding : _padding,
         itemCount: value.length,
         separatorBuilder: (_, _) => const SizedBox(height: _spacing),
         itemBuilder: (context, index) {
           final (:cluster, :endpoint) = value[index];
-          return SettingsListTile(
-            title: clusterLabel(l10n, cluster),
-            subtitle: switch (cluster) {
-              Cluster.mainnet => l10n.rpcEndpointsMainnetDescription,
-              Cluster.devnet => l10n.rpcEndpointsDevnetDescription,
-              Cluster.testnet => l10n.rpcEndpointsTestnetDescription,
-            },
-            trailing: LayoutBuilder(
-              builder: (context, constraints) {
-                return ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * _maxHostWidthFraction,
-                  ),
-                  child: Text(
-                    endpoint.value.host,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                  ),
-                );
+          return DetailPaneContent(
+            child: SettingsListTile(
+              title: clusterLabel(l10n, cluster),
+              subtitle: switch (cluster) {
+                Cluster.mainnet => l10n.rpcEndpointsMainnetDescription,
+                Cluster.devnet => l10n.rpcEndpointsDevnetDescription,
+                Cluster.testnet => l10n.rpcEndpointsTestnetDescription,
+              },
+              trailing: LayoutBuilder(
+                builder: (context, constraints) {
+                  return ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * _maxHostWidthFraction,
+                    ),
+                    child: Text(
+                      endpoint.value.host,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                    ),
+                  );
+                },
+              ),
+              isFirst: index == 0,
+              isLast: index == value.length - 1,
+              onTap: () {
+                RpcEndpointEditRoute(cluster: cluster).goRelative(context);
               },
             ),
-            isFirst: index == 0,
-            isLast: index == value.length - 1,
-            onTap: () {
-              RpcEndpointEditRoute(cluster: cluster).goRelative(context);
-            },
           );
         },
       ),

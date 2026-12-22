@@ -94,8 +94,8 @@ class AccountDetailView extends ConsumerWidget {
         );
       case AsyncData():
         title = l10n.accountKindUnknown;
-        body = SliverPadding(
-          padding: DetailPane.contentPaddingOf(context, _padding),
+        body = DetailPaneContent.sliver(
+          padding: _padding,
           sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

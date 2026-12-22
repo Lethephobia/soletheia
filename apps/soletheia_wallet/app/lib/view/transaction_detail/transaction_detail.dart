@@ -139,93 +139,95 @@ class TransactionDetail extends StatelessWidget {
           value: Text(l10n.transactionResourceBytes(bytes.value)),
         ),
     ];
-    return ListView(
-      key: PageStorageKey(entry.signature),
-      primary: false,
-      padding: DetailPane.contentPaddingOf(context, _padding),
-      children: [
-        TransactionLogsButton(signature: entry.signature.toBase58()),
+    final children = <Widget>[
+      TransactionLogsButton(signature: entry.signature.toBase58()),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: _spacing,
+        children: [
+          for (final (index, signature) in signatures.indexed)
+            TokenDetailField(
+              label: switch (index) {
+                0 when signatures.length == 1 =>
+                  l10n.transactionDetailIdSignature,
+                0 => l10n.transactionDetailIdSignerSignature,
+                _ => l10n.transactionDetailSignerSignature(index),
+              },
+              value: CopyableValue(
+                value: signature.toBase58(),
+                copyFailureMessage: l10n.transactionDetailCopySignatureFailure,
+                copyTooltip: l10n.transactionDetailCopySignature,
+                copiedMessage: l10n.transactionDetailSignatureCopied,
+              ),
+            ),
+          TransactionStatusField(
+            error: meta == null ? entry.err : meta.err,
+            confirmationStatus: entry.confirmationStatus,
+          ),
+          TransactionBlockField(
+            blockTime: detail?.blockTime ?? entry.blockTime,
+            slot: detail?.slot ?? entry.slot,
+            transactionIndex: entry.transactionIndex,
+          ),
+          if (meta != null)
+            TokenDetailField(
+              label: l10n.transactionDetailFee,
+              value: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SolAmountLabel(lamports: meta.fee),
+                  if (priorityFee != null)
+                    Text(
+                      l10n.transactionDetailPriorityFeeSupporting(
+                        l10n.tokenLamports(formatUnits(priorityFee.value)),
+                      ),
+                      style: supportingStyle,
+                    ),
+                ],
+              ),
+            )
+          else if (priorityFee != null)
+            TokenDetailField(
+              label: l10n.transactionDetailPriorityFee,
+              value: SolAmountLabel(lamports: priorityFee),
+            ),
+          if (entry.memo case final memo? when memo.value.isNotEmpty)
+            TokenDetailField(
+              label: l10n.transactionDetailMemo,
+              value: Text(memo.value),
+            ),
+        ],
+      ),
+      if (resources.isNotEmpty) ...[
+        _sectionDivider,
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: _spacing,
-          children: [
-            for (final (index, signature) in signatures.indexed)
-              TokenDetailField(
-                label: switch (index) {
-                  0 when signatures.length == 1 =>
-                    l10n.transactionDetailIdSignature,
-                  0 => l10n.transactionDetailIdSignerSignature,
-                  _ => l10n.transactionDetailSignerSignature(index),
-                },
-                value: CopyableValue(
-                  value: signature.toBase58(),
-                  copyFailureMessage:
-                      l10n.transactionDetailCopySignatureFailure,
-                  copyTooltip: l10n.transactionDetailCopySignature,
-                  copiedMessage: l10n.transactionDetailSignatureCopied,
-                ),
-              ),
-            TransactionStatusField(
-              error: meta == null ? entry.err : meta.err,
-              confirmationStatus: entry.confirmationStatus,
-            ),
-            TransactionBlockField(
-              blockTime: detail?.blockTime ?? entry.blockTime,
-              slot: detail?.slot ?? entry.slot,
-              transactionIndex: entry.transactionIndex,
-            ),
-            if (meta != null)
-              TokenDetailField(
-                label: l10n.transactionDetailFee,
-                value: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SolAmountLabel(lamports: meta.fee),
-                    if (priorityFee != null)
-                      Text(
-                        l10n.transactionDetailPriorityFeeSupporting(
-                          l10n.tokenLamports(formatUnits(priorityFee.value)),
-                        ),
-                        style: supportingStyle,
-                      ),
-                  ],
-                ),
-              )
-            else if (priorityFee != null)
-              TokenDetailField(
-                label: l10n.transactionDetailPriorityFee,
-                value: SolAmountLabel(lamports: priorityFee),
-              ),
-            if (entry.memo case final memo? when memo.value.isNotEmpty)
-              TokenDetailField(
-                label: l10n.transactionDetailMemo,
-                value: Text(memo.value),
-              ),
-          ],
+          children: resources,
         ),
-        if (resources.isNotEmpty) ...[
-          _sectionDivider,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: _spacing,
-            children: resources,
+        _sectionDivider,
+      ] else
+        const SizedBox(height: _spacing),
+      ...switch (transaction) {
+        AsyncData(value: final value?) => _sections(l10n, value),
+        AsyncLoading() || AsyncError(error: TransactionReadFailed()) => [
+          DetailProgressIndicator(
+            semanticsLabel: l10n.transactionDetailLoading,
           ),
-          _sectionDivider,
-        ] else
-          const SizedBox(height: _spacing),
-        ...switch (transaction) {
-          AsyncData(value: final value?) => _sections(l10n, value),
-          AsyncLoading() || AsyncError(error: TransactionReadFailed()) => [
-            DetailProgressIndicator(
-              semanticsLabel: l10n.transactionDetailLoading,
-            ),
-          ],
-          AsyncError(error: UnsupportedTransactionVersion()) => [
-            Text(l10n.transactionDetailUnsupportedVersion),
-          ],
-          AsyncData() ||
-          AsyncError() => [Text(l10n.transactionDetailNotAvailable)],
-        },
+        ],
+        AsyncError(error: UnsupportedTransactionVersion()) => [
+          Text(l10n.transactionDetailUnsupportedVersion),
+        ],
+        AsyncData() ||
+        AsyncError() => [Text(l10n.transactionDetailNotAvailable)],
+      },
+    ];
+    return ListView(
+      key: PageStorageKey(entry.signature),
+      primary: false,
+      padding: _padding,
+      children: [
+        for (final child in children) DetailPaneContent(child: child),
       ],
     );
   }

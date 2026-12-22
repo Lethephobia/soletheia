@@ -35,25 +35,31 @@ class WalletAccountGroupPane extends StatelessWidget {
     final body = switch (walletAccounts) {
       AsyncData(:final value?) when value.isNotEmpty => ListView.separated(
         key: ValueKey(wide),
-        padding: DetailPane.contentPaddingOf(
-          context,
-          EdgeInsets.symmetric(horizontal: listInset, vertical: _actionGap),
+        padding: EdgeInsets.symmetric(
+          horizontal: listInset,
+          vertical: _actionGap,
         ),
         primary: wide ? false : null,
         itemCount: value.length + 1,
         separatorBuilder: (context, index) =>
             SizedBox(height: index == 0 ? _actionGap : _rowGap),
         itemBuilder: (context, position) {
-          if (position == 0) return StandardButtonGroup(actions: actions);
+          if (position == 0) {
+            return DetailPaneContent(
+              child: StandardButtonGroup(actions: actions),
+            );
+          }
           final index = position - 1;
-          return WalletAccountListTile(
+          return DetailPaneContent(
             key: ValueKey(value[index].address),
-            supportingText:
-                value[index].mnemonicDerivation?.derivationPath.value,
-            walletAccount: value[index],
-            borderRadius: BorderRadius.vertical(
-              top: index == 0 ? _corner : Radius.zero,
-              bottom: index == value.length - 1 ? _corner : Radius.zero,
+            child: WalletAccountListTile(
+              supportingText:
+                  value[index].mnemonicDerivation?.derivationPath.value,
+              walletAccount: value[index],
+              borderRadius: BorderRadius.vertical(
+                top: index == 0 ? _corner : Radius.zero,
+                bottom: index == value.length - 1 ? _corner : Radius.zero,
+              ),
             ),
           );
         },

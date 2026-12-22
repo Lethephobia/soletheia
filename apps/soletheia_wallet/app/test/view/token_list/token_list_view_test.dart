@@ -22,6 +22,7 @@ import 'package:soletheia/token/token_detail_section.dart';
 import 'package:soletheia/view.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
+import 'package:soletheia/view/token_holding_detail/token_holding_detail.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 import 'package:soletheia/wallet_account.dart';
@@ -1158,6 +1159,108 @@ void main() {
       expect(find.widgetWithText(AppBar, 'Data account'), findsOneWidget);
     },
   );
+
+  testWidgets('holding content uses the viewport width during a pane resize', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1974, 930);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final owner = AccountAddress(Uint8List(32));
+    final holdings = await _Tokens().watchByOwner(owner).first;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(
+            body: PaneBreakpoint.measure(
+              child: ListDetailPanes(
+                list: const SizedBox.shrink(),
+                // The route can still have its previous width for a frame.
+                navigator: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 1514,
+                    child: CustomScrollView(
+                      slivers: [
+                        TokenHoldingDetail(
+                          holdings.last,
+                          info: const TokenDisplayInfo(
+                            symbol: TokenSymbol('USDC'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    tester.view.physicalSize = const Size(2629, 930);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(CustomScrollView)).width, 1514);
+    expect(tester.getSize(find.byType(MintDetailTile)).width, 720);
+    expect(tester.getSize(find.byType(TokenAccountTile).first).width, 720);
+  });
+
+  testWidgets('rapid resizing keeps the holding details and scroll position', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(2054, 930);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final owner = AccountAddress(Uint8List(32));
+    final repository = TestWalletAccountRepository();
+    await repository.save(
+      const TestUnitOfWork(),
+      WalletAccount(address: owner),
+    );
+    final holdings = _Tokens(extraAccounts: 24);
+    final container = await walletAccountTestContainer(
+      repository: repository,
+      holdingReader: (_) => holdings,
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final router = container.read(routerProvider);
+    final path = '/tokens/mint/${owner.toBase58()}';
+    router.go(path);
+    await tester.pumpAndSettle();
+    final detail = find.byType(TokenHoldingDetailView);
+    final scrollable = find.descendant(
+      of: detail,
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(scrollable).position;
+    for (final offset in [0.0, 480.0]) {
+      position.jumpTo(offset);
+      await tester.pump();
+      for (final width in [2709.0, 2054.0, 2709.0, 1100.0, 2054.0]) {
+        tester.view.physicalSize = Size(width, 930);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(router.state.uri.path, path);
+        expect(position.pixels, offset);
+        final viewport = tester.getRect(scrollable);
+        final expectedWidth = (viewport.width - 32).clamp(0, 720);
+        for (final tile in [
+          if (offset == 0) find.byType(MintDetailTile),
+          find.byType(TokenAccountTile).first,
+        ]) {
+          expect(tester.getSize(tile).width, expectedWidth);
+          expect(tester.getRect(tile).left, viewport.left + 16);
+        }
+      }
+    }
+  });
 
   testWidgets('keeps the open mint when resizing between one and two panes', (
     tester,

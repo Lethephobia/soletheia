@@ -26,11 +26,8 @@ class MetadataAccountDetail extends ConsumerWidget {
                 .select((state) => state.metadata),
           );
     final website = extra?.externalUrl ?? extra?.extensions?.website;
-    return SliverPadding(
-      padding: DetailPane.contentPaddingOf(
-        context,
-        const EdgeInsets.all(_groupSpacing),
-      ),
+    return DetailPaneContent.sliver(
+      padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
           TokenDetailSection(

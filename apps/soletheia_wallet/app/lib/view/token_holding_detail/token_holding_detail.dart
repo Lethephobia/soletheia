@@ -27,11 +27,8 @@ class TokenHoldingDetail extends StatelessWidget {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: DetailPane.contentPaddingOf(
-              context,
-              const EdgeInsets.all(_groupSpacing),
-            ),
+          child: DetailPaneContent(
+            padding: const EdgeInsets.all(_groupSpacing),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -57,11 +54,8 @@ class TokenHoldingDetail extends StatelessWidget {
         PinnedHeaderSliver(
           child: ColoredBox(
             color: theme.colorScheme.surface,
-            child: Padding(
-              padding: DetailPane.contentPaddingOf(
-                context,
-                const EdgeInsets.symmetric(horizontal: _groupSpacing),
-              ),
+            child: DetailPaneContent(
+              padding: const EdgeInsets.symmetric(horizontal: _groupSpacing),
               child: Semantics(
                 header: true,
                 child: TokenFieldLabel(l10n.tokenAccountsHeading),
@@ -69,15 +63,12 @@ class TokenHoldingDetail extends StatelessWidget {
             ),
           ),
         ),
-        SliverPadding(
-          padding: DetailPane.contentPaddingOf(
-            context,
-            const EdgeInsets.fromLTRB(
-              _groupSpacing,
-              0,
-              _groupSpacing,
-              _groupSpacing,
-            ),
+        DetailPaneContent.sliver(
+          padding: const EdgeInsets.fromLTRB(
+            _groupSpacing,
+            0,
+            _groupSpacing,
+            _groupSpacing,
           ),
           sliver: SliverList.separated(
             itemCount: token.accounts.length,
