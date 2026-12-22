@@ -2357,12 +2357,18 @@ void main() {
             )
             .first,
       );
+      final checkColor = IconTheme.of(tester.element(ownerCheck)).color!;
+      final labelColor = DefaultTextStyle.of(tester.element(owner))
+          .style
+          .color!;
+      expect(checkColor, colors.onTertiaryContainer);
+      expect(labelColor, colors.onTertiaryContainer);
       expect(
-        contrast(colors.tertiaryContainer, panel.color!),
+        contrast(checkColor, colors.tertiaryContainer),
         greaterThanOrEqualTo(3),
       );
       expect(
-        contrast(colors.onTertiaryContainer, colors.tertiaryContainer),
+        contrast(labelColor, colors.tertiaryContainer),
         greaterThanOrEqualTo(4.5),
       );
       const selectedShape = RoundedRectangleBorder(

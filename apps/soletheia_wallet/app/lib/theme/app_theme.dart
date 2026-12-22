@@ -24,8 +24,6 @@ abstract final class AppTheme {
       seedColor: _solanaPurple,
       brightness: Brightness.dark,
       dynamicSchemeVariant: variant,
-      // Keep selected menu items distinct even on surfaceContainerHighest.
-      contrastLevel: 0.35,
     );
     final base = ThemeData(
       brightness: Brightness.dark,
