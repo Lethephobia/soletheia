@@ -184,7 +184,7 @@ void main() {
   ) async {
     const name =
         'Example program with a long descriptive name for transactions';
-    const roles = 'Fee payer · Writable';
+    const roles = 'Signer · Read-only';
     final address = AccountAddress(Uint8List(32)..last = 1);
     final reader = _AccountReader();
     addTearDown(reader.accounts.close);

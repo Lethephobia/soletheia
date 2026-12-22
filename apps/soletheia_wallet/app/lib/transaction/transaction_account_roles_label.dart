@@ -22,12 +22,17 @@ class TransactionAccountRolesLabel extends StatelessWidget {
       TextSpan(
         text: '#${index.value}',
         children: [
-          if (index.value == 0 || account.signer) ...[
+          if (index.value == 0) ...[
             separator,
             TextSpan(
-              text: index.value == 0
-                  ? l10n.transactionDetailFeePayer
-                  : l10n.transactionDetailSigner,
+              text: l10n.transactionDetailFeePayer,
+              style: TextStyle(color: colors.primary),
+            ),
+          ],
+          if (account.signer) ...[
+            separator,
+            TextSpan(
+              text: l10n.transactionDetailSigner,
               style: TextStyle(color: colors.primary),
             ),
           ],

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:application/account.dart';
 import 'package:application/transaction.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/l10n.dart';
@@ -47,7 +48,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       for (final label in [
-        '#0 · Fee payer · Writable',
+        '#0 · Fee payer · Signer · Writable',
         '#1 · Signer · Read-only',
         '#2 · Writable · Lookup table',
       ]) {
@@ -76,9 +77,9 @@ void main() {
   testWidgets(
     'aligns account roles with the title and wraps them on narrow rows',
     (tester) async {
-      final title = find.text('Token account');
-      final suffix = find.text('#1 · Writable');
-      for (final width in [640.0, 260.0]) {
+      final title = find.text('System account');
+      final suffix = find.text('#0 · Fee payer · Signer · Writable');
+      for (final width in [720.0, 260.0]) {
         await tester.pumpWidget(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -86,12 +87,12 @@ void main() {
               body: SizedBox(
                 width: width,
                 child: TokenDetailTile(
-                  title: const Text('Token account'),
+                  title: const Text('System account'),
                   titleSuffix: TransactionAccountRolesLabel(
-                    index: TransactionAccountIndex(1),
+                    index: TransactionAccountIndex(0),
                     account: TransactionAccount(
                       pubkey: address,
-                      signer: false,
+                      signer: true,
                       writable: true,
                       source: TransactionAccountSource.transaction,
                     ),
@@ -109,7 +110,11 @@ void main() {
           DefaultTextStyle.of(context).style.fontSize,
           Theme.of(context).textTheme.labelMedium?.fontSize,
         );
-        if (width == 640) {
+        expect(
+          tester.renderObject<RenderParagraph>(suffix).didExceedMaxLines,
+          isFalse,
+        );
+        if (width == 720) {
           double baseline(Finder text) {
             final box = tester.renderObject<RenderBox>(text);
             return tester.getTopLeft(text).dy +

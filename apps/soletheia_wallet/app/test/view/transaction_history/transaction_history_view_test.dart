@@ -237,6 +237,8 @@ void main() {
     );
     return Transaction(
       version: config == null ? TransactionVersion.v0 : TransactionVersion.v1,
+      recentBlockhash: Blockhash(Uint8List(32)..last = 9),
+      serializedSize: TransactionByteSize(config == null ? 578 : 1420),
       transactionConfig: config,
       slot: entry(id).slot,
       blockTime: entry(id).blockTime,
@@ -409,7 +411,7 @@ void main() {
         expect(reference.isFirst, index == 0);
         expect(reference.isLast, index == 2);
       }
-      expect(find.text('#0 · Fee payer · Writable'), findsOneWidget);
+      expect(find.text('#0 · Fee payer · Signer · Writable'), findsOneWidget);
       expect(find.text('0.000005 SOL'), findsOneWidget);
       expect(find.text('5,000 lamports'), findsOneWidget);
       expect(find.text('-0.100005 SOL'), findsOneWidget);
@@ -850,12 +852,16 @@ void main() {
       );
       expect(dividers, findsNWidgets(2));
       final rows = [
+        find.text('Recent blockhash'),
         find.text('Execution error'),
         find.text('Block time'),
         fee,
         find.text('Memo'),
         dividers.first,
-        find.text(hasUsage ? 'Compute units consumed' : 'Compute unit limit'),
+        find.text('Transaction size / limit'),
+        find.text(
+          hasUsage ? 'Compute units consumed / limit' : 'Compute unit limit',
+        ),
         find.text('Heap size'),
         dividers.last,
         find.text('Instructions'),
@@ -863,13 +869,14 @@ void main() {
       ];
       final offsets = rows.map((row) => tester.getTopLeft(row).dy).toList();
       expect(offsets, orderedEquals([...offsets]..sort()));
+      expect(find.text('1,420 / 4,096 bytes'), findsOneWidget);
       expect(find.text('65,536 bytes'), findsOneWidget);
       expect(find.text('32,768 bytes'), findsOneWidget);
       expect(
-        find.text(hasUsage ? 'Limit: 200,000 CU' : '200,000 CU'),
+        find.text(hasUsage ? '1,234 / 200,000 CU' : '200,000 CU'),
         findsOneWidget,
       );
-      expect(find.text('1,234 CU'), hasUsage ? findsOneWidget : findsNothing);
+      expect(find.text('1,234 CU'), findsNothing);
       expect(find.text('9,876 CU'), hasUsage ? findsOneWidget : findsNothing);
       await tester.tap(find.text('Instruction 0'));
       await tester.pumpAndSettle();
@@ -910,8 +917,18 @@ void main() {
       expect(reader.signatures, [entry(1).signature]);
       expect(find.text('BlockhashNotFound'), findsOneWidget);
       expect(find.byType(DetailProgressIndicator), findsOneWidget);
-      reader.requests.single.complete(transaction(1));
+      reader.requests.single.complete(
+        transaction(1, consumed: ComputeUnits(BigInt.from(1234))),
+      );
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.widgetWithText(TokenDetailField, 'Compute units consumed'),
+          matching: find.text('1,234 CU'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Compute units consumed / limit'), findsNothing);
       expect(find.text('Fee'), findsOneWidget);
       final amount = find.text('0.000005 SOL');
       expect(amount, findsOneWidget);
@@ -1003,7 +1020,7 @@ void main() {
         expect(address.overflow, TextOverflow.ellipsis);
         expect(row.trailing, isNull);
         final roles = index == 0
-            ? 'Fee payer · Writable'
+            ? 'Fee payer · Signer · Writable'
             : 'Writable · Lookup table';
         expect(
           find.descendant(
@@ -1057,7 +1074,7 @@ void main() {
         of: find.byType(TransactionDetailView),
         matching: find.text(first.toBase58()),
       );
-      final payerRoles = find.text('#0 · Fee payer · Writable');
+      final payerRoles = find.text('#0 · Fee payer · Signer · Writable');
       final payerRow = find.ancestor(
         of: payerSubtitle,
         matching: find.byType(ListTile),
@@ -1101,19 +1118,33 @@ void main() {
         final name = find
             .descendant(of: find.byWidget(title), matching: find.byType(Text))
             .first;
-        expect(
-          tester.getTopRight(name).dx,
-          lessThan(tester.getTopLeft(payerRoles).dx),
-        );
         final subtitle = tester.widget<Text>(payerSubtitle);
         expect(subtitle.maxLines, 1);
         expect(subtitle.overflow, TextOverflow.ellipsis);
         if (width == 320) {
+          expect(tester.getTopLeft(payerRoles).dx, tester.getTopLeft(name).dx);
+          expect(
+            tester.getTopLeft(payerRoles).dy,
+            greaterThanOrEqualTo(tester.getBottomLeft(name).dy),
+          );
+          expect(
+            tester.getBottomLeft(payerRoles).dy,
+            lessThanOrEqualTo(tester.getTopLeft(payerSubtitle).dy),
+          );
           expect(
             tester
                 .renderObject<RenderParagraph>(payerSubtitle)
                 .didExceedMaxLines,
             isTrue,
+          );
+        } else {
+          expect(
+            tester.getTopRight(name).dx,
+            lessThan(tester.getTopLeft(payerRoles).dx),
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(payerRoles).didExceedMaxLines,
+            isFalse,
           );
         }
         expect(tester.takeException(), isNull);
@@ -1675,17 +1706,28 @@ void main() {
     mainnet.heads.single.add(
       window([]).copyWith(
         entries: [
-          entry(2).copyWith(transactionIndex: TransactionIndex(1234)),
+          entry(2).copyWith(
+            slot: Slot(345678901),
+            transactionIndex: TransactionIndex(1234),
+          ),
         ],
       ),
     );
     await tester.pumpAndSettle();
+    const position = 'Slot 345,678,901 · #1,234';
+    expect(find.widgetWithText(ListTile, position), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.text(position)).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('memo 2')).dy),
+    );
     await tester.tap(find.text('memo 2'));
     await tester.pump();
     final sample = transaction(2);
     reader.requests.single.complete(
       Transaction(
         version: TransactionVersion.legacy,
+        recentBlockhash: sample.recentBlockhash,
+        serializedSize: sample.serializedSize,
         slot: Slot(345678901),
         blockTime: BlockTime.fromUnixSeconds(1000),
         signatures: [sample.signature, entry(3).signature],
@@ -1713,6 +1755,10 @@ void main() {
     expect(find.text(sample.signature.toBase58()), findsOneWidget);
     expect(find.text(entry(3).signature.toBase58()), findsOneWidget);
     expect(find.byTooltip('Copy signature'), findsNWidgets(2));
+    expect(find.byTooltip('Copy recent blockhash'), findsOneWidget);
+    expect(find.text(sample.recentBlockhash.toBase58()), findsOneWidget);
+    expect(find.text('578 / 1,232 bytes'), findsOneWidget);
+    expect(find.text('32,768 bytes'), findsOneWidget);
     final title = find.text('Transaction');
     final version = find.text('Legacy');
     final status = find.text('Succeeded · Finalized');
@@ -1758,7 +1804,7 @@ void main() {
     expect(
       find.descendant(
         of: find.widgetWithText(TokenDetailField, 'Block time'),
-        matching: find.text('Slot 345,678,901 · Transaction #1,234'),
+        matching: find.text(position),
       ),
       findsOneWidget,
     );
@@ -1767,7 +1813,7 @@ void main() {
         of: find.byType(TransactionDetailView),
         matching: find.byType(Divider),
       ),
-      findsNothing,
+      findsNWidgets(2),
     );
     expect(find.text('Block time'), findsOneWidget);
     expect(find.text('0.000000001 SOL'), findsOneWidget);
@@ -1802,12 +1848,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Slot 2 · #0'), findsOneWidget);
       await tester.tap(find.text('memo 2'));
       await tester.pump();
       final sample = transaction(2);
       reader.requests.single.complete(
         Transaction(
           version: TransactionVersion.v1,
+          recentBlockhash: sample.recentBlockhash,
+          serializedSize: sample.serializedSize,
           slot: sample.slot,
           blockTime: null,
           signatures: sample.signatures,
@@ -1833,7 +1882,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: slot, matching: find.text('Transaction #0')),
+        find.descendant(of: slot, matching: find.text('#0')),
         findsOneWidget,
       );
       expect(find.text('Fee'), findsNothing);
@@ -1860,6 +1909,8 @@ void main() {
       reader.requests.last.complete(
         Transaction(
           version: TransactionVersion.v1,
+          recentBlockhash: sample.recentBlockhash,
+          serializedSize: sample.serializedSize,
           slot: sample.slot,
           blockTime: null,
           signatures: sample.signatures,

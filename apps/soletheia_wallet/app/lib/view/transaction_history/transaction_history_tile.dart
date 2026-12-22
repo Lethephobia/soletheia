@@ -27,6 +27,7 @@ class TransactionHistoryTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final signature = entry.signature.toBase58();
+    final slot = formatDecimal(entry.slot.value.toString(), l10n.localeName);
     final failed = entry.err != null;
     final timestamp = entry.blockTime?.value;
     final memo = entry.memo?.value.replaceAll(_lineBreaks, ' ').trim();
@@ -62,9 +63,13 @@ class TransactionHistoryTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.transactionHistorySlot(
-                formatDecimal(entry.slot.value.toString(), l10n.localeName),
-              ),
+              switch (entry.transactionIndex) {
+                null => l10n.transactionHistorySlot(slot),
+                final index => l10n.transactionHistorySlotAndIndex(
+                  slot,
+                  formatDecimal(index.value.toString(), l10n.localeName),
+                ),
+              },
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

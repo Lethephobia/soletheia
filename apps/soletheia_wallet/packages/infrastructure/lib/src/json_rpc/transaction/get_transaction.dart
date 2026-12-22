@@ -11,6 +11,7 @@ import 'transaction_execution_error_decoder.dart';
 import 'transaction_instruction_decoder.dart';
 import 'transaction_rpc_decoder.dart';
 import 'transaction_token_balance_decoder.dart';
+import 'transaction_wire_size.dart';
 
 class GetTransaction extends JsonRpcMethod<Transaction?> {
   const GetTransaction(this.signature) : super('getTransaction');
@@ -89,6 +90,11 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
           else
             throw const JsonRpcInvalidResponse(),
       ];
+      final blockhash = message['recentBlockhash'];
+      if (blockhash is! String) throw const JsonRpcInvalidResponse();
+      final config = format == TransactionVersion.v1
+          ? _config(message['transactionConfig'])
+          : null;
       final accounts = TransactionAccountDecoder.decode(
         message: message,
         signatureCount: signatures.length,
@@ -113,10 +119,17 @@ class GetTransaction extends JsonRpcMethod<Transaction?> {
         inner,
       );
       return Transaction(
-        transactionConfig: format == TransactionVersion.v1
-            ? _config(message['transactionConfig'])
-            : null,
         version: format,
+        recentBlockhash: Blockhash.fromBase58(blockhash),
+        serializedSize: TransactionWireSize.calculate(
+          version: format,
+          signatureCount: signatures.length,
+          staticKeyCount: (message['accountKeys'] as List<Object?>).length,
+          instructions: instructions,
+          config: config,
+          addressTableLookups: message['addressTableLookups'] as List<Object?>?,
+        ),
+        transactionConfig: config,
         slot: Slot(slot),
         blockTime: switch (json['blockTime']) {
           null => null,

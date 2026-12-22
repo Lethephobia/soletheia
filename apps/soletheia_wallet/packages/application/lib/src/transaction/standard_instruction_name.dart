@@ -3,13 +3,11 @@ import 'dart:typed_data';
 import '../account/account_address.dart';
 import '../account/system_account.dart';
 import '../token/token_program.dart';
+import 'compute_budget_program.dart';
 
 /// Wire tags from the Solana System, Compute Budget and SPL interfaces.
 /// These identify the instruction, without validating its arguments.
 abstract final class StandardInstructionName {
-  static final _computeBudget = AccountAddress.fromBase58(
-    'ComputeBudget111111111111111111111111111111',
-  );
   static final _associatedToken = AccountAddress.fromBase58(
     'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
   );
@@ -65,9 +63,9 @@ abstract final class StandardInstructionName {
       final tag = ByteData.sublistView(data).getUint32(0, Endian.little);
       return _system.elementAtOrNull(tag);
     }
-    if (programId == _computeBudget) {
+    if (programId == ComputeBudgetProgram.programId) {
       return switch (data.firstOrNull) {
-        1 => 'RequestHeapFrame',
+        ComputeBudgetProgram.requestHeapFrame => 'RequestHeapFrame',
         2 => 'SetComputeUnitLimit',
         3 => 'SetComputeUnitPrice',
         4 => 'SetLoadedAccountsDataSizeLimit',

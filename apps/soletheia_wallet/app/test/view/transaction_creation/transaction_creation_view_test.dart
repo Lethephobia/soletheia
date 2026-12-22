@@ -166,6 +166,8 @@ class _SubmittedTransactionReader implements TransactionReader {
     signatures.add(signature);
     return Transaction(
       version: TransactionVersion.v1,
+      recentBlockhash: Blockhash(Uint8List(32)..last = 9),
+      serializedSize: TransactionByteSize(138),
       slot: Slot(105),
       blockTime: null,
       signatures: [signature],
@@ -1792,7 +1794,7 @@ void main() {
       final rows = find.byType(TransactionReviewAccountTile);
       expect(rows, findsNWidgets(5));
       for (final (position, role) in [
-        'Fee payer · Writable',
+        'Fee payer · Signer · Writable',
         'Signer · Writable',
         'Signer · Read-only',
         'Writable',
@@ -2088,7 +2090,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(TransactionReviewAccountTile).first,
-            matching: find.text('#0 · Fee payer · Writable'),
+            matching: find.text('#0 · Fee payer · Signer · Writable'),
           ),
           findsOneWidget,
         );
@@ -3383,7 +3385,7 @@ void main() {
       expect(
         find.descendant(
           of: rows.first,
-          matching: find.text('#0 · Fee payer · Writable'),
+          matching: find.text('#0 · Fee payer · Signer · Writable'),
         ),
         findsOneWidget,
       );

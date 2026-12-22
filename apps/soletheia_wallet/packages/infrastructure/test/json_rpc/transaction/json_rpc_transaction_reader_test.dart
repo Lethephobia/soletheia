@@ -192,6 +192,10 @@ void main() {
       expect(tx.signature, signature);
       expect(tx.signatures, [signature, second]);
       expect(tx.version, TransactionVersion.legacy);
+      expect(tx.recentBlockhash, Blockhash.fromBase58(key(9).toBase58()));
+      expect(tx.serializedSize, TransactionByteSize(305));
+      expect(tx.version.sizeLimit, TransactionByteSize(1232));
+      expect(tx.heapSize, TransactionByteSize(32768));
       expect(tx.slot, Slot(42));
       expect(tx.blockTime, BlockTime.fromUnixSeconds(1700000000));
       expect(tx.feePayer.pubkey, key(0));
@@ -319,6 +323,9 @@ void main() {
     ];
     final tx = (await fetch(result))!;
     expect(tx.version, TransactionVersion.v0);
+    // The two tables contribute 36 bytes each. CPI payloads are not on the wire.
+    expect(tx.serializedSize, TransactionByteSize(377));
+    expect(tx.version.sizeLimit, TransactionByteSize(1232));
     expect(tx.accounts.map((a) => a.pubkey), List.generate(8, key));
     expect(tx.accounts.skip(4).map((a) => (a.signer, a.writable, a.source)), [
       for (final writable in [true, true, false, false])
@@ -358,6 +365,9 @@ void main() {
       meta['innerInstructions'] = null;
       final tx = (await fetch(result))!;
       expect(tx.version, TransactionVersion.v1);
+      expect(tx.serializedSize, TransactionByteSize(327));
+      expect(tx.version.sizeLimit, TransactionByteSize(4096));
+      expect(tx.heapSize, TransactionByteSize(32768));
       final config = tx.transactionConfig!;
       expect(config.computeUnitLimit?.value, BigInt.from(200000));
       expect(config.priorityFee, Lamports(BigInt.from(5000)));
@@ -409,6 +419,62 @@ void main() {
       await expectLater(fetch(result), throwsA(isA<TransactionReadFailed>()));
     },
   );
+
+  test('counts compact lengths and the empty v0 lookup vector', () async {
+    final instruction = {
+      'programIdIndex': 3,
+      'accounts': <int>[],
+      'data': '1' * 127,
+    };
+    message['instructions'] = [instruction];
+    expect((await fetch(result))!.serializedSize, TransactionByteSize(424));
+    instruction['data'] = '1' * 128;
+    expect((await fetch(result))!.serializedSize, TransactionByteSize(426));
+    result['version'] = 0;
+    expect((await fetch(result))!.serializedSize, TransactionByteSize(428));
+  });
+
+  test(
+    'counts only present v1 fields including an explicit zero fee',
+    () async {
+      result['version'] = 1;
+      message['transactionConfig'] = <String, Object?>{};
+      expect((await fetch(result))!.serializedSize, TransactionByteSize(311));
+      message['transactionConfig'] = {'priorityFee': 0, 'heapSize': 65536};
+      final tx = (await fetch(result))!;
+      expect(tx.serializedSize, TransactionByteSize(323));
+      expect(tx.heapSize, TransactionByteSize(65536));
+    },
+  );
+
+  for (final version in ['legacy', 0]) {
+    test(
+      'reads only top-level Compute Budget heap requests for $version',
+      () async {
+        result['version'] = version;
+        final request = {
+          'programIdIndex': 3,
+          'accounts': <int>[],
+          'data': InstructionData(Uint8List.fromList([1, 0, 0, 1, 0]))
+              .toBase58(),
+        };
+        message['instructions'] = [request];
+        expect((await fetch(result))!.heapSize, TransactionByteSize(32768));
+        message['accountKeys'] = [
+          for (var i = 0; i < 3; i++) key(i).toBase58(),
+          'ComputeBudget111111111111111111111111111111',
+        ];
+        final tx = (await fetch(result))!;
+        expect(tx.transactionConfig, isNull);
+        expect(tx.heapSize, TransactionByteSize(65536));
+        message['instructions'] = [request, request];
+        expect((await fetch(result))!.heapSize, isNull);
+        message['instructions'] = [request];
+        request['data'] = '2';
+        expect((await fetch(result))!.heapSize, isNull);
+      },
+    );
+  }
 
   test('matches repeated programs by invocation order and depth, including failures', () async {
     final program = key(3).toBase58();
@@ -643,6 +709,8 @@ void main() {
         };
       },
     ),
+    ('missing blockhash', () => message.remove('recentBlockhash')),
+    ('invalid blockhash', () => message['recentBlockhash'] = 'bad'),
     ('signature count mismatch', () => header['numRequiredSignatures'] = 1),
     ('readonly fee payer', () => header['numReadonlySignedAccounts'] = 2),
     ('invalid readonly count', () => header['numReadonlyUnsignedAccounts'] = 3),

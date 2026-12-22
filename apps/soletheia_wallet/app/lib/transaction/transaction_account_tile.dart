@@ -33,6 +33,7 @@ class TransactionAccountTile extends StatelessWidget {
       isFirst: isFirst,
       isLast: isLast,
       titleSuffix: TransactionAccountRolesLabel(index: index, account: account),
+      wrapTitleSuffix: index.value == 0,
       trailing: trailing,
     );
   }

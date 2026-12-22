@@ -95,25 +95,28 @@ class TransactionDetail extends StatelessWidget {
 
     final priorityFee = config?.priorityFee;
     final resources = <Widget>[
+      if (detail != null)
+        TokenDetailField(
+          label: l10n.transactionDetailSizeAndLimit,
+          value: Text(
+            l10n.transactionDetailSizeAndLimitValue(
+              detail.serializedSize.value,
+              detail.version.sizeLimit.value,
+            ),
+          ),
+        ),
       if (meta?.computeUnitsConsumed case final consumed?)
         TokenDetailField(
-          label: l10n.transactionDetailComputeUnitsConsumed,
-          value: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.transactionComputeAmount(
-                  formatUnits(consumed.value),
-                ),
-              ),
-              if (limit != null)
-                Text(
-                  l10n.transactionDetailComputeLimitSupporting(
+          label: limit == null
+              ? l10n.transactionDetailComputeUnitsConsumed
+              : l10n.transactionDetailComputeUnitsConsumedAndLimit,
+          value: Text(
+            limit == null
+                ? l10n.transactionComputeAmount(formatUnits(consumed.value))
+                : l10n.transactionDetailComputeUnitsConsumedAndLimitValue(
+                    formatUnits(consumed.value),
                     formatUnits(limit.value),
                   ),
-                  style: supportingStyle,
-                ),
-            ],
           ),
         )
       else if (limit != null)
@@ -135,7 +138,7 @@ class TransactionDetail extends StatelessWidget {
           label: l10n.transactionDetailLoadedAccountsDataSizeLimit,
           value: Text(l10n.transactionResourceBytes(bytes.value)),
         ),
-      if (config?.heapSize case final bytes?)
+      if (detail?.heapSize case final bytes?)
         TokenDetailField(
           label: l10n.transactionDetailHeapSize,
           value: Text(l10n.transactionResourceBytes(bytes.value)),
@@ -160,6 +163,17 @@ class TransactionDetail extends StatelessWidget {
                 copyFailureMessage: l10n.transactionDetailCopySignatureFailure,
                 copyTooltip: l10n.transactionDetailCopySignature,
                 copiedMessage: l10n.transactionDetailSignatureCopied,
+              ),
+            ),
+          if (detail != null)
+            TokenDetailField(
+              label: l10n.transactionDetailRecentBlockhash,
+              value: CopyableValue(
+                value: detail.recentBlockhash.toBase58(),
+                copyFailureMessage:
+                    l10n.transactionDetailCopyRecentBlockhashFailure,
+                copyTooltip: l10n.transactionDetailCopyRecentBlockhash,
+                copiedMessage: l10n.transactionDetailRecentBlockhashCopied,
               ),
             ),
           if (error case final error?)
