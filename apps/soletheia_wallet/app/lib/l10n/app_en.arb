@@ -160,26 +160,49 @@
   "walletAccountListVanitySearch": "Searching for vanity address",
   "@walletAccountListVanitySearch": {"description": "Title of the active search row above the wallet accounts."},
   "vanitySearchTitle": "Vanity address search",
-  "@vanitySearchTitle": {"description": "Title of the background vanity search progress dialog."},
+  "@vanitySearchTitle": {"description": "Title of the background vanity search progress page."},
   "vanitySearchPrefix": "Prefix",
-  "@vanitySearchPrefix": {"description": "Requested initial characters in the vanity search progress dialog."},
+  "@vanitySearchPrefix": {"description": "Requested initial characters on the vanity search progress page."},
   "vanitySearchSuffix": "Suffix",
-  "@vanitySearchSuffix": {"description": "Requested final characters in the vanity search progress dialog."},
+  "@vanitySearchSuffix": {"description": "Requested final characters on the vanity search progress page."},
   "vanitySearchAttempts": "Attempts",
   "@vanitySearchAttempts": {"description": "Label for the number of addresses checked so far."},
   "vanitySearchElapsed": "Elapsed time",
   "@vanitySearchElapsed": {"description": "Label for time spent searching for a vanity address."},
   "vanitySearchSeconds": "{seconds}s",
   "@vanitySearchSeconds": {
-    "description": "Elapsed seconds in the background search progress dialog.",
+    "description": "Elapsed seconds on the background search progress page.",
     "placeholders": {"seconds": {"type": "int", "format": "decimalPattern"}}
+  },
+  "vanitySearchExpectedAttempts": "Expected attempts: ≈ {count}",
+  "@vanitySearchExpectedAttempts": {
+    "description": "Approximate number of independent address derivations needed.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "vanitySearchEstimatedTime": "Estimated time: 50% within {median} · 95% within {percentile95}",
+  "@vanitySearchEstimatedTime": {
+    "description": "Time thresholds for finding a matching address, based on the measured device search rate.",
+    "placeholders": {
+      "median": {"type": "String"},
+      "percentile95": {"type": "String"}
+    }
+  },
+  "vanitySearchDuration": "{unit, select, seconds{{value}s} minutes{{value}min} hours{{value}h} days{{value}d} other{{value}yr}}",
+  "@vanitySearchDuration": {
+    "description": "Compact duration in seconds, minutes, hours, days or years for the vanity search estimate.",
+    "placeholders": {
+      "unit": {"type": "String"},
+      "value": {"type": "String"}
+    }
   },
   "vanitySearchSuccess": "Vanity account created.",
   "@vanitySearchSuccess": {"description": "Confirmation after a background vanity account has been saved."},
   "vanitySearchFailure": "Could not create the vanity account.",
   "@vanitySearchFailure": {"description": "Notification when a background vanity search fails."},
-  "vanitySearchClose": "Close",
-  "@vanitySearchClose": {"description": "Closes the progress dialog without cancelling the search."},
   "walletAccountListTitle": "Accounts",
   "@walletAccountListTitle": {"description": "Title of the list used to select an account."},
   "walletAccountSwitchFailure": "Could not switch accounts.",
@@ -1503,31 +1526,6 @@
   "mnemonicWalletAccountCreationVanityImpossible": "No account address matches this pattern.",
   "@mnemonicWalletAccountCreationVanityImpossible": {
     "description": "Shown for an impossible vanity pattern."
-  },
-  "mnemonicWalletAccountCreationVanityAttempts": "Expected attempts: ≈ {count}",
-  "@mnemonicWalletAccountCreationVanityAttempts": {
-    "description": "Approximate number of independent address derivations needed.",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "mnemonicWalletAccountCreationVanityTime": "Estimated time: 50% within {median} · 95% within {percentile95}",
-  "@mnemonicWalletAccountCreationVanityTime": {
-    "description": "Time thresholds for finding a matching address, based on the measured device search rate.",
-    "placeholders": {
-      "median": {"type": "String"},
-      "percentile95": {"type": "String"}
-    }
-  },
-  "mnemonicWalletAccountCreationVanityDuration": "{unit, select, seconds{{value}s} minutes{{value}min} hours{{value}h} days{{value}d} other{{value}yr}}",
-  "@mnemonicWalletAccountCreationVanityDuration": {
-    "description": "Compact duration in seconds, minutes, hours, days or years for the vanity search estimate.",
-    "placeholders": {
-      "unit": {"type": "String"},
-      "value": {"type": "String"}
-    }
   },
   "mnemonicWalletAccountCreationVanityProgress": "{count, plural, =1{1 attempt} other{{count} attempts}} · {seconds}s",
   "@mnemonicWalletAccountCreationVanityProgress": {

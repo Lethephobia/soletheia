@@ -21,10 +21,12 @@ class WalletAccountListView extends ConsumerWidget {
     super.key,
     this.selectedMnemonicId,
     this.privateKeysOpen = false,
+    this.vanitySearchOpen = false,
   });
 
   final String? selectedMnemonicId;
   final bool privateKeysOpen;
+  final bool vanitySearchOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,7 +64,9 @@ class WalletAccountListView extends ConsumerWidget {
                 );
               }
               if (position < firstGroup) {
-                return const WalletAccountPaneBody(child: VanitySearchTile());
+                return WalletAccountPaneBody(
+                  child: VanitySearchTile(selected: vanitySearchOpen),
+                );
               }
               final index = position - firstGroup;
               final isPrivateKeys = value[index].mnemonicId == null;

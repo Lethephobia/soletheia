@@ -3,4 +3,5 @@ export 'router.dart'
         WalletAccountListRoute,
         WalletAccountListShellRoute,
         MnemonicWalletAccountListRoute,
-        PrivateKeyWalletAccountListRoute;
+        PrivateKeyWalletAccountListRoute,
+        VanitySearchRoute;

@@ -5,6 +5,13 @@ class WalletAccountListRoute extends RelativeGoRouteData
   const WalletAccountListRoute();
 
   static void open(BuildContext context, {required String? mnemonicId}) {
+    final group = mnemonicId == null
+        ? const PrivateKeyWalletAccountListRoute().subLocation
+        : MnemonicWalletAccountListRoute(mnemonicId: mnemonicId).subLocation;
+    _openDetail(context, group);
+  }
+
+  static void _openDetail(BuildContext context, String detail) {
     final router = GoRouter.of(context);
     final list = const WalletAccountListRoute().subLocation;
     final add = const AddWalletAccountRoute().subLocation;
@@ -12,10 +19,7 @@ class WalletAccountListRoute extends RelativeGoRouteData
       (segment) => segment != list && segment != add,
     );
     final listUri = Uri(pathSegments: ['', ...parent, list]);
-    final group = mnemonicId == null
-        ? const PrivateKeyWalletAccountListRoute().subLocation
-        : MnemonicWalletAccountListRoute(mnemonicId: mnemonicId).subLocation;
-    router.go('$listUri/$group');
+    router.go('$listUri/$detail');
   }
 
   static void afterAddition(BuildContext context, {String? mnemonicId}) {
@@ -54,6 +58,7 @@ const _walletAccountListRoute = TypedRelativeGoRoute<WalletAccountListRoute>(
   path: 'accounts',
   routes: [
     ..._walletAccountAdditionRoutes,
+    _vanitySearchRoute,
     _mnemonicWalletAccountListRoute,
     _privateKeyWalletAccountListRoute,
   ],

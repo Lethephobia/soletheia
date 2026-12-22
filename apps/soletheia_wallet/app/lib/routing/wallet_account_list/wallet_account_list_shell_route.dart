@@ -12,6 +12,9 @@ class WalletAccountListShellRoute extends ShellRouteData {
       child: WalletAccountListLayout(
         navigator: navigator,
         list: WalletAccountListView(
+          vanitySearchOpen: state.uri.pathSegments.contains(
+            const VanitySearchRoute().subLocation,
+          ),
           privateKeysOpen: state.uri.pathSegments.contains(
             const PrivateKeyWalletAccountListRoute().subLocation,
           ),

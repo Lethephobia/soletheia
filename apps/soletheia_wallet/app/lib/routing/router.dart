@@ -45,6 +45,7 @@ import '../view/transaction_logs.dart';
 import '../view/transaction_review.dart';
 import '../view/transfer_checked_instruction_edit.dart';
 import '../view/transfer_sol_instruction_edit.dart';
+import '../view/vanity_search.dart';
 import '../view/wallet_account_list.dart';
 import '../wallet_account.dart';
 import '../wallet_account/wallet_account_menu_button.dart';
@@ -95,6 +96,7 @@ part 'wallet_account/transaction_history_branch.dart';
 part 'wallet_account/wallet_account_shell_route.dart';
 part 'wallet_account_list/mnemonic_wallet_account_list_route.dart';
 part 'wallet_account_list/private_key_wallet_account_list_route.dart';
+part 'wallet_account_list/vanity_search_route.dart';
 part 'wallet_account_list/wallet_account_list_route.dart';
 part 'wallet_account_list/wallet_account_list_shell_route.dart';
 

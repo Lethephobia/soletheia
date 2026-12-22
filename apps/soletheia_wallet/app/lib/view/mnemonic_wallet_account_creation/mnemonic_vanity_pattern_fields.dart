@@ -1,6 +1,5 @@
 import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
@@ -11,7 +10,6 @@ class MnemonicVanityPatternFields extends ConsumerWidget {
 
   static const _fieldSpacing = 12.0;
   static const _helperSpacing = 4.0;
-  static const _scientificNotationThreshold = 1e15;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,14 +35,7 @@ class MnemonicVanityPatternFields extends ConsumerWidget {
             ? l10n.mnemonicWalletAccountCreationVanityImpossible
             : null,
     };
-    final helper = attempts == null || !attempts.isFinite
-        ? l10n.mnemonicWalletAccountCreationVanityHint
-        : l10n.mnemonicWalletAccountCreationVanityAttempts(
-            attempts >= _scientificNotationThreshold
-                ? attempts.toStringAsExponential(2)
-                : NumberFormat.decimalPattern(l10n.localeName)
-                      .format(attempts.ceil()),
-          );
+    final formatted = formatVanitySearchEstimate(l10n, estimate);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: _helperSpacing,
@@ -75,7 +66,9 @@ class MnemonicVanityPatternFields extends ConsumerWidget {
         Semantics(
           liveRegion: error != null,
           child: Text(
-            error ?? helper,
+            error ??
+                formatted.attempts ??
+                l10n.mnemonicWalletAccountCreationVanityHint,
             style: theme.textTheme.bodySmall?.copyWith(
               color: error == null
                   ? theme.colorScheme.onSurfaceVariant
@@ -83,43 +76,14 @@ class MnemonicVanityPatternFields extends ConsumerWidget {
             ),
           ),
         ),
-        if (estimate
-            case VanitySearchEstimate(
-              medianSeconds: final median?,
-              percentile95Seconds: final percentile95?,
-            )
-            when error == null && median.isFinite && percentile95.isFinite)
+        if (formatted.time case final time? when error == null)
           Text(
-            l10n.mnemonicWalletAccountCreationVanityTime(
-              _formatDuration(l10n, median),
-              _formatDuration(l10n, percentile95),
-            ),
+            time,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
       ],
     );
-  }
-
-  static String _formatDuration(AppLocalizations l10n, double seconds) {
-    final (unit, value) = switch (seconds) {
-      < 60 => ('seconds', seconds),
-      < 3600 => ('minutes', seconds / 60),
-      < 86400 => ('hours', seconds / 3600),
-      < 31557600 => ('days', seconds / 86400),
-      _ => ('years', seconds / 31557600),
-    };
-    final formatted = value >= _scientificNotationThreshold || value < 0.01
-        ? value.toStringAsExponential(1)
-        : NumberFormat.decimalPatternDigits(
-            locale: l10n.localeName,
-            decimalDigits: value < 1
-                ? 2
-                : value < 10
-                ? 1
-                : 0,
-          ).format(value);
-    return l10n.mnemonicWalletAccountCreationVanityDuration(unit, formatted);
   }
 }
