@@ -17,11 +17,13 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
     super.key,
     this.index,
     this.initialMint,
+    this.initialSource,
     required this.onSaved,
   });
 
   final int? index;
   final MintAccountAddress? initialMint;
+  final TokenAccountAddress? initialSource;
   final VoidCallback onSaved;
 
   @override
@@ -29,6 +31,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
     final provider = transferCheckedInstructionEditViewModelProvider(
       index,
       initialMint: initialMint,
+      initialSource: initialSource,
     );
     final form = ref.watch(provider);
     final model = ref.read(provider.notifier);
@@ -195,6 +198,7 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
               key: ValueKey(selected.mint.address.value),
               index: index,
               initialMint: initialMint,
+              initialSource: initialSource,
             ),
             TextFormField(
               key: ValueKey((selected.mint.address, 'amount')),

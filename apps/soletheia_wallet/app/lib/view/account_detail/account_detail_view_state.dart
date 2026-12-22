@@ -10,6 +10,7 @@ abstract class AccountDetailViewState with _$AccountDetailViewState {
   const factory AccountDetailViewState({
     required AsyncValue<Account?> account,
     @Default(false) bool isRetrying,
+    @Default(false) bool isOwnedTokenAccount,
     MintAccount? mint,
     @Default(TokenDisplayInfo()) TokenDisplayInfo displayInfo,
   }) = _AccountDetailViewState;

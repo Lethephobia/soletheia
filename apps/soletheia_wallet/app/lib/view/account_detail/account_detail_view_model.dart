@@ -9,6 +9,7 @@ import '../../network/current_cluster.dart';
 import '../../network/current_rpc_endpoint.dart';
 import '../../token/mint_account.dart';
 import '../../token/mint_display_info.dart';
+import '../../wallet_account.dart';
 import 'account_detail_view_state.dart';
 
 part 'account_detail_view_model.g.dart';
@@ -33,14 +34,24 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
     final account = ref.watch(accountProvider(address));
     final next = _resolve(account);
     final previous = _previous;
+    final AccountDetailViewState detail;
     switch (next.account) {
       case AsyncData():
         _previous = next;
-        return next;
+        detail = next;
       case AsyncLoading() || AsyncError():
         if (previous == null) return next;
-        return previous.copyWith(isRetrying: next.account.error is Exception);
+        detail = previous.copyWith(isRetrying: next.account.error is Exception);
     }
+    if (detail.account.value case DataAccountVariant(
+      value: TokenAccountVariant(:final value),
+    )) {
+      final current = ref.watch(currentWalletAccountAddressProvider);
+      return detail.copyWith(
+        isOwnedTokenAccount: value.owner == current.asData?.value,
+      );
+    }
+    return detail;
   }
 
   AccountDetailViewState _resolve(AsyncValue<Account?> account) {

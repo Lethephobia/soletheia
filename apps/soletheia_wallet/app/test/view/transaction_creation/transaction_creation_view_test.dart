@@ -23,6 +23,7 @@ import 'package:soletheia/transaction/instruction_wallet_tile.dart';
 import 'package:soletheia/transaction/transaction_balance_changes.dart';
 import 'package:soletheia/transaction/transaction_wallet_address.dart';
 import 'package:soletheia/transaction/transfer_field_avatar.dart';
+import 'package:soletheia/view/token_account_detail.dart';
 import 'package:soletheia/view/token_holding_detail.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
 import 'package:soletheia/view/transaction_creation.dart';
@@ -550,7 +551,7 @@ void main() {
     );
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Receive'), findsNothing);
+    expect(find.byTooltip('Scan QR code'), findsNothing);
   }
 
   for (final width in [390.0, 1200.0]) {
@@ -610,6 +611,67 @@ void main() {
       await tester.tap(find.byTooltip('Create transaction'));
       await tester.pumpAndSettle();
       expect(container.read(provider).requireValue!.instructions, isEmpty);
+    });
+
+    testWidgets('Send from a non-ATA keeps that source at $width', (
+      tester,
+    ) async {
+      final token = exampleToken();
+      final source = token.accounts.first;
+      final mint = token.mintAccount;
+      final holdings = _Holdings([token]);
+      addTearDown(holdings.changes.close);
+      final chain = _ReviewAccounts(holdings.holdings);
+      await openTokens(
+        tester,
+        width,
+        holdings: holdings,
+        accounts: chain,
+        mintReader: chain.mintReader,
+      );
+      final router = container.read(routerProvider);
+      final sourceAddress = source.address.value.toBase58();
+      router.go('/tokens/account/$sourceAddress');
+      await tester.pumpAndSettle();
+      final send = find.descendant(
+        of: find.byType(TokenAccountDetailView),
+        matching: find.text('Send'),
+      );
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.queryParameters, {
+        'mint': mint.address.value.toBase58(),
+        'source': sourceAddress,
+      });
+      expect(
+        find.widgetWithText(
+          DropdownMenuFormField<TokenAccountAddress>,
+          sourceAddress,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(DropdownMenuFormField<MintAccountAddress>, 'EX'),
+        findsOneWidget,
+      );
+      final recipient = (second, mint.address, mint.program);
+      associatedAddressDeriver.addresses[recipient] = TokenAccountAddress(
+        address(50),
+      );
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, second.toBase58());
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.last, '1.25');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/transactions/create');
+      final draft = container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!;
+      final transfer =
+          draft.instructions.last as TransferCheckedInstructionDraft;
+      expect(transfer.source, source.address);
+      expect(transfer.mint, mint.address);
     });
 
     testWidgets(
@@ -697,6 +759,37 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'Send waits for an explicit source without falling back to the ATA',
+    (tester) async {
+      final token = exampleToken();
+      final source = token.accounts.first;
+      final holdings = _Holdings([
+        token.copyWith(accounts: [token.accounts.last]),
+      ]);
+      addTearDown(holdings.changes.close);
+      await openTokens(tester, 1200, holdings: holdings);
+      final router = container.read(routerProvider);
+      router.go(
+        TokenSendRoute(
+          mint: source.mint.value.toBase58(),
+          source: source.address.value.toBase58(),
+        ).location,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNothing);
+      holdings.changes.add([token]);
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(
+          DropdownMenuFormField<TokenAccountAddress>,
+          source.address.value.toBase58(),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets(
     'Send waits for the requested Mint and keeps the selected source on refresh',
@@ -4098,7 +4191,7 @@ void main() {
       await tester.tap(scan);
       await tester.pumpAndSettle();
       expect(scanner, findsOneWidget);
-      expect(find.byTooltip('Show my address'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(scan, findsOneWidget);

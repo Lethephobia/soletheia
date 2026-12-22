@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'token_avatar_view_model.dart';
 
 class TokenAvatar extends ConsumerWidget {
-  const TokenAvatar(this.info, {super.key});
+  const TokenAvatar(this.info, {super.key, this.fallback});
 
   final TokenDisplayInfo info;
+  final Widget? fallback;
   static const radius = 18.0;
 
   @override
@@ -22,6 +23,21 @@ class TokenAvatar extends ConsumerWidget {
                   .ceil(),
             ),
           );
+    if (fallback case final placeholder?) {
+      if (logo == null) return placeholder;
+      return ClipOval(
+        child: Image(
+          image: logo,
+          width: radius * 2,
+          height: radius * 2,
+          fit: BoxFit.cover,
+          frameBuilder: (context, child, frame, _) {
+            return frame == null ? placeholder : child;
+          },
+          errorBuilder: (context, error, stackTrace) => placeholder,
+        ),
+      );
+    }
     final symbol = info.symbol?.value ?? '';
     return CircleAvatar(
       radius: radius,

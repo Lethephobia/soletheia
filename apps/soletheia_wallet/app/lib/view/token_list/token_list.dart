@@ -57,13 +57,12 @@ class _TokenListState extends ConsumerState<TokenList> {
           padding: ListDetailPanes.listPadding,
           sliver: SliverMainAxisGroup(
             slivers: [
-              if (balances != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: _sectionSpacing),
-                    child: SolBalanceCard(lamports: balances.lamports),
-                  ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: _sectionSpacing),
+                  child: SolBalanceCard(lamports: balances?.lamports),
                 ),
+              ),
               PinnedHeaderSliver(
                 child: Material(
                   color: Theme.of(context).scaffoldBackgroundColor,

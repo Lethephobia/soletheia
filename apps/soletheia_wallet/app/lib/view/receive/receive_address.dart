@@ -1,13 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../l10n.dart';
+import 'receive_qr_code.dart';
 import 'receive_view_model.dart';
 
 class ReceiveAddress extends ConsumerWidget {
-  const ReceiveAddress({super.key});
+  const ReceiveAddress({super.key, required this.tokenAccount});
+
+  final String? tokenAccount;
 
   static const _borderRadius = BorderRadius.all(Radius.circular(16));
   static const _addressPadding = EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4);
@@ -15,30 +17,28 @@ class ReceiveAddress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final current = ref.watch(receiveViewModelProvider);
+    final provider = receiveViewModelProvider(tokenAccount);
+    final current = ref.watch(provider);
+    final isToken = tokenAccount != null;
     return switch (current) {
-      AsyncData(value: final address?) => Center(
+      AsyncData(value: (:final address, :final token)) => Center(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ClipRRect(
-                borderRadius: _borderRadius,
-                child: QrImageView(
-                  data: address,
-                  size: 240,
-                  padding: const EdgeInsets.all(32),
-                  backgroundColor: Colors.white,
-                  eyeStyle: const QrEyeStyle(
-                    eyeShape: QrEyeShape.circle,
-                    color: Colors.black,
-                  ),
-                  dataModuleStyle: const QrDataModuleStyle(
-                    dataModuleShape: QrDataModuleShape.circle,
-                    color: Colors.black,
-                  ),
-                  semanticsLabel: l10n.receiveMyCode,
+              if (isToken) ...[
+                Text(
+                  l10n.receiveTokenAccountAddress,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
+                const SizedBox(height: 16),
+              ],
+              ReceiveQrCode(
+                address: address,
+                token: token,
+                semanticsLabel: isToken
+                    ? l10n.receiveTokenAccountCode
+                    : l10n.receiveMyCode,
               ),
               const SizedBox(height: 16),
               Material(
@@ -52,14 +52,18 @@ class ReceiveAddress extends ConsumerWidget {
                       Flexible(child: SelectableText(address)),
                       IconButton(
                         icon: const Icon(Icons.copy),
-                        tooltip: l10n.receiveCopy,
+                        tooltip: isToken
+                            ? l10n.tokenAccountDetailCopyAddress
+                            : l10n.receiveCopy,
                         onPressed: () async {
                           String message;
                           try {
                             await ref
-                                .read(receiveViewModelProvider.notifier)
+                                .read(provider.notifier)
                                 .copyAddress(address);
-                            message = l10n.accountAddressCopied;
+                            message = isToken
+                                ? l10n.tokenAccountDetailAddressCopied
+                                : l10n.accountAddressCopied;
                           } on PlatformException {
                             message = l10n.receiveCopyError;
                           }
@@ -77,7 +81,11 @@ class ReceiveAddress extends ConsumerWidget {
           ),
         ),
       ),
-      AsyncData() => Center(child: Text(l10n.receiveNoAddress)),
+      AsyncData() => Center(
+        child: Text(
+          isToken ? l10n.receiveTokenAccountUnavailable : l10n.receiveNoAddress,
+        ),
+      ),
       AsyncError() || AsyncLoading() => Center(
         child: CircularProgressIndicator(
           semanticsLabel: l10n.receiveAddressLoading,

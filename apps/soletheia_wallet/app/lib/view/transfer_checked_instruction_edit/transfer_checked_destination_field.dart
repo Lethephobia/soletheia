@@ -16,16 +16,19 @@ class TransferCheckedDestinationField extends ConsumerWidget {
     super.key,
     required this.index,
     required this.initialMint,
+    required this.initialSource,
   });
 
   final int? index;
   final MintAccountAddress? initialMint;
+  final TokenAccountAddress? initialSource;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = transferCheckedInstructionEditViewModelProvider(
       index,
       initialMint: initialMint,
+      initialSource: initialSource,
     );
     final form = ref.watch(provider);
     final selected = form?.selected;

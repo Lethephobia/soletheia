@@ -39,12 +39,18 @@ abstract class TransferCheckedInstructionEditViewState
         .firstOrNull;
   }
 
-  TokenAccount? preferredSource(MintAccountAddress address) {
+  TokenAccount? preferredSource(
+    MintAccountAddress address, {
+    TokenAccountAddress? source,
+  }) {
     final accounts = sources.value
         ?.where((item) => item.mint.address == address)
         .firstOrNull
         ?.accounts;
     if (accounts == null) return null;
+    if (source != null) {
+      return accounts.where((item) => item.address == source).firstOrNull;
+    }
     return accounts.where((item) => item.isAssociated).firstOrNull ??
         accounts.firstOrNull;
   }

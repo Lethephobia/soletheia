@@ -23,11 +23,13 @@ class _TransferCheckedInstructionEditPage extends Page<void> {
     required super.key,
     this.index,
     this.initialMint,
+    this.initialSource,
     this.onSaved,
   });
 
   final int? index;
   final MintAccountAddress? initialMint;
+  final TokenAccountAddress? initialSource;
   final VoidCallback? onSaved;
 
   @override
@@ -39,6 +41,7 @@ class _TransferCheckedInstructionEditPage extends Page<void> {
       builder: (context) => TransferCheckedInstructionEditView(
         index: index,
         initialMint: initialMint,
+        initialSource: initialSource,
         onSaved: onSaved ?? () => Navigator.of(context).pop(),
       ),
     );

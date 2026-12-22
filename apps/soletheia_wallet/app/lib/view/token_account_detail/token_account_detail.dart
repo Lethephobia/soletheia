@@ -5,11 +5,13 @@ import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
+import 'token_account_actions.dart';
 
 class TokenAccountDetail extends StatelessWidget {
   const TokenAccountDetail({
     super.key,
     required this.account,
+    required this.isOwned,
     required this.decimals,
     required this.symbol,
   });
@@ -17,6 +19,7 @@ class TokenAccountDetail extends StatelessWidget {
   static const _groupSpacing = 16.0;
 
   final TokenAccount account;
+  final bool isOwned;
   final TokenDecimals? decimals;
   final TokenSymbol? symbol;
 
@@ -31,6 +34,10 @@ class TokenAccountDetail extends StatelessWidget {
       ),
       sliver: SliverList.list(
         children: [
+          if (isOwned) ...[
+            TokenAccountActions(account: account, symbol: symbol),
+            const SizedBox(height: _groupSpacing),
+          ],
           TokenDetailSection(
             children: [
               TokenDetailAddressField(

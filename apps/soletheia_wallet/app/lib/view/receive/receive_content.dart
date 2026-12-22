@@ -4,7 +4,7 @@ class ReceiveContent extends StatelessWidget {
   const ReceiveContent({super.key, required this.child});
 
   static const _maxWidth = 480.0;
-  static const _padding = EdgeInsets.fromLTRB(16, 16, 16, 88);
+  static const _padding = EdgeInsets.all(16);
 
   final Widget child;
 

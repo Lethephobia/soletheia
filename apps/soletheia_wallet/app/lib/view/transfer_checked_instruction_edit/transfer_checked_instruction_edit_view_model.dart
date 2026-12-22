@@ -23,6 +23,7 @@ class TransferCheckedInstructionEditViewModel
   TransferCheckedInstructionEditViewState? build(
     int? index, {
     MintAccountAddress? initialMint,
+    TokenAccountAddress? initialSource,
   }) {
     final draft = ref.watch(transactionCreationViewModelProvider).value;
     if (draft == null) return null;
@@ -37,7 +38,7 @@ class TransferCheckedInstructionEditViewModel
       TransferCheckedInstructionEditViewState form,
     ) {
       if (initialMint == null || form.mint != null) return form;
-      final source = form.preferredSource(initialMint);
+      final source = form.preferredSource(initialMint, source: initialSource);
       if (source == null) return form;
       return form.copyWith(
         initialSource: source,

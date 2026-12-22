@@ -1,14 +1,16 @@
 part of '../router.dart';
 
 class ReceiveRoute extends RelativeGoRouteData with $ReceiveRoute {
-  const ReceiveRoute();
+  const ReceiveRoute({this.tokenAccount});
+
+  final String? tokenAccount;
 
   static final GlobalKey<NavigatorState> $parentNavigatorKey =
       _rootNavigatorKey;
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return const ReceiveView();
+    return ReceiveView(tokenAccount: tokenAccount);
   }
 }
 

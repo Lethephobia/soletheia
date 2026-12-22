@@ -60,6 +60,7 @@ class AccountDetailView extends ConsumerWidget {
           case DataAccountVariant(value: TokenAccountVariant(:final value)):
             return TokenAccountDetailView(
               account: value,
+              isOwned: state.isOwnedTokenAccount,
               decimals: state.mint?.decimals,
               symbol: state.displayInfo.symbol,
               leading: leading,

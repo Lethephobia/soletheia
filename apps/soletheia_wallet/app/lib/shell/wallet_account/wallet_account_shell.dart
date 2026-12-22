@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
-import '../../view/receive.dart';
+import '../../view/scan.dart';
 import '../../view/transaction_creation.dart';
 
 class WalletAccountShell extends StatefulWidget {
@@ -31,7 +31,7 @@ class _WalletAccountShellState extends State<WalletAccountShell> {
     final navigationShell = widget.navigationShell;
     final extended = showsNavigationRail && _isExtended;
     final fab = switch (navigationShell.currentIndex) {
-      0 => ReceiveFab(extended: extended),
+      0 => ScanFab(extended: extended),
       1 => TransactionCreationFab(extended: extended),
       _ => null,
     };

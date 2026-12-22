@@ -1,7 +1,8 @@
 import 'package:application/account.dart' show AccountAddress;
 import 'package:application/network.dart';
 import 'package:application/program.dart';
-import 'package:application/token.dart' show MintAccountAddress;
+import 'package:application/token.dart'
+    show MintAccountAddress, TokenAccountAddress;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';

@@ -8,20 +8,23 @@ class TokenBalanceActions extends StatelessWidget {
     super.key,
     required this.asset,
     required this.onSend,
-    this.onReceive,
+    required this.onReceive,
   });
 
   final String asset;
   final VoidCallback onSend;
-  final VoidCallback? onReceive;
+  final VoidCallback onReceive;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return StandardButtonGroup(
       actions: [
-        if (onReceive case final receive?)
-          (onPressed: receive, icon: Icons.qr_code, label: l10n.receiveTitle),
+        (
+          onPressed: onReceive,
+          icon: Icons.south_west,
+          label: l10n.receiveTitle,
+        ),
         (
           onPressed: onSend,
           icon: Icons.north_east,

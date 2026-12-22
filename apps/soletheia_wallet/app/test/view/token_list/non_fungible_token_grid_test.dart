@@ -226,14 +226,14 @@ void main() {
       expect(tester.widget<NftArtwork>(preview).fit, BoxFit.contain);
       if (width == 390) {
         expect(find.byType(NftTile), findsNothing);
-        expect(find.byTooltip('Receive'), findsNothing);
+        expect(find.byTooltip('Scan QR code'), findsNothing);
         expect(
           tester.getTopLeft(field('Send')).dy,
           greaterThan(tester.getBottomLeft(preview).dy),
         );
       } else {
         expect(tester.widget<NftTile>(card).selected, isTrue);
-        expect(find.byTooltip('Receive'), findsOneWidget);
+        expect(find.byTooltip('Scan QR code'), findsOneWidget);
         expect(tester.widget<Material>(surface).elevation, greaterThan(0));
         expect(
           tester.getTopLeft(field('Send')).dx,
@@ -431,7 +431,7 @@ void main() {
       expect(router.state.uri.path, const TokenListRoute().location);
       expect(find.byType(NftDetailView), findsNothing);
       expect(find.byType(NftTile), findsOneWidget);
-      expect(find.byTooltip('Receive'), findsOneWidget);
+      expect(find.byTooltip('Scan QR code'), findsOneWidget);
       expect(reader.watches, hasLength(1));
     },
   );

@@ -549,11 +549,13 @@ void main() {
       'Rent-exempt reserve',
       '0.00203928 SOL',
       '2,039,280 lamports',
-      'Delegated amount (base units)',
-      '123,456,789',
     ]) {
       expect(find.text(text), findsOneWidget);
     }
+    await tester.ensureVisible(find.text('Close authority'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delegated amount (base units)'), findsOneWidget);
+    expect(find.text('123,456,789'), findsOneWidget);
     await follow(tester, owner, 'Data account');
     expect(find.text('Data size'), findsOneWidget);
   });

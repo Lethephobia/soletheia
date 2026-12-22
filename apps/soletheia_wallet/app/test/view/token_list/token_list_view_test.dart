@@ -8,11 +8,13 @@ import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/token/sol_avatar.dart';
 import 'package:soletheia/token/token_account_avatar.dart';
 import 'package:soletheia/token/token_avatar.dart';
 import 'package:soletheia/token/token_detail_field.dart';
@@ -169,6 +171,72 @@ class _Nfts implements NftReader {
 }
 
 void main() {
+  testWidgets('token account actions respect ownership and frozen state', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final owner = AccountAddress(Uint8List(32));
+    final repository = TestWalletAccountRepository();
+    await repository.save(
+      const TestUnitOfWork(),
+      WalletAccount(address: owner),
+    );
+    final holdings = _Tokens(extraAccounts: 1);
+    final tokens = await holdings.watchByOwner(owner).first;
+    final chain = TestChainAccounts(tokens);
+    final frozen = tokens.last.accounts.first.copyWith(frozen: true);
+    final foreign = tokens.last.accounts.last.copyWith(
+      owner: AccountAddress(Uint8List(32)..last = 80),
+    );
+    for (final token in [frozen, foreign]) {
+      chain.accounts[token.address.value] = Account.data(
+        DataAccount.token(token),
+      );
+    }
+    final container = await walletAccountTestContainer(
+      repository: repository,
+      accountReader: (_) => chain,
+      mintReader: chain.mintReader,
+      holdingReader: (_) => holdings,
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final router = container.read(routerProvider);
+    final page = find.byType(TokenAccountDetailView);
+    Finder action(String label) {
+      return find.descendant(
+        of: page,
+        matching: find.widgetWithText(FilledButton, label),
+      );
+    }
+
+    router.go('/tokens/account/${frozen.address.value.toBase58()}');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(action('Receive')).enabled, isTrue);
+    for (final label in ['Send', 'Swap']) {
+      expect(tester.widget<FilledButton>(action(label)).enabled, isFalse);
+    }
+    final address = foreign.address.value.toBase58();
+    router.go('/tokens/account/$address');
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    for (final label in ['Receive', 'Send', 'Swap']) {
+      expect(action(label), findsNothing);
+    }
+    router.go('/tokens/account/$address/receive?token-account=$address');
+    await tester.pumpAndSettle();
+    expect(find.byType(QrImageView), findsNothing);
+    expect(
+      find.text('Token account unavailable for this wallet.'),
+      findsOneWidget,
+    );
+  });
+
   for (final width in [390.0, 1200.0]) {
     testWidgets('opens and returns from a token account at ${width}dp', (
       tester,
@@ -239,6 +307,62 @@ void main() {
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '$parent/account/$address');
         expect(page, findsOneWidget);
+        Finder action(String label) {
+          return find.descendant(
+            of: page,
+            matching: find.widgetWithText(FilledButton, label),
+          );
+        }
+
+        await tester.tap(action('Swap'));
+        await tester.pumpAndSettle();
+        expect(find.text('Preview: swap $mint'), findsOneWidget);
+        final messenger = tester.binding.defaultBinaryMessenger;
+        String? copied;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        });
+        try {
+          await tester.tap(find.byTooltip('Copy token account address'));
+          await tester.pumpAndSettle();
+          expect(copied, address);
+          copied = null;
+          await tester.tap(action('Receive'));
+          await tester.pumpAndSettle();
+          expect(find.byType(ReceiveView), findsOneWidget);
+          expect(find.text('Token account address'), findsOneWidget);
+          expect(find.byType(TokenAvatar), findsOneWidget);
+          expect(find.byType(SolAvatar), findsOneWidget);
+          expect(
+            tester.widget<QrImageView>(find.byType(QrImageView)).semanticsLabel,
+            'Token account QR code',
+          );
+          expect(
+            tester.widget<SelectableText>(find.byType(SelectableText)).data,
+            address,
+          );
+          await tester.tap(find.byTooltip('Copy token account address'));
+          await tester.pumpAndSettle();
+          expect(copied, address);
+        } finally {
+          messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/account/$address');
+        await tester.ensureVisible(
+          find.descendant(of: page, matching: find.text('Mint')),
+        );
+        await tester.drag(
+          find.descendant(of: page, matching: find.byType(CustomScrollView)),
+          const Offset(0, -160),
+        );
+        await tester.pumpAndSettle();
         expect(
           find.byType(TokenListView),
           width == 1200 ? findsOneWidget : findsNothing,
@@ -288,25 +412,6 @@ void main() {
             ),
             findsOneWidget,
           );
-        }
-        final copy = find.byTooltip('Copy token account address');
-        expect(copy, findsOneWidget);
-        String? copied;
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (
-          call,
-        ) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = (call.arguments as Map)['text'] as String;
-          }
-          return null;
-        });
-        try {
-          await tester.tap(copy);
-          await tester.pumpAndSettle();
-          expect(copied, address);
-        } finally {
-          messenger.setMockMethodCallHandler(SystemChannels.platform, null);
         }
         final programTile = find.widgetWithText(ListTile, program.programId);
         await tester.ensureVisible(programTile);
@@ -479,6 +584,26 @@ void main() {
         );
         expect(tabs.index, 1);
         expect(find.byType(TokenBalanceTile), findsNothing);
+        await tester.tap(find.byTooltip('Scan QR code'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ScanView), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, initialUri);
+        expect(tabs.index, 1);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(SolBalanceCard),
+            matching: find.widgetWithText(FilledButton, 'Receive'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(ReceiveView), findsOneWidget);
+        expect(find.byType(FloatingActionButton), findsNothing);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, initialUri);
+        expect(tabs.index, 1);
         if (width == 1200) {
           expect(find.byType(TokenHoldingDetailView), findsOneWidget);
           await tester.tap(find.text('Fungible'));
@@ -922,6 +1047,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ReceiveView), findsOneWidget);
       expect(router.state.uri.path, '$path/receive');
+      expect(find.byType(SolAvatar), findsOneWidget);
+      expect(find.byType(TokenAvatar), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(action('Swap'));

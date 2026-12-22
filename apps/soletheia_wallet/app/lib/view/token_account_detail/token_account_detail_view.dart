@@ -9,6 +9,7 @@ class TokenAccountDetailView extends StatelessWidget {
   const TokenAccountDetailView({
     super.key,
     required this.account,
+    required this.isOwned,
     required this.decimals,
     required this.symbol,
     this.leading,
@@ -16,6 +17,7 @@ class TokenAccountDetailView extends StatelessWidget {
   });
 
   final TokenAccount account;
+  final bool isOwned;
   final TokenDecimals? decimals;
   final TokenSymbol? symbol;
   final Widget? leading;
@@ -33,6 +35,7 @@ class TokenAccountDetailView extends StatelessWidget {
           : l10n.tokenAccountDetailTitle,
       body: TokenAccountDetail(
         account: account,
+        isOwned: isOwned,
         decimals: decimals,
         symbol: symbol,
       ),
