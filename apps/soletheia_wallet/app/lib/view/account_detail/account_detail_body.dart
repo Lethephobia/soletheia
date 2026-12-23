@@ -21,6 +21,7 @@ class AccountDetailBody extends StatelessWidget {
       sliver: SliverToBoxAdapter(
         child: TokenDetailSection(
           children: [
+            const AccountTransactionsButton(),
             TokenDetailAddressField(
               label: l10n.accountDetailAddress,
               address: account.address,

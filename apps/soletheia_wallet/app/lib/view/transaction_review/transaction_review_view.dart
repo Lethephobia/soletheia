@@ -115,7 +115,7 @@ class _TransactionReviewViewState extends ConsumerState<TransactionReviewView> {
         }
         _leaving = true;
         ref
-            .read(transactionHistoryViewModelProvider.notifier)
+            .read(transactionHistoryViewModelProvider().notifier)
             .recordSubmission(submitted.signature, confirmation);
         TransactionDetailRoute(signature: submitted.signature.toBase58())
             .go(context);

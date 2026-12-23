@@ -42,7 +42,7 @@ class TransactionInstructionTile extends StatelessWidget {
       ),
       titleSuffix: TransactionIndexLabel(item.displayIndex),
       subtitle: Text(
-        item.programName?.value ??
+        item.program.name?.value ??
             l10n.transactionDetailProgram(
               item.instruction.programIdIndex.value,
             ),
@@ -53,7 +53,7 @@ class TransactionInstructionTile extends StatelessWidget {
         TransactionInstructionDetailRoute(
           signature: signature,
           position: caller == null ? item.position : '$caller,${item.position}',
-        ).go(context);
+        ).open(context);
       },
     );
   }

@@ -100,6 +100,8 @@ class AccountDetailView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const AccountTransactionsButton(),
+                const SizedBox(height: 16),
                 CopyableAddress(
                   address: address,
                   copyTooltip: l10n.accountCopyAddress,

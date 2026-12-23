@@ -46,7 +46,7 @@ class TransactionHistoryTile extends StatelessWidget {
         selected: selected,
         selectedTileColor: colors.secondaryContainer,
         selectedColor: colors.onSecondaryContainer,
-        onTap: () => TransactionDetailRoute(signature: signature).go(context),
+        onTap: () => TransactionDetailRoute(signature: signature).open(context),
         leading: Icon(
           failed ? Icons.close : Icons.check,
           semanticLabel: failed

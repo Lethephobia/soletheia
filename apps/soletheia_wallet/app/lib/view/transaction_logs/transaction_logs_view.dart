@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_transactions.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'transaction_logs_view_model.dart';
 
@@ -20,7 +21,11 @@ class TransactionLogsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(
-      transactionLogsViewModelProvider(signature, position: position),
+      transactionLogsViewModelProvider(
+        signature,
+        position: position,
+        historyAddress: AccountTransactionsShell.addressOf(context),
+      ),
     );
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final l10n = AppLocalizations.of(context);

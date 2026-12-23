@@ -42,6 +42,7 @@ import 'package:material_ui/material_ui.dart'
         TextOverflow,
         Theme,
         Tooltip;
+import 'package:soletheia/account/account_list_tile.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart';
@@ -55,6 +56,7 @@ import 'package:soletheia/view/program_idl_reference/program_idl_reference_card.
 import 'package:soletheia/view/program_idl_reference/program_idl_search_group.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_tile.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_view.dart';
+import 'package:soletheia/view/transaction_history/account_transactions_card.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
@@ -227,10 +229,7 @@ void main() {
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    final info = container.listen(programDisplayInfoProvider(id), (_, _) {});
-    await tester.pumpAndSettle();
     expect(reader.requests, isEmpty);
-    info.close();
     container.read(routerProvider).go(location);
     await tester.pumpAndSettle();
     expect(reader.requests, [address]);
@@ -266,6 +265,95 @@ void main() {
     await tester.pumpAndSettle();
     return container;
   }
+
+  testWidgets(
+    'shares the IDL name between program rows, detail and transactions',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1280, 1400);
+      addTearDown(tester.view.reset);
+      final idls = _Idls();
+      addTearDown(idls.updates.close);
+      final records =
+          StreamController<Map<AccountAddress, ProgramMetadata>>.broadcast();
+      addTearDown(records.close);
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: parent),
+      );
+      final chain = TestChainAccounts([
+        FungibleTokenHolding(
+          mintAccount: MintAccount(
+            address: MintAccountAddress(parent),
+            program: TokenProgram.token2022,
+            mintAuthority: address,
+            lamports: Lamports(BigInt.one),
+            data: AccountData(Uint8List(0)),
+            supply: TokenAmount(BigInt.one),
+            decimals: TokenDecimals(0),
+          ),
+          accounts: const [],
+        ),
+      ]);
+      final container = await walletAccountTestContainer(
+        repository: repository,
+        accountReader: (_) => chain,
+        mintReader: chain.mintReader,
+        programIdlReader: (_) => idls,
+        programMetadataReader: (_) => _Metadata(() => records.stream),
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      container.read(routerProvider).go('/tokens/account/${parent.toBase58()}');
+      await tester.pumpAndSettle();
+      records.add({});
+      await tester.pumpAndSettle();
+      expect(idls.requests, [address]);
+      idls.updates.add(document.copyWith(name: const ProgramName('  Token  ')));
+      await tester.pumpAndSettle();
+      final tile = find.widgetWithText(TokenProgramTile, 'Token');
+      expect(tile, findsOneWidget);
+      expect(find.widgetWithText(AccountListTile, 'Token'), findsOneWidget);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SliverAppBar, 'Token'), findsWidgets);
+      await tester.tap(find.widgetWithText(FilledButton, 'Transactions'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(AccountTransactionsCard, 'Token'),
+        findsOneWidget,
+      );
+
+      final published = ProgramMetadata(
+        address: account,
+        authority: authority,
+        mutable: true,
+        name: const ProgramName('Published name'),
+      );
+      records.add({address: published});
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(AccountTransactionsCard, 'Published name'),
+        findsOneWidget,
+      );
+      records.add({address: published.copyWith(name: const ProgramName('  '))});
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(AccountTransactionsCard, 'Token'),
+        findsOneWidget,
+      );
+      idls.updates.add(document.copyWith(name: const ProgramName('  ')));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(AccountTransactionsCard, 'Program account'),
+        findsOneWidget,
+      );
+      expect(idls.requests, [address]);
+    },
+  );
 
   Finder memberSurface(String name) {
     return find

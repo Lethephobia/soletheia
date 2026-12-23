@@ -18,7 +18,7 @@ class ProgramIdlReferenceCard extends ConsumerWidget {
     final (name, logo, version) = ref.watch(
       programDetailViewModelProvider(programId).select(
         (state) => (
-          state.referenceProgramName,
+          state.displayInfo.name?.value,
           state.displayInfo.logo,
           state.idl.value?.version,
         ),

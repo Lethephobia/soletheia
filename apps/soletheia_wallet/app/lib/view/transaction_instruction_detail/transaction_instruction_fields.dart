@@ -60,7 +60,6 @@ class TransactionInstructionFields extends StatelessWidget {
             label: l10n.transactionInstructionProgram,
             value: AccountListTile(
               address: item.programId,
-              fallbackProgramName: item.programName,
               titleSuffix: TransactionIndexLabel(
                 instruction.programIdIndex.value.toString(),
               ),

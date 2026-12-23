@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:application/application.dart';
 import 'package:clock/clock.dart';
@@ -26,6 +27,7 @@ import 'package:soletheia/view/program_idl_detail.dart';
 import 'package:soletheia/view/program_idl_reference.dart';
 import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_history.dart';
+import 'package:soletheia/view/transaction_history/account_transactions_card.dart';
 import 'package:soletheia/view/transaction_instruction_detail.dart';
 import 'package:soletheia/wallet_account.dart';
 
@@ -155,6 +157,7 @@ class _IdlReader implements ProgramIdlReader {
 class _HistoryReader implements TransactionHistoryReader {
   final addresses = <AccountAddress>[];
   final heads = <StreamController<TransactionHistoryWindow>>[];
+  final snapshots = <Completer<TransactionHistoryWindow>>[];
   final cursors = <TransactionSignature>[];
   final pages = <Completer<TransactionHistoryWindow>>[];
 
@@ -175,6 +178,13 @@ class _HistoryReader implements TransactionHistoryReader {
     AccountAddress address, {
     required TransactionHistoryWindowRequest window,
   }) {
+    if (window is LatestTransactionHistory) {
+      expect(window.limit, TransactionHistoryWindowLimit.standard);
+      addresses.add(address);
+      final snapshot = Completer<TransactionHistoryWindow>();
+      snapshots.add(snapshot);
+      return snapshot.future;
+    }
     expect(address, addresses.last);
     cursors.add((window as OlderTransactionHistory).cursor);
     final page = Completer<TransactionHistoryWindow>();
@@ -336,6 +346,328 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
+  }
+
+  Future<void> pullToRefresh(
+    WidgetTester tester, {
+    PointerDeviceKind kind = PointerDeviceKind.touch,
+  }) async {
+    await tester.drag(
+      find.byType(AccountTransactionsCard),
+      const Offset(0, 420),
+      kind: kind,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+  }
+
+  for (final width in [390.0, 1400.0]) {
+    testWidgets('pulls to refresh empty account transactions at $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.reset);
+      await openHistory(tester);
+      mainnet.heads.single.add(window([1]));
+      await tester.pumpAndSettle();
+      expect(find.byType(RefreshIndicator), findsNothing);
+      final router = container.read(routerProvider);
+      router.go('/tokens/account/${second.toBase58()}/transactions');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      mainnet.snapshots.single.complete(window([]));
+      await tester.pumpAndSettle();
+      expect(find.text('No transactions.'), findsOneWidget);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+      await tester.pump(const Duration(minutes: 2));
+      expect(mainnet.heads, hasLength(1));
+      expect(mainnet.snapshots, hasLength(1));
+
+      await pullToRefresh(
+        tester,
+        kind: width >= 840
+            ? PointerDeviceKind.trackpad
+            : PointerDeviceKind.touch,
+      );
+      expect(mainnet.addresses, [first, second, second]);
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.text('No transactions.'), findsOneWidget);
+      mainnet.snapshots.last.complete(window([3, 2]));
+      await tester.pumpAndSettle();
+      expect(find.text('memo 3'), findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(mainnet.heads, hasLength(1));
+    });
+
+    testWidgets('the account card scrolls with transactions at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.reset);
+      await openHistory(tester);
+      mainnet.heads.single.add(window([1]));
+      await tester.pumpAndSettle();
+      final card = find.byType(AccountTransactionsCard);
+      expect(card, findsNothing);
+      final router = container.read(routerProvider);
+      router.go('/tokens/account/${second.toBase58()}/transactions');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text(second.toBase58())),
+        findsOneWidget,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      mainnet.snapshots.single.complete(
+        window(List.generate(30, (i) => 30 - i)),
+      );
+      await tester.pumpAndSettle();
+      final title = find.text('Transactions');
+      final titleOffset = tester.getTopLeft(title);
+      expect(
+        tester.getBottomLeft(card).dy,
+        lessThan(tester.getTopLeft(find.text('memo 30')).dy),
+      );
+      await tester.drag(card, const Offset(0, -280));
+      await tester.pumpAndSettle();
+      expect(card.hitTestable(), findsNothing);
+      expect(tester.getTopLeft(title), titleOffset);
+      expect(mainnet.addresses, [first, second]);
+    });
+  }
+
+  testWidgets(
+    'refresh retries in place and preserves a detail outside the new page',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1300, 740);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(window([]));
+      await tester.pumpAndSettle();
+      final router = container.read(routerProvider);
+      router.go('/tokens/account/${second.toBase58()}/transactions');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      mainnet.snapshots.single.complete(window([2], hasOlder: true));
+      await tester.pump();
+      await tester.pump();
+      mainnet.pages.single.complete(window([1]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 1'));
+      await tester.pump();
+      reader.requests.single.complete(transaction(1));
+      await tester.pumpAndSettle();
+      final selected = router.state.uri;
+      await pullToRefresh(tester);
+      mainnet.snapshots.last.completeError(
+        TransactionHistoryReadFailed(Exception('offline')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(mainnet.snapshots, hasLength(2));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.text('memo 2'), findsOneWidget);
+      expect(find.text('BlockhashNotFound'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(mainnet.snapshots, hasLength(3));
+      mainnet.snapshots.last.complete(window([4], hasOlder: true));
+      await tester.pump();
+      await tester.pump();
+      expect(mainnet.cursors, [entry(2).signature, entry(4).signature]);
+      mainnet.pages.last.complete(window([3]));
+      await tester.pumpAndSettle();
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(find.text('memo 4'), findsOneWidget);
+      expect(find.text('memo 3'), findsOneWidget);
+      expect(find.text('memo 2'), findsNothing);
+      expect(find.text('BlockhashNotFound'), findsOneWidget);
+      expect(router.state.uri, selected);
+      expect(reader.signatures, [entry(1).signature]);
+    },
+  );
+
+  testWidgets(
+    'leaving account transactions stops a pending refresh retry',
+    (tester) async {
+      await openHistory(tester);
+      mainnet.heads.single.add(window([]));
+      await tester.pumpAndSettle();
+      final router = container.read(routerProvider);
+      router.go('/tokens/account/${second.toBase58()}/transactions');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      mainnet.snapshots.single.complete(window([2]));
+      await tester.pumpAndSettle();
+      await pullToRefresh(tester);
+      expect(mainnet.snapshots, hasLength(2));
+      mainnet.snapshots.last.completeError(
+        TransactionHistoryReadFailed(Exception('offline')),
+      );
+      await tester.pump();
+      router.pop();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.byType(AccountTransactionsCard), findsNothing);
+      expect(mainnet.snapshots, hasLength(2));
+    },
+  );
+
+  testWidgets(
+    'changes the scoped address when following another account and resizing',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1300, 1560);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(window([1]));
+      await tester.pumpAndSettle();
+      final router = container.read(routerProvider);
+      final address = transaction(2).accounts.last.pubkey;
+      router.go('/tokens/account/${address.toBase58()}/transactions');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(mainnet.addresses.last, address);
+      mainnet.snapshots.single.complete(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      reader.requests.single.complete(transaction(2));
+      await tester.pumpAndSettle();
+      for (final width in [839.0, 840.0, 1300.0]) {
+        tester.view.physicalSize = Size(width, 1560);
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionDetailView), findsOneWidget);
+        expect(
+          find.byType(TransactionHistoryView),
+          width >= 840 ? findsOneWidget : findsNothing,
+        );
+      }
+      expect(mainnet.addresses, [first, address]);
+      await tester.tap(find.text(second.toBase58()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Transactions'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(mainnet.addresses, [first, address, second]);
+      mainnet.snapshots.last.complete(window([3]));
+      await tester.pumpAndSettle();
+      expect(find.text('memo 3'), findsOneWidget);
+      expect(find.byType(DetailPanePlaceholder), findsOneWidget);
+      expect(find.widgetWithText(Card, second.toBase58()), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      expect(find.text(second.toBase58()), findsOneWidget);
+    },
+  );
+
+  for (final width in [390.0, 1400.0]) {
+    testWidgets('opens scoped transactions over History at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 1700);
+      addTearDown(tester.view.reset);
+      final reader = _TransactionReader();
+      await openHistory(tester, transactionReader: (_) => reader);
+      mainnet.heads.single.add(window([2]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('memo 2'));
+      await tester.pump();
+      reader.requests.single.complete(transaction(2));
+      await tester.pumpAndSettle();
+
+      final address = transaction(2).accounts.last.pubkey;
+      await tester.ensureVisible(find.text(address.toBase58()));
+      await tester.tap(find.text(address.toBase58()));
+      await tester.pumpAndSettle();
+      final router = container.read(routerProvider);
+      final origin = router.state.uri;
+      await tester.tap(find.widgetWithText(FilledButton, 'Transactions'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(mainnet.addresses, [first, address]);
+      mainnet.snapshots.single.complete(window([4, 3], hasOlder: true));
+      await tester.pump();
+      await tester.pump();
+      expect(mainnet.cursors, [entry(3).signature]);
+      mainnet.pages.single.complete(window([1]));
+      await tester.pumpAndSettle();
+      expect(find.text('Transactions'), findsOneWidget);
+      expect(find.text(address.toBase58()), findsOneWidget);
+      expect(find.byType(FilterChip), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(
+        find.byType(DetailPanePlaceholder),
+        width >= 840 ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('memo 2'), findsNothing);
+      await tester.tap(find.text('memo 1'));
+      await tester.pump();
+      expect(reader.signatures, [entry(2).signature, entry(1).signature]);
+      reader.requests.last.complete(transaction(1, logs: ['scoped log']));
+      await tester.pumpAndSettle();
+      expect(find.text('BlockhashNotFound'), findsOneWidget);
+      expect(find.text('memo 4'), width >= 840 ? findsOneWidget : findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Logs'));
+      await tester.pumpAndSettle();
+      expect(find.text('scoped log'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Instruction 0'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionInstructionDetailView), findsOneWidget);
+      await tester.tap(find.text('Inner instruction 0.0'));
+      await tester.pumpAndSettle();
+      expect(find.text('No data.'), findsOneWidget);
+      await tester.tap(find.text(second.toBase58()));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('No data.'), findsOneWidget);
+      if (width >= 840) {
+        await tester.tap(find.text('memo 3'));
+        await tester.pump();
+        reader.requests.last.complete(transaction(3));
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionInstructionDetailView), findsNothing);
+        expect(find.byType(TransactionDetailView), findsOneWidget);
+      } else {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Cross-program invocations'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(AppBar, 'Transactions'),
+          matching: find.byType(BackButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri, origin);
+      expect(find.byType(AccountDetailView), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionDetailView), findsOneWidget);
+      expect(mainnet.addresses, [first, address]);
+      expect(
+        router.state.uri.path,
+        '/transactions/${entry(2).signature.toBase58()}',
+      );
+    });
   }
 
   testWidgets(

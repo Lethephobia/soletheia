@@ -31,10 +31,11 @@ class TokenAccountDetail extends StatelessWidget {
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
-          if (isOwned) ...[
-            TokenAccountActions(account: account, symbol: symbol),
-            const SizedBox(height: _groupSpacing),
-          ],
+          if (isOwned)
+            TokenAccountActions(account: account, symbol: symbol)
+          else
+            const AccountTransactionsButton(),
+          const SizedBox(height: _groupSpacing),
           TokenDetailSection(
             children: [
               TokenDetailAddressField(

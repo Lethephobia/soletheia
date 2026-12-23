@@ -2,6 +2,7 @@ import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../token.dart';
@@ -118,6 +119,8 @@ class MintDetail extends ConsumerWidget {
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
+          const AccountTransactionsButton(),
+          const SizedBox(height: _groupSpacing),
           if (extra?.description case final description?
               when description.value.trim().isNotEmpty) ...[
             Text(description.value, style: theme.textTheme.bodyLarge),

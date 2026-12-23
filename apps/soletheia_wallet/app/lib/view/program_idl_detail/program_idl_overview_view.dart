@@ -21,7 +21,7 @@ class ProgramIdlOverviewView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(programDetailViewModelProvider(programId));
-    final name = state.referenceProgramName;
+    final name = state.displayInfo.name?.value;
     final version = programVersionLabel(l10n, state.idl.value?.version);
     final metadata = state.metadata.value;
     return TokenDetailScaffold(

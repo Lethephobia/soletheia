@@ -13,6 +13,18 @@ class TransactionInstructionDetailRoute extends GoRouteData
   // from the transaction's flat execution log.
   final String position;
 
+  void open(BuildContext context) {
+    if (AccountTransactionsShell.addressOf(context) != null) {
+      AccountTransactionsRoute._openDetail(
+        context,
+        signature,
+        position: position,
+      );
+    } else {
+      go(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final calls = position.split(',');
@@ -20,7 +32,7 @@ class TransactionInstructionDetailRoute extends GoRouteData
       TransactionInstructionDetailRoute(
         signature: signature,
         position: calls.take(calls.length - 1).join(','),
-      ).go(context);
+      ).open(context);
     }
 
     return NavigatorPopHandler<void>(

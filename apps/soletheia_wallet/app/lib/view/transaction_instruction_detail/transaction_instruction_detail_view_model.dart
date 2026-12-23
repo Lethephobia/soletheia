@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../transaction_detail/transaction_detail_view_model.dart';
@@ -10,9 +11,15 @@ AsyncValue<TransactionInstructionDetailViewState?>
 transactionInstructionDetailViewModel(
   Ref ref,
   String signature,
-  String position,
-) {
-  final detail = ref.watch(transactionDetailViewModelProvider(signature));
+  String position, {
+  AccountAddress? historyAddress,
+}) {
+  final detail = ref.watch(
+    transactionDetailViewModelProvider(
+      signature,
+      historyAddress: historyAddress,
+    ),
+  );
   final state = detail.asData?.value;
   if (state == null) return detail.whenData((_) => null);
   return state.transaction.whenData((transaction) {

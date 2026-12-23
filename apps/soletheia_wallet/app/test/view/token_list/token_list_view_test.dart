@@ -222,6 +222,7 @@ void main() {
 
     router.go('/tokens/account/${frozen.address.value.toBase58()}');
     await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(action('Transactions')).enabled, isTrue);
     expect(tester.widget<FilledButton>(action('Receive')).enabled, isTrue);
     for (final label in ['Send', 'Swap']) {
       expect(tester.widget<FilledButton>(action(label)).enabled, isFalse);
@@ -230,6 +231,7 @@ void main() {
     router.go('/tokens/account/$address');
     await tester.pumpAndSettle();
     expect(page, findsOneWidget);
+    expect(tester.widget<FilledButton>(action('Transactions')).enabled, isTrue);
     for (final label in ['Receive', 'Send', 'Swap']) {
       expect(action(label), findsNothing);
     }
@@ -319,8 +321,40 @@ void main() {
           );
         }
 
-        await tester.tap(action('Swap'));
+        Future<void> tapAction(String label) async {
+          if (width == 390) {
+            await tester.tap(
+              find.descendant(
+                of: page,
+                matching: find.byIcon(Icons.more_horiz),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.widgetWithText(ListTile, label));
+          } else {
+            await tester.tap(action(label));
+          }
+          await tester.pumpAndSettle();
+        }
+
+        await tapAction('Transactions');
+        expect(router.state.uri.path, '$parent/account/$address/transactions');
+        expect(find.widgetWithText(AppBar, 'Transactions'), findsOneWidget);
+        expect(find.widgetWithText(AppBar, address), findsNothing);
+        final card = find.widgetWithText(Card, address);
+        expect(
+          find.descendant(of: card, matching: find.byType(TokenAccountAvatar)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: card, matching: find.text(title)),
+          findsOneWidget,
+        );
+        expect(find.text('No transactions.'), findsOneWidget);
+        await tester.pageBack();
         await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/account/$address');
+        await tapAction('Swap');
         expect(find.text('Preview: swap $mint'), findsOneWidget);
         final messenger = tester.binding.defaultBinaryMessenger;
         String? copied;
@@ -1190,6 +1224,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Token metadata account address'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Transactions'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(metadataProgram.toBase58()),
+        160,
+        scrollable: find.descendant(
+          of: find.byType(MetadataAccountDetailView),
+          matching: find.byType(Scrollable),
+        ),
+      );
       expect(find.text(metadataProgram.toBase58()), findsOneWidget);
       expect(find.text('Metadata URI'), findsNothing);
       expect(find.text('Metadata update authority'), findsOneWidget);

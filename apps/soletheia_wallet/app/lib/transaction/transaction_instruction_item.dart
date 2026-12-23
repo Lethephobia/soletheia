@@ -20,8 +20,6 @@ abstract class TransactionInstructionItem with _$TransactionInstructionItem {
     required ProgramIdl? idl,
   }) = _TransactionInstructionItem;
 
-  ProgramName? get programName => program.name ?? idl?.name;
-
   int get index => callPath.first;
 
   String get displayIndex => callPath.join('.');

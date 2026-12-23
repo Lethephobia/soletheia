@@ -1,6 +1,7 @@
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account.dart';
 import '../../button_group.dart';
 import '../../l10n.dart';
 import '../../routing/root.dart';
@@ -55,6 +56,7 @@ class TokenAccountActions extends StatelessWidget {
           icon: Icons.swap_horiz,
           label: l10n.tokenSwap,
         ),
+        AccountTransactionsButton.action(context),
       ],
     );
   }

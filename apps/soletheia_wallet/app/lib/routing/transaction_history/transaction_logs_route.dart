@@ -6,9 +6,12 @@ class TransactionLogsRoute extends RelativeGoRouteData
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    final signature = state.pathParameters['accountSignature'];
+    final position = state
+        .pathParameters[signature == null ? 'position' : 'accountPosition'];
     return TransactionLogsView(
-      signature: state.pathParameters['signature']!,
-      position: state.pathParameters['position']?.split(',').last,
+      signature: signature ?? state.pathParameters['signature']!,
+      position: position?.split(',').last,
     );
   }
 }

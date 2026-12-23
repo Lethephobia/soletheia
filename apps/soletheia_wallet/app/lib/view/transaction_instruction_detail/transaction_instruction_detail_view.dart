@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_transactions.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'transaction_instruction_detail_view_model.dart';
 import 'transaction_instruction_fields.dart';
@@ -26,6 +27,7 @@ class TransactionInstructionDetailView extends ConsumerWidget {
       transactionInstructionDetailViewModelProvider(
         signature,
         position.split(',').last,
+        historyAddress: AccountTransactionsShell.addressOf(context),
       ),
     );
     final l10n = AppLocalizations.of(context);

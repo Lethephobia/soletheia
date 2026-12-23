@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart'
         Material,
         MaterialApp,
         Scaffold,
+        Scrollable,
         SingleChildScrollView,
         SliverAppBar,
         Theme;
@@ -163,7 +164,14 @@ void main() {
       await tester.tap(find.byType(MintDetailTile));
       await tester.pumpAndSettle();
       final tile = find.byType(TokenProgramTile);
-      await tester.ensureVisible(tile);
+      await tester.scrollUntilVisible(
+        tile,
+        160,
+        scrollable: find.descendant(
+          of: find.byType(MintDetailView),
+          matching: find.byType(Scrollable),
+        ),
+      );
       expect(
         find.descendant(of: tile, matching: find.text('Program account')),
         findsOneWidget,
@@ -359,7 +367,14 @@ void main() {
       await tester.tap(find.byType(MintDetailTile));
       await tester.pumpAndSettle();
       final tile = find.byType(TokenProgramTile);
-      await tester.ensureVisible(tile);
+      await tester.scrollUntilVisible(
+        tile,
+        160,
+        scrollable: find.descendant(
+          of: find.byType(MintDetailView),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TokenProgramTile, name.value), findsOneWidget);
       await tester.tap(tile);

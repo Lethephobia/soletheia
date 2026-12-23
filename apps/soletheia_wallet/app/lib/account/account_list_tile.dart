@@ -1,5 +1,4 @@
 import 'package:application/account.dart';
-import 'package:application/program.dart';
 import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +18,6 @@ class AccountListTile extends ConsumerWidget {
   const AccountListTile({
     super.key,
     required this.address,
-    this.fallbackProgramName,
     this.isClosed = false,
     this.canOpen = true,
     this.titleSuffix,
@@ -32,7 +30,6 @@ class AccountListTile extends ConsumerWidget {
   static const _avatarRadius = 18.0;
 
   final AccountAddress address;
-  final ProgramName? fallbackProgramName;
   final bool isClosed;
   final bool canOpen;
   final Widget? titleSuffix;
@@ -62,8 +59,7 @@ class AccountListTile extends ConsumerWidget {
     final token = state?.token;
     final name = Text(
       switch (account) {
-        ProgramAccountVariant() =>
-          state?.program?.name?.value ?? fallbackProgramName?.value ?? title,
+        ProgramAccountVariant() => state?.program?.name?.value ?? title,
         DataAccountVariant(value: MintAccountVariant()) =>
           token?.name?.value ?? token?.symbol?.value ?? title,
         _ => title,

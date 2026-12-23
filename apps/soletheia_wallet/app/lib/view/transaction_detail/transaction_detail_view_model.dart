@@ -16,9 +16,16 @@ part 'transaction_detail_view_model.g.dart';
 
 @riverpod
 class TransactionDetailViewModel extends _$TransactionDetailViewModel {
+  (WalletAccountNetworkQuery, TransactionHistoryEntry)? _selectedEntry;
+
   @override
-  AsyncValue<TransactionDetailViewState?> build(String signature) {
-    final history = ref.watch(transactionHistoryViewModelProvider);
+  AsyncValue<TransactionDetailViewState?> build(
+    String signature, {
+    AccountAddress? historyAddress,
+  }) {
+    final history = ref.watch(
+      transactionHistoryViewModelProvider(historyAddress: historyAddress),
+    );
     final TransactionSignature selected;
     try {
       selected = TransactionSignature.fromBase58(signature);
@@ -39,7 +46,17 @@ class TransactionDetailViewModel extends _$TransactionDetailViewModel {
         .watch(currentWalletAccountNetworkQueryProvider)
         .asData
         ?.value;
-    if (query == null || (entry == null && submitted == null)) {
+    if (query == null) return const AsyncData(null);
+    // Refreshing a busy account can move the open detail outside the latest page.
+    if (historyAddress != null) {
+      if (entry != null) {
+        _selectedEntry = (query, entry);
+      } else if (_selectedEntry case (final previousQuery, final previous)
+          when previousQuery == query) {
+        entry = previous;
+      }
+    }
+    if (entry == null && submitted == null) {
       return const AsyncData(null);
     }
     // Use the confirmation received in Review until the history catches up.

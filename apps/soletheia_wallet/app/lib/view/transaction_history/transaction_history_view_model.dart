@@ -1,7 +1,10 @@
+import 'package:application/account.dart';
 import 'package:application/transaction.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderDisposedException;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../retry/retry_backoff.dart';
+import '../../transaction/account_transaction_history.dart';
 import '../../transaction/latest_transaction_history.dart';
 import '../../transaction/transaction_history_reader.dart';
 import '../../wallet_account.dart';
@@ -13,17 +16,22 @@ part 'transaction_history_view_model.g.dart';
 @riverpod
 class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
   @override
-  TransactionHistoryViewState build() {
+  TransactionHistoryViewState build({AccountAddress? historyAddress}) {
     switch (ref.watch(currentWalletAccountNetworkQueryProvider)) {
       case AsyncData(value: final query?):
-        final filter = ref.watch(transactionHistoryFilterViewModelProvider);
-        final address = filter?.address ?? query.address;
-        final provider = latestTransactionHistoryProvider(query, address);
+        final provider = switch (historyAddress) {
+          final address? => accountTransactionHistoryProvider(address),
+          null => latestTransactionHistoryProvider(
+            query,
+            ref.watch(transactionHistoryFilterViewModelProvider)?.address ??
+                query.address,
+          ),
+        };
         final latest = ref.listen(provider, (_, next) {
           final oldBoundary = state.latest.value?.endCursor;
           if (next case AsyncData(:final value)
               when oldBoundary != null && value.endCursor != oldBoundary) {
-            // A fork replaced the boundary used by the older pages.
+            // A refresh or a fork replaced the boundary used by older pages.
             state = state.copyWith(
               latest: next,
               older: null,
@@ -53,6 +61,22 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
     }
   }
 
+  Future<void> refresh() async {
+    final address = historyAddress;
+    if (address == null || !state.latest.hasValue || state.latest.isLoading) {
+      return;
+    }
+    final request = ref.refresh(
+      accountTransactionHistoryProvider(address).future,
+    );
+    try {
+      await request;
+    } on ProviderDisposedException {
+      // Leaving the account during a retry cancels the pending refresh.
+      return;
+    }
+  }
+
   // A signature notification can precede both getSignaturesForAddress and
   // getTransaction. Keep its outcome without inventing a history row or slot.
   void recordSubmission(
@@ -66,9 +90,9 @@ class TransactionHistoryViewModel extends _$TransactionHistoryViewModel {
 
   Future<void> loadOlder() async {
     final requestRef = ref;
-    final address = requestRef
-        .read(transactionHistoryFilterViewModelProvider)
-        ?.address;
+    final address =
+        historyAddress ??
+        requestRef.read(transactionHistoryFilterViewModelProvider)?.address;
     final cursor = state.endCursor;
     if (address == null ||
         cursor == null ||

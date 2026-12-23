@@ -1,3 +1,4 @@
+export 'routing/account_transactions.dart';
 export 'routing/program_idl_reference.dart';
 export 'routing/root.dart';
 export 'routing/router.dart';

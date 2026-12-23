@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_transactions.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'transaction_detail.dart';
 import 'transaction_detail_view_model.dart';
@@ -18,7 +19,12 @@ class TransactionDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(transactionDetailViewModelProvider(signature));
+    final detail = ref.watch(
+      transactionDetailViewModelProvider(
+        signature,
+        historyAddress: AccountTransactionsShell.addressOf(context),
+      ),
+    );
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;

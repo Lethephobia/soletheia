@@ -6,7 +6,10 @@ class ProgramIdlReferenceRoute extends RelativeGoRouteData
 
   static String programIdOf(GoRouterState state) {
     return state.pathParameters['programId'] ??
-        state.pathParameters['addressPath']!.split(',').last;
+        (state.pathParameters['linkedAddressPath'] ??
+                state.pathParameters['addressPath']!)
+            .split(',')
+            .last;
   }
 
   // Overview, JSON and definitions are siblings, even when a nested type is open.

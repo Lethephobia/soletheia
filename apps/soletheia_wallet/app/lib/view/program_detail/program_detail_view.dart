@@ -34,19 +34,21 @@ class ProgramDetailView extends ConsumerWidget {
       programDetailViewModelProvider(programId)
           .select((state) => state.displayInfo),
     );
-    final name = displayInfo.name?.value.trim();
+    final name = displayInfo.name?.value;
     return TokenDetailScaffold(
       address: programId,
       leading: leading,
       progress: progress,
       title: l10n.accountKindProgram,
-      flexibleTitle: name == null || name.isEmpty
+      flexibleTitle: name == null
           ? null
           : ProgramDetailTitle(name: name, logo: displayInfo.logo),
       body: DetailPaneContent.sliver(
         padding: _padding,
         sliver: SliverList.list(
           children: [
+            const AccountTransactionsButton(),
+            const SizedBox(height: _fieldSpacing),
             TokenDetailField(
               label: l10n.programDetailProgramId,
               value: CopyableAddress(

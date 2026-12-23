@@ -7,19 +7,19 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
   // linked accounts can be revisited without a recursive route declaration.
   final String addressPath;
 
-  static bool _contains(BuildContext context) {
-    final state = GoRouterState.of(context);
-    final path = state.pathParameters['addressPath'];
-    return path != null &&
-        Uri.parse(state.matchedLocation).pathSegments.lastOrNull == path;
-  }
-
   static void open(BuildContext context, AccountAddress address) {
     final state = GoRouterState.of(context);
     final key = address.toBase58();
-    final current = state.pathParameters['addressPath'];
-    if (current == null || !_contains(context)) {
-      AccountDetailRoute(addressPath: key).goRelative(context);
+    final linked = AccountTransactionsShell.addressOf(context) != null;
+    final current =
+        state.pathParameters[linked ? 'linkedAddressPath' : 'addressPath'];
+    if (current == null ||
+        Uri.parse(state.matchedLocation).pathSegments.lastOrNull != current) {
+      if (linked) {
+        LinkedAccountDetailRoute(linkedAddressPath: key).goRelative(context);
+      } else {
+        AccountDetailRoute(addressPath: key).goRelative(context);
+      }
       return;
     }
     final chain = current.split(',');
@@ -73,6 +73,7 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
 const _accountDetailRoute = TypedRelativeGoRoute<AccountDetailRoute>(
   path: 'account/:addressPath',
   routes: [
+    _accountTransactionsShellRoute,
     _programIdlReferenceShellRoute,
     _receiveRoute,
     _clusterSwitchRoute,

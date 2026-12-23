@@ -415,6 +415,10 @@ void main() {
         final router = container.read(routerProvider);
         router.go('$path/account/${parent.value.toBase58()}');
         await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(FilledButton, 'Transactions'),
+          findsOneWidget,
+        );
         const title = 'Token multisig account';
         final tile = find.widgetWithText(AccountListTile, title);
         expect(
@@ -427,6 +431,10 @@ void main() {
         );
         await follow(tester, multisig, title);
         expect(find.widgetWithText(AppBar, title), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, 'Transactions'),
+          findsOneWidget,
+        );
         expect(find.text('SOL balance'), findsOneWidget);
         expect(find.text('1 SOL'), findsOneWidget);
         expect(find.text('Required signatures'), findsOneWidget);
@@ -457,6 +465,8 @@ void main() {
         router.go(firstPath);
         await tester.pumpAndSettle();
         expect(find.text('SOL balance'), findsOneWidget);
+        final transactions = find.widgetWithText(FilledButton, 'Transactions');
+        expect(transactions, findsOneWidget);
         expect(find.text('3 bytes'), findsOneWidget);
         expect(
           find.byType(TokenListView),
@@ -465,6 +475,27 @@ void main() {
         await follow(tester, SystemAccount.programId, 'Program account');
         expect(find.byType(ProgramDetailView), findsOneWidget);
         expect(find.text('1,000,000,000 lamports'), findsOneWidget);
+        expect(transactions, findsOneWidget);
+        final programPath = router.state.uri;
+        await tester.tap(transactions);
+        await tester.pumpAndSettle();
+        final card = find.widgetWithText(
+          Card,
+          SystemAccount.programId.toBase58(),
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(ProgramAvatar)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: card, matching: find.text('Program account')),
+          findsOneWidget,
+        );
+        expect(find.text('No transactions.'), findsOneWidget);
+        expect(find.byType(TokenListView), findsNothing);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, programPath);
         final appBar = find.widgetWithText(AppBar, 'Program account');
         expect(appBar, findsOneWidget);
         expect(
@@ -482,6 +513,7 @@ void main() {
         await follow(tester, owner, 'Data account');
         expect(find.text('1,000,000,000 lamports'), findsOneWidget);
         expect(find.text('Owner program'), findsOneWidget);
+        expect(transactions, findsOneWidget);
         const notFound = 'Account not found on this cluster.';
         expectTypeAvatar(tester, notFound, Icons.search_off);
         final avatar = find.widgetWithIcon(CircleAvatar, Icons.search_off);
