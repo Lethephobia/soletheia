@@ -32,15 +32,19 @@ class _Nfts implements NftReader {
 }
 
 class _Metadata implements TokenOffchainMetadataReader {
+  static const artworkUrl = 'https://example.test/artwork.png';
   final requests = <TokenMetadataUri>[];
 
   @override
   Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
     requests.add(uri);
-    return const TokenOffchainMetadata(
-      json: TokenMetadataJson('{"description":"An early study."}'),
-      description: TokenDescription('An early study.'),
-      attributes: [
+    return TokenOffchainMetadata(
+      json: const TokenMetadataJson(
+        '{"description":"An early study.","image":"$artworkUrl"}',
+      ),
+      image: TokenImageUri(Uri.parse(artworkUrl)),
+      description: const TokenDescription('An early study.'),
+      attributes: const [
         TokenMetadataAttribute(
           traitType: TokenTraitType('Palette'),
           value: TokenTraitValue('Violet'),
@@ -83,6 +87,17 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final reader = _Nfts();
       final metadata = _Metadata();
+      const image = NetworkImage(_Metadata.artworkUrl);
+      final artworkInfo = ImageInfo(
+        image: (await tester.runAsync(createTestImage))!,
+      );
+      imageCache.putIfAbsent(
+        image,
+        () => OneFrameImageStreamCompleter(
+          Future.value(artworkInfo),
+        ),
+      );
+      addTearDown(() => imageCache.evict(image));
       final container = await walletAccountTestContainer(
         repository: accounts,
         nftReader: (_) => reader,
@@ -158,7 +173,7 @@ void main() {
         tester.getSize(find.byType(NftTile).last).height,
         tester.getSize(card).height,
       );
-      expect(metadata.requests, isEmpty);
+      expect(metadata.requests, [asset.uri]);
       final surface = find.descendant(
         of: card,
         matching: find.byWidgetPredicate(
@@ -170,6 +185,11 @@ void main() {
         of: card,
         matching: find.byType(NftArtwork),
       );
+      final thumbnail = find.descendant(
+        of: artwork,
+        matching: find.byType(RawImage),
+      );
+      expect(tester.widget<RawImage>(thumbnail).image, isNotNull);
       final size = tester.getSize(artwork);
       expect(size.height, size.width);
       final clip = find.descendant(of: card, matching: find.byType(ClipRRect));
@@ -225,6 +245,11 @@ void main() {
         matching: find.byType(NftArtwork),
       );
       expect(tester.widget<NftArtwork>(preview).fit, BoxFit.contain);
+      final fullImage = find.descendant(
+        of: preview,
+        matching: find.byType(RawImage),
+      );
+      expect(tester.widget<RawImage>(fullImage).image, isNotNull);
       if (width == 390) {
         expect(find.byType(NftTile), findsNothing);
         expect(find.byTooltip('Scan QR code'), findsNothing);
