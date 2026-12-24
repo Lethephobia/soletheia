@@ -7,7 +7,7 @@
       "command": "/bin/bash",
       "args": ["${workspaceFolder}/.vscode/scripts/ensure-macos-debug-provisioning.sh"],
       "options": {
-        "cwd": "${workspaceFolder}/apps/soletheia_wallet/app"
+        "cwd": "${workspaceFolder}/apps/wallet/app"
       },
       "problemMatcher": []
     }

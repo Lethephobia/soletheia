@@ -331,8 +331,8 @@ dist
 .svelte-kit
 
 # Pin application dependencies for CI.
-!/apps/soletheia_wallet/pubspec.lock
-!/apps/soletheia_wallet/packages/infrastructure/rust/Cargo.lock
+!/apps/wallet/pubspec.lock
+!/apps/wallet/packages/infrastructure/rust/Cargo.lock
 !/tools/asset-minter/Cargo.lock
 
 # Local/CI Apple signing configuration.
@@ -366,17 +366,17 @@ dist
 .build/
 
 # iOS generated files not covered by the shared Flutter rules.
-/apps/soletheia_wallet/app/ios/**/ServiceDefinitions.json
-/apps/soletheia_wallet/app/ios/**/dgph
-/apps/soletheia_wallet/app/ios/**/.generated/
-/apps/soletheia_wallet/app/ios/Flutter/ephemeral/
+/apps/wallet/app/ios/**/ServiceDefinitions.json
+/apps/wallet/app/ios/**/dgph
+/apps/wallet/app/ios/**/.generated/
+/apps/wallet/app/ios/Flutter/ephemeral/
 
 # macOS generated files and local Xcode state.
-/apps/soletheia_wallet/app/macos/**/Flutter/ephemeral/
-/apps/soletheia_wallet/app/macos/**/Pods/
-/apps/soletheia_wallet/app/macos/**/dgph
-/apps/soletheia_wallet/app/macos/**/xcuserdata/
+/apps/wallet/app/macos/**/Flutter/ephemeral/
+/apps/wallet/app/macos/**/Pods/
+/apps/wallet/app/macos/**/dgph
+/apps/wallet/app/macos/**/xcuserdata/
 
 # Generated Flutter localization sources.
-/apps/soletheia_wallet/app/lib/l10n/app_localizations.dart
-/apps/soletheia_wallet/app/lib/l10n/app_localizations_*.dart
+/apps/wallet/app/lib/l10n/app_localizations.dart
+/apps/wallet/app/lib/l10n/app_localizations_*.dart

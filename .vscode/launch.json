@@ -6,8 +6,8 @@
       "type": "dart",
       "request": "launch",
       "preLaunchTask": "Ensure macOS debug provisioning",
-      "cwd": "${workspaceFolder}/apps/soletheia_wallet/app",
-      "program": "${workspaceFolder}/apps/soletheia_wallet/app/lib/main.dart",
+      "cwd": "${workspaceFolder}/apps/wallet/app",
+      "program": "${workspaceFolder}/apps/wallet/app/lib/main.dart",
       "deviceId": "macos",
       "flutterMode": "debug"
     },
@@ -15,8 +15,8 @@
       "name": "Flutter: iOS",
       "type": "dart",
       "request": "launch",
-      "cwd": "${workspaceFolder}/apps/soletheia_wallet/app",
-      "program": "${workspaceFolder}/apps/soletheia_wallet/app/lib/main.dart",
+      "cwd": "${workspaceFolder}/apps/wallet/app",
+      "program": "${workspaceFolder}/apps/wallet/app/lib/main.dart",
       "deviceId": "iphone",
       "flutterMode": "debug"
     }

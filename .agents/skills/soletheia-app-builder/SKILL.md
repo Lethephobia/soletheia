@@ -6,7 +6,7 @@ description: Build and review the Soletheia wallet and its supporting tools. Use
 # Soletheia App Builder
 
 Guide development of the developer-oriented Soletheia wallet. The Dart workspace is
-`apps/soletheia_wallet`; its Flutter application is `app`, with supporting packages under
+`apps/wallet`; its Flutter application is `app`, with supporting packages under
 `packages`. Resolve these paths relative to the repository root.
 
 Read only the references relevant to the task. Check the current source and diff before applying
@@ -44,7 +44,7 @@ alongside the project conventions below.
 
 ## Verification
 
-Choose checks for the changed behavior. From `apps/soletheia_wallet/app`, use
+Choose checks for the changed behavior. From `apps/wallet/app`, use
 `flutter gen-l10n` after ARB changes and `dart run build_runner build --workspace` after changes
 to Freezed, Riverpod or typed-route inputs. Run formatting, `flutter analyze`, and relevant tests.
 For a Flutter UI change with an active debug session, hot reload the target app and exercise the
