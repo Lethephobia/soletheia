@@ -1,7 +1,6 @@
 import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../nft.dart';
 import '../../token.dart';
 
 class MintDetailTitle extends StatelessWidget {
@@ -32,9 +31,7 @@ class MintDetailTitle extends StatelessWidget {
       spacing: _spacing,
       children: [
         ExcludeSemantics(
-          child: mint.isNonFungible
-              ? NftAccountArtwork.thumbnail(info.image)
-              : TokenAvatar(info),
+          child: TokenAvatar(info),
         ),
         Flexible(
           child: Column(

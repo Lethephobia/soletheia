@@ -49,66 +49,31 @@ class MplCoreAssetDetailView extends ConsumerWidget {
           child: TokenDetailSection(
             spacing: _spacing,
             children: [
-              const AccountActions(),
-              if (info.image case final image?)
-                NftAccountArtwork.preview(image),
-              if (metadata?.description?.value case final text?
-                  when text.trim().isNotEmpty)
-                DetailValueText(text),
-              TokenDetailField(
-                label: l10n.nftStandard,
-                value: Text(l10n.nftStandardCore),
+              NftOverview(
+                artwork: info.image == null
+                    ? null
+                    : NftAccountArtwork.preview(info.image),
+                actions: const AccountActions(),
+                description: metadata?.description,
+                standard: l10n.nftStandardCore,
+                address: TokenDetailAddressField(
+                  label: l10n.nftAssetId,
+                  address: asset.address.value,
+                  copyTooltip: l10n.nftCopyAssetId,
+                  copiedMessage: l10n.nftAssetIdCopied,
+                ),
+                lamports: asset.lamports,
+                attributes: metadata?.attributes ?? const [],
               ),
-              TokenDetailAddressField(
-                label: l10n.nftAssetId,
-                address: asset.address.value,
-                copyTooltip: l10n.nftCopyAssetId,
-                copiedMessage: l10n.nftAssetIdCopied,
-              ),
-              SolBalanceField(lamports: asset.lamports),
               TokenDetailField(
                 label: l10n.nftOwner,
                 value: AccountListTile(address: asset.owner),
               ),
-              switch (asset.updateAuthority) {
-                MplCoreUpdateAuthorityCollection(:final value) =>
-                  TokenDetailField(
-                    label: l10n.mplCoreAssetCollectionAuthority,
-                    value: AccountListTile(address: value),
-                  ),
-                MplCoreUpdateAuthorityAddress(:final value) =>
-                  TokenAuthorityField(
-                    label: l10n.mplCoreAssetUpdateAuthority,
-                    authority: value,
-                  ),
-                MplCoreUpdateAuthorityNone() => TokenAuthorityField(
-                  label: l10n.mplCoreAssetUpdateAuthority,
-                  authority: null,
-                ),
-              },
-              if (asset.seq case final seq?)
-                TokenDetailField(
-                  label: l10n.mplCoreAssetSequence,
-                  value: DetailValueText(
-                    formatDecimal(seq.value.toString(), l10n.localeName),
-                  ),
-                ),
-              TokenDetailField(
-                label: l10n.accountDetailSpace,
-                value: DetailValueText.numbers(
-                  l10n.accountDataBytes(asset.data.space),
-                ),
-              ),
+              MplCoreAssetFields(asset),
               TokenDetailField(
                 label: l10n.nftOwnerProgram,
                 value: AccountListTile(address: asset.ownerProgram),
               ),
-              if (metadata != null)
-                for (final attribute in metadata.attributes)
-                  TokenDetailField(
-                    label: attribute.traitType.value,
-                    value: DetailValueText(attribute.value.value),
-                  ),
               if (website != null)
                 TokenDetailField(
                   label: l10n.tokenWebsite,

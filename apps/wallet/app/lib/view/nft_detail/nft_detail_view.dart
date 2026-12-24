@@ -52,7 +52,11 @@ class NftDetailView extends ConsumerWidget {
           ? DetailPaneContent.sliver(
               padding: const EdgeInsets.all(_spacing),
               sliver: SliverToBoxAdapter(
-                child: NftDetail(nft, canSend: detail.transfer != null),
+                child: NftDetail(
+                  nft,
+                  account: detail.account,
+                  canSend: detail.transfer != null,
+                ),
               ),
             )
           : SliverFillRemaining(

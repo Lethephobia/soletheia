@@ -71,12 +71,13 @@ class MintDetail extends ConsumerWidget {
     final fields = [
       for (final entry in state.additionalMetadata.value.entries)
         TokenDetailField(label: entry.key, value: DetailValueText(entry.value)),
-      for (final attribute
-          in extra?.attributes ?? const <TokenMetadataAttribute>[])
-        TokenDetailField(
-          label: attribute.traitType.value,
-          value: DetailValueText(attribute.value.value),
-        ),
+      if (!mint.isNonFungible)
+        for (final attribute
+            in extra?.attributes ?? const <TokenMetadataAttribute>[])
+          TokenDetailField(
+            label: attribute.traitType.value,
+            value: DetailValueText(attribute.value.value),
+          ),
       if (extra?.animationUrl case final animation?)
         TokenDetailField(
           label: l10n.mintDetailAnimation,
@@ -94,15 +95,19 @@ class MintDetail extends ConsumerWidget {
           value: MetadataUriLink(file.uri.value),
         ),
     ];
+    final address = TokenDetailAddressField(
+      label: l10n.tokenMintAddress,
+      address: mint.address.value,
+      copyTooltip: l10n.mintDetailCopyMintAddress,
+      copiedMessage: l10n.mintDetailMintAddressCopied,
+    );
+    final image = artwork ?? extra?.image;
     final overview = TokenDetailSection(
       children: [
-        TokenDetailAddressField(
-          label: l10n.tokenMintAddress,
-          address: mint.address.value,
-          copyTooltip: l10n.mintDetailCopyMintAddress,
-          copiedMessage: l10n.mintDetailMintAddressCopied,
-        ),
-        SolBalanceField(lamports: mint.lamports),
+        if (!mint.isNonFungible) ...[
+          address,
+          SolBalanceField(lamports: mint.lamports),
+        ],
         MintSupplyField(
           supply: mint.supply,
           decimals: mint.decimals,
@@ -122,30 +127,30 @@ class MintDetail extends ConsumerWidget {
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
-          const AccountActions(),
-          const SizedBox(height: _groupSpacing),
           if (mint.isNonFungible) ...[
-            if (artwork ?? extra?.image case final image?) ...[
-              NftAccountArtwork.preview(image),
+            NftOverview(
+              artwork: image == null ? null : NftAccountArtwork.preview(image),
+              actions: const AccountActions(),
+              description: extra?.description,
+              standard: mint.isMetaplexNft
+                  ? l10n.nftStandardTokenMetadata
+                  : l10n.nftStandardToken2022,
+              address: address,
+              lamports: mint.lamports,
+              attributes: extra?.attributes ?? const [],
+            ),
+            const SizedBox(height: _groupSpacing),
+          ] else ...[
+            const AccountActions(),
+            const SizedBox(height: _groupSpacing),
+            if (extra?.description case final description?
+                when description.value.trim().isNotEmpty) ...[
+              DetailValueText(
+                description.value,
+                style: theme.textTheme.bodyLarge,
+              ),
               const SizedBox(height: _groupSpacing),
             ],
-            TokenDetailField(
-              label: l10n.nftStandard,
-              value: Text(
-                mint.isMetaplexNft
-                    ? l10n.nftStandardTokenMetadata
-                    : l10n.nftStandardToken2022,
-              ),
-            ),
-            const SizedBox(height: _groupSpacing),
-          ],
-          if (extra?.description case final description?
-              when description.value.trim().isNotEmpty) ...[
-            DetailValueText(
-              description.value,
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: _groupSpacing),
           ],
           MintProjectLinks(mint: mint),
           overview,

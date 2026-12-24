@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:application/account.dart';
 import 'package:application/nft.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,9 +10,10 @@ import '../../responsive.dart';
 import '../../token.dart';
 
 class NftStandardSection extends StatelessWidget {
-  const NftStandardSection(this.nft, {super.key});
+  const NftStandardSection(this.nft, {super.key, required this.ownerProgram});
 
   final Nft nft;
+  final AccountAddress? ownerProgram;
 
   static const _spacing = 16.0;
   static const _json = JsonEncoder.withIndent('  ');
@@ -23,7 +25,7 @@ class NftStandardSection extends StatelessWidget {
     return TokenDetailSection(
       spacing: _spacing,
       children: [
-        if (nft.ownerProgram case final program?)
+        if (ownerProgram case final program?)
           TokenDetailField(
             label: l10n.nftOwnerProgram,
             value: AccountListTile(address: program),

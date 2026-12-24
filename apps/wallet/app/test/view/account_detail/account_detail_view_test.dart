@@ -35,6 +35,12 @@ class _Metadata implements TokenOffchainMetadataReader {
       name: const TokenName('Fern'),
       symbol: const TokenSymbol('LEAF'),
       description: const TokenDescription('A woodland study.'),
+      attributes: const [
+        TokenMetadataAttribute(
+          traitType: TokenTraitType('Season'),
+          value: TokenTraitValue('Spring'),
+        ),
+      ],
       image: image,
     );
   }
@@ -211,6 +217,32 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Tokens'), findsNothing);
       expect(find.text('A woodland study.'), findsOneWidget);
       expect(findDetailText('1 SOL'), findsOneWidget);
+      final artwork = tester.getRect(find.byType(NftAccountArtwork));
+      final action = tester.getRect(find.text('Transactions'));
+      final trait = tester.getRect(find.text('Season'));
+      if (width == 400) {
+        expect(action.top, greaterThan(artwork.bottom));
+      } else {
+        expect(action.left, greaterThan(artwork.right));
+        expect(trait.left, greaterThan(artwork.right));
+      }
+      final fields = [
+        'A woodland study.',
+        'Standard',
+        'Asset ID',
+        'SOL balance',
+        'Season',
+        'Owner',
+        'Update authority (collection)',
+        'Sequence number',
+        'Data size',
+        'Owner program',
+        'Metadata URI',
+      ];
+      final offsets = fields.map(
+        (label) => tester.getTopLeft(find.text(label)).dy,
+      );
+      expect(offsets, orderedEquals(offsets.toList()..sort()));
       expect(find.text('Update authority (collection)'), findsOneWidget);
       expect(findDetailText('1,234'), findsOneWidget);
       expect(find.text('Metadata URI'), findsOneWidget);
@@ -358,6 +390,13 @@ void main() {
         );
         expect(find.text('Supply'), findsOneWidget);
         expect(find.text('A woodland study.'), findsOneWidget);
+        expect(find.widgetWithText(AppBar, 'Fern'), findsOneWidget);
+        expect(find.text('SOL balance'), findsOneWidget);
+        expect(find.text('Season'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Season')).dy,
+          greaterThan(tester.getBottomLeft(find.text('SOL balance')).dy),
+        );
         expect(
           tester
               .widgetList<NftAccountArtwork>(find.byType(NftAccountArtwork))

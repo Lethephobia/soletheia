@@ -1,24 +1,32 @@
+import 'package:application/account.dart';
 import 'package:application/nft.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../nft.dart';
 import '../../responsive.dart';
 import '../../token.dart';
+import 'nft_actions.dart';
 import 'nft_creator_field.dart';
-import 'nft_overview.dart';
 import 'nft_ownership_section.dart';
 import 'nft_standard_section.dart';
 
 class NftDetail extends StatelessWidget {
-  const NftDetail(this.nft, {super.key, required this.canSend});
+  const NftDetail(
+    this.nft, {
+    super.key,
+    required this.account,
+    required this.canSend,
+  });
 
   final Nft nft;
+  final AccountPayload? account;
   final bool canSend;
 
   static const _spacing = 16.0;
-  static const _traitSpacing = 24.0;
+  static const _corner = BorderRadius.all(Radius.circular(16));
   static const _basisPointsPerUnit = 10000;
 
   @override
@@ -33,9 +41,42 @@ class NftDetail extends StatelessWidget {
     return TokenDetailSection(
       spacing: _spacing,
       children: [
-        NftOverview(nft, canSend: canSend),
+        NftOverview(
+          artwork: AspectRatio(
+            aspectRatio: 1,
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: _corner,
+              clipBehavior: Clip.antiAlias,
+              child: NftArtwork(nft, fit: BoxFit.contain),
+            ),
+          ),
+          actions: nft.standard is BubblegumNftStandard
+              ? null
+              : NftActions(assetId: nft.id, canSend: canSend),
+          description: nft.description,
+          collection: nft.collection,
+          standard: nftStandardLabel(l10n, nft.standard),
+          tokenStandard: switch (nft.standard) {
+            TokenMetadataNftStandard(:final tokenStandard) => tokenStandard,
+            _ => null,
+          },
+          address: TokenDetailAddressField(
+            label: l10n.nftAssetId,
+            address: nft.id.value,
+            copyTooltip: l10n.nftCopyAssetId,
+            copiedMessage: l10n.nftAssetIdCopied,
+          ),
+          lamports: account?.lamports,
+          attributes: nft.attributes,
+        ),
         NftOwnershipSection(nft),
-        NftStandardSection(nft),
+        if (account case final MplCoreAssetAccount asset)
+          MplCoreAssetFields(asset),
+        NftStandardSection(
+          nft,
+          ownerProgram: account?.ownerProgram ?? nft.ownerProgram,
+        ),
         for (final creator in creators) NftCreatorField(creator),
         if (_royaltyRate(royalty, l10n.localeName) case final rate?)
           TokenDetailField(
@@ -46,18 +87,6 @@ class NftDetail extends StatelessWidget {
           TokenDetailField(
             label: l10n.nftDetailRoyaltyTarget,
             value: AccountListTile(address: recipient),
-          ),
-        if (nft.attributes.isNotEmpty)
-          Wrap(
-            spacing: _traitSpacing,
-            runSpacing: _spacing,
-            children: [
-              for (final attribute in nft.attributes)
-                TokenDetailField(
-                  label: attribute.traitType.value,
-                  value: DetailValueText(attribute.value.value),
-                ),
-            ],
           ),
         if (nft.externalUrl case final website?)
           TokenDetailField(

@@ -1,20 +1,36 @@
 import 'package:application/nft.dart';
+import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account.dart';
-import '../../l10n.dart';
-import '../../nft.dart';
-import '../../responsive.dart';
-import '../../token.dart';
-import 'nft_actions.dart';
+import '../account.dart';
+import '../l10n.dart';
+import '../responsive.dart';
+import '../token.dart';
 
 class NftOverview extends StatelessWidget {
-  const NftOverview(this.nft, {super.key, required this.canSend});
+  const NftOverview({
+    super.key,
+    required this.artwork,
+    required this.actions,
+    required this.description,
+    this.collection,
+    required this.standard,
+    this.tokenStandard,
+    required this.address,
+    required this.lamports,
+    required this.attributes,
+  });
 
-  final Nft nft;
-  final bool canSend;
+  final Widget? artwork;
+  final Widget? actions;
+  final TokenDescription? description;
+  final NftCollection? collection;
+  final String standard;
+  final TokenMetadataNftKind? tokenStandard;
+  final TokenDetailAddressField address;
+  final Lamports? lamports;
+  final List<TokenMetadataAttribute> attributes;
 
-  static const _corner = BorderRadius.all(Radius.circular(16));
   static const _spacing = 16.0;
   static const _columnSpacing = 24.0;
   static const _maxArtWidth = 400.0;
@@ -22,24 +38,14 @@ class NftOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final artwork = AspectRatio(
-      aspectRatio: 1,
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: _corner,
-        clipBehavior: Clip.antiAlias,
-        child: NftArtwork(nft, fit: BoxFit.contain),
-      ),
-    );
     final theme = Theme.of(context);
     final details = TokenDetailSection(
       spacing: _spacing,
       children: [
-        if (nft.standard is! BubblegumNftStandard)
-          NftActions(assetId: nft.id, canSend: canSend),
-        if (nft.description?.value case final text? when text.trim().isNotEmpty)
+        ?actions,
+        if (description?.value case final text? when text.trim().isNotEmpty)
           DetailValueText(text),
-        if (nft.collection case final collection?)
+        if (collection case final collection?)
           TokenDetailField(
             label: l10n.nftCollection,
             value: switch (collection.name?.value.trim()) {
@@ -52,10 +58,8 @@ class NftOverview extends StatelessWidget {
           value: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(nftStandardLabel(l10n, nft.standard)),
-              if (nft.standard case TokenMetadataNftStandard(
-                tokenStandard: final kind?,
-              ))
+              Text(standard),
+              if (tokenStandard case final kind?)
                 Text(
                   _tokenStandard(l10n, kind),
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -65,14 +69,24 @@ class NftOverview extends StatelessWidget {
             ],
           ),
         ),
-        TokenDetailAddressField(
-          label: l10n.nftAssetId,
-          address: nft.id.value,
-          copyTooltip: l10n.nftCopyAssetId,
-          copiedMessage: l10n.nftAssetIdCopied,
-        ),
+        address,
+        if (lamports case final balance?) SolBalanceField(lamports: balance),
+        if (attributes.isNotEmpty)
+          Wrap(
+            spacing: _columnSpacing,
+            runSpacing: _spacing,
+            children: [
+              for (final attribute in attributes)
+                TokenDetailField(
+                  label: attribute.traitType.value,
+                  value: DetailValueText(attribute.value.value),
+                ),
+            ],
+          ),
       ],
     );
+    final preview = artwork;
+    if (preview == null) return details;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (Bp.fromConstraints(constraints).isAtLeast(Bp.medium)) {
@@ -80,7 +94,7 @@ class NftOverview extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: _columnSpacing,
             children: [
-              Expanded(child: artwork),
+              Expanded(child: preview),
               Expanded(child: details),
             ],
           );
@@ -92,7 +106,7 @@ class NftOverview extends StatelessWidget {
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: _maxArtWidth),
-                child: artwork,
+                child: preview,
               ),
             ),
             details,

@@ -24,13 +24,19 @@ class MintDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = info.name?.value;
+    final symbol = info.symbol?.value;
+    final title = mint.isNonFungible ? name ?? symbol : null;
     return TokenDetailScaffold(
       address: mint.address.value.toBase58(),
       leading: leading,
       progress: progress,
-      title: AppLocalizations.of(context).mintDetailTitle,
-      expandedHeight: _expandedHeight,
-      flexibleTitle: MintDetailTitle(mint: mint, info: info),
+      title: title ?? AppLocalizations.of(context).mintDetailTitle,
+      subtitle: mint.isNonFungible && title != symbol ? symbol : null,
+      expandedHeight: mint.isNonFungible ? null : _expandedHeight,
+      flexibleTitle: mint.isNonFungible
+          ? null
+          : MintDetailTitle(mint: mint, info: info),
       body: MintDetail(
         mint,
         titleName: info.name,

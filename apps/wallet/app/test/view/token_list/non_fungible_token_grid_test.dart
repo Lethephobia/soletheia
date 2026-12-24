@@ -18,6 +18,7 @@ import 'package:soletheia/wallet_account.dart';
 
 import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
+import '../../support/test_chain_accounts.dart';
 import '../../support/test_token2022_nft_standard.dart';
 import '../../support/wallet_account_test_container.dart';
 
@@ -299,6 +300,7 @@ void main() {
       expect(field('Transactions'), findsNothing);
       expect(field('Swap'), findsNothing);
       expect(field('Bubblegum'), findsOneWidget);
+      expect(field('SOL balance'), findsNothing);
       expect(field('Asset ID'), findsOneWidget);
       expect(field('An early study.'), findsOneWidget);
       expect(field('Owner'), findsOneWidget);
@@ -475,19 +477,106 @@ void main() {
     });
   }
 
+  testWidgets(
+    'shows the Core account balance, authority and traits on holdings',
+    (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1360, 1400);
+      addTearDown(tester.view.reset);
+      final reader = _Nfts();
+      final chain = TestChainAccounts([]);
+      final metadata = _Metadata();
+      final uri = TokenMetadataUri.tryParse('https://example.test/core.json')!;
+      final asset = MplCoreAssetAccount(
+        address: nft.id,
+        name: const TokenName('Fern #9'),
+        owner: nft.owner,
+        uri: uri,
+        lamports: Lamports(BigInt.from(1000000000)),
+        data: AccountData(Uint8List(123)),
+        updateAuthority: MplCoreUpdateAuthority.collection(second),
+        seq: MplCoreAssetSequence(BigInt.from(1234)),
+      );
+      chain.accounts[first] = Account.data(DataAccount.mplCoreAsset(asset));
+      await cacheArtwork(tester);
+      final container = await walletAccountTestContainer(
+        repository: accounts,
+        nftReader: (_) => reader,
+        accountReader: (_) => chain,
+        offchainReader: metadata,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      container
+          .read(routerProvider)
+          .go(NftDetailRoute(assetId: first.toBase58()).location);
+      await tester.pump();
+      await tester.pump();
+      reader.watches.single.add([nft]);
+      await tester.pumpAndSettle();
+      final detail = find.byType(NftDetailView);
+      Finder field(String label) =>
+          find.descendant(of: detail, matching: findDetailText(label));
+      expect(field('Fern #9'), findsOneWidget);
+      expect(field('1 SOL'), findsOneWidget);
+      expect(field('1,000,000,000 lamports'), findsOneWidget);
+      expect(field('Update authority (collection)'), findsOneWidget);
+      expect(field('1,234'), findsOneWidget);
+      expect(field('123 bytes'), findsOneWidget);
+      expect(field('Metadata URI'), findsOneWidget);
+      expect(metadata.requests, [uri]);
+      final image = find.descendant(
+        of: detail,
+        matching: find.byType(NftArtwork),
+      );
+      for (final width in [1360.0, 390.0, 1360.0]) {
+        tester.view.physicalSize = Size(width, 1400);
+        await tester.pumpAndSettle();
+        final preview = tester.getRect(image);
+        final balance = tester.getRect(field('SOL balance'));
+        final trait = tester.getRect(field('Palette'));
+        expect(trait.top, greaterThan(balance.bottom));
+        if (width == 390) {
+          expect(balance.top, greaterThan(preview.bottom));
+        } else {
+          expect(balance.left, greaterThan(preview.right));
+          expect(trait.left, greaterThan(preview.right));
+        }
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
   testWidgets('shows one copyable asset ID without linking to the NFT itself', (
     tester,
   ) async {
     final reader = _Nfts();
+    final chain = TestChainAccounts([]);
+    final id = nft.id.value;
+    final standard2022 = testToken2022NftStandard(
+      mint: id,
+      owner: nft.owner,
+    ) as Token2022NftStandard;
+    final mint = standard2022.mintAccount.copyWith(
+      lamports: Lamports(BigInt.from(2000000000)),
+      program: TokenProgram.original,
+      extensions: const [],
+      isMetaplexNft: true,
+    );
+    chain.accounts[id] = Account.data(DataAccount.mint(mint));
     final container = await walletAccountTestContainer(
       repository: accounts,
       nftReader: (_) => reader,
+      accountReader: (_) => chain,
     );
     await pumpWalletWidget(
       tester,
       UncontrolledProviderScope(container: container, child: const App()),
     );
-    final id = nft.id.value;
     container
         .read(routerProvider)
         .go(NftDetailRoute(assetId: id.toBase58()).location);
@@ -496,7 +585,10 @@ void main() {
     for (final standard in [
       const NftStandard.core(),
       const NftStandard.tokenMetadata(),
-      testToken2022NftStandard(mint: id, owner: nft.owner),
+      NftStandard.tokenMetadata(
+        mintAccount: mint.copyWith(lamports: Lamports(BigInt.from(3000000000))),
+      ),
+      standard2022,
     ]) {
       reader.watches.single.add([nft.copyWith(standard: standard)]);
       await tester.pumpAndSettle();
@@ -517,7 +609,15 @@ void main() {
           .map((tile) => tile.address);
       expect(tiles, isNot(contains(id)));
       expect(tiles, contains(nft.owner));
+      if (standard case TokenMetadataNftStandard(:final mintAccount)) {
+        expect(
+          findDetailText(mintAccount == null ? '2 SOL' : '3 SOL'),
+          findsOneWidget,
+        );
+      }
       if (standard case Token2022NftStandard(:final tokenAccount)) {
+        expect(find.text('SOL balance'), findsOneWidget);
+        expect(findDetailText('0 SOL'), findsOneWidget);
         expect(tiles, contains(tokenAccount.address.value));
       }
     }
