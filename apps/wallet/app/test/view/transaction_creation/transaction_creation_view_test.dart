@@ -24,6 +24,8 @@ import 'package:soletheia/transaction/transaction_balance_changes.dart';
 import 'package:soletheia/transaction/transaction_wallet_address.dart';
 import 'package:soletheia/transaction/transfer_field_avatar.dart';
 import 'package:soletheia/view/close_account_instruction_edit.dart';
+import 'package:soletheia/view/nft_detail.dart';
+import 'package:soletheia/view/nft_send.dart';
 import 'package:soletheia/view/token_account_detail.dart';
 import 'package:soletheia/view/token_holding_detail.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
@@ -43,6 +45,7 @@ import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_mint_account_reader.dart';
 import '../../support/test_fungible_token_holding_reader.dart';
+import '../../support/test_token2022_nft_standard.dart';
 import '../../support/wallet_account_test_container.dart';
 
 class _ReviewBlockhashReader implements BlockhashReader {
@@ -223,6 +226,13 @@ class _ReviewAccounts extends TestChainAccounts {
       for (final address in addresses) address: accounts[address],
     });
   }
+}
+
+class _NftReader implements NftReader {
+  final changes = StreamController<List<Nft>>.broadcast();
+
+  @override
+  Stream<List<Nft>> watchByOwner(AccountAddress owner) => changes.stream;
 }
 
 class _SolReader implements SolBalanceReader {
@@ -529,6 +539,7 @@ void main() {
     MintAccountReader? mintReader,
     _Holdings? holdings,
     AccountReader? accounts,
+    NftReader? nftReader,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 844);
@@ -569,6 +580,7 @@ void main() {
       associatedTokenAccountAddressDeriver: associatedAddressDeriver,
       repository: repository,
       destinationHistory: history,
+      nftReader: nftReader == null ? null : (_) => nftReader,
       mintReader: mintReader,
       solReader: solReader == null ? null : (_) => solReader,
       holdingReader: holdings == null ? null : (_) => holdings,
@@ -1315,6 +1327,147 @@ void main() {
     });
 
     testWidgets(
+      'Send NFT fixes the source and amount through creation and editing at $width',
+      (tester) async {
+        final reader = _NftReader();
+        addTearDown(reader.changes.close);
+        final mint = address(60);
+        final standard = testToken2022NftStandard(
+          mint: mint,
+          owner: first,
+        ) as Token2022NftStandard;
+        final source = standard.tokenAccount;
+        final asset = Nft(
+          id: NftAssetId(mint),
+          name: const TokenName('Genesis'),
+          symbol: const TokenSymbol('GEN'),
+          ownership: NftOwnership(owner: first),
+          standard: standard,
+        );
+        final recipient = source.copyWith(
+          address: TokenAccountAddress(address(61)),
+          owner: second,
+          amount: TokenAmount(BigInt.zero),
+        );
+        final accounts = _ReviewAccounts([]);
+        accounts.accounts[recipient.address.value] = Account.data(
+          DataAccount.token(recipient),
+        );
+        await openTokens(tester, width, nftReader: reader, accounts: accounts);
+        final router = container.read(routerProvider);
+        final provider = transactionCreationViewModelProvider;
+        final detail = NftDetailRoute(assetId: mint.toBase58()).location;
+        final ata = TokenAccountAddress(address(62));
+        final associated = (second, source.mint, source.program);
+        associatedAddressDeriver.addresses[associated] = ata;
+        router.go(detail);
+        await tester.pump();
+        await tester.pump();
+        reader.changes.add([asset]);
+        await tester.pumpAndSettle();
+        final send = find.descendant(
+          of: find.byType(NftDetailView),
+          matching: find.text('Send'),
+        );
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$detail/send');
+        expect(
+          find.byType(TransactionCreationView, skipOffstage: false),
+          findsNothing,
+        );
+        expect(find.byType(NftSendView), findsOneWidget);
+        await tester.tap(
+          width < 600 ? find.byTooltip('Close') : find.text('Cancel'),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, detail);
+        expect(container.read(provider.exists), isFalse);
+
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(NftSendView);
+        Finder field(String value) =>
+            find.descendant(of: dialog, matching: find.text(value));
+        expect(field('Genesis'), findsOneWidget);
+        expect(field(mint.toBase58()), findsOneWidget);
+        expect(field(source.address.value.toBase58()), findsOneWidget);
+        final input = find.descendant(
+          of: dialog,
+          matching: find.byType(TextFormField),
+        );
+        expect(input, findsOneWidget);
+        expect(find.byTooltip('Scan destination address'), findsOneWidget);
+        await tester.enterText(input, source.address.value.toBase58());
+        await tester.pumpAndSettle();
+        await tester.tap(field('Add'));
+        await tester.pumpAndSettle();
+        expect(container.read(provider).requireValue!.instructions, isEmpty);
+        await tester.enterText(input, second.toBase58());
+        await tester.pumpAndSettle();
+        reader.changes.add([
+          asset.copyWith(name: const TokenName('Genesis #1')),
+        ]);
+        await tester.pumpAndSettle();
+        expect(field('Genesis #1'), findsOneWidget);
+        for (final nextWidth in [width == 390 ? 1200.0 : 390.0, width]) {
+          tester.view.physicalSize = Size(nextWidth, 844);
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(AlertDialog),
+            nextWidth < 600 ? findsNothing : findsOneWidget,
+          );
+          expect(field(second.toBase58()), findsOneWidget);
+          expect(field(ata.value.toBase58()), findsOneWidget);
+        }
+        await tester.tap(field('Add'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/transactions/create');
+        expect(find.byType(TransactionCreationView), findsOneWidget);
+        final creation = InstructionDraft.createIdempotent(
+          funder: first,
+          wallet: second,
+          mint: source.mint,
+          tokenProgram: source.program,
+        );
+        final transfer = TransferCheckedInstructionDraft(
+          source: source.address,
+          mint: source.mint,
+          destination: ata,
+          tokenProgram: source.program,
+          authority: first,
+          amount: TokenAmount(BigInt.one),
+          decimals: TokenDecimals(0),
+        );
+        expect(container.read(provider).requireValue!.instructions, [
+          creation,
+          transfer,
+        ]);
+        expect(find.text('1 GEN'), findsOneWidget);
+        await tester.tap(find.text('Transfer checked'));
+        await tester.pumpAndSettle();
+        expect(field(ata.value.toBase58()), findsOneWidget);
+        expect(input, findsOneWidget);
+        await tester.enterText(input, recipient.address.value.toBase58());
+        await tester.pumpAndSettle();
+        await tester.tap(field('Save'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/transactions/create');
+        expect(container.read(provider).requireValue!.instructions, [
+          creation,
+          transfer.copyWith(destination: recipient.address),
+        ]);
+        expect(sender.transactions, isEmpty);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Discard'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, detail);
+        expect(dialog, findsNothing);
+      },
+    );
+
+    testWidgets(
       'Send token prefills its ATA and preserves both instructions at $width',
       (tester) async {
         final token = exampleToken();
@@ -1399,6 +1552,94 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'Send NFT rechecks ownership and accepts a direct Metaplex destination',
+    (tester) async {
+      final reader = _NftReader();
+      addTearDown(reader.changes.close);
+      final source = holding(
+        60,
+        TokenProgram.original,
+        0,
+      ).accounts.first.copyWith(amount: TokenAmount(BigInt.one));
+      final asset = Nft(
+        id: NftAssetId(source.mint.value),
+        ownership: NftOwnership(owner: first),
+        standard: NftStandard.tokenMetadata(
+          tokenStandard: TokenMetadataNftKind.nonFungible,
+          tokenAccount: source,
+        ),
+      );
+      final recipient = source.copyWith(
+        address: TokenAccountAddress(address(63)),
+        owner: second,
+        amount: TokenAmount(BigInt.zero),
+      );
+      final accounts = _ReviewAccounts([]);
+      accounts.accounts[recipient.address.value] = Account.data(
+        DataAccount.token(recipient),
+      );
+      await openTokens(tester, 1200, nftReader: reader, accounts: accounts);
+      final router = container.read(routerProvider);
+      router.go(NftDetailRoute(assetId: source.mint.value.toBase58()).location);
+      await tester.pump();
+      await tester.pump();
+      reader.changes.add([asset]);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NftDetailView),
+          matching: find.text('Send'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final input = find.descendant(
+        of: find.byType(NftSendView),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(input, recipient.address.value.toBase58());
+      await tester.pumpAndSettle();
+      reader.changes.add([
+        asset.copyWith(ownership: NftOwnership(owner: second)),
+      ]);
+      await tester.pumpAndSettle();
+      final add = find.widgetWithText(TextButton, 'Add');
+      expect(tester.widget<TextButton>(add).onPressed, isNull);
+      expect(
+        container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions,
+        isEmpty,
+      );
+      reader.changes.add([asset]);
+      await tester.pumpAndSettle();
+      await tester.enterText(input, recipient.address.value.toBase58());
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/transactions/create');
+      expect(
+        container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions,
+        [
+          InstructionDraft.transferChecked(
+            source: source.address,
+            mint: source.mint,
+            destination: recipient.address,
+            tokenProgram: TokenProgram.original,
+            authority: first,
+            amount: TokenAmount(BigInt.one),
+            decimals: TokenDecimals(0),
+          ),
+        ],
+      );
+      expect(sender.transactions, isEmpty);
+    },
+  );
 
   testWidgets(
     'Send waits for an explicit source without falling back to the ATA',

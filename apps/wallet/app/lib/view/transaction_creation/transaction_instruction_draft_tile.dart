@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../routing/root.dart';
+import '../../routing/token_list.dart';
 import '../../token/mint_display_info_view_model.dart';
 import '../../token/token_account_avatar.dart';
 import '../../token/token_avatar.dart';
@@ -15,6 +16,7 @@ import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_address_label.dart';
 import '../../transaction/transfer_checked_mint_view_model.dart';
 import '../transaction_review/transaction_review_instruction_dialog.dart';
+import 'draft_nfts_view_model.dart';
 import 'draft_token_owners_view_model.dart';
 import 'transaction_creation_view_model.dart';
 
@@ -290,9 +292,16 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           TransferSolInstructionDraft() => () {
             TransferSolInstructionEditRoute(index: index).push<void>(context);
           },
-          TransferCheckedInstructionDraft() => () {
-            TransferCheckedInstructionEditRoute(index: index)
-                .push<void>(context);
+          TransferCheckedInstructionDraft(:final mint) => () {
+            if (ref.read(draftNftsViewModelProvider).containsKey(mint)) {
+              NftSendRoute(
+                assetId: mint.value.toBase58(),
+                index: index,
+              ).push<void>(context);
+            } else {
+              TransferCheckedInstructionEditRoute(index: index)
+                  .push<void>(context);
+            }
           },
           BurnCheckedInstructionDraft() => () {
             final owners = ref.read(draftTokenOwnersViewModelProvider);

@@ -225,7 +225,7 @@ void main() {
       final path = NftDetailRoute(assetId: asset.id.value.toBase58()).location;
       expect(router.state.uri.path, path);
       expect(field('Receive'), findsNothing);
-      expect(field('Send'), findsOneWidget);
+      expect(field('Send'), findsNothing);
       expect(field('Swap'), findsNothing);
       expect(field('Bubblegum'), findsOneWidget);
       expect(field('Asset ID'), findsOneWidget);
@@ -254,7 +254,7 @@ void main() {
         expect(find.byType(NftTile), findsNothing);
         expect(find.byTooltip('Scan QR code'), findsNothing);
         expect(
-          tester.getTopLeft(field('Send')).dy,
+          tester.getTopLeft(field('An early study.')).dy,
           greaterThan(tester.getBottomLeft(preview).dy),
         );
       } else {
@@ -262,16 +262,10 @@ void main() {
         expect(find.byTooltip('Scan QR code'), findsOneWidget);
         expect(tester.widget<Material>(surface).elevation, greaterThan(0));
         expect(
-          tester.getTopLeft(field('Send')).dx,
+          tester.getTopLeft(field('An early study.')).dx,
           greaterThan(tester.getTopRight(preview).dx),
         );
       }
-      await tester.tap(field('Send'));
-      await tester.pumpAndSettle();
-      expect(find.text('Preview: send Dawn #10000'), findsOneWidget);
-      expect(router.state.uri.path, path);
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
       expect(field(asset.id.value.toBase58()), findsOneWidget);
       expect(field('Owner program'), findsNothing);
       expect(field('Merkle tree address'), findsOneWidget);
@@ -365,9 +359,11 @@ void main() {
       final asset = nft.copyWith(
         name: const TokenName('Genesis'),
         ownership: NftOwnership(owner: first),
+        standard: testToken2022NftStandard(mint: first, owner: first),
       );
       for (final (snapshot, visible) in [
         (asset, true),
+        (asset.copyWith(standard: const NftStandard.core()), false),
         (asset.copyWith(ownership: NftOwnership(owner: second)), false),
         (
           asset.copyWith(ownership: NftOwnership(owner: first, frozen: true)),

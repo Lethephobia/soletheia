@@ -2,6 +2,7 @@ import 'package:application/account.dart';
 import 'package:application/nft.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../nft/nft_transfer_resolver.dart';
 import '../../token/token_metadata_view_model.dart';
 import '../../wallet_account.dart';
 import '../token_list/nft_list_view_model.dart';
@@ -9,7 +10,7 @@ import '../token_list/nft_list_view_model.dart';
 part 'nft_detail_view_model.g.dart';
 
 @riverpod
-({Nft? nft, bool canSend, bool isLoading, bool isRefreshing})
+({Nft? nft, ResolvedNftTransfer? transfer, bool isLoading, bool isRefreshing})
 nftDetailViewModel(
   Ref ref,
   String assetId, {
@@ -28,6 +29,11 @@ nftDetailViewModel(
   final metadata = uri == null
       ? null
       : ref.watch(tokenMetadataViewModelProvider(uri)).metadata;
+  final resolution = owner == null && currentAddress != null && nft != null
+      ? ref
+            .watch(nftTransferResolverProvider)
+            .resolve(nft, owner: currentAddress)
+      : null;
   return (
     nft: metadata == null || nft == null
         ? nft
@@ -44,13 +50,7 @@ nftDetailViewModel(
                 ? metadata.attributes
                 : nft.attributes,
           ),
-    canSend:
-        owner == null &&
-        nft != null &&
-        nft.owner == currentAddress &&
-        nft.ownership.nonTransferable != true &&
-        nft.ownership.frozen != true &&
-        nft.burnt != true,
+    transfer: resolution is ResolvedNftTransfer ? resolution : null,
     isLoading: assets == null,
     isRefreshing: state.hasError && assets != null,
   );

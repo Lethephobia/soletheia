@@ -5,6 +5,7 @@ import '../../account.dart';
 import '../../l10n.dart';
 import '../../nft.dart';
 import '../../responsive.dart';
+import '../../routing/token_list.dart';
 import '../../token.dart';
 
 class NftOverview extends StatelessWidget {
@@ -41,13 +42,8 @@ class NftOverview extends StatelessWidget {
               icon: const Icon(Icons.north_east),
               label: Text(l10n.tokenSend),
               onPressed: () {
-                ScaffoldMessenger.of(context)
-                  ..removeCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.tokenSendPreview(nftDisplayName(nft))),
-                    ),
-                  );
+                NftSendRoute(assetId: nft.id.value.toBase58())
+                    .push<void>(context);
               },
             ),
           ),

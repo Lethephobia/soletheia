@@ -29,6 +29,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
         TypedGoRoute<NftDetailRoute>(
           path: 'non-fungible/:assetId',
           routes: [
+            TypedGoRoute<NftSendRoute>(path: 'send'),
             _accountDetailRoute,
             _receiveRoute,
             _clusterSwitchRoute,

@@ -3,6 +3,7 @@ import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../wallet_account.dart';
+import 'draft_nfts_view_model.dart';
 import 'draft_token_owners_view_model.dart';
 
 part 'transaction_creation_view_model.g.dart';
@@ -13,6 +14,7 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
   AsyncValue<TransactionDraft?> build() {
     // Keep the avatar data alive while rows scroll offscreen or are undone.
     ref.watch(draftTokenOwnersViewModelProvider.notifier);
+    ref.watch(draftNftsViewModelProvider.notifier);
     return ref.watch(currentWalletAccountAddressProvider).whenData((address) {
       if (address == null) return null;
       return TransactionDraft(feePayer: address);
@@ -47,6 +49,7 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
     required ResolvedTransferCheckedDestination destination,
     required TokenAmount amount,
     required TokenDecimals decimals,
+    TokenDisplayInfo? nftInfo,
     CloseAccountInstructionDraft? close,
     int? index,
   }) {
@@ -56,6 +59,9 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
           source: source,
           destination: destination,
         );
+    if (nftInfo != null) {
+      ref.read(draftNftsViewModelProvider.notifier).record(source, nftInfo);
+    }
     _save([
       if (destination.requiresCreation)
         InstructionDraft.createIdempotent(
