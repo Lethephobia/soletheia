@@ -13,6 +13,7 @@ class TokenAccountDetailView extends StatelessWidget {
     required this.isCloseAuthority,
     required this.mint,
     required this.symbol,
+    this.nftName,
     this.leading,
     this.progress,
   });
@@ -22,6 +23,7 @@ class TokenAccountDetailView extends StatelessWidget {
   final bool isCloseAuthority;
   final MintAccount? mint;
   final TokenSymbol? symbol;
+  final String? nftName;
   final Widget? leading;
   final Widget? progress;
 
@@ -32,6 +34,7 @@ class TokenAccountDetailView extends StatelessWidget {
       address: account.address.value.toBase58(),
       leading: leading,
       progress: progress,
+      subtitle: nftName,
       title: account.isAssociated
           ? l10n.tokenAccountDetailAssociatedTitle
           : l10n.tokenAccountDetailTitle,

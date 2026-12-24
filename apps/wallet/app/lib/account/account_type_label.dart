@@ -27,6 +27,10 @@ import '../l10n.dart';
       l10n.accountKindMetadata,
       Icons.description_outlined,
     ),
+    DataAccountVariant(value: MplCoreAssetAccountVariant()) => (
+      l10n.accountKindMplCoreAsset,
+      Icons.image_outlined,
+    ),
     DataAccountVariant(value: OtherDataAccountVariant()) => (
       l10n.accountKindData,
       Icons.storage_outlined,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../nft/nft_account_artwork.dart';
 import '../program.dart';
 import '../responsive.dart';
 import '../routing/token_list.dart';
@@ -60,7 +61,9 @@ class AccountListTile extends ConsumerWidget {
     final name = Text(
       switch (account) {
         ProgramAccountVariant() => state?.program?.name?.value ?? title,
-        DataAccountVariant(value: MintAccountVariant()) =>
+        DataAccountVariant(
+          value: MintAccountVariant() || MplCoreAssetAccountVariant(),
+        ) =>
           token?.name?.value ?? token?.symbol?.value ?? title,
         _ => title,
       },
@@ -82,11 +85,17 @@ class AccountListTile extends ConsumerWidget {
           radius: _avatarRadius,
         ),
         ProgramAccountVariant() => ProgramAvatar(logo: state?.program?.logo),
+        DataAccountVariant(value: MplCoreAssetAccountVariant()) =>
+          NftAccountArtwork.thumbnail(token?.image),
+        DataAccountVariant(value: MintAccountVariant())
+            when state?.mint?.isNonFungible == true =>
+          NftAccountArtwork.thumbnail(token?.image),
         DataAccountVariant(value: MintAccountVariant()) when token != null =>
           TokenAvatar(token),
         DataAccountVariant(value: TokenAccountVariant(:final value)) =>
           TokenAccountAvatar(
             owner: value.owner,
+            isNonFungible: state?.mint?.isNonFungible ?? false,
             info: token ?? const TokenDisplayInfo(),
           ),
         null => CircleAvatar(

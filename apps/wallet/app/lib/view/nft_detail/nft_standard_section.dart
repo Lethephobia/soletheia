@@ -28,11 +28,6 @@ class NftStandardSection extends StatelessWidget {
             label: l10n.nftOwnerProgram,
             value: AccountListTile(address: program),
           ),
-        if (nft.mintAddress case final mint?)
-          TokenDetailField(
-            label: l10n.nftDetailMint,
-            value: AccountListTile(address: mint.value),
-          ),
         ...switch (nft.standard) {
           BubblegumNftStandard(:final tree, :final leafId) => [
             TokenDetailAddressField(

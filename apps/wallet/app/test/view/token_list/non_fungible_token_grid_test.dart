@@ -5,10 +5,13 @@ import 'package:application/application.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:soletheia/account.dart' show AccountListTile, CopyableAddress;
 import 'package:soletheia/app.dart';
+import 'package:soletheia/button_group.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/nft.dart';
 import 'package:soletheia/routing.dart';
+import 'package:soletheia/shell/account_transactions.dart';
 import 'package:soletheia/view/nft_detail/nft_detail_view.dart';
 import 'package:soletheia/view/token_list/nft_tile.dart';
 import 'package:soletheia/wallet_account.dart';
@@ -293,6 +296,7 @@ void main() {
       expect(router.state.uri.path, path);
       expect(field('Receive'), findsNothing);
       expect(field('Send'), findsNothing);
+      expect(field('Transactions'), findsNothing);
       expect(field('Swap'), findsNothing);
       expect(field('Bubblegum'), findsOneWidget);
       expect(field('Asset ID'), findsOneWidget);
@@ -370,6 +374,7 @@ void main() {
         expect(field('Untitled'), findsOneWidget);
         expect(field('First Light'), findsNothing);
         expect(field('Send'), findsNothing);
+        expect(field('Transactions'), findsOneWidget);
         expect(field('Receive'), findsNothing);
         expect(field('Non-transferable'), findsOneWidget);
         expect(field('Yes'), findsOneWidget);
@@ -403,6 +408,120 @@ void main() {
       expect(metadata.requests, hasLength(1));
     });
   }
+
+  for (final (width, scoped) in [(390.0, false), (1320.0, true)]) {
+    testWidgets('opens the NFT address history and returns at ${width}dp', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final reader = _Nfts();
+      final container = await walletAccountTestContainer(
+        repository: accounts,
+        nftReader: (_) => reader,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      final router = container.read(routerProvider);
+      final owner = scoped ? second : first;
+      final asset = AccountAddress(Uint8List(32)..last = 17);
+      final base = scoped
+          ? '/tokens/account/${owner.toBase58()}/tokens'
+          : '/tokens';
+      final path = '$base/non-fungible/${asset.toBase58()}';
+      router.go(path);
+      await tester.pump();
+      await tester.pump();
+      reader.watches[reader.owners.indexOf(owner)].add([
+        nft.copyWith(
+          id: NftAssetId(asset),
+          ownership: NftOwnership(owner: owner),
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      final group = find.descendant(
+        of: find.byType(NftDetailView),
+        matching: find.byType(StandardButtonGroup),
+      );
+      final history = find.widgetWithText(FilledButton, 'Transactions');
+      expect(find.descendant(of: group, matching: history), findsOneWidget);
+      expect(
+        find.descendant(of: group, matching: find.text('Tokens')),
+        findsNothing,
+      );
+      final send = find.widgetWithText(FilledButton, 'Send');
+      if (scoped) {
+        expect(find.descendant(of: group, matching: send), findsNothing);
+      } else {
+        expect(tester.getSize(send).height, tester.getSize(history).height);
+      }
+      await tester.ensureVisible(history);
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$path/transactions');
+      final shell = tester.widget<AccountTransactionsShell>(
+        find.byType(AccountTransactionsShell),
+      );
+      expect(shell.address, asset);
+      expect(find.widgetWithText(Card, asset.toBase58()), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, path);
+      expect(find.byType(NftDetailView), findsOneWidget);
+    });
+  }
+
+  testWidgets('shows one copyable asset ID without linking to the NFT itself', (
+    tester,
+  ) async {
+    final reader = _Nfts();
+    final container = await walletAccountTestContainer(
+      repository: accounts,
+      nftReader: (_) => reader,
+    );
+    await pumpWalletWidget(
+      tester,
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    final id = nft.id.value;
+    container
+        .read(routerProvider)
+        .go(NftDetailRoute(assetId: id.toBase58()).location);
+    await tester.pump();
+    await tester.pump();
+    for (final standard in [
+      const NftStandard.core(),
+      const NftStandard.tokenMetadata(),
+      testToken2022NftStandard(mint: id, owner: nft.owner),
+    ]) {
+      reader.watches.single.add([nft.copyWith(standard: standard)]);
+      await tester.pumpAndSettle();
+      final detail = find.byType(NftDetailView);
+      expect(find.text('Asset ID'), findsOneWidget);
+      expect(find.byTooltip('Copy asset ID'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Transactions'), findsOneWidget);
+      expect(find.text('Mint'), findsNothing);
+      final address = find.descendant(
+        of: detail,
+        matching: find.byType(CopyableAddress),
+      );
+      expect(tester.widget<CopyableAddress>(address).address, id.toBase58());
+      final tiles = tester
+          .widgetList<AccountListTile>(
+            find.descendant(of: detail, matching: find.byType(AccountListTile)),
+          )
+          .map((tile) => tile.address);
+      expect(tiles, isNot(contains(id)));
+      expect(tiles, contains(nft.owner));
+      if (standard case Token2022NftStandard(:final tokenAccount)) {
+        expect(tiles, contains(tokenAccount.address.value));
+      }
+    }
+  });
 
   testWidgets(
     'only shows Send for an unrestricted NFT of the selected wallet',

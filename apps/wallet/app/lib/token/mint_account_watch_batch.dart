@@ -19,7 +19,10 @@ mintAccountWatchBatch(Ref ref) {
     final mints = addresses.map(MintAccountAddress.new).toSet();
     return reader.watchMany(mints).map((accounts) {
       // Keep display resolution batched even when each row watches one mint.
-      final query = TokenDisplayInfoQuery(cluster, accounts.values.toSet());
+      final query = TokenDisplayInfoQuery(
+        cluster,
+        accounts.values.where((mint) => !mint.isNonFungible).toSet(),
+      );
       return {
         for (final mint in accounts.values)
           mint.address.value: (mint: mint, query: query),

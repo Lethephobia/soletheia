@@ -31,7 +31,12 @@ class MintDetailView extends StatelessWidget {
       title: AppLocalizations.of(context).mintDetailTitle,
       expandedHeight: _expandedHeight,
       flexibleTitle: MintDetailTitle(mint: mint, info: info),
-      body: MintDetail(mint, titleName: info.name, symbol: info.symbol),
+      body: MintDetail(
+        mint,
+        titleName: info.name,
+        symbol: info.symbol,
+        artwork: info.image,
+      ),
     );
   }
 }

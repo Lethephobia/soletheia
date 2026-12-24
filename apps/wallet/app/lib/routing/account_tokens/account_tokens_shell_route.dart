@@ -36,6 +36,7 @@ const _accountTokensShellRoute = TypedShellRoute<AccountTokensShellRoute>(
           path: 'non-fungible/:accountAssetId',
           routes: [
             _linkedAccountDetailRoute,
+            _accountTransactionsShellRoute,
             _clusterSwitchRoute,
             _settingsShellRoute,
             _walletAccountListShellRoute,

@@ -5,8 +5,8 @@ import '../../account.dart';
 import '../../l10n.dart';
 import '../../nft.dart';
 import '../../responsive.dart';
-import '../../routing/token_list.dart';
 import '../../token.dart';
+import 'nft_actions.dart';
 
 class NftOverview extends StatelessWidget {
   const NftOverview(this.nft, {super.key, required this.canSend});
@@ -35,18 +35,8 @@ class NftOverview extends StatelessWidget {
     final details = TokenDetailSection(
       spacing: _spacing,
       children: [
-        if (canSend)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonalIcon(
-              icon: const Icon(Icons.north_east),
-              label: Text(l10n.tokenSend),
-              onPressed: () {
-                NftSendRoute(assetId: nft.id.value.toBase58())
-                    .push<void>(context);
-              },
-            ),
-          ),
+        if (nft.standard is! BubblegumNftStandard)
+          NftActions(assetId: nft.id, canSend: canSend),
         if (nft.description?.value case final text? when text.trim().isNotEmpty)
           DetailValueText(text),
         if (nft.collection case final collection?)

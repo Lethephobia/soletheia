@@ -75,7 +75,7 @@ class TokenAccountActions extends StatelessWidget {
             icon: Icons.close,
             label: l10n.tokenAccountDetailClose,
           ),
-        ...AccountActions.actions(context),
+        AccountActions.transactions(context),
       ],
     );
   }

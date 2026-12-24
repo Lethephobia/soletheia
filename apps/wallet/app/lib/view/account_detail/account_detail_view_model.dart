@@ -7,6 +7,7 @@ import '../../account/account.dart';
 import '../../account/external_token_metadata_account.dart';
 import '../../network/current_cluster.dart';
 import '../../network/current_rpc_endpoint.dart';
+import '../../nft/nft_account_display_info.dart';
 import '../../token/mint_account.dart';
 import '../../token/mint_display_info.dart';
 import '../../wallet_account.dart';
@@ -65,6 +66,13 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
         mintAddress = value.address;
       case DataAccountVariant(value: TokenAccountVariant(:final value)):
         mintAddress = value.mint;
+      case DataAccountVariant(value: MplCoreAssetAccountVariant(:final value)):
+        return AccountDetailViewState(
+          account: account,
+          displayInfo: ref.watch(
+            nftAccountDisplayInfoProvider(name: value.name, uri: value.uri),
+          ),
+        );
       case DataAccountVariant(value: OtherDataAccountVariant(:final value)):
         final metadata = ref.watch(externalTokenMetadataAccountProvider(value));
         if (account is! AsyncData) {

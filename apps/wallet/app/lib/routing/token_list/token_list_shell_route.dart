@@ -31,6 +31,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
           routes: [
             TypedGoRoute<NftSendRoute>(path: 'send'),
             _accountDetailRoute,
+            _accountTransactionsShellRoute,
             _receiveRoute,
             _clusterSwitchRoute,
             _settingsShellRoute,

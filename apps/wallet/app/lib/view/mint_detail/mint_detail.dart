@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../nft.dart';
 import '../../responsive.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
@@ -18,6 +19,7 @@ class MintDetail extends ConsumerWidget {
     this.mint, {
     super.key,
     this.titleName,
+    this.artwork,
     required this.symbol,
   });
 
@@ -26,6 +28,7 @@ class MintDetail extends ConsumerWidget {
 
   final MintAccount mint;
   final TokenName? titleName;
+  final TokenImageUri? artwork;
   final TokenSymbol? symbol;
 
   @override
@@ -121,6 +124,21 @@ class MintDetail extends ConsumerWidget {
         children: [
           const AccountActions(),
           const SizedBox(height: _groupSpacing),
+          if (mint.isNonFungible) ...[
+            if (artwork ?? extra?.image case final image?) ...[
+              NftAccountArtwork.preview(image),
+              const SizedBox(height: _groupSpacing),
+            ],
+            TokenDetailField(
+              label: l10n.nftStandard,
+              value: Text(
+                mint.isMetaplexNft
+                    ? l10n.nftStandardTokenMetadata
+                    : l10n.nftStandardToken2022,
+              ),
+            ),
+            const SizedBox(height: _groupSpacing),
+          ],
           if (extra?.description case final description?
               when description.value.trim().isNotEmpty) ...[
             DetailValueText(

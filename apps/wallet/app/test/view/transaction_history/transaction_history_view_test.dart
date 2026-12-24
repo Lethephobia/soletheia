@@ -520,6 +520,22 @@ void main() {
     },
   );
 
+  testWidgets('opens linked account collections from NFT transactions', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    final router = container.read(routerProvider);
+    final path =
+        '/tokens/non-fungible/${first.toBase58()}/transactions'
+        '/${entry(1).signature.toBase58()}/account/${second.toBase58()}';
+    for (final collection in ['tokens', 'transactions']) {
+      final uri = Uri.parse('$path/$collection');
+      final match = router.configuration.findMatch(uri);
+      expect(match.error, isNull);
+      expect(match.pathParameters['addressPath'], second.toBase58());
+    }
+  });
+
   testWidgets(
     'changes the scoped address when following another account and resizing',
     (tester) async {

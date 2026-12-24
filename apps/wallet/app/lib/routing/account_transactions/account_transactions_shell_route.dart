@@ -8,7 +8,12 @@ class AccountTransactionsShellRoute extends ShellRouteData {
 
   @override
   Widget builder(BuildContext context, GoRouterState state, Widget navigator) {
-    final address = state.pathParameters['addressPath']!.split(',').last;
+    // An account can open an NFT through Tokens, or be linked from a wallet NFT.
+    final params = state.pathParameters;
+    final address =
+        params['accountAssetId'] ??
+        params['addressPath']?.split(',').last ??
+        params['assetId']!;
     return AccountTransactionsShell(
       address: AccountAddress.fromBase58(address),
       selectedSignature: state.pathParameters['accountSignature'],

@@ -6,26 +6,30 @@ import '../routing/account_tokens.dart';
 import '../routing/account_transactions.dart';
 
 class AccountActions extends StatelessWidget {
-  const AccountActions({super.key});
+  const AccountActions({super.key, this.showTokens = false});
 
-  static List<ButtonGroupAction> actions(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return [
-      (
-        label: l10n.accountTransactionsAction,
-        icon: Icons.history,
-        onPressed: () => AccountTransactionsRoute.open(context),
-      ),
-      (
-        label: l10n.accountTokensAction,
-        icon: Icons.token_outlined,
-        onPressed: () => AccountTokensRoute.open(context),
-      ),
-    ];
+  final bool showTokens;
+
+  static ButtonGroupAction transactions(BuildContext context) {
+    return (
+      label: AppLocalizations.of(context).accountTransactionsAction,
+      icon: Icons.history,
+      onPressed: () => AccountTransactionsRoute.open(context),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return StandardButtonGroup(actions: actions(context));
+    return StandardButtonGroup(
+      actions: [
+        transactions(context),
+        if (showTokens)
+          (
+            label: AppLocalizations.of(context).accountTokensAction,
+            icon: Icons.token_outlined,
+            onPressed: () => AccountTokensRoute.open(context),
+          ),
+      ],
+    );
   }
 }

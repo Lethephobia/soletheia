@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../nft/nft_account_artwork.dart';
 import '../program/program_avatar.dart';
 import '../token/sol_amount_label.dart';
 import '../token/sol_avatar.dart';
@@ -45,15 +46,27 @@ class AccountSummaryCard extends ConsumerWidget {
         kind,
         AccountAddressAvatar(address: address, radius: TokenAvatar.radius),
       ),
-      DataAccountVariant(value: MintAccountVariant()) => (
+      DataAccountVariant(value: MplCoreAssetAccountVariant()) => (
         state.displayInfo.name?.value ??
             state.displayInfo.symbol?.value ??
             kind,
-        TokenAvatar(state.displayInfo),
+        NftAccountArtwork.thumbnail(state.displayInfo.image),
+      ),
+      DataAccountVariant(value: MintAccountVariant(:final value)) => (
+        state.displayInfo.name?.value ??
+            state.displayInfo.symbol?.value ??
+            kind,
+        (state.mint ?? value).isNonFungible
+            ? NftAccountArtwork.thumbnail(state.displayInfo.image)
+            : TokenAvatar(state.displayInfo),
       ),
       DataAccountVariant(value: TokenAccountVariant(:final value)) => (
         value.isAssociated ? l10n.tokenAccountDetailAssociatedTitle : kind,
-        TokenAccountAvatar(owner: value.owner, info: state.displayInfo),
+        TokenAccountAvatar(
+          owner: value.owner,
+          info: state.displayInfo,
+          isNonFungible: state.mint?.isNonFungible ?? false,
+        ),
       ),
       _ => (
         kind,

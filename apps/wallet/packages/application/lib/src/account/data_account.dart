@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../nft/mpl_core_asset_account.dart';
 import '../token/lamports.dart';
 import '../token/mint_account.dart';
 import '../token/token_account.dart';
@@ -26,6 +27,9 @@ sealed class DataAccount extends AccountPayload with _$DataAccount {
 
   const factory DataAccount.metadata(TokenMetadataAccount value) =
       TokenMetadataAccountVariant;
+
+  const factory DataAccount.mplCoreAsset(MplCoreAssetAccount value) =
+      MplCoreAssetAccountVariant;
 
   const factory DataAccount.other(OtherDataAccount value) =
       OtherDataAccountVariant;

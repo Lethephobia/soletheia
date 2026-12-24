@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:soletheia/account/account_list_tile.dart';
 import 'package:soletheia/account/account_summary_card.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/button_group.dart';
@@ -89,6 +90,7 @@ class _Tokens extends TestFungibleTokenHoldingReader {
     this.extraAccounts = 0,
     this.associatedIndex = 0,
     this.mintCount = 1,
+    this.mint,
     this.program = TokenProgram.original,
     this.metadata,
   });
@@ -96,11 +98,13 @@ class _Tokens extends TestFungibleTokenHoldingReader {
   final int extraAccounts;
   final int? associatedIndex;
   final int mintCount;
+  final MintAccountAddress? mint;
   final TokenProgram program;
   final TokenMetadata? metadata;
 
   @override
   Stream<List<FungibleTokenHolding>> holdingsFor(AccountAddress owner) {
+    final mintAddress = mint ?? MintAccountAddress(owner);
     return Stream.value([
       for (var i = 0; i < mintCount; i++)
         FungibleTokenHolding(
@@ -120,7 +124,7 @@ class _Tokens extends TestFungibleTokenHoldingReader {
         mintAccount: MintAccount(
           lamports: Lamports(BigInt.zero),
           data: AccountData(Uint8List(0)),
-          address: MintAccountAddress(owner),
+          address: mintAddress,
           program: program,
           decimals: TokenDecimals(2),
           supply: TokenAmount(BigInt.parse('18446744073709551615')),
@@ -138,7 +142,7 @@ class _Tokens extends TestFungibleTokenHoldingReader {
             address: TokenAccountAddress(
               AccountAddress(Uint8List(32)..last = 128),
             ),
-            mint: MintAccountAddress(owner),
+            mint: mintAddress,
             amount: TokenAmount(BigInt.parse('9007199254740993')),
           ),
           for (var i = 1; i <= extraAccounts; i++)
@@ -152,7 +156,7 @@ class _Tokens extends TestFungibleTokenHoldingReader {
               address: TokenAccountAddress(
                 AccountAddress(Uint8List(32)..[31] = 128 + i),
               ),
-              mint: MintAccountAddress(owner),
+              mint: mintAddress,
               amount: TokenAmount(BigInt.zero),
             ),
         ],
@@ -307,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(page, findsOneWidget);
     expect(tester.widget<FilledButton>(action('Transactions')).enabled, isTrue);
-    for (final label in ['Receive', 'Send', 'Swap']) {
+    for (final label in ['Receive', 'Send', 'Swap', 'Tokens']) {
       expect(action(label), findsNothing);
     }
     router.go('/tokens/account/$address/receive?token-account=$address');
@@ -334,10 +338,20 @@ void main() {
           const TestUnitOfWork(),
           WalletAccount(address: wallet),
         );
-        final holdings = _Tokens(mintCount: 0);
+        final mint = MintAccountAddress(
+          AccountAddress(Uint8List(32)..first = 8),
+        );
+        final holdings = _Tokens(mintCount: 0, mint: mint);
         final nfts = _Nfts();
         final chain = TestChainAccounts(
           await holdings.holdingsFor(owner).first,
+        );
+        chain.accounts[owner] = Account.system(
+          SystemAccount(
+            address: owner,
+            lamports: Lamports(BigInt.from(1000000007)),
+            data: AccountData(Uint8List(0)),
+          ),
         );
         final container = await walletAccountTestContainer(
           repository: repository,
@@ -355,6 +369,7 @@ void main() {
         final router = container.read(routerProvider);
         final address = owner.toBase58();
         final parent = '/tokens/account/$address';
+        final holdingPath = '$parent/tokens/mint/${mint.value.toBase58()}';
         router.go(parent);
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Tokens'));
@@ -373,7 +388,7 @@ void main() {
         );
         await tester.tap(tile);
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, '$parent/tokens/mint/$address');
+        expect(router.state.uri.path, holdingPath);
         expect(find.byType(TokenHoldingDetail), findsOneWidget);
         for (final label in ['Send', 'Receive', 'Swap']) {
           expect(find.widgetWithText(FilledButton, label), findsNothing);
@@ -389,9 +404,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           router.state.uri.path,
-          '$parent/tokens/mint/$address/account/${linked.toBase58()}',
+          '$holdingPath/account/${linked.toBase58()}',
         );
         expect(find.byType(TokenAccountDetailView), findsOneWidget);
+        final tokenUri = router.state.uri;
+        expect(find.widgetWithText(FilledButton, 'Tokens'), findsNothing);
+        final ownerTile = find.widgetWithText(AccountListTile, address);
+        await tester.ensureVisible(ownerTile);
+        await tester.tap(ownerTile);
+        await tester.pumpAndSettle();
         final linkedUri = router.state.uri;
         await tester.tap(find.widgetWithText(FilledButton, 'Tokens'));
         await tester.pumpAndSettle();
@@ -400,7 +421,7 @@ void main() {
           tester
               .widget<AccountSummaryCard>(find.byType(AccountSummaryCard))
               .address,
-          linked,
+          owner,
         );
         await tester.tap(find.byType(TokenBalanceTile));
         await tester.pumpAndSettle();
@@ -411,7 +432,7 @@ void main() {
               .accounts
               .single
               .owner,
-          linked,
+          owner,
         );
         await tester.tap(
           find.descendant(
@@ -426,12 +447,20 @@ void main() {
         expect(router.state.uri, linkedUri);
         await tester.tap(
           find.descendant(
+            of: find.byType(AccountDetailView),
+            matching: find.byType(BackButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri, tokenUri);
+        await tester.tap(
+          find.descendant(
             of: find.byType(TokenAccountDetailView),
             matching: find.byType(BackButton),
           ),
         );
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, '$parent/tokens/mint/$address');
+        expect(router.state.uri.path, holdingPath);
         if (width == 390) {
           await tester.pageBack();
           await tester.pumpAndSettle();
@@ -585,7 +614,6 @@ void main() {
           'Swap',
           'Close',
           'Transactions',
-          'Tokens',
         ]);
         await tapAction('Transactions');
         expect(router.state.uri.path, '$parent/account/$address/transactions');

@@ -9,6 +9,7 @@ import 'package:soletheia/account.dart'
     show AccountAddressAvatar, AccountListTile;
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
+import 'package:soletheia/nft.dart' show NftAccountArtwork;
 import 'package:soletheia/program.dart' show ProgramAvatar;
 import 'package:soletheia/routing/router.dart';
 import 'package:soletheia/token.dart'
@@ -21,6 +22,23 @@ import '../../support/wallet_account_test_container.dart';
 
 import '../../support/test_mint_account_reader.dart';
 import '../../support/watch_test_accounts.dart';
+
+class _Metadata implements TokenOffchainMetadataReader {
+  final requests = <TokenMetadataUri>[];
+  final image = TokenImageUri(Uri.https('example.test', '/fern.png'));
+
+  @override
+  Future<TokenOffchainMetadata> read(TokenMetadataUri uri) async {
+    requests.add(uri);
+    return TokenOffchainMetadata(
+      json: const TokenMetadataJson('{"name":"Fern"}'),
+      name: const TokenName('Fern'),
+      symbol: const TokenSymbol('LEAF'),
+      description: const TokenDescription('A woodland study.'),
+      image: image,
+    );
+  }
+}
 
 class _Reader implements AccountReader {
   final accounts = <AccountAddress, Account>{};
@@ -77,6 +95,7 @@ void main() {
     WidgetTester tester, {
     double width = 400,
     double height = 950,
+    TokenOffchainMetadataReader? metadata,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, height);
@@ -88,6 +107,7 @@ void main() {
       repository: repo,
       accountReader: (_) => reader,
       mintReader: reader.mintReader,
+      offchainReader: metadata,
     );
     await pumpWalletWidget(
       tester,
@@ -146,6 +166,207 @@ void main() {
       find.descendant(of: tile, matching: find.byType(ListTile)),
     );
     await tester.pumpAndSettle();
+  }
+
+  for (final width in [400.0, 1360.0]) {
+    testWidgets('opens a Core asset from a generic account at width $width', (
+      tester,
+    ) async {
+      final metadata = _Metadata();
+      final uri = TokenMetadataUri.tryParse('https://example.test/core.json')!;
+      final asset = MplCoreAssetAccount(
+        address: NftAssetId(missing),
+        owner: system,
+        lamports: lamports,
+        data: data,
+        name: const TokenName('Fern #9'),
+        uri: uri,
+        updateAuthority: MplCoreUpdateAuthority.collection(owner),
+        seq: MplCoreAssetSequence(BigInt.from(1234)),
+      );
+      reader.accounts[missing] = Account.data(DataAccount.mplCoreAsset(asset));
+      final container = await start(
+        tester,
+        width: width,
+        height: 1400,
+        metadata: metadata,
+      );
+      final router = container.read(routerProvider);
+      router.go('/tokens/account/${owner.toBase58()}');
+      await tester.pumpAndSettle();
+      final tile = find.widgetWithText(AccountListTile, 'Fern #9');
+      final thumb = find.descendant(
+        of: tile,
+        matching: find.byType(NftAccountArtwork),
+      );
+      expect(tester.getSize(thumb), const Size.square(36));
+      expect(tester.widget<NftAccountArtwork>(thumb).image, metadata.image);
+      expect(metadata.requests, [uri]);
+      await follow(tester, missing, 'Fern #9');
+      expect(find.byType(MplCoreAssetDetailView), findsOneWidget);
+      expect(find.text('Fern #9'), findsOneWidget);
+      expect(find.text('LEAF'), findsOneWidget);
+      expect(find.text('Metaplex Core'), findsOneWidget);
+      expect(find.text('Transactions'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Tokens'), findsNothing);
+      expect(find.text('A woodland study.'), findsOneWidget);
+      expect(findDetailText('1 SOL'), findsOneWidget);
+      expect(find.text('Update authority (collection)'), findsOneWidget);
+      expect(findDetailText('1,234'), findsOneWidget);
+      expect(find.text('Metadata URI'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MplCoreAssetDetailView),
+          matching: find.text('Send'),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester
+            .getSize(
+              find.descendant(
+                of: find.byType(NftAccountArtwork),
+                matching: find.byType(AspectRatio),
+              ),
+            )
+            .width,
+        lessThanOrEqualTo(400),
+      );
+      await follow(tester, system, 'System account');
+      expect(find.text('System account'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('keeps an unnamed immutable Core asset usable without metadata', (
+    tester,
+  ) async {
+    reader.accounts[missing] = Account.data(
+      DataAccount.mplCoreAsset(
+        MplCoreAssetAccount(
+          address: NftAssetId(missing),
+          owner: system,
+          lamports: lamports,
+          data: data,
+          name: const TokenName(''),
+          updateAuthority: const MplCoreUpdateAuthority.none(),
+        ),
+      ),
+    );
+    final container = await start(tester);
+    container.read(routerProvider).go('/tokens/account/${missing.toBase58()}');
+    await tester.pumpAndSettle();
+    expect(find.text('Metaplex Core asset'), findsOneWidget);
+    expect(find.text('None'), findsOneWidget);
+    expect(find.text('Sequence number'), findsNothing);
+    expect(find.text('Metadata URI'), findsNothing);
+    expect(find.byType(NftAccountArtwork), findsNothing);
+    expect(find.text('System account'), findsOneWidget);
+  });
+
+  for (final program in TokenProgram.values) {
+    testWidgets(
+      'shows NFT artwork on token and mint accounts for ${program.name}',
+      (tester) async {
+        final metadata = _Metadata();
+        final uri = TokenMetadataUri.tryParse(
+          'https://example.test/mint.json',
+        )!;
+        final metaplex = program == TokenProgram.original;
+        final mint = MintAccount(
+          address: parent,
+          lamports: lamports,
+          data: data,
+          program: program,
+          supply: TokenAmount(BigInt.one),
+          decimals: TokenDecimals(0),
+          isMetaplexNft: metaplex,
+          metadata: metaplex
+              ? TokenMetadata(
+                  name: const TokenName(''),
+                  symbol: const TokenSymbol('ART'),
+                  uri: uri,
+                  source: TokenMetadataSource.metaplex(
+                    address: key(12),
+                    owner: AccountAddress.fromBase58(
+                      TokenMetadataSource.metaplexProgramId,
+                    ),
+                  ),
+                )
+              : null,
+          extensions: [
+            if (!metaplex)
+              MintExtension.known(
+                MintExtensionType.tokenMetadata,
+                value: MintExtensionValue.tokenMetadata(
+                  const TokenName(''),
+                  const TokenSymbol('ART'),
+                  uri,
+                ),
+              ),
+          ],
+        );
+        reader.accounts[parent.value] = Account.data(DataAccount.mint(mint));
+        reader.accounts[missing] = Account.data(
+          DataAccount.token(
+            TokenAccount(
+              address: TokenAccountAddress(missing),
+              lamports: lamports,
+              data: data,
+              program: program,
+              mint: parent,
+              owner: system,
+              amount: TokenAmount(BigInt.one),
+              delegatedAmount: TokenAmount(BigInt.zero),
+              isAssociated: false,
+            ),
+          ),
+        );
+        final container = await start(tester, height: 1400, metadata: metadata);
+        final router = container.read(routerProvider);
+        router.go('/tokens/account/${owner.toBase58()}');
+        await tester.pumpAndSettle();
+        final avatar = find.byType(TokenAccountAvatar);
+        expect(tester.widget<TokenAccountAvatar>(avatar).owner, system);
+        expect(tester.widget<TokenAccountAvatar>(avatar).isNonFungible, isTrue);
+        expect(
+          find.descendant(
+            of: avatar,
+            matching: find.byType(AccountAddressAvatar),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<NftAccountArtwork>(find.byType(NftAccountArtwork))
+              .image,
+          metadata.image,
+        );
+        await follow(tester, missing, 'Token account');
+        expect(find.byType(TokenAccountDetailView), findsOneWidget);
+        expect(find.text('Fern'), findsNWidgets(2));
+        await follow(tester, parent.value, 'Fern');
+        expect(find.byType(MintDetailView), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Tokens'), findsNothing);
+        expect(
+          find.widgetWithText(FilledButton, 'Transactions'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(metaplex ? 'Token Metadata' : 'Token-2022'),
+          findsOneWidget,
+        );
+        expect(find.text('Supply'), findsOneWidget);
+        expect(find.text('A woodland study.'), findsOneWidget);
+        expect(
+          tester
+              .widgetList<NftAccountArtwork>(find.byType(NftAccountArtwork))
+              .any((art) => art.size == 400 && art.image == metadata.image),
+          isTrue,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('rounds only the outside corners of the multisig signer list', (
@@ -252,6 +473,7 @@ void main() {
     updates.add(null);
     await tester.pumpAndSettle();
     expect(find.text('Account not found on this cluster.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Tokens'), findsOneWidget);
     expect(findDetailText('1 SOL'), findsNothing);
   });
 
@@ -289,6 +511,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(findDetailText('0 SOL'), findsOneWidget);
     expect(findDetailText('0 lamports'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Tokens'), findsOneWidget);
     expect(findDetailText('1 SOL'), findsNothing);
   });
 
@@ -438,6 +661,7 @@ void main() {
         );
         expect(find.text('SOL balance'), findsOneWidget);
         expect(findDetailText('1 SOL'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Tokens'), findsOneWidget);
         expect(find.text('Required signatures'), findsOneWidget);
         expect(findDetailText('1 of 2'), findsOneWidget);
         expect(find.text('Signers'), findsOneWidget);
@@ -466,6 +690,8 @@ void main() {
         router.go(firstPath);
         await tester.pumpAndSettle();
         expect(find.text('SOL balance'), findsOneWidget);
+        final tokens = find.widgetWithText(FilledButton, 'Tokens');
+        expect(tokens, findsOneWidget);
         final transactions = find.widgetWithText(FilledButton, 'Transactions');
         expect(transactions, findsOneWidget);
         expect(findDetailText('3 bytes'), findsOneWidget);
@@ -477,6 +703,7 @@ void main() {
         expect(find.byType(ProgramDetailView), findsOneWidget);
         expect(findDetailText('1,000,000,000 lamports'), findsOneWidget);
         expect(transactions, findsOneWidget);
+        expect(tokens, findsNothing);
         final programPath = router.state.uri;
         await tester.tap(transactions);
         await tester.pumpAndSettle();
@@ -745,6 +972,8 @@ void main() {
       router.go('/tokens/account/${pda.toBase58()}');
       await tester.pumpAndSettle();
       expect(find.byType(MetadataAccountDetailView), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Transactions'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Tokens'), findsNothing);
       expect(mintTile, findsOneWidget);
     },
   );

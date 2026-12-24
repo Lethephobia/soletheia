@@ -11,6 +11,7 @@ abstract class AccountListTileViewState with _$AccountListTileViewState {
     required Account? account,
     required ProgramDisplayInfo? program,
     required TokenDisplayInfo? token,
+    MintAccount? mint,
     required bool isNotFound,
     required bool isRetrying,
   }) = _AccountListTileViewState;

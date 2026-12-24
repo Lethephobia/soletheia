@@ -6,6 +6,7 @@ import 'package:application/program.dart';
 import 'package:application/token.dart';
 
 import '../json_rpc_account_data.dart';
+import '../nft/mpl_core_asset_account_decoder.dart';
 import '../token/metadata_account.dart';
 import '../token/token_account_decoder.dart';
 import '../token/token_multisig_account_decoder.dart';
@@ -53,6 +54,8 @@ class AccountDecoder {
   }
 
   Future<DataAccount> _readData(JsonRpcAccountData info) async {
+    final asset = const MplCoreAssetAccountDecoder().read(info);
+    if (asset != null) return DataAccount.mplCoreAsset(asset);
     final bytes = info.data.bytes;
     final raw = MetadataAccount(info);
     for (final program in TokenProgram.values) {

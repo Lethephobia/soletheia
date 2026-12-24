@@ -1,4 +1,7 @@
 export 'nft/default_nft_transfer_resolver.dart';
+export 'nft/mpl_core_asset_account.dart';
+export 'nft/mpl_core_asset_sequence.dart';
+export 'nft/mpl_core_update_authority.dart';
 export 'nft/nft.dart';
 export 'nft/nft_asset_id.dart';
 export 'nft/nft_authority.dart';

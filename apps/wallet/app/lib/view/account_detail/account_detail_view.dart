@@ -10,6 +10,7 @@ import '../../shell/account_tokens.dart';
 import '../../token/token_detail_scaffold.dart';
 import '../metadata_account_detail.dart';
 import '../mint_detail.dart';
+import '../mpl_core_asset_detail.dart';
 import '../program_detail.dart';
 import '../token_account_detail.dart';
 import 'account_detail_body.dart';
@@ -69,6 +70,9 @@ class AccountDetailView extends ConsumerWidget {
                   AccountTokensShell.addressOf(context) == null,
               mint: state.mint,
               symbol: state.displayInfo.symbol,
+              nftName: state.mint?.isNonFungible == true
+                  ? state.displayInfo.name?.value
+                  : null,
               leading: leading,
               progress: progress,
             );
@@ -77,6 +81,15 @@ class AccountDetailView extends ConsumerWidget {
           ):
             return MetadataAccountDetailView(
               account: value,
+              leading: leading,
+              progress: progress,
+            );
+          case DataAccountVariant(
+            value: MplCoreAssetAccountVariant(:final value),
+          ):
+            return MplCoreAssetDetailView(
+              asset: value,
+              info: state.displayInfo,
               leading: leading,
               progress: progress,
             );
@@ -106,7 +119,7 @@ class AccountDetailView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AccountActions(),
+                const AccountActions(showTokens: true),
                 const SizedBox(height: 16),
                 CopyableAddress(
                   address: address,

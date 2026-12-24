@@ -4,7 +4,9 @@ part of '../router.dart';
 // collection stays mounted underneath this pushed shell, even for deep links
 // within its token or transaction details.
 @TypedGoRoute<LinkedAccountShellRoute>(
-  path: r'/:parent(.+/account/.+)/account/:addressPath([^/]+(?=/(tokens|transactions)))',
+  path:
+      r'/:parent(.+/account/.+|tokens/non-fungible/[^/]+/transactions/.+)'
+      r'/account/:addressPath([^/]+(?=/(tokens|transactions)))',
   routes: [
     _accountTokensShellRoute,
     _accountTransactionsShellRoute,

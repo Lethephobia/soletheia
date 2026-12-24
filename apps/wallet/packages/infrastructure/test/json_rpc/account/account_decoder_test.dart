@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/nft.dart';
 import 'package:application/token.dart';
 import 'package:infrastructure/rust.dart';
 import 'package:infrastructure/src/json_rpc/account/account_decoder.dart';
@@ -64,6 +65,137 @@ void main() {
       );
     },
   );
+
+  group('Metaplex Core AssetV1', () {
+    final core = NftStandard.coreProgram.toBase58();
+    final holder = AccountAddress(Uint8List(32)..first = 7);
+    final authority = AccountAddress(Uint8List(32)..last = 13);
+
+    List<int> string(String value) {
+      final bytes = utf8.encode(value);
+      final length = ByteData(4)..setUint32(0, bytes.length, Endian.little);
+      return [...length.buffer.asUint8List(), ...bytes];
+    }
+
+    test('keeps the asset owner separate from the program and preserves plugin bytes', () async {
+      final uri = 'https://example.test/${'a' * 256}.json';
+      final base = [
+        1,
+        ...holder.bytes,
+        2,
+        ...authority.bytes,
+        ...string('Iris 🌿 #17'),
+        ...string(uri),
+        1,
+        ...List.filled(8, 255),
+      ];
+      final offset = ByteData(8)..setUint64(0, base.length + 9, Endian.little);
+      final bytes = Uint8List.fromList([
+        ...base,
+        3, ...offset.buffer.asUint8List(), // PluginHeaderV1
+        4, ...List.filled(8, 0), // PluginRegistryV1 with empty registries
+      ]);
+      final result =
+          await decoder.read(info(core, bytes)) as DataAccountVariant;
+      final asset = (result.value as MplCoreAssetAccountVariant).value;
+      expect(result.address, address);
+      expect(result.owner, NftStandard.coreProgram);
+      expect(result.executable, isFalse);
+      expect(result.data.bytes, bytes);
+      expect(result.lamports, Lamports(BigInt.one));
+      expect(asset.address, NftAssetId(address));
+      expect(asset.owner, holder);
+      expect(
+        asset.updateAuthority,
+        MplCoreUpdateAuthority.collection(authority),
+      );
+      expect(asset.name, const TokenName('Iris 🌿 #17'));
+      expect(asset.uri, TokenMetadataUri.tryParse(uri));
+      expect(asset.seq, MplCoreAssetSequence(maxU64));
+    });
+
+    test(
+      'distinguishes direct and absent authority, zero and absent seq',
+      () async {
+        final direct = Uint8List.fromList([
+          1,
+          ...holder.bytes,
+          1,
+          ...authority.bytes,
+          ...string('Reed'),
+          ...string('ipfs://example/metadata.json'),
+          1,
+          ...List.filled(8, 0),
+        ]);
+        final result =
+            await decoder.read(info(core, direct)) as DataAccountVariant;
+        final asset = (result.value as MplCoreAssetAccountVariant).value;
+        expect(
+          asset.updateAuthority,
+          MplCoreUpdateAuthority.address(authority),
+        );
+        expect(asset.uri?.value.scheme, 'ipfs');
+        expect(asset.seq, MplCoreAssetSequence(BigInt.zero));
+
+        final minimal = Uint8List.fromList([
+          1,
+          ...holder.bytes,
+          0,
+          ...string(''),
+          ...string(''),
+          0,
+        ]);
+        final other =
+            await decoder.read(info(core, minimal)) as DataAccountVariant;
+        final immutable = (other.value as MplCoreAssetAccountVariant).value;
+        expect(immutable.updateAuthority, const MplCoreUpdateAuthority.none());
+        expect(immutable.name, const TokenName(''));
+        expect(immutable.uri, isNull);
+        expect(immutable.seq, isNull);
+      },
+    );
+
+    test(
+      'rejects other programs, non-asset keys and malformed Borsh data',
+      () async {
+        final prefix = [1, ...holder.bytes];
+        final fields = [0, ...string('Reed'), ...string('')];
+        final valid = Uint8List.fromList([
+          ...prefix,
+          ...fields,
+          1,
+          ...List.filled(8, 0),
+        ]);
+        expect(
+          await decoder.read(info(core, valid, executable: true)),
+          isA<ProgramAccountVariant>(),
+        );
+        final foreign = await decoder.read(
+          info(holder.toBase58(), valid),
+        ) as DataAccountVariant;
+        expect(foreign.value, isA<OtherDataAccountVariant>());
+        for (final bytes in <List<int>>[
+          for (final key in [0, 2, 3, 4, 5, 6, 255]) [key, ...valid.skip(1)],
+          for (var end = 0; end < valid.length; end++)
+            Uint8List.sublistView(valid, 0, end),
+          [...prefix, 3, ...authority.bytes, ...string('A'), ...string(''), 0],
+          [...prefix, 0, 255, 255, 255, 255],
+          [...prefix, 0, 1, 0, 0, 0, 255, ...string(''), 0],
+          [...prefix, ...fields, 2],
+        ]) {
+          final account = await decoder.read(
+            info(core, Uint8List.fromList(bytes)),
+          ) as DataAccountVariant;
+          expect(
+            account.value,
+            isA<OtherDataAccountVariant>(),
+            reason: 'bytes: $bytes',
+          );
+          expect(account.data.bytes, bytes);
+        }
+      },
+    );
+  });
 
   for (final program in TokenProgram.values) {
     test('decodes registered multisig signers for ${program.name}', () async {

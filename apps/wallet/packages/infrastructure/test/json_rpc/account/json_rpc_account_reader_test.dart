@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/nft.dart';
 import 'package:application/program.dart';
 import 'package:application/token.dart';
 import 'package:infrastructure/json_rpc.dart';
@@ -42,6 +43,47 @@ void main() {
       webSocketClient: rpc,
     );
   });
+
+  test(
+    'watches Core asset ownership in a mixed batch without extra lookups',
+    () async {
+      final core = NftStandard.coreProgram.toBase58();
+      List<int> asset(AccountAddress owner) => [
+        1, ...owner.bytes,
+        0, // No update authority.
+        4, 0, 0, 0, ...utf8.encode('Reed'),
+        0, 0, 0, 0, // Empty URI.
+        1, 2, 1, 0, 0, 0, 0, 0, 0, // Some(258).
+      ];
+      rpc.setAccount(key, core, asset(authority));
+      rpc.setAccount(data.toBase58(), core, [5, ...asset(authority).skip(1)]);
+      final iterator = StreamIterator(reader.watchMany({program, data}));
+      addTearDown(iterator.cancel);
+      expect(await iterator.moveNext(), isTrue);
+      final account = iterator.current[program]! as DataAccountVariant;
+      final decoded = (account.value as MplCoreAssetAccountVariant).value;
+      expect(decoded.owner, authority);
+      expect(decoded.seq?.value, BigInt.from(258));
+      expect(
+        (iterator.current[data]! as DataAccountVariant).value,
+        isA<OtherDataAccountVariant>(),
+      );
+      expect(rpc.requests.single.method, 'getMultipleAccounts');
+      expect(
+        rpc.requests.single.params.first,
+        unorderedEquals([key, data.toBase58()]),
+      );
+      expect(rpc.subscriptions, {key, data.toBase58()});
+
+      rpc.setAccount(key, core, asset(data));
+      rpc.notify(key, 100);
+      expect(await iterator.moveNext(), isTrue);
+      final updated = iterator.current[program]! as DataAccountVariant;
+      expect((updated.value as MplCoreAssetAccountVariant).value.owner, data);
+      expect(rpc.requests, hasLength(2));
+      expect(rpc.requests.last.params.first, [key]);
+    },
+  );
 
   test(
     'watches creation, authority revocation, loader change, and removal',

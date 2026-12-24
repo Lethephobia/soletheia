@@ -1,3 +1,4 @@
+export 'nft/nft_account_artwork.dart';
 export 'nft/nft_artwork.dart';
 export 'nft/nft_avatar.dart';
 export 'nft/nft_collection_sliver.dart';
