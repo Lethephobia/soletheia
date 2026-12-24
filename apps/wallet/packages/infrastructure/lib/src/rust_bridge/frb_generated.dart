@@ -36,6 +36,7 @@ import 'application/mnemonic/mnemonic_parser_error.dart';
 import 'application/mnemonic/mnemonic_passphrase.dart';
 import 'application/mnemonic/mnemonic_word_count.dart';
 import 'application/mnemonic/mnemonic_wordlist.dart';
+import 'application/nft/nft_asset_id.dart';
 import 'application/storage/keypair_store_error.dart';
 import 'application/storage/keypair_store_load_error.dart';
 import 'application/storage/mnemonic_id.dart';
@@ -1647,6 +1648,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  NftAssetId dco_decode_box_autoadd_nft_asset_id(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_nft_asset_id(raw);
+  }
+
+  @protected
   SignableTransaction dco_decode_box_autoadd_signable_transaction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_signable_transaction(raw);
@@ -1797,6 +1804,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           authority: dco_decode_box_autoadd_account_address(raw[4]),
           amount: dco_decode_box_autoadd_token_amount(raw[5]),
           decimals: dco_decode_box_autoadd_token_decimals(raw[6]),
+        );
+      case 6:
+        return InstructionDraft_MplCoreTransferV1(
+          asset: dco_decode_box_autoadd_nft_asset_id(raw[1]),
+          collection: dco_decode_opt_box_autoadd_account_address(raw[2]),
+          payer: dco_decode_box_autoadd_account_address(raw[3]),
+          authority: dco_decode_box_autoadd_account_address(raw[4]),
+          newOwner: dco_decode_box_autoadd_account_address(raw[5]),
         );
       default:
         throw Exception("unreachable");
@@ -2244,6 +2259,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MnemonicWordlist dco_decode_mnemonic_wordlist(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MnemonicWordlist.values[raw as int];
+  }
+
+  @protected
+  NftAssetId dco_decode_nft_asset_id(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return NftAssetId(
+      value: dco_decode_account_address(arr[0]),
+    );
   }
 
   @protected
@@ -2904,6 +2930,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  NftAssetId sse_decode_box_autoadd_nft_asset_id(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_nft_asset_id(deserializer));
+  }
+
+  @protected
   SignableTransaction sse_decode_box_autoadd_signable_transaction(
     SseDeserializer deserializer,
   ) {
@@ -3110,6 +3142,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           authority: var_authority,
           amount: var_amount,
           decimals: var_decimals,
+        );
+      case 6:
+        var var_asset = sse_decode_box_autoadd_nft_asset_id(deserializer);
+        var var_collection = sse_decode_opt_box_autoadd_account_address(
+          deserializer,
+        );
+        var var_payer = sse_decode_box_autoadd_account_address(deserializer);
+        var var_authority = sse_decode_box_autoadd_account_address(
+          deserializer,
+        );
+        var var_newOwner = sse_decode_box_autoadd_account_address(deserializer);
+        return InstructionDraft_MplCoreTransferV1(
+          asset: var_asset,
+          collection: var_collection,
+          payer: var_payer,
+          authority: var_authority,
+          newOwner: var_newOwner,
         );
       default:
         throw UnimplementedError('');
@@ -3667,6 +3716,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return MnemonicWordlist.values[inner];
+  }
+
+  @protected
+  NftAssetId sse_decode_nft_asset_id(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_value = sse_decode_account_address(deserializer);
+    return NftAssetId(value: var_value);
   }
 
   @protected
@@ -4409,6 +4465,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_nft_asset_id(
+    NftAssetId self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_nft_asset_id(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_signable_transaction(
     SignableTransaction self,
     SseSerializer serializer,
@@ -4602,6 +4667,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_account_address(authority, serializer);
         sse_encode_box_autoadd_token_amount(amount, serializer);
         sse_encode_box_autoadd_token_decimals(decimals, serializer);
+      case InstructionDraft_MplCoreTransferV1(
+        asset: final asset,
+        collection: final collection,
+        payer: final payer,
+        authority: final authority,
+        newOwner: final newOwner,
+      ):
+        sse_encode_i_32(6, serializer);
+        sse_encode_box_autoadd_nft_asset_id(asset, serializer);
+        sse_encode_opt_box_autoadd_account_address(collection, serializer);
+        sse_encode_box_autoadd_account_address(payer, serializer);
+        sse_encode_box_autoadd_account_address(authority, serializer);
+        sse_encode_box_autoadd_account_address(newOwner, serializer);
     }
   }
 
@@ -5098,6 +5176,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_nft_asset_id(NftAssetId self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_account_address(self.value, serializer);
   }
 
   @protected

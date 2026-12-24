@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../../application/account/account_address.dart';
+import '../../application/nft/nft_asset_id.dart';
 import '../../application/token/lamports.dart';
 import '../../application/token/mint_account_address.dart';
 import '../../application/token/token_account_address.dart';

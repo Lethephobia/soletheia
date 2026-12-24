@@ -1,6 +1,7 @@
 use super::TransactionMemo;
 use crate::application::{
     account::AccountAddress,
+    nft::NftAssetId,
     token::{
         Lamports, MintAccountAddress, TokenAccountAddress, TokenAmount, TokenDecimals, TokenProgram,
     },
@@ -44,5 +45,12 @@ pub enum InstructionDraft {
         authority: AccountAddress,
         amount: TokenAmount,
         decimals: TokenDecimals,
+    },
+    MplCoreTransferV1 {
+        asset: NftAssetId,
+        collection: Option<AccountAddress>,
+        payer: AccountAddress,
+        authority: AccountAddress,
+        new_owner: AccountAddress,
     },
 }

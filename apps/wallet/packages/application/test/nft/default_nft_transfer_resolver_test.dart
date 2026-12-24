@@ -76,7 +76,7 @@ void main() {
     expect(result.canSend, isTrue);
     expect(
       result,
-      NftTransferResolution.resolved(
+      NftTransferResolution.transferChecked(
         source: source,
         decimals: TokenDecimals(0),
       ),
@@ -98,7 +98,7 @@ void main() {
       );
       expect(
         resolver.resolve(asset, owner: owner),
-        NftTransferResolution.resolved(
+        NftTransferResolution.transferChecked(
           source: original,
           decimals: TokenDecimals(0),
         ),
@@ -162,9 +162,151 @@ void main() {
     );
   });
 
+  final core = nft.copyWith(
+    standard: const NftStandard.core(),
+    interface: NftInterface.mplCoreAsset,
+  );
+
+  test('resolves a standalone Core asset with the owner as authority', () {
+    final delegated = core.copyWith(
+      ownership: NftOwnership(owner: owner, delegate: other, delegated: true),
+    );
+    final result = resolver.resolve(delegated, owner: owner);
+    expect(result.canSend, isTrue);
+    expect(
+      result,
+      NftTransferResolution.transferV1(
+        asset: core.id,
+        authority: owner,
+      ),
+    );
+    expect(
+      resolver.resolve(delegated, owner: other),
+      const NftTransferResolution.unavailable(
+        NftTransferUnavailableReason.notOwned,
+      ),
+    );
+  });
+
+  test('uses the collection key without requiring display metadata', () {
+    final asset = core.copyWith(
+      grouping: [
+        NftGrouping(groupKey: NftGroupKey.group, groupValue: owner),
+        NftGrouping(groupKey: NftGroupKey.collection, groupValue: other),
+      ],
+    );
+    expect(
+      resolver.resolve(asset, owner: owner),
+      NftTransferResolution.transferV1(
+        asset: core.id,
+        collection: other,
+        authority: owner,
+      ),
+    );
+  });
+
+  test('never treats a malformed collection member as a standalone asset', () {
+    for (final grouping in [
+      [const NftGrouping(groupKey: NftGroupKey.collection)],
+      [
+        NftGrouping(
+          groupKey: NftGroupKey.collection,
+          groupValue: other,
+          verified: false,
+        ),
+      ],
+      [
+        NftGrouping(groupKey: NftGroupKey.collection, groupValue: other),
+        NftGrouping(groupKey: NftGroupKey.collection, groupValue: owner),
+      ],
+    ]) {
+      expectUnavailable(
+        core.copyWith(grouping: grouping),
+        NftTransferUnavailableReason.invalidSource,
+      );
+    }
+  });
+
+  test('honors Core ownership restrictions and excludes compressed assets', () {
+    expectUnavailable(
+      core.copyWith(burnt: true),
+      NftTransferUnavailableReason.burnt,
+    );
+    expectUnavailable(
+      core.copyWith(ownership: NftOwnership(owner: owner, frozen: true)),
+      NftTransferUnavailableReason.frozen,
+    );
+    expectUnavailable(
+      core.copyWith(
+        ownership: NftOwnership(owner: owner, nonTransferable: true),
+      ),
+      NftTransferUnavailableReason.nonTransferable,
+    );
+    expectUnavailable(
+      core.copyWith(
+        standard: const NftStandard.core(
+          compression: NftCompression(compressed: true),
+        ),
+      ),
+      NftTransferUnavailableReason.unsupportedStandard,
+    );
+  });
+
+  test('checks Core freeze delegates even if the ownership flag is absent', () {
+    for (final plugins in [
+      {
+        'FreezeDelegate': {'frozen': true},
+      },
+      {
+        'permanent_freeze_delegate': {
+          'data': {'frozen': true},
+        },
+      },
+    ]) {
+      expectUnavailable(
+        core.copyWith(
+          standard: NftStandard.core(plugins: NftProperties(plugins)),
+        ),
+        NftTransferUnavailableReason.frozen,
+      );
+    }
+    final thawed = core.copyWith(
+      standard: NftStandard.core(
+        plugins: NftProperties({
+          'freezeDelegate': {
+            'data': {'frozen': false},
+          },
+          'Royalties': {'basis_points': 100},
+        }),
+      ),
+    );
+    expect(
+      resolver.resolve(thawed, owner: owner),
+      isA<NftTransferV1Resolution>(),
+    );
+  });
+
+  test('excludes unsupported Core plugins and incomplete freeze data', () {
+    final unknown = NftProperties({'type': 'Unknown'});
+    for (final standard in [
+      NftStandard.core(unknownPlugins: [unknown]),
+      NftStandard.core(unknownExternalPlugins: [unknown]),
+      NftStandard.core(
+        externalPlugins: [
+          NftProperties({'type': 'Oracle'}),
+        ],
+      ),
+      NftStandard.core(plugins: NftProperties({'FreezeDelegate': {}})),
+    ]) {
+      expectUnavailable(
+        core.copyWith(standard: standard),
+        NftTransferUnavailableReason.unsupportedExtension,
+      );
+    }
+  });
+
   test('never falls back to TransferChecked for other standards', () {
     for (final asset in [
-      nft.copyWith(standard: const NftStandard.core()),
       nft.copyWith(
         standard: NftStandard.bubblegum(
           tree: other,

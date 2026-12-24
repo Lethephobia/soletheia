@@ -1088,6 +1088,26 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
                     );
                 return crate::application::transaction::instruction_draft::InstructionDraft::BurnChecked{token_program: var_tokenProgram, account: var_account, mint: var_mint, authority: var_authority, amount: var_amount, decimals: var_decimals};
             }
+            6 => {
+                let mut var_asset =
+                    <crate::application::nft::nft_asset_id::NftAssetId>::sse_decode(deserializer);
+                let mut var_collection = <Option<
+                    crate::application::account::account_address::AccountAddress,
+                >>::sse_decode(deserializer);
+                let mut var_payer =
+                    <crate::application::account::account_address::AccountAddress>::sse_decode(
+                        deserializer,
+                    );
+                let mut var_authority =
+                    <crate::application::account::account_address::AccountAddress>::sse_decode(
+                        deserializer,
+                    );
+                let mut var_newOwner =
+                    <crate::application::account::account_address::AccountAddress>::sse_decode(
+                        deserializer,
+                    );
+                return crate::application::transaction::instruction_draft::InstructionDraft::MplCoreTransferV1{asset: var_asset, collection: var_collection, payer: var_payer, authority: var_authority, new_owner: var_newOwner};
+            }
             _ => {
                 unimplemented!("");
             }
@@ -1601,6 +1621,17 @@ impl SseDecode for crate::application::mnemonic::mnemonic_wordlist::MnemonicWord
 9 => crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Portuguese,
             _ => unreachable!("Invalid variant for MnemonicWordlist: {}", inner),
         };
+    }
+}
+
+impl SseDecode for crate::application::nft::nft_asset_id::NftAssetId {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_value =
+            <crate::application::account::account_address::AccountAddress>::sse_decode(
+                deserializer,
+            );
+        return crate::application::nft::nft_asset_id::NftAssetId { value: var_value };
     }
 }
 
@@ -2312,6 +2343,12 @@ mint.into_into_dart().into_dart(),
 authority.into_into_dart().into_dart(),
 amount.into_into_dart().into_dart(),
 decimals.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::instruction_draft::InstructionDraft::MplCoreTransferV1{asset,collection,payer,authority,new_owner} => { [6.into_dart(),
+asset.into_into_dart().into_dart(),
+collection.into_into_dart().into_dart(),
+payer.into_into_dart().into_dart(),
+authority.into_into_dart().into_dart(),
+new_owner.into_into_dart().into_dart()].into_dart() }
  _ => { unimplemented!(""); }}
     }
 }
@@ -2937,6 +2974,23 @@ impl
     > for crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist
 {
     fn into_into_dart(self) -> crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::application::nft::nft_asset_id::NftAssetId {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.value.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::application::nft::nft_asset_id::NftAssetId
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::application::nft::nft_asset_id::NftAssetId>
+    for crate::application::nft::nft_asset_id::NftAssetId
+{
+    fn into_into_dart(self) -> crate::application::nft::nft_asset_id::NftAssetId {
         self
     }
 }
@@ -3612,6 +3666,12 @@ crate::application::transaction::instruction_draft::InstructionDraft::BurnChecke
 <crate::application::token::token_amount::TokenAmount>::sse_encode(amount, serializer);
 <crate::application::token::token_decimals::TokenDecimals>::sse_encode(decimals, serializer);
  }
+crate::application::transaction::instruction_draft::InstructionDraft::MplCoreTransferV1{asset,collection,payer,authority,new_owner} => { <i32>::sse_encode(6, serializer); <crate::application::nft::nft_asset_id::NftAssetId>::sse_encode(asset, serializer);
+<Option<crate::application::account::account_address::AccountAddress>>::sse_encode(collection, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(payer, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(authority, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(new_owner, serializer);
+ }
  _ => { unimplemented!(""); }}
     }
 }
@@ -4012,6 +4072,15 @@ crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Spanish => { 
 crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Czech => { 8 }
 crate::application::mnemonic::mnemonic_wordlist::MnemonicWordlist::Portuguese => { 9 }
  _ => { unimplemented!(""); }}, serializer);
+    }
+}
+
+impl SseEncode for crate::application::nft::nft_asset_id::NftAssetId {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::application::account::account_address::AccountAddress>::sse_encode(
+            self.value, serializer,
+        );
     }
 }
 

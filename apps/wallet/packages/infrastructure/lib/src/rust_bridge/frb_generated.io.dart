@@ -36,6 +36,7 @@ import 'application/mnemonic/mnemonic_parser_error.dart';
 import 'application/mnemonic/mnemonic_passphrase.dart';
 import 'application/mnemonic/mnemonic_word_count.dart';
 import 'application/mnemonic/mnemonic_wordlist.dart';
+import 'application/nft/nft_asset_id.dart';
 import 'application/storage/keypair_store_error.dart';
 import 'application/storage/keypair_store_load_error.dart';
 import 'application/storage/mnemonic_id.dart';
@@ -258,6 +259,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_mnemonic_wallet_account_key_writer_error(dynamic raw);
 
   @protected
+  NftAssetId dco_decode_box_autoadd_nft_asset_id(dynamic raw);
+
+  @protected
   SignableTransaction dco_decode_box_autoadd_signable_transaction(dynamic raw);
 
   @protected
@@ -411,6 +415,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicWordlist dco_decode_mnemonic_wordlist(dynamic raw);
+
+  @protected
+  NftAssetId dco_decode_nft_asset_id(dynamic raw);
 
   @protected
   AccountAddress? dco_decode_opt_box_autoadd_account_address(dynamic raw);
@@ -675,6 +682,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  NftAssetId sse_decode_box_autoadd_nft_asset_id(SseDeserializer deserializer);
+
+  @protected
   SignableTransaction sse_decode_box_autoadd_signable_transaction(
     SseDeserializer deserializer,
   );
@@ -886,6 +896,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MnemonicWordlist sse_decode_mnemonic_wordlist(SseDeserializer deserializer);
+
+  @protected
+  NftAssetId sse_decode_nft_asset_id(SseDeserializer deserializer);
 
   @protected
   AccountAddress? sse_decode_opt_box_autoadd_account_address(
@@ -1205,6 +1218,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_nft_asset_id(
+    NftAssetId self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_signable_transaction(
     SignableTransaction self,
     SseSerializer serializer,
@@ -1461,6 +1480,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     MnemonicWordlist self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_nft_asset_id(NftAssetId self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_account_address(

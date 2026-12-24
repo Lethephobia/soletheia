@@ -37,6 +37,7 @@ sealed class NftStandard with _$NftStandard {
   }) = Token2022NftStandard;
 
   const factory NftStandard.core({
+    NftCompression? compression,
     NftCoreInfo? mplCoreInfo,
     NftProperties? plugins,
     @Default([]) List<NftProperties> externalPlugins,

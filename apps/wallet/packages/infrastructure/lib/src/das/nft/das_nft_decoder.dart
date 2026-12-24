@@ -111,6 +111,7 @@ class DasNftDecoder {
 
   static NftStandard _core(Map<String, Object?> item) {
     return NftStandard.core(
+      compression: _decodeObject(item['compression'], _compression),
       mplCoreInfo: _decodeObject(item['mpl_core_info'], (info) {
         return NftCoreInfo(
           numMinted: _count(info['num_minted'], NftCollectionSize.new),

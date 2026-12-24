@@ -12,7 +12,7 @@ abstract class NftSendViewState with _$NftSendViewState {
 
   const factory NftSendViewState({
     required Nft nft,
-    required ResolvedNftTransfer transfer,
+    required NftTransferCheckedResolution transfer,
     required String destination,
     TransferCheckedInstructionDraft? original,
     AsyncValue<TransferCheckedDestination?>? resolution,

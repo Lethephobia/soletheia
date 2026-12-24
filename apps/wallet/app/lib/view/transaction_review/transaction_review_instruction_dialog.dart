@@ -51,6 +51,38 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
     final String program;
     final List<Widget> fields;
     switch (instruction) {
+      case MplCoreTransferV1InstructionDraft(
+        :final asset,
+        :final collection,
+        :final payer,
+        :final authority,
+        :final newOwner,
+      ):
+        title = l10n.transactionCreationMplCoreTransferV1;
+        program = l10n.transactionCreationMplCoreProgram;
+        fields = [
+          TransactionReviewAddress(
+            label: l10n.transactionReviewAsset,
+            address: asset.value,
+          ),
+          if (collection != null)
+            TransactionReviewAddress(
+              label: l10n.transactionReviewCollection,
+              address: collection,
+            ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewPayer,
+            address: payer,
+          ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewAuthority,
+            address: authority,
+          ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewNewOwner,
+            address: newOwner,
+          ),
+        ];
       case MemoInstructionDraft(:final memo):
         title = l10n.transactionCreationMemo;
         program = l10n.transactionCreationMemoProgram;

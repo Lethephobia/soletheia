@@ -557,6 +557,45 @@ void main() {
     },
   );
 
+  test(
+    'keeps Core collection and compression data for transfer resolution',
+    () async {
+      final service = reader(
+        (page) => result(page, [
+          {
+            ...item(2, 'MplCoreAsset'),
+            'grouping': [
+              {
+                'group_key': 'collection',
+                'group_value': address(20).toBase58(),
+              },
+            ],
+          },
+          {
+            ...item(3, 'MplCoreAsset'),
+            'compression': {'compressed': true},
+          },
+        ]),
+      );
+      final assets = await service.watchByOwner(owner).first;
+      const resolver = DefaultNftTransferResolver();
+      expect(
+        resolver.resolve(assets.first, owner: owner),
+        NftTransferResolution.transferV1(
+          asset: NftAssetId(address(2)),
+          collection: address(20),
+          authority: owner,
+        ),
+      );
+      expect(
+        resolver.resolve(assets.last, owner: owner),
+        const NftTransferResolution.unavailable(
+          NftTransferUnavailableReason.unsupportedStandard,
+        ),
+      );
+    },
+  );
+
   test('keeps the collection address independently of its name', () async {
     final service = reader(
       (page) {
@@ -748,7 +787,7 @@ void main() {
       const NftStandard.tokenMetadata(
         tokenStandard: TokenMetadataNftKind.programmableNonFungible,
       ),
-      const NftStandard.core(),
+      const NftStandard.core(compression: NftCompression(compressed: false)),
       NftStandard.bubblegum(
         tree: address(20),
         leafId: const NftLeafId(0),
@@ -1121,7 +1160,10 @@ void main() {
       });
       time.flushMicrotasks();
       final indexedOnly = events.single as List<Nft>;
-      expect(indexedOnly.single.standard, const NftStandard.core());
+      expect(
+        indexedOnly.single.standard,
+        const NftStandard.core(compression: NftCompression(compressed: false)),
+      );
 
       mints.streams.single.add({mint.address: mint});
       time.flushMicrotasks();

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/nft.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,33 @@ void main() {
     account: token,
     destination: payer,
     owner: other,
+  );
+
+  test(
+    'a Core transfer preserves Max SOL and instruction order without ATA costs',
+    () {
+      final core = InstructionDraft.mplCoreTransferV1(
+        asset: NftAssetId(mint.value),
+        payer: payer,
+        authority: payer,
+        newOwner: other,
+      );
+      final send = max(payer, destination);
+      for (final instructions in [
+        [core, send],
+        [send, core],
+      ]) {
+        final resolved = resolver.resolve(
+          draft(instructions),
+          balances: {payer: lamports(100)},
+          fee: lamports(5),
+        );
+        expect(resolved.instructions, [
+          for (final item in instructions)
+            if (item == core) core else transfer(payer, destination, 95),
+        ]);
+      }
+    },
   );
 
   test('credits only the close destination and only after execution', () {

@@ -7,6 +7,7 @@ import '../token/token_account.dart';
 import '../token/token_decimals.dart';
 import '../token/token_program.dart';
 import 'nft.dart';
+import 'nft_group_key.dart';
 import 'nft_interface.dart';
 import 'nft_standard.dart';
 import 'nft_transfer_resolution.dart';
@@ -38,10 +39,23 @@ final class DefaultNftTransferResolver implements NftTransferResolver {
       );
     }
 
+    if (nft.ownership.frozen == true) {
+      return const NftTransferResolution.unavailable(
+        NftTransferUnavailableReason.frozen,
+      );
+    }
+    if (nft.ownership.nonTransferable == true) {
+      return const NftTransferResolution.unavailable(
+        NftTransferUnavailableReason.nonTransferable,
+      );
+    }
+
     final TokenAccount source;
     final MintAccount? mint;
     switch (nft.standard) {
-      case CoreNftStandard() || BubblegumNftStandard():
+      case final CoreNftStandard core:
+        return _resolveCore(nft, core);
+      case BubblegumNftStandard():
         return unsupported;
       case TokenMetadataNftStandard(
         :final tokenStandard,
@@ -77,13 +91,12 @@ final class DefaultNftTransferResolver implements NftTransferResolver {
         source.mint.isNative) {
       return invalid;
     }
-    if (nft.ownership.frozen == true || source.frozen) {
+    if (source.frozen) {
       return const NftTransferResolution.unavailable(
         NftTransferUnavailableReason.frozen,
       );
     }
-    if (nft.ownership.nonTransferable == true ||
-        mint?.extensionOf(MintExtensionType.nonTransferable) != null) {
+    if (mint?.extensionOf(MintExtensionType.nonTransferable) != null) {
       return const NftTransferResolution.unavailable(
         NftTransferUnavailableReason.nonTransferable,
       );
@@ -103,9 +116,66 @@ final class DefaultNftTransferResolver implements NftTransferResolver {
       final reason = _restriction(mint);
       if (reason != null) return NftTransferResolution.unavailable(reason);
     }
-    return NftTransferResolution.resolved(
+    return NftTransferResolution.transferChecked(
       source: source,
       decimals: mint?.decimals ?? TokenDecimals(0),
+    );
+  }
+
+  NftTransferResolution _resolveCore(Nft nft, CoreNftStandard core) {
+    if (core.compression?.compressed == true ||
+        (nft.interface != null && nft.interface != NftInterface.mplCoreAsset)) {
+      return const NftTransferResolution.unavailable(
+        NftTransferUnavailableReason.unsupportedStandard,
+      );
+    }
+
+    // External validation can require additional accounts not in TransferV1.
+    const unsupported = NftTransferResolution.unavailable(
+      NftTransferUnavailableReason.unsupportedExtension,
+    );
+    if (core.unknownPlugins.isNotEmpty ||
+        core.unknownExternalPlugins.isNotEmpty ||
+        core.externalPlugins.isNotEmpty) {
+      return unsupported;
+    }
+    if (core.plugins case final plugins?) {
+      for (final entry in plugins.value.entries) {
+        final key = entry.key.replaceAll('_', '').toLowerCase();
+        if (key != 'freezedelegate' && key != 'permanentfreezedelegate') {
+          continue;
+        }
+        switch (entry.value) {
+          case {'frozen': true} || {'data': {'frozen': true}}:
+            return const NftTransferResolution.unavailable(
+              NftTransferUnavailableReason.frozen,
+            );
+          case {'frozen': false} || {'data': {'frozen': false}}:
+            continue;
+          default:
+            return unsupported;
+        }
+      }
+    }
+
+    // A collection is mandatory for a member, even without display metadata.
+    AccountAddress? collection;
+    for (final group in nft.grouping) {
+      if (group.groupKey != NftGroupKey.collection) continue;
+      final address = group.groupValue;
+      if (address == null ||
+          group.verified == false ||
+          (collection != null && collection != address)) {
+        return const NftTransferResolution.unavailable(
+          NftTransferUnavailableReason.invalidSource,
+        );
+      }
+      collection = address;
+    }
+    return NftTransferResolution.transferV1(
+      asset: nft.id,
+      collection: collection,
+      authority: nft.owner,
     );
   }
 

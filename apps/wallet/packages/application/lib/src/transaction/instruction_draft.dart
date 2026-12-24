@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../account/account_address.dart';
+import '../nft/nft_asset_id.dart';
 import '../token/mint_account_address.dart';
 import '../token/token_account_address.dart';
 import '../token/token_amount.dart';
@@ -63,4 +64,13 @@ sealed class InstructionDraft with _$InstructionDraft {
     required AccountAddress destination,
     required AccountAddress owner,
   }) = CloseAccountInstructionDraft;
+
+  /// Transfers an uncompressed Metaplex Core asset to a new owner.
+  const factory InstructionDraft.mplCoreTransferV1({
+    required NftAssetId asset,
+    AccountAddress? collection,
+    required AccountAddress payer,
+    required AccountAddress authority,
+    required AccountAddress newOwner,
+  }) = MplCoreTransferV1InstructionDraft;
 }

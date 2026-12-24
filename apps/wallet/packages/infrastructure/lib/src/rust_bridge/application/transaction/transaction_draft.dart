@@ -6,6 +6,7 @@
 import '../../frb_generated.dart';
 import '../../lib.dart';
 import '../account/account_address.dart';
+import '../nft/nft_asset_id.dart';
 import '../token/lamports.dart';
 import '../token/mint_account_address.dart';
 import '../token/token_account_address.dart';

@@ -222,6 +222,14 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           ),
         };
         subtitle = addresses(firstAddress, secondAddress, associatedAddress);
+      case MplCoreTransferV1InstructionDraft(:final asset, :final newOwner):
+        title = l10n.transactionCreationMplCoreTransferV1;
+        program = l10n.transactionCreationMplCoreProgram;
+        amount = null;
+        subtitle = addresses(
+          InstructionAddressLabel(address: asset.value),
+          InstructionAddressLabel(address: newOwner),
+        );
       case MemoInstructionDraft(:final memo):
         title = l10n.transactionCreationMemo;
         program = l10n.transactionCreationMemoProgram;
@@ -303,7 +311,8 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
                   .push<void>(context);
             }
           },
-          BurnCheckedInstructionDraft() => () {
+          BurnCheckedInstructionDraft() ||
+          MplCoreTransferV1InstructionDraft() => () {
             final owners = ref.read(draftTokenOwnersViewModelProvider);
             showDialog<void>(
               context: context,

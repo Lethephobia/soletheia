@@ -4,6 +4,7 @@ import 'package:application/transaction.dart';
 
 import '../../rust_bridge/api/transaction/build_transaction.dart' as rust;
 import '../../rust_bridge/application/account/account_address.dart' as rust;
+import '../../rust_bridge/application/nft/nft_asset_id.dart' as rust;
 import '../../rust_bridge/application/token/lamports.dart' as rust;
 import '../../rust_bridge/application/token/mint_account_address.dart' as rust;
 import '../../rust_bridge/application/token/token_account_address.dart' as rust;
@@ -128,6 +129,29 @@ final class RustTransactionBuilder implements TransactionBuilder {
             value: rust.U8Array32(destination.bytes),
           ),
           amount: rust.Lamports(value: lamports.value),
+        );
+
+      case MplCoreTransferV1InstructionDraft(
+        :final asset,
+        :final collection,
+        :final payer,
+        :final authority,
+        :final newOwner,
+      ):
+        return rust.InstructionDraft.mplCoreTransferV1(
+          asset: rust.NftAssetId(
+            value: rust.AccountAddress(
+              value: rust.U8Array32(asset.value.bytes),
+            ),
+          ),
+          collection: collection == null
+              ? null
+              : rust.AccountAddress(value: rust.U8Array32(collection.bytes)),
+          payer: rust.AccountAddress(value: rust.U8Array32(payer.bytes)),
+          authority: rust.AccountAddress(
+            value: rust.U8Array32(authority.bytes),
+          ),
+          newOwner: rust.AccountAddress(value: rust.U8Array32(newOwner.bytes)),
         );
 
       case TransferCheckedInstructionDraft(

@@ -8,9 +8,9 @@ use crate::application::{
 };
 use solana_address::Address;
 use solana_hash::Hash;
-use solana_instruction::Instruction;
+use solana_instruction::{AccountMeta, Instruction};
 use solana_message::{v1, VersionedMessage};
-use solana_system_interface::instruction::transfer;
+use solana_system_interface::{instruction::transfer, program as system_program};
 use solana_transaction::versioned::VersionedTransaction;
 use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
 use spl_memo_interface::{instruction::build_memo, v3 as memo_program};
@@ -54,6 +54,34 @@ impl SolanaTransactionBuilder {
                 &Address::from(*destination.value()),
                 amount.value(),
             )),
+            InstructionDraft::MplCoreTransferV1 {
+                asset,
+                collection,
+                payer,
+                authority,
+                new_owner,
+            } => {
+                const PROGRAM_ID: Address =
+                    Address::from_str_const("CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d");
+                // Kinobi uses the program ID for absent optional accounts, including logWrapper.
+                let collection = collection
+                    .map(|address| Address::from(*address.value()))
+                    .unwrap_or(PROGRAM_ID);
+                Ok(Instruction {
+                    program_id: PROGRAM_ID,
+                    accounts: vec![
+                        AccountMeta::new(Address::from(*asset.value().value()), false),
+                        AccountMeta::new_readonly(collection, false),
+                        AccountMeta::new(Address::from(*payer.value()), true),
+                        AccountMeta::new_readonly(Address::from(*authority.value()), true),
+                        AccountMeta::new_readonly(Address::from(*new_owner.value()), false),
+                        AccountMeta::new_readonly(system_program::ID, false),
+                        AccountMeta::new_readonly(PROGRAM_ID, false),
+                    ],
+                    // MPL Core TransferV1 discriminator and Borsh None for compression_proof.
+                    data: vec![14, 0],
+                })
+            }
             InstructionDraft::TransferChecked {
                 token_program,
                 source,
@@ -195,15 +223,99 @@ impl TransactionBuilder for SolanaTransactionBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::application::nft::NftAssetId;
     use crate::application::token::{
         Lamports, MintAccountAddress, TokenAccountAddress, TokenAmount, TokenDecimals,
     };
     use crate::application::transaction::{ComputeUnits, TransactionByteSize, TransactionMemo};
-    use solana_system_interface::{instruction::SystemInstruction, program as system_program};
+    use solana_system_interface::instruction::SystemInstruction;
     use spl_associated_token_account_interface::{
         address::get_associated_token_address_with_program_id, program as associated_token_program,
     };
     use spl_token_interface::instruction::TokenInstruction;
+
+    #[test]
+    fn matches_mpl_core_transfer_v1_with_and_without_a_collection() {
+        // Reference: mpl-core 0.12.1 TransferV1, system_program set and no log_wrapper.
+        let program = Address::from_str_const("CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d");
+        for collection in [None, Some(AccountAddress::new([2; 32]))] {
+            let instruction =
+                SolanaTransactionBuilder::instruction(&InstructionDraft::MplCoreTransferV1 {
+                    asset: NftAssetId::new(AccountAddress::new([1; 32])),
+                    collection,
+                    payer: AccountAddress::new([3; 32]),
+                    authority: AccountAddress::new([4; 32]),
+                    new_owner: AccountAddress::new([5; 32]),
+                })
+                .unwrap();
+            assert_eq!(instruction.program_id, program);
+            assert_eq!(instruction.data, [14, 0]);
+            let group = if collection.is_some() {
+                [2; 32]
+            } else {
+                program.to_bytes()
+            };
+            assert_eq!(
+                instruction
+                    .accounts
+                    .iter()
+                    .map(|meta| (meta.pubkey.to_bytes(), meta.is_signer, meta.is_writable))
+                    .collect::<Vec<_>>(),
+                [
+                    ([1; 32], false, true),
+                    (group, false, false),
+                    ([3; 32], true, true),
+                    ([4; 32], true, false),
+                    ([5; 32], false, false),
+                    ([0; 32], false, false),
+                    (program.to_bytes(), false, false),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn compiles_core_transfer_with_a_single_payer_and_owner_signature() {
+        let owner = AccountAddress::new([3; 32]);
+        let draft = TransactionDraft {
+            fee_payer: owner,
+            instructions: vec![
+                InstructionDraft::Memo {
+                    memo: TransactionMemo {
+                        value: "Gift".to_string(),
+                    },
+                },
+                InstructionDraft::MplCoreTransferV1 {
+                    asset: NftAssetId::new(AccountAddress::new([1; 32])),
+                    collection: None,
+                    payer: owner,
+                    authority: owner,
+                    new_owner: AccountAddress::new([5; 32]),
+                },
+            ],
+        };
+        let built = SolanaTransactionBuilder
+            .build(
+                &draft,
+                Blockhash::new([9; 32]),
+                TransactionConfig::for_simulation(),
+            )
+            .unwrap();
+        let transaction: VersionedTransaction =
+            wincode::deserialize(built.transaction.value()).unwrap();
+        let VersionedMessage::V1(message) = transaction.message else {
+            panic!("expected a v1 transaction");
+        };
+        assert_eq!(transaction.signatures.len(), 1);
+        assert_eq!(message.instructions.len(), 2);
+        let transfer = &message.instructions[1];
+        assert_eq!(transfer.data, [14, 0]);
+        assert_eq!(transfer.accounts.len(), 7);
+        assert_eq!(transfer.accounts[1], transfer.program_id_index);
+        assert_eq!(transfer.accounts[2], 0);
+        assert_eq!(transfer.accounts[3], 0);
+        assert_eq!(transfer.accounts[6], transfer.program_id_index);
+    }
 
     #[test]
     fn burns_checked_amounts_with_the_owner_for_both_programs() {

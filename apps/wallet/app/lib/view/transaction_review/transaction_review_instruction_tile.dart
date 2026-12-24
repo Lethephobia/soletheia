@@ -221,6 +221,14 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
           ),
         };
         subtitle = addresses(firstAddress, secondAddress, associatedAddress);
+      case MplCoreTransferV1InstructionDraft(:final asset, :final newOwner):
+        title = l10n.transactionCreationMplCoreTransferV1;
+        program = l10n.transactionCreationMplCoreProgram;
+        amount = null;
+        subtitle = addresses(
+          InstructionAddressLabel(address: asset.value),
+          InstructionAddressLabel(address: newOwner),
+        );
       case MemoInstructionDraft(:final memo):
         title = l10n.transactionCreationMemo;
         program = l10n.transactionCreationMemoProgram;

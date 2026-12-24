@@ -2,6 +2,7 @@ pub mod account;
 pub mod json;
 pub mod keypair;
 pub mod mnemonic;
+pub mod nft;
 pub mod storage;
 pub mod token;
 pub mod transaction;

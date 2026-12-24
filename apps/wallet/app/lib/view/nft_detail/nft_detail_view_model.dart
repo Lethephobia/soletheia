@@ -10,7 +10,12 @@ import '../token_list/nft_list_view_model.dart';
 part 'nft_detail_view_model.g.dart';
 
 @riverpod
-({Nft? nft, ResolvedNftTransfer? transfer, bool isLoading, bool isRefreshing})
+({
+  Nft? nft,
+  NftTransferCheckedResolution? transfer,
+  bool isLoading,
+  bool isRefreshing,
+})
 nftDetailViewModel(
   Ref ref,
   String assetId, {
@@ -50,7 +55,7 @@ nftDetailViewModel(
                 ? metadata.attributes
                 : nft.attributes,
           ),
-    transfer: resolution is ResolvedNftTransfer ? resolution : null,
+    transfer: resolution is NftTransferCheckedResolution ? resolution : null,
     isLoading: assets == null,
     isRefreshing: state.hasError && assets != null,
   );

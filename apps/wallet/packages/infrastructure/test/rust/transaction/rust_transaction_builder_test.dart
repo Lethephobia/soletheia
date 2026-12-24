@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:application/account.dart';
+import 'package:application/nft.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:infrastructure/rust.dart';
@@ -54,6 +55,69 @@ void main() {
       config: config ?? resolver.forSimulation(draft.config),
     );
   }
+
+  test(
+    'bridges Core TransferV1 accounts and optional collection in IDL order',
+    () async {
+      final asset = NftAssetId(source.value);
+      final authority = destination.value;
+      final program = NftStandard.coreProgram;
+      for (final collection in [null, mint.value]) {
+        final built = await build([
+          InstructionDraft.mplCoreTransferV1(
+            asset: asset,
+            collection: collection,
+            payer: payer,
+            authority: authority,
+            newOwner: solDestination,
+          ),
+        ]);
+        final keys = built.accountKeys;
+        expect(
+          built.accounts
+              .where((account) => account.signer)
+              .map((a) => a.pubkey),
+          unorderedEquals([payer, authority]),
+        );
+        expect(
+          built.accounts
+              .where((account) => account.writable)
+              .map((a) => a.pubkey),
+          unorderedEquals([payer, asset.value]),
+        );
+        expect(
+          keys,
+          unorderedEquals([
+            payer,
+            authority,
+            asset.value,
+            ?collection,
+            solDestination,
+            program,
+            SystemAccount.programId,
+          ]),
+        );
+        final bytes = built.transaction.bytes;
+        expect(bytes[40], 1);
+        final headers = 42 + 32 * keys.length + 8;
+        expect(bytes.sublist(headers, bytes.length - 2 * 64), [
+          keys.indexOf(program),
+          7,
+          2,
+          0,
+          keys.indexOf(asset.value),
+          keys.indexOf(collection ?? program),
+          keys.indexOf(payer),
+          keys.indexOf(authority),
+          keys.indexOf(solDestination),
+          keys.indexOf(SystemAccount.programId),
+          keys.indexOf(program),
+          14,
+          0,
+        ]);
+      }
+    },
+  );
 
   test('builds a UTF-8 memo after a transfer without another signer', () async {
     const text = '  支払い 🧾\n#123  ';
