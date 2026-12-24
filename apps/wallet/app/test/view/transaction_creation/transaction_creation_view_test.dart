@@ -820,6 +820,202 @@ void main() {
     );
 
     testWidgets(
+      'Add Burn checked validates, edits and respects prior burns at $width',
+      (tester) async {
+        final token = holding(10, TokenProgram.token2022, 2);
+        final source = token.accounts.first.copyWith(closeAuthority: second);
+        final frozen = token.accounts.last.copyWith(frozen: true);
+        final holdings = _Holdings([
+          token.copyWith(accounts: [source, frozen]),
+        ]);
+        addTearDown(holdings.changes.close);
+        final chain = _ReviewAccounts(holdings.holdings);
+        await openHistory(
+          tester,
+          width,
+          holdings: holdings,
+          accounts: chain,
+          mintReader: chain.mintReader,
+        );
+        await tester.tap(find.byTooltip('Create transaction'));
+        await tester.pumpAndSettle();
+        Future<void> openBurn() async {
+          await tester.tap(find.text('Add instruction'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Burn checked').hitTestable().last);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byType(DropdownMenuFormField<TokenAccountAddress>),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(frozen.address.value.toBase58()), findsNothing);
+          await tester.tap(
+            find.text(source.address.value.toBase58()).hitTestable().last,
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await openBurn();
+        expect(find.text('Burning tokens is irreversible.'), findsOneWidget);
+        for (final input in ['0', '20000.01', '1.001']) {
+          await tester.enterText(find.byType(TextFormField).last, input);
+          await tester.tap(find.text('Add'));
+          await tester.pumpAndSettle();
+          expect(
+            find.textContaining('Enter a positive amount'),
+            findsOneWidget,
+          );
+        }
+        await tester.tap(find.text('Max'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        List<InstructionDraft> instructions() => container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions;
+        final burn = InstructionDraft.burnChecked(
+          tokenProgram: source.program,
+          account: source.address,
+          mint: source.mint,
+          authority: first,
+          amount: source.amount,
+          decimals: token.mintAccount.decimals,
+        ) as BurnCheckedInstructionDraft;
+        expect(instructions(), [burn]);
+        await tester.tap(find.widgetWithText(ListTile, 'Burn checked'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).last, '1.25');
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await openBurn();
+        await tester.tap(find.text('Max'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(instructions(), [
+          burn.copyWith(amount: TokenAmount(BigInt.from(125))),
+          burn.copyWith(amount: TokenAmount(BigInt.from(1999875))),
+        ]);
+      },
+    );
+
+    for (final fixed in [true, false]) {
+      testWidgets(
+        'Burn from ${fixed ? "token account" : "holding"} starts a draft only on save at $width',
+        (tester) async {
+          final token = exampleToken();
+          final source = fixed ? token.accounts.first : token.accounts.last;
+          final holdings = _Holdings([
+            token,
+            holding(20, TokenProgram.token2022, 3),
+          ]);
+          addTearDown(holdings.changes.close);
+          final chain = _ReviewAccounts(holdings.holdings);
+          await openTokens(
+            tester,
+            width,
+            holdings: holdings,
+            accounts: chain,
+            mintReader: chain.mintReader,
+          );
+          final router = container.read(routerProvider);
+          final mint = source.mint.value.toBase58();
+          router.go(
+            fixed
+                ? '/tokens/account/${source.address.value.toBase58()}'
+                : TokenHoldingDetailRoute(mint: mint).location,
+          );
+          await tester.pumpAndSettle();
+          final page = find.byType(
+            fixed ? TokenAccountDetailView : TokenHoldingDetailView,
+          );
+          final button = find.descendant(
+            of: page,
+            matching: find.widgetWithText(FilledButton, 'Burn'),
+          );
+          if (button.evaluate().isEmpty) {
+            await tester.tap(
+              find.descendant(
+                of: page,
+                matching: find.byIcon(Icons.more_horiz),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.widgetWithText(
+                width < 600 ? ListTile : MenuItemButton,
+                'Burn',
+              ),
+            );
+          } else {
+            await tester.tap(button);
+          }
+          await tester.pumpAndSettle();
+          expect(
+            find.byType(TransactionCreationView, skipOffstage: false),
+            findsNothing,
+          );
+          final field = find.byType(DropdownMenuFormField<TokenAccountAddress>);
+          if (fixed) {
+            expect(field, findsNothing);
+            final account = find.widgetWithText(
+              TransactionWalletAddress,
+              'Account',
+            );
+            expect(
+              tester.widget<TransactionWalletAddress>(account).address,
+              source.address.value,
+            );
+            expect(
+              find.descendant(
+                of: account,
+                matching: find.byType(TokenAccountAvatar),
+              ),
+              findsOneWidget,
+            );
+            expectFixedAddress(tester, 'Authority');
+          } else {
+            final dropdown = tester.widget<DropdownMenu<TokenAccountAddress>>(
+              find.descendant(
+                of: field,
+                matching: find.byType(DropdownMenu<TokenAccountAddress>),
+              ),
+            );
+            expect(dropdown.initialSelection, source.address);
+            expect(
+              dropdown.dropdownMenuEntries.map((entry) => entry.value),
+              unorderedEquals(token.accounts.map((account) => account.address)),
+            );
+          }
+          expect(find.textContaining('Available: 20,000 EX'), findsOneWidget);
+          await tester.enterText(find.byType(TextFormField).last, '3.21');
+          await tester.tap(find.text('Add'));
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/transactions/create');
+          expect(
+            container
+                .read(transactionCreationViewModelProvider)
+                .requireValue!
+                .instructions,
+            [
+              InstructionDraft.burnChecked(
+                tokenProgram: source.program,
+                account: source.address,
+                mint: source.mint,
+                authority: first,
+                amount: TokenAmount(BigInt.from(321)),
+                decimals: token.mintAccount.decimals,
+              ),
+            ],
+          );
+          expect(signer.requests, isEmpty);
+          expect(sender.transactions, isEmpty);
+        },
+      );
+    }
+
+    testWidgets(
       'Close can burn the remaining tokens and requires approval at $width',
       (tester) async {
         final token = exampleToken();
@@ -879,6 +1075,11 @@ void main() {
         ]);
         final tile = find.widgetWithText(ListTile, 'Burn checked');
         expectInstructionAvatars(tester, tile, [source.address.value]);
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextFormField, '20000'), findsOneWidget);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ListTile, 'Close account'));
         await tester.pumpAndSettle();
         expect(find.text('Remaining tokens'), findsNothing);
@@ -6237,6 +6438,7 @@ void main() {
         for (final (heading, label) in [
           ('System Program', 'Transfer SOL'),
           ('Token Program / Token-2022', 'Transfer checked'),
+          ('Token Program / Token-2022', 'Burn checked'),
           ('Token Program / Token-2022', 'Close account'),
           ('Associated Token Program', 'Create idempotent'),
           ('Memo Program', 'Memo'),
@@ -6272,6 +6474,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add instruction'));
       await tester.pumpAndSettle();
+      if (width < 600) {
+        await tester.drag(find.byType(BottomSheet), const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(find.text('Memo'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Memo'));

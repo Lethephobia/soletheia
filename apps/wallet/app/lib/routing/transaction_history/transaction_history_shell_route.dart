@@ -40,6 +40,9 @@ const _transactionHistoryShellRoute =
                 TypedGoRoute<TransferCheckedInstructionEditRoute>(
                   path: 'transfer-checked',
                 ),
+                TypedGoRoute<BurnCheckedInstructionEditRoute>(
+                  path: 'burn-checked',
+                ),
                 TypedGoRoute<CloseAccountInstructionEditRoute>(
                   path: 'close-account',
                 ),

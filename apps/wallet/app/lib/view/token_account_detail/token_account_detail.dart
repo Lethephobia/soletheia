@@ -38,6 +38,10 @@ class TokenAccountDetail extends StatelessWidget {
             account: account,
             isOwned: isOwned,
             isCloseAuthority: isCloseAuthority,
+            canBurn:
+                mint?.isNonFungible == false &&
+                account.amount.value > BigInt.zero &&
+                account.canBurn(mint),
             canClose:
                 account.canCloseWithCurrentAmount ||
                 account.canTransferBeforeClose(mint) ||

@@ -612,6 +612,7 @@ void main() {
           'Receive',
           'Send',
           'Swap',
+          if (amount != '0') 'Burn',
           'Close',
           'Transactions',
         ]);
@@ -1418,7 +1419,23 @@ void main() {
           );
           await tester.pageBack();
           await tester.pumpAndSettle();
-          await tester.tap(action('Swap'));
+          if (action('Swap').evaluate().isEmpty) {
+            await tester.tap(
+              find.descendant(
+                of: find.byType(TokenHoldingDetailView),
+                matching: find.byIcon(Icons.more_horiz),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.widgetWithText(
+                width < 600 ? ListTile : MenuItemButton,
+                'Swap',
+              ),
+            );
+          } else {
+            await tester.tap(action('Swap'));
+          }
           await tester.pumpAndSettle();
           expect(find.text('Preview: swap USDC'), findsOneWidget);
           expect(router.state.uri.path, path);

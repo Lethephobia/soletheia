@@ -29,6 +29,12 @@ class TokenHoldingDetail extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final mint = token.mintAccount;
+    final canBurn =
+        !mint.isNonFungible &&
+        token.accounts.any(
+          (account) =>
+              account.amount.value > BigInt.zero && account.canBurn(mint),
+        );
     final receiveAccount = token.accounts.firstOrNull;
     final symbol = info.symbol?.value.trim() ?? '';
     return SliverMainAxisGroup(
@@ -50,6 +56,11 @@ class TokenHoldingDetail extends StatelessWidget {
                             tokenAccount: receiveAccount.address.value
                                 .toBase58(),
                           ).goRelative(context),
+                    onBurn: canBurn
+                        ? () => TokenBurnRoute(
+                            mint: mint.address.value.toBase58(),
+                          ).push<void>(context)
+                        : null,
                     onSend: () => TokenSendRoute(
                       mint: mint.address.value.toBase58(),
                     ).push<void>(context),

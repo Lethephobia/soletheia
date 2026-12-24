@@ -9,11 +9,13 @@ class TokenBalanceActions extends StatelessWidget {
     required this.asset,
     required this.onSend,
     required this.onReceive,
+    this.onBurn,
   });
 
   final String asset;
   final VoidCallback onSend;
   final VoidCallback? onReceive;
+  final VoidCallback? onBurn;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,12 @@ class TokenBalanceActions extends StatelessWidget {
           icon: Icons.swap_horiz,
           label: l10n.tokenSwap,
         ),
+        if (onBurn != null)
+          (
+            onPressed: onBurn,
+            icon: Icons.local_fire_department_outlined,
+            label: l10n.tokenBurn,
+          ),
       ],
     );
   }

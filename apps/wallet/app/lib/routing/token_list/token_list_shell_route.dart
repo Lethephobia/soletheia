@@ -41,6 +41,7 @@ const _tokenListShellRoute = TypedShellRoute<TokenListShellRoute>(
         _receiveRoute,
         TypedGoRoute<ScanRoute>(path: 'scan'),
         TypedGoRoute<TokenSendRoute>(path: 'send'),
+        TypedGoRoute<TokenBurnRoute>(path: 'burn/:mint'),
         TypedGoRoute<TokenAccountCloseRoute>(path: 'close-account'),
         _clusterSwitchRoute,
         _settingsShellRoute,

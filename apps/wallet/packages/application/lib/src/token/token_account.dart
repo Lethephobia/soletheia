@@ -42,12 +42,10 @@ sealed class TokenAccount extends AccountPayload with _$TokenAccount {
     return isNative != null || amount.value == BigInt.zero;
   }
 
-  /// The wallet uses the same signer to empty and close the account.
-  bool _canSpendBeforeClose(MintAccount mintAccount) {
+  bool _canSpend(MintAccount mintAccount) {
     final pausable = mintAccount.extensionOf(MintExtensionType.pausable);
     return !frozen &&
         isNative == null &&
-        effectiveCloseAuthority == owner &&
         mintAccount.address == mint &&
         mintAccount.program == program &&
         switch (pausable?.value) {
@@ -58,12 +56,17 @@ sealed class TokenAccount extends AccountPayload with _$TokenAccount {
 
   bool canTransferBeforeClose(MintAccount? mintAccount) {
     return mintAccount != null &&
-        _canSpendBeforeClose(mintAccount) &&
+        effectiveCloseAuthority == owner &&
+        _canSpend(mintAccount) &&
         mintAccount.extensionOf(MintExtensionType.nonTransferable) == null;
   }
 
   bool canBurnBeforeClose(MintAccount? mintAccount) {
-    if (mintAccount == null || !_canSpendBeforeClose(mintAccount)) return false;
+    return effectiveCloseAuthority == owner && canBurn(mintAccount);
+  }
+
+  bool canBurn(MintAccount? mintAccount) {
+    if (mintAccount == null || !_canSpend(mintAccount)) return false;
     final permission = mintAccount.extensionOf(
       MintExtensionType.permissionedBurn,
     );

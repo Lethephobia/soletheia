@@ -62,6 +62,67 @@ void main() {
 
   for (final program in TokenProgram.values) {
     test(
+      'tracks spendable amounts in instruction order for ${program.name}',
+      () {
+        final token = TokenAccount(
+          address: TokenAccountAddress(address(4)),
+          program: program,
+          mint: MintAccountAddress(address(5)),
+          owner: feePayer,
+          amount: TokenAmount(BigInt.from(100)),
+          lamports: Lamports(BigInt.zero),
+          data: AccountData(Uint8List(0)),
+          delegatedAmount: TokenAmount(BigInt.zero),
+          isAssociated: true,
+        );
+        final other = TokenAccountAddress(address(6));
+        final incoming = InstructionDraft.transferChecked(
+          tokenProgram: program,
+          mint: token.mint,
+          source: other,
+          destination: token.address,
+          authority: feePayer,
+          amount: TokenAmount(BigInt.from(50)),
+          decimals: TokenDecimals(2),
+        );
+        final outgoing = InstructionDraft.transferChecked(
+          tokenProgram: program,
+          mint: token.mint,
+          source: token.address,
+          destination: other,
+          authority: feePayer,
+          amount: TokenAmount(BigInt.from(10)),
+          decimals: TokenDecimals(2),
+        );
+        final burn = InstructionDraft.burnChecked(
+          tokenProgram: program,
+          mint: token.mint,
+          account: token.address,
+          authority: feePayer,
+          amount: TokenAmount(BigInt.from(120)),
+          decimals: TokenDecimals(2),
+        );
+        final close = InstructionDraft.closeAccount(
+          tokenProgram: program,
+          account: token.address,
+          destination: feePayer,
+          owner: feePayer,
+        );
+        TokenAmount? remaining(List<InstructionDraft> instructions) =>
+            TransactionDraft(
+              feePayer: feePayer,
+              instructions: instructions,
+            ).remainingTokenAmount(token);
+        expect(
+          remaining([incoming, outgoing, burn]),
+          TokenAmount(BigInt.from(20)),
+        );
+        expect(remaining([burn, incoming]), isNull);
+        expect(remaining([close]), isNull);
+      },
+    );
+
+    test(
       'preserves ATA creation before a checked transfer for ${program.name}',
       () {
         final mint = MintAccountAddress(address(4));

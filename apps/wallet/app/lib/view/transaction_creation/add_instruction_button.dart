@@ -37,6 +37,13 @@ class AddInstructionButton extends StatelessWidget {
               },
             ),
             (
+              label: l10n.transactionCreationBurnChecked,
+              icon: Icons.local_fire_department_outlined,
+              onPressed: () {
+                const BurnCheckedInstructionEditRoute().push<void>(context);
+              },
+            ),
+            (
               label: l10n.transactionCreationCloseAccount,
               icon: Icons.close,
               onPressed: () {

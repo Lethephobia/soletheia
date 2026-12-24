@@ -16,7 +16,7 @@ abstract class CloseAccountInstructionEditViewState
   const factory CloseAccountInstructionEditViewState({
     required AccountAddress owner,
     required AsyncValue<List<TokenAccount>> accounts,
-    required List<InstructionDraft> preceding,
+    required TransactionDraft preceding,
     required TokenAccountAddress? initialAccount,
     required TokenAccountAddress? account,
     required String initialDestination,
@@ -51,26 +51,7 @@ abstract class CloseAccountInstructionEditViewState
     final token = selected;
     if (token == null) return null;
     if (token.isNative != null) return TokenAmount(BigInt.zero);
-    var remaining = token.amount.value;
-    for (final instruction in preceding) {
-      if (instruction is BurnCheckedInstructionDraft &&
-          instruction.account == token.address &&
-          instruction.mint == token.mint &&
-          instruction.tokenProgram == token.program) {
-        remaining -= instruction.amount.value;
-      }
-      if (instruction is TransferCheckedInstructionDraft &&
-          instruction.mint == token.mint &&
-          instruction.tokenProgram == token.program) {
-        if (instruction.source == token.address) {
-          remaining -= instruction.amount.value;
-        }
-        if (instruction.destination == token.address) {
-          remaining += instruction.amount.value;
-        }
-      }
-    }
-    return remaining.isNegative ? null : TokenAmount(remaining);
+    return preceding.remainingTokenAmount(token);
   }
 
   bool get hasRemainingTokens {

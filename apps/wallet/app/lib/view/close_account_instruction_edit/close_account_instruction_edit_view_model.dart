@@ -99,7 +99,7 @@ class CloseAccountInstructionEditViewModel
         owner: owner,
         planned: planned.read().value ?? const {},
         accounts: eligible(subscription.read()),
-        preceding: preceding,
+        preceding: draft.copyWith(instructions: preceding),
         initialAccount: account,
         account: account,
         initialDestination: destination,

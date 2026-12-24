@@ -1,0 +1,1 @@
+export 'burn_checked_instruction_edit/burn_checked_instruction_edit_view.dart';

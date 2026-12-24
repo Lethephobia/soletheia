@@ -13,6 +13,7 @@ class TokenAccountActions extends StatelessWidget {
     required this.account,
     required this.isOwned,
     required this.isCloseAuthority,
+    required this.canBurn,
     required this.canClose,
     required this.symbol,
   });
@@ -20,6 +21,7 @@ class TokenAccountActions extends StatelessWidget {
   final TokenAccount account;
   final bool isOwned;
   final bool isCloseAuthority;
+  final bool canBurn;
   final bool canClose;
   final TokenSymbol? symbol;
 
@@ -64,6 +66,15 @@ class TokenAccountActions extends StatelessWidget {
             label: l10n.tokenSwap,
           ),
         ],
+        if (isOwned && canBurn)
+          (
+            onPressed: () => TokenBurnRoute(
+              mint: mint,
+              account: address,
+            ).push<void>(context),
+            icon: Icons.local_fire_department_outlined,
+            label: l10n.tokenBurn,
+          ),
         if (isCloseAuthority)
           (
             onPressed: canClose

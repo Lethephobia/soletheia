@@ -34,6 +34,28 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
     _save([instruction], index);
   }
 
+  void saveBurnChecked({
+    required TokenAccount account,
+    required TokenAmount amount,
+    required TokenDecimals decimals,
+    int? index,
+  }) {
+    ref
+        .read(draftTokenOwnersViewModelProvider.notifier)
+        .record(source: account);
+    save(
+      InstructionDraft.burnChecked(
+        tokenProgram: account.program,
+        account: account.address,
+        mint: account.mint,
+        authority: account.owner,
+        amount: amount,
+        decimals: decimals,
+      ),
+      index: index,
+    );
+  }
+
   void saveCloseAccount({
     required TokenAccount account,
     required CloseAccountInstructionDraft close,

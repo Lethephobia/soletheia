@@ -17,7 +17,6 @@ import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_address_label.dart';
 import '../../transaction/mpl_core_transfer_v1_asset_view_model.dart';
 import '../../transaction/transfer_checked_mint_view_model.dart';
-import '../transaction_review/transaction_review_instruction_dialog.dart';
 import 'draft_nfts_view_model.dart';
 import 'draft_token_owners_view_model.dart';
 import 'transaction_creation_view_model.dart';
@@ -322,15 +321,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
                 .push<void>(context);
           },
           BurnCheckedInstructionDraft() => () {
-            final owners = ref.read(draftTokenOwnersViewModelProvider);
-            showDialog<void>(
-              context: context,
-              builder: (context) => TransactionReviewInstructionDialog(
-                index: null,
-                instruction: instruction,
-                tokenOwners: owners,
-              ),
-            );
+            BurnCheckedInstructionEditRoute(index: index).push<void>(context);
           },
           CloseAccountInstructionDraft() => () {
             CloseAccountInstructionEditRoute(index: index).push<void>(context);

@@ -36,15 +36,22 @@ void main() {
     expect(token.canBurnBeforeClose(restricted), isTrue);
   });
 
+  test('a separate close authority does not prevent standalone burns', () {
+    final account = token.copyWith(closeAuthority: mint.address.value);
+    expect(account.canBurn(mint), isTrue);
+    expect(account.canBurnBeforeClose(mint), isFalse);
+    expect(account.canTransferBeforeClose(mint), isFalse);
+  });
+
   test('only offers a standard burn when the owner can perform it', () {
     expect(token.canBurnBeforeClose(mint), isTrue);
     for (final candidate in [
       token.copyWith(frozen: true),
       token.copyWith(isNative: Lamports(BigInt.one)),
-      token.copyWith(closeAuthority: mint.address.value),
       token.copyWith(program: TokenProgram.original),
       token.copyWith(mint: MintAccountAddress(owner)),
     ]) {
+      expect(candidate.canBurn(mint), isFalse);
       expect(candidate.canBurnBeforeClose(mint), isFalse);
     }
     expect(token.canBurnBeforeClose(null), isFalse);

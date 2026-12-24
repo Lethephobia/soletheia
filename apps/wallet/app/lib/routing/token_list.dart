@@ -3,6 +3,7 @@ export 'router.dart'
         AccountDetailRoute,
         LinkedAccountDetailRoute,
         TokenAccountCloseRoute,
+        TokenBurnRoute,
         TokenListShellRoute,
         TokenListRoute,
         NftDetailRoute,
