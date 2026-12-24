@@ -1,3 +1,4 @@
+export 'nft/default_nft_transfer_resolver.dart';
 export 'nft/nft.dart';
 export 'nft/nft_asset_id.dart';
 export 'nft/nft_authority.dart';
@@ -45,6 +46,9 @@ export 'nft/nft_spl20_ticker.dart';
 export 'nft/nft_standard.dart';
 export 'nft/nft_supply.dart';
 export 'nft/nft_token_info.dart';
+export 'nft/nft_transfer_resolution.dart';
+export 'nft/nft_transfer_resolver.dart';
+export 'nft/nft_transfer_unavailable_reason.dart';
 export 'nft/nft_use_count.dart';
 export 'nft/nft_use_method.dart';
 export 'nft/nft_uses.dart';
