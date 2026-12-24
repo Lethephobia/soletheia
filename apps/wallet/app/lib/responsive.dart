@@ -3,6 +3,7 @@ export 'responsive/detail_pane_content.dart';
 export 'responsive/detail_pane_placeholder.dart';
 export 'responsive/detail_progress_indicator.dart';
 export 'responsive/detail_selection_area.dart';
+export 'responsive/detail_value_text.dart';
 export 'responsive/list_detail_layout.dart';
 export 'responsive/list_detail_panes.dart';
 export 'responsive/list_pane.dart';

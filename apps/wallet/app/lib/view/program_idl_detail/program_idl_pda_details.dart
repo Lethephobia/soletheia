@@ -6,6 +6,7 @@ import 'package:application/program.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 
 class ProgramIdlPdaDetails extends StatelessWidget {
@@ -47,13 +48,13 @@ class ProgramIdlPdaDetails extends StatelessWidget {
       children: [
         if (definition case final pda?) ...[
           TokenFieldLabel(l10n.programIdlPdaSeeds),
-          Text('[${pda.seeds.map(_seed).join(', ')}]', style: style),
+          DetailValueText('[${pda.seeds.map(_seed).join(', ')}]', style: style),
         ] else
-          Text(_reference(), style: style),
+          DetailValueText(_reference(), style: style),
         if (program != null) ...[
           const SizedBox(height: _gap),
           TokenFieldLabel(l10n.programIdlPdaProgram),
-          Text(program, style: style),
+          DetailValueText(program, style: style),
         ],
       ],
     );

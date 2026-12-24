@@ -101,7 +101,7 @@ class TransactionDetail extends StatelessWidget {
       if (detail != null)
         TokenDetailField(
           label: l10n.transactionDetailSizeAndLimit,
-          value: Text(
+          value: DetailValueText.numbers(
             l10n.transactionDetailSizeAndLimitValue(
               detail.serializedSize.value,
               detail.version.sizeLimit.value,
@@ -113,7 +113,7 @@ class TransactionDetail extends StatelessWidget {
           label: limit == null
               ? l10n.transactionDetailComputeUnitsConsumed
               : l10n.transactionDetailComputeUnitsConsumedAndLimit,
-          value: Text(
+          value: DetailValueText.numbers(
             limit == null
                 ? l10n.transactionComputeAmount(formatUnits(consumed.value))
                 : l10n.transactionDetailComputeUnitsConsumedAndLimitValue(
@@ -125,26 +125,30 @@ class TransactionDetail extends StatelessWidget {
       else if (limit != null)
         TokenDetailField(
           label: l10n.transactionDetailComputeUnitLimit,
-          value: Text(
+          value: DetailValueText.numbers(
             l10n.transactionComputeAmount(formatUnits(limit.value)),
           ),
         ),
       if (meta?.costUnits case final cost?)
         TokenDetailField(
           label: l10n.transactionDetailCostUnits,
-          value: Text(
+          value: DetailValueText.numbers(
             l10n.transactionComputeAmount(formatUnits(cost.value)),
           ),
         ),
       if (config?.loadedAccountsDataSizeLimit case final bytes?)
         TokenDetailField(
           label: l10n.transactionDetailLoadedAccountsDataSizeLimit,
-          value: Text(l10n.transactionResourceBytes(bytes.value)),
+          value: DetailValueText.numbers(
+            l10n.transactionResourceBytes(bytes.value),
+          ),
         ),
       if (detail?.heapSize case final bytes?)
         TokenDetailField(
           label: l10n.transactionDetailHeapSize,
-          value: Text(l10n.transactionResourceBytes(bytes.value)),
+          value: DetailValueText.numbers(
+            l10n.transactionResourceBytes(bytes.value),
+          ),
         ),
     ];
     final children = <Widget>[
@@ -192,9 +196,9 @@ class TransactionDetail extends StatelessWidget {
               value: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SolAmountLabel(lamports: meta.fee),
+                  SolAmountLabel(selectable: true, lamports: meta.fee),
                   if (priorityFee != null)
-                    Text(
+                    DetailValueText.numbers(
                       l10n.transactionDetailPriorityFeeSupporting(
                         l10n.tokenLamports(formatUnits(priorityFee.value)),
                       ),
@@ -206,7 +210,7 @@ class TransactionDetail extends StatelessWidget {
           else if (priorityFee != null)
             TokenDetailField(
               label: l10n.transactionDetailPriorityFee,
-              value: SolAmountLabel(lamports: priorityFee),
+              value: SolAmountLabel(selectable: true, lamports: priorityFee),
             ),
           if (memos.isNotEmpty)
             TokenDetailField(
@@ -214,7 +218,9 @@ class TransactionDetail extends StatelessWidget {
               value: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,
-                children: [for (final memo in memos) Text(memo.value)],
+                children: [
+                  for (final memo in memos) DetailValueText(memo.value),
+                ],
               ),
             ),
         ],

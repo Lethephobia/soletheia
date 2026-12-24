@@ -14,32 +14,38 @@ class TransactionExecutionErrorField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.error,
+    );
     return TokenDetailField(
       label: l10n.transactionDetailExecutionError,
       value: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            switch (error) {
-              NamedTransactionExecutionError(:final kind) => kind,
-              InstructionExecutionError(
-                :final instructionIndex,
-                :final kind,
-                :final customCode,
-              ) =>
+          switch (error) {
+            NamedTransactionExecutionError(:final kind) => DetailValueText(
+              kind,
+              style: style,
+            ),
+            InstructionExecutionError(
+              :final instructionIndex,
+              :final kind,
+              :final customCode,
+            ) =>
+              DetailValueText.parts(
                 l10n.transactionDetailInstructionError(
                   instructionIndex.value,
                   customCode == null
                       ? kind
-                      : l10n.transactionDetailCustomErrorCode(
-                          customCode.value,
-                        ),
+                      : l10n.transactionDetailCustomErrorCode(customCode.value),
                 ),
-            },
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
+                values: [
+                  instructionIndex.value.toString(),
+                  customCode?.value.toString() ?? kind,
+                ],
+                style: style,
+              ),
+          },
           if (error.detailsJson case final json?)
             DetailSelectionArea(child: Text(json)),
         ],

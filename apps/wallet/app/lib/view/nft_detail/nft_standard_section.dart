@@ -43,14 +43,14 @@ class NftStandardSection extends StatelessWidget {
             ),
             TokenDetailField(
               label: l10n.nftLeafId,
-              value: Text(leafId.value.toString()),
+              value: DetailValueText(leafId.value.toString()),
             ),
           ],
           TokenMetadataNftStandard(:final supply) => [
             if (supply?.editionNumber case final edition?)
               TokenDetailField(
                 label: l10n.nftDetailEditionNumber,
-                value: Text(
+                value: DetailValueText(
                   formatDecimal(edition.value.toString(), l10n.localeName),
                 ),
               ),
@@ -62,14 +62,14 @@ class NftStandardSection extends StatelessWidget {
             if (supply?.printCurrentSupply case final current?)
               TokenDetailField(
                 label: l10n.nftDetailPrintSupply,
-                value: Text(
+                value: DetailValueText(
                   formatDecimal(current.value.toString(), l10n.localeName),
                 ),
               ),
             if (supply?.printMaxSupply case final maximum?)
               TokenDetailField(
                 label: l10n.nftDetailMaxPrintSupply,
-                value: Text(
+                value: DetailValueText(
                   formatDecimal(maximum.value.toString(), l10n.localeName),
                 ),
               ),
@@ -83,14 +83,14 @@ class NftStandardSection extends StatelessWidget {
               if (mplCoreInfo?.numMinted case final minted?)
                 TokenDetailField(
                   label: l10n.nftDetailCoreNumMinted,
-                  value: Text(
+                  value: DetailValueText(
                     formatDecimal(minted.value.toString(), l10n.localeName),
                   ),
                 ),
               if (mplCoreInfo?.currentSize case final size?)
                 TokenDetailField(
                   label: l10n.nftDetailCoreCurrentSize,
-                  value: Text(
+                  value: DetailValueText(
                     formatDecimal(size.value.toString(), l10n.localeName),
                   ),
                 ),

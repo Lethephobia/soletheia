@@ -55,7 +55,7 @@ class TransactionInstructionFields extends StatelessWidget {
       TransactionLogsButton(signature: signature, position: item.position),
       TokenDetailSection(
         children: [
-          if (description.isNotEmpty) Text(description),
+          if (description.isNotEmpty) DetailValueText(description),
           TokenDetailField(
             label: l10n.transactionInstructionProgram,
             value: AccountListTile(
@@ -77,7 +77,7 @@ class TransactionInstructionFields extends StatelessWidget {
           if (item.computeUnitsConsumed case final units?)
             TokenDetailField(
               label: l10n.transactionInstructionComputeUnitsConsumed,
-              value: Text(
+              value: DetailValueText.numbers(
                 l10n.transactionComputeAmount(
                   formatDecimal(
                     units.value.toString(),
@@ -89,7 +89,7 @@ class TransactionInstructionFields extends StatelessWidget {
           if (instruction.stackHeight case final height?)
             TokenDetailField(
               label: l10n.transactionDetailStackHeight,
-              value: Text(height.value.toString()),
+              value: DetailValueText(height.value.toString()),
             ),
           if (arguments == null)
             TokenDetailField(

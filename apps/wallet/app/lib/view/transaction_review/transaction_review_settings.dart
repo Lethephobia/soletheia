@@ -2,6 +2,7 @@ import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_detail_section.dart';
 
@@ -60,9 +61,9 @@ class TransactionReviewSettings extends StatelessWidget {
               value: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (used != null) Text(used),
+                  if (used != null) DetailValueText.numbers(used),
                   if (limit != null)
-                    Text(
+                    DetailValueText.numbers(
                       l10n.transactionReviewLimit(limit),
                       style: used == null ? null : supporting,
                     ),
@@ -72,7 +73,9 @@ class TransactionReviewSettings extends StatelessWidget {
         if (config.heapSize case final heap?)
           TokenDetailField(
             label: l10n.transactionCreationHeapSize,
-            value: Text(l10n.transactionResourceBytes(heap.value)),
+            value: DetailValueText.numbers(
+              l10n.transactionResourceBytes(heap.value),
+            ),
           ),
       ],
     );

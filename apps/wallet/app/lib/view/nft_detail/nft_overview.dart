@@ -52,12 +52,12 @@ class NftOverview extends StatelessWidget {
             ),
           ),
         if (nft.description?.value case final text? when text.trim().isNotEmpty)
-          Text(text),
+          DetailValueText(text),
         if (nft.collection case final collection?)
           TokenDetailField(
             label: l10n.nftCollection,
             value: switch (collection.name?.value.trim()) {
-              final name? when name.isNotEmpty => Text(name),
+              final name? when name.isNotEmpty => DetailValueText(name),
               _ => AccountListTile(address: collection.address),
             },
           ),

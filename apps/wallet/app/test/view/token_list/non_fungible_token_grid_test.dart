@@ -13,6 +13,7 @@ import 'package:soletheia/view/nft_detail/nft_detail_view.dart';
 import 'package:soletheia/view/token_list/nft_tile.dart';
 import 'package:soletheia/wallet_account.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_token2022_nft_standard.dart';
 import '../../support/wallet_account_test_container.dart';
@@ -185,7 +186,7 @@ void main() {
       await tester.pumpAndSettle();
       final detail = find.byType(NftDetailView);
       Finder field(String text) =>
-          find.descendant(of: detail, matching: find.text(text));
+          find.descendant(of: detail, matching: findDetailText(text));
       expect(field('Dawn #10000'), findsOneWidget);
       expect(field('First Light'), findsOneWidget);
       expect(field('DAWN'), findsOneWidget);
@@ -416,7 +417,7 @@ void main() {
         expect(find.text('Non-fungible edition'), findsOneWidget);
         expect(find.text('Edition number'), findsOneWidget);
         expect(find.text('4'), findsOneWidget);
-        expect(find.text('5%'), findsOneWidget);
+        expect(findDetailText('5%'), findsOneWidget);
         if (width == 1320) {
           expect(tester.widget<NftTile>(find.byType(NftTile)).selected, isTrue);
         } else {

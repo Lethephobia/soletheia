@@ -32,6 +32,7 @@ import 'package:soletheia/wallet_account.dart';
 import 'package:soletheia/wallet_account/wallet_account_menu_group.dart';
 import 'package:soletheia/wallet_account/wallet_account_menu_header.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_fungible_token_holding_reader.dart';
@@ -692,7 +693,7 @@ void main() {
           '0 lamports',
         ]) {
           expect(
-            find.descendant(of: page, matching: find.text(value)),
+            find.descendant(of: page, matching: findDetailText(value)),
             findsOneWidget,
           );
         }
@@ -705,7 +706,7 @@ void main() {
           expect(
             find.descendant(
               of: find.widgetWithText(TokenDetailField, label),
-              matching: find.text(value),
+              matching: findDetailText(value),
             ),
             findsOneWidget,
           );
@@ -1888,18 +1889,23 @@ void main() {
       final programId = TokenProgram.original.programId;
       expect(find.text('Token program'), findsOneWidget);
       expect(find.text('Program account'), findsOneWidget);
-      expect(find.text('2 decimals'), findsOneWidget);
+      expect(findDetailText('2 decimals'), findsOneWidget);
       expect(find.text('Supply'), findsOneWidget);
-      final supply = find.text('184,467,440,737,095,516.15 USDC');
+      final supply = findDetailText('184,467,440,737,095,516.15 USDC');
       expect(supply, findsOneWidget);
       final supplyContext = tester.element(supply);
       final colors = Theme.of(supplyContext).colorScheme;
       final span = tester.widget<Text>(supply).textSpan! as TextSpan;
       final unit = span.children!.whereType<TextSpan>().single;
       expect(DefaultTextStyle.of(supplyContext).style.color, colors.onSurface);
-      expect(unit.text, 'USDC');
+      expect(unit.text?.trim(), 'USDC');
       expect(unit.style?.color, colors.onSurfaceVariant);
       expect(SelectionContainer.maybeOf(supplyContext), isNull);
+      final number = find.descendant(
+        of: supply,
+        matching: find.text('184,467,440,737,095,516.15'),
+      );
+      expect(SelectionContainer.maybeOf(tester.element(number)), isNotNull);
       expect(SelectionContainer.maybeOf(tester.element(addressLabel)), isNull);
       expect(find.text('Mint authority'), findsOneWidget);
       expect(find.text('Freeze authority'), findsOneWidget);
@@ -2169,7 +2175,7 @@ void main() {
       expect(
         find.descendant(
           of: detail,
-          matching: find.text('90,071,992,547,409.93 USDC'),
+          matching: findDetailText('90,071,992,547,409.93 USDC'),
         ),
         findsWidgets,
       );

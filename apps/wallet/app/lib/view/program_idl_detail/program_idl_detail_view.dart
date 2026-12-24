@@ -76,7 +76,10 @@ class ProgramIdlDetailView extends ConsumerWidget {
     void docs(List<String> lines) {
       if (lines.isEmpty) return;
       sections.add(
-        Text(lines.join('\n'), style: Theme.of(context).textTheme.bodyLarge),
+        DetailValueText(
+          lines.join('\n'),
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
       );
     }
 
@@ -132,7 +135,10 @@ class ProgramIdlDetailView extends ConsumerWidget {
 
     void discriminator(ProgramIdlDiscriminator? value) {
       if (value == null) return;
-      section(l10n.programIdlDiscriminator, Text(value.bytes.toString()));
+      section(
+        l10n.programIdlDiscriminator,
+        DetailValueText(value.bytes.toString()),
+      );
     }
 
     // Modern Anchor stores account and event layouts in same-named types.
@@ -209,7 +215,10 @@ class ProgramIdlDetailView extends ConsumerWidget {
         data(event.data);
       case IdlErrorEntry(value: final error):
         docs([?error.msg, ...error.docs]);
-        section(l10n.programIdlErrorCode, Text(error.code.toString()));
+        section(
+          l10n.programIdlErrorCode,
+          DetailValueText(error.code.toString()),
+        );
     }
     if (sections.isEmpty) return Text(l10n.programIdlNoDetails);
     return Column(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 
 class NftCreatorField extends StatelessWidget {
@@ -18,7 +19,7 @@ class NftCreatorField extends StatelessWidget {
     final theme = Theme.of(context);
     final supporting = [
       if (creator.share case final share?)
-        Text(l10n.nftDetailCreatorShare(share.value)),
+        DetailValueText.numbers(l10n.nftDetailCreatorShare(share.value)),
       if (creator.verified case final verified?)
         Text(
           verified

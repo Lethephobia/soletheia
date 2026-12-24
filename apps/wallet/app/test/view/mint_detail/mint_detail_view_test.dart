@@ -14,6 +14,7 @@ import 'package:soletheia/view/mint_detail/mint_extension_section.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_fungible_token_holding_reader.dart';
@@ -439,7 +440,7 @@ void main() {
         final field = find.widgetWithText(TokenDetailField, label);
         await scrollTo(tester, field);
         expect(
-          find.descendant(of: field, matching: find.text(value)),
+          find.descendant(of: field, matching: findDetailText(value)),
           findsOneWidget,
         );
       }
@@ -482,8 +483,14 @@ void main() {
         ],
       ),
     );
-    await scrollTo(tester, find.text('Unix time -9,223,372,036,854,775,808'));
-    await scrollTo(tester, find.text('Unix time 9,223,372,036,854,775,807'));
+    await scrollTo(
+      tester,
+      findDetailText('Unix time -9,223,372,036,854,775,808'),
+    );
+    await scrollTo(
+      tester,
+      findDetailText('Unix time 9,223,372,036,854,775,807'),
+    );
     final authority = find.widgetWithText(
       TokenAuthorityField,
       'Interest rate authority',
@@ -697,7 +704,7 @@ void main() {
       'Older · From epoch 0 · Max 2 REED',
     ]) {
       expect(
-        find.descendant(of: schedules, matching: find.text(text)),
+        find.descendant(of: schedules, matching: findDetailText(text)),
         findsOneWidget,
       );
     }
@@ -708,7 +715,7 @@ void main() {
     expect(
       find.descendant(
         of: group('Withheld transfer fees'),
-        matching: find.text('1,234.01 REED'),
+        matching: findDetailText('1,234.01 REED'),
       ),
       findsOneWidget,
     );
@@ -1026,7 +1033,7 @@ void main() {
         await scrollTo(tester, find.text('Transfer fee config'));
         progress.add(progressAtSlot(32));
         await tester.pumpAndSettle();
-        final activeFee = find.text('From epoch 1 · Max 345 TEST');
+        final activeFee = findDetailText('From epoch 1 · Max 345 TEST');
         expect(activeFee, findsOneWidget);
 
         await scrollTo(tester, find.text('Attribute 30'));
@@ -1081,13 +1088,13 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      final newer = find.text('Newer · From epoch 1 · Max 3.45');
-      final older = find.text('Older · From epoch 0 · Max 2');
-      final currentOld = find.text('Current · From epoch 0 · Max 2');
-      final activeFee = find.text('From epoch 1 · Max 3.45');
+      final newer = findDetailText('Newer · From epoch 1 · Max 3.45');
+      final older = findDetailText('Older · From epoch 0 · Max 2');
+      final currentOld = findDetailText('Current · From epoch 0 · Max 2');
+      final activeFee = findDetailText('From epoch 1 · Max 3.45');
       final heading = find.text('Transfer fee config');
       final headingWithEpoch = find.text('Transfer fee config · Epoch 0');
-      final scheduled = find.text('Scheduled · From epoch 1 · Max 3.45');
+      final scheduled = findDetailText('Scheduled · From epoch 1 · Max 3.45');
       expect(heading, findsOneWidget);
       expect(newer, findsOneWidget);
       expect(older, findsOneWidget);
@@ -1109,7 +1116,7 @@ void main() {
       expect(activeFee, findsOneWidget);
       expect(find.textContaining('Current ·'), findsNothing);
       expect(scheduled, findsNothing);
-      expect(find.text('0.1% (10 bps)'), findsNothing);
+      expect(findDetailText('0.1% (10 bps)'), findsNothing);
 
       progress.addError(const ClusterProgressReadFailed());
       await tester.pumpAndSettle();
@@ -1184,8 +1191,14 @@ void main() {
       mint.copyWith(supply: TokenAmount(BigInt.zero)),
       progress: progress.stream,
     );
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('0 decimals'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(TokenDetailField, 'Supply'),
+        matching: find.widgetWithText(TokenAmountLabel, '0'),
+      ),
+      findsOneWidget,
+    );
+    expect(findDetailText('0 decimals'), findsOneWidget);
     await scrollTo(tester, find.text('Token program'));
     expect(find.text('Extensions'), findsNothing);
     expect(find.text('No extensions'), findsNothing);

@@ -48,7 +48,7 @@ class ProgramIdlOverviewView extends ConsumerWidget {
             AsyncError(value: final idl?) => TokenDetailSection(
               children: [
                 if (state.displayInfo.description case final description?)
-                  Text(description.value),
+                  DetailValueText(description.value),
                 TokenDetailField(
                   label: l10n.programIdlProgramId,
                   value: CopyableAddress(

@@ -44,12 +44,12 @@ class MetadataAccountDetail extends ConsumerWidget {
               if (metadata.name.value.isNotEmpty)
                 TokenDetailField(
                   label: l10n.accountMetadataName,
-                  value: Text(metadata.name.value),
+                  value: DetailValueText(metadata.name.value),
                 ),
               if (metadata.symbol.value.isNotEmpty)
                 TokenDetailField(
                   label: l10n.accountMetadataSymbol,
-                  value: Text(metadata.symbol.value),
+                  value: DetailValueText(metadata.symbol.value),
                 ),
               TokenDetailField(
                 label: l10n.tokenAccountDetailMint,
@@ -78,7 +78,7 @@ class MetadataAccountDetail extends ConsumerWidget {
                 for (final attribute in extra.attributes)
                   TokenDetailField(
                     label: attribute.traitType.value,
-                    value: Text(attribute.value.value),
+                    value: DetailValueText(attribute.value.value),
                   ),
             ],
           ),

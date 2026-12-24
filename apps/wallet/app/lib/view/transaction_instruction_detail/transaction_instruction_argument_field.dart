@@ -50,7 +50,7 @@ class TransactionInstructionArgumentField extends StatelessWidget {
         : theme.textTheme.bodyLarge?.copyWith(
             color: theme.colorScheme.onSurface,
           );
-    final content = Text(
+    final content = DetailValueText(
       text.replaceAll('\u2028', r'\u2028').replaceAll('\u2029', r'\u2029'),
       style: style,
     );
@@ -68,7 +68,7 @@ class TransactionInstructionArgumentField extends StatelessWidget {
             borderRadius: _radius,
             child: Padding(
               padding: _padding,
-              child: DetailSelectionArea(child: content),
+              child: content,
             ),
           )
         else

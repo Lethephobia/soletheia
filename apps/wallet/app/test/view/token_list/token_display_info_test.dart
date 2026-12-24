@@ -14,6 +14,7 @@ import 'package:soletheia/token.dart';
 import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_fungible_token_holding_reader.dart';
 import '../../support/wallet_account_test_container.dart';
@@ -211,7 +212,10 @@ void main() {
       expect(find.widgetWithText(TokenBalanceTile, balance), findsOneWidget);
       expect(find.widgetWithText(TokenAccountTile, balance), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text(balance)),
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: findDetailText(balance),
+        ),
         findsWidgets,
       );
     }

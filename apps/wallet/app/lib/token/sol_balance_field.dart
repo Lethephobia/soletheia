@@ -14,7 +14,7 @@ class SolBalanceField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TokenDetailField(
       label: AppLocalizations.of(context).accountDetailBalance,
-      value: SolAmountLabel(lamports: lamports),
+      value: SolAmountLabel(selectable: true, lamports: lamports),
     );
   }
 }

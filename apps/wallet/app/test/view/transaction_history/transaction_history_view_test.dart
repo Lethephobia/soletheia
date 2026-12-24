@@ -31,6 +31,7 @@ import 'package:soletheia/view/transaction_history.dart';
 import 'package:soletheia/view/transaction_instruction_detail.dart';
 import 'package:soletheia/wallet_account.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/wallet_account_test_container.dart';
 
@@ -764,8 +765,8 @@ void main() {
         expect(reference.isLast, index == 2);
       }
       expect(find.text('#0 · Fee payer · Signer · Writable'), findsOneWidget);
-      expect(find.text('0.000005 SOL'), findsOneWidget);
-      expect(find.text('5,000 lamports'), findsOneWidget);
+      expect(findDetailText('0.000005 SOL'), findsOneWidget);
+      expect(findDetailText('5,000 lamports'), findsOneWidget);
       expect(find.text('-0.100005 SOL'), findsOneWidget);
       expect(find.text('+0.1 SOL'), findsOneWidget);
       expect(find.text('-1.23 USDC'), findsOneWidget);
@@ -1190,7 +1191,7 @@ void main() {
       expect(
         find.descendant(
           of: fee,
-          matching: find.text(
+          matching: findDetailText(
             hasUsage
                 ? 'Priority fee 1,234 lamports'
                 : 'Priority fee 0 lamports',
@@ -1221,26 +1222,35 @@ void main() {
       ];
       final offsets = rows.map((row) => tester.getTopLeft(row).dy).toList();
       expect(offsets, orderedEquals([...offsets]..sort()));
-      expect(find.text('1,420 / 4,096 bytes'), findsOneWidget);
-      expect(find.text('65,536 bytes'), findsOneWidget);
-      expect(find.text('32,768 bytes'), findsOneWidget);
+      expect(findDetailText('1,420 / 4,096 bytes'), findsOneWidget);
+      expect(findDetailText('65,536 bytes'), findsOneWidget);
+      expect(findDetailText('32,768 bytes'), findsOneWidget);
       expect(
-        find.text(hasUsage ? '1,234 / 200,000 CU' : '200,000 CU'),
+        findDetailText(hasUsage ? '1,234 / 200,000 CU' : '200,000 CU'),
         findsOneWidget,
       );
-      expect(find.text('1,234 CU'), findsNothing);
-      expect(find.text('9,876 CU'), hasUsage ? findsOneWidget : findsNothing);
+      expect(findDetailText('1,234 CU'), findsNothing);
+      expect(
+        findDetailText('9,876 CU'),
+        hasUsage ? findsOneWidget : findsNothing,
+      );
       await tester.tap(find.text('Instruction 0'));
       await tester.pumpAndSettle();
       expect(
         find.text('Compute units consumed'),
         hasUsage ? findsOneWidget : findsNothing,
       );
-      expect(find.text('1,100 CU'), hasUsage ? findsOneWidget : findsNothing);
+      expect(
+        findDetailText('1,100 CU'),
+        hasUsage ? findsOneWidget : findsNothing,
+      );
       await tester.tap(find.text('Inner instruction 0.0'));
       await tester.pumpAndSettle();
-      expect(find.text('160 CU'), hasUsage ? findsOneWidget : findsNothing);
-      expect(find.text('1,100 CU'), findsNothing);
+      expect(
+        findDetailText('160 CU'),
+        hasUsage ? findsOneWidget : findsNothing,
+      );
+      expect(findDetailText('1,100 CU'), findsNothing);
     });
   }
 
@@ -1276,20 +1286,20 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(TokenDetailField, 'Compute units consumed'),
-          matching: find.text('1,234 CU'),
+          matching: findDetailText('1,234 CU'),
         ),
         findsOneWidget,
       );
       expect(find.text('Compute units consumed / limit'), findsNothing);
       expect(find.text('Fee'), findsOneWidget);
-      final amount = find.text('0.000005 SOL');
+      final amount = findDetailText('0.000005 SOL');
       expect(amount, findsOneWidget);
       final colors = Theme.of(tester.element(amount)).colorScheme;
       final span = tester.widget<Text>(amount).textSpan! as TextSpan;
       final unit = span.children!.whereType<TextSpan>().single;
-      expect(unit.text, 'SOL');
+      expect(unit.text?.trim(), 'SOL');
       expect(unit.style?.color, colors.onSurfaceVariant);
-      expect(find.text('5,000 lamports'), findsOneWidget);
+      expect(findDetailText('5,000 lamports'), findsOneWidget);
       expect(find.text('Transaction version'), findsNothing);
       expect(find.widgetWithText(AppBar, 'v0'), findsOneWidget);
       expect(find.widgetWithText(AppBar, 'Failed · Finalized'), findsOneWidget);
@@ -1557,7 +1567,7 @@ void main() {
       find.widgetWithText(AppBar, 'Inner instruction 0.1.1'),
       findsOneWidget,
     );
-    expect(find.text('123 CU'), findsOneWidget);
+    expect(findDetailText('123 CU'), findsOneWidget);
     expect(find.text('Inner instruction 0.1.1.0'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Logs'));
     await tester.pumpAndSettle();
@@ -2109,8 +2119,8 @@ void main() {
     expect(find.byTooltip('Copy signature'), findsNWidgets(2));
     expect(find.byTooltip('Copy recent blockhash'), findsOneWidget);
     expect(find.text(sample.recentBlockhash.toBase58()), findsOneWidget);
-    expect(find.text('578 / 1,232 bytes'), findsOneWidget);
-    expect(find.text('32,768 bytes'), findsOneWidget);
+    expect(findDetailText('578 / 1,232 bytes'), findsOneWidget);
+    expect(findDetailText('32,768 bytes'), findsOneWidget);
     final title = find.text('Transaction');
     final version = find.text('Legacy');
     final status = find.text('Succeeded · Finalized');
@@ -2156,7 +2166,7 @@ void main() {
     expect(
       find.descendant(
         of: find.widgetWithText(TokenDetailField, 'Block time'),
-        matching: find.text(position),
+        matching: findDetailText(position),
       ),
       findsOneWidget,
     );
@@ -2168,8 +2178,8 @@ void main() {
       findsNWidgets(2),
     );
     expect(find.text('Block time'), findsOneWidget);
-    expect(find.text('0.000000001 SOL'), findsOneWidget);
-    expect(find.text('1 lamport'), findsOneWidget);
+    expect(findDetailText('0.000000001 SOL'), findsOneWidget);
+    expect(findDetailText('1 lamport'), findsOneWidget);
     expect(find.text('Inner instructions are unavailable.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -2224,7 +2234,7 @@ void main() {
       expect(find.widgetWithText(AppBar, 'v1'), findsOneWidget);
       expect(find.text('Failed'), findsOneWidget);
       expect(
-        find.text('Instruction #1 · Custom program error 6001'),
+        findDetailText('Instruction #1 · Custom program error 6001'),
         findsOneWidget,
       );
       expect(find.text('Block time'), findsNothing);
@@ -2234,12 +2244,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: slot, matching: find.text('#0')),
+        find.descendant(of: slot, matching: findDetailText('#0')),
         findsOneWidget,
       );
       expect(find.text('Fee'), findsNothing);
       expect(find.text('Priority fee'), findsOneWidget);
-      expect(find.text('1 lamport'), findsOneWidget);
+      expect(findDetailText('1 lamport'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -2285,8 +2295,8 @@ void main() {
         expect(find.text('BlockhashNotFound'), findsOneWidget);
         expect(find.text('Block time'), findsOneWidget);
       } else {
-        expect(find.text('0 SOL'), findsOneWidget);
-        expect(find.text('0 lamports'), findsOneWidget);
+        expect(findDetailText('0 SOL'), findsOneWidget);
+        expect(findDetailText('0 lamports'), findsOneWidget);
         expect(find.text('Inner instructions are unavailable.'), findsNothing);
       }
     }
@@ -3164,7 +3174,7 @@ void main() {
       final list = find.byType(TransactionHistoryView);
       final detail = find.byType(TransactionDetailView);
       expect(
-        find.descendant(of: detail, matching: find.text('Slot 1')),
+        find.descendant(of: detail, matching: findDetailText('Slot 1')),
         findsOneWidget,
       );
       final local = entry(1).blockTime!.value.toLocal();

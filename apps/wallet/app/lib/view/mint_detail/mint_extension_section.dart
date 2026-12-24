@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'metadata_account_tile.dart';
 import 'mint_detail_group.dart';
@@ -61,7 +62,13 @@ class MintExtensionSection extends StatelessWidget {
     }
     final summary = _summary(l10n, value, titleName, symbol);
     final fields = [
-      if (summary != null) Text(summary),
+      if (summary != null)
+        switch (value) {
+          MintExtensionTokenGroup() ||
+          MintExtensionTokenGroupMember() ||
+          MintExtensionScaledUiAmount() => DetailValueText.numbers(summary),
+          _ => Text(summary),
+        },
       if (value case MintExtensionConfidentialTransferMint(
         :final authority,
         :final auditorElgamalPubkey,
@@ -206,7 +213,7 @@ class MintExtensionSection extends StatelessWidget {
           ),
         if (metadata case MintExtensionTokenMetadata()) ...[
           if (_summary(l10n, metadata, titleName, symbol) case final summary?)
-            Text(summary),
+            DetailValueText(summary),
           if (metadata.updateAuthority case final authority?)
             TokenAuthorityField(
               label: l10n.mintExtensionMetadataUpdateAuthority,
@@ -214,7 +221,10 @@ class MintExtensionSection extends StatelessWidget {
             ),
           if (metadata.uri case final uri?) TokenMetadataUriField(uri),
           for (final entry in metadata.additionalMetadata.value.entries)
-            TokenDetailField(label: entry.key, value: Text(entry.value)),
+            TokenDetailField(
+              label: entry.key,
+              value: DetailValueText(entry.value),
+            ),
         ],
       ],
     );

@@ -57,7 +57,7 @@ class TransactionReviewSummary extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    DetailValueText(
                       slot,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurface,
@@ -78,9 +78,9 @@ class TransactionReviewSummary extends StatelessWidget {
             value: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SolAmountLabel(lamports: fee),
+                SolAmountLabel(selectable: true, lamports: fee),
                 if (config.priorityFee case final priority?)
-                  Text(
+                  DetailValueText.numbers(
                     l10n.transactionReviewIncludedPriority(
                       l10n.tokenLamports(number(priority.value)),
                     ),

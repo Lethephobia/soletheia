@@ -67,12 +67,12 @@ class MintDetail extends ConsumerWidget {
     }
     final fields = [
       for (final entry in state.additionalMetadata.value.entries)
-        TokenDetailField(label: entry.key, value: Text(entry.value)),
+        TokenDetailField(label: entry.key, value: DetailValueText(entry.value)),
       for (final attribute
           in extra?.attributes ?? const <TokenMetadataAttribute>[])
         TokenDetailField(
           label: attribute.traitType.value,
-          value: Text(attribute.value.value),
+          value: DetailValueText(attribute.value.value),
         ),
       if (extra?.animationUrl case final animation?)
         TokenDetailField(
@@ -82,7 +82,7 @@ class MintDetail extends ConsumerWidget {
       if (extra?.properties?.category case final category?)
         TokenDetailField(
           label: l10n.mintDetailMediaCategory,
-          value: Text(category.value),
+          value: DetailValueText(category.value),
         ),
       for (final file
           in extra?.properties?.files ?? const <TokenMetadataFile>[])
@@ -123,7 +123,10 @@ class MintDetail extends ConsumerWidget {
           const SizedBox(height: _groupSpacing),
           if (extra?.description case final description?
               when description.value.trim().isNotEmpty) ...[
-            Text(description.value, style: theme.textTheme.bodyLarge),
+            DetailValueText(
+              description.value,
+              style: theme.textTheme.bodyLarge,
+            ),
             const SizedBox(height: _groupSpacing),
           ],
           MintProjectLinks(mint: mint),

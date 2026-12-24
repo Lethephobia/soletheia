@@ -71,7 +71,7 @@ class TokenAccountDetail extends StatelessWidget {
               if (reserve != null)
                 TokenDetailField(
                   label: l10n.tokenAccountDetailRentExemptReserve,
-                  value: SolAmountLabel(lamports: reserve),
+                  value: SolAmountLabel(selectable: true, lamports: reserve),
                 ),
               TokenDetailField(
                 label: l10n.tokenAccountDetailOwner,
@@ -117,6 +117,7 @@ class TokenAccountDetail extends StatelessWidget {
     final decimals = mint?.decimals;
     final theme = Theme.of(context);
     return TokenAmountLabel(
+      selectable: true,
       amount: decimals == null
           ? amount.value.toString()
           : amount.toDecimalString(decimals),

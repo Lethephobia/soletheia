@@ -26,7 +26,7 @@ class ProgramMetadataSection extends ConsumerWidget {
     final content = switch (state) {
       AsyncLoading() => null,
       AsyncData(value: null) =>
-        description == null ? null : Text(description.value),
+        description == null ? null : DetailValueText(description.value),
       AsyncError(:final value) => TokenDetailSection(
         children: [
           DetailProgressIndicator(
@@ -36,7 +36,7 @@ class ProgramMetadataSection extends ConsumerWidget {
           if (value != null)
             _fields(context, value, description)
           else if (description != null)
-            Text(description.value),
+            DetailValueText(description.value),
         ],
       ),
       AsyncData(:final value?) => _fields(context, value, description),
@@ -60,7 +60,7 @@ class ProgramMetadataSection extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        if (description != null) Text(description.value),
+        if (description != null) DetailValueText(description.value),
         TokenDetailField(
           label: l10n.programDetailMetadataAccount,
           value: AccountListTile(address: metadata.address),
@@ -111,7 +111,7 @@ class ProgramMetadataSection extends ConsumerWidget {
         (l10n.programDetailExpiry, metadata.expiry),
       ])
         if (value != null && value.isNotEmpty)
-          TokenDetailField(label: label, value: Text(value)),
+          TokenDetailField(label: label, value: DetailValueText(value)),
     ];
   }
 }

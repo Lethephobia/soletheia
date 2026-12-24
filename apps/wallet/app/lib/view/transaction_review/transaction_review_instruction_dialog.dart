@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token/mint_display_info_view_model.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_account_avatar.dart';
@@ -53,7 +54,7 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
       case MemoInstructionDraft(:final memo):
         title = l10n.transactionCreationMemo;
         program = l10n.transactionCreationMemoProgram;
-        fields = [Text(memo.value)];
+        fields = [DetailValueText(memo.value)];
       case TransferSolInstructionDraft(
         :final source,
         :final destination,
@@ -74,6 +75,7 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
             label: l10n.transactionReviewAmount,
             value: switch (amount) {
               FixedTransferSolAmount(:final lamports) => SolAmountLabel(
+                selectable: true,
                 lamports: lamports,
               ),
               MaxTransferSolAmount() => Text(l10n.transactionCreationMaxAmount),
@@ -129,6 +131,7 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
           TokenDetailField(
             label: l10n.transactionReviewAmount,
             value: TokenAmountLabel(
+              selectable: true,
               amount: amount.toDecimalString(decimals),
               symbol: info.symbol,
               symbolStyle: supporting,
@@ -168,6 +171,7 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
           TokenDetailField(
             label: l10n.transactionReviewAmount,
             value: TokenAmountLabel(
+              selectable: true,
               amount: amount.toDecimalString(decimals),
               symbol: info.symbol,
               symbolStyle: supporting,

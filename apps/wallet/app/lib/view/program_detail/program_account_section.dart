@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 
 class ProgramAccountSection extends StatelessWidget {
@@ -38,7 +39,9 @@ class ProgramAccountSection extends StatelessWidget {
           ),
           TokenDetailField(
             label: l10n.programDetailDeploymentSlot,
-            value: Text(formatDecimal(data.slot.toString(), l10n.localeName)),
+            value: DetailValueText(
+              formatDecimal(data.slot.toString(), l10n.localeName),
+            ),
           ),
           if (data.upgradeAuthorityAddress case final address?)
             TokenDetailField(

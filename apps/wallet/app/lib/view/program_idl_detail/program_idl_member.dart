@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../responsive.dart';
+
 class ProgramIdlMember extends StatelessWidget {
   const ProgramIdlMember({
     super.key,
@@ -33,7 +35,7 @@ class ProgramIdlMember extends StatelessWidget {
             spacing: _bodyGap,
             children: [
               if (docs.isNotEmpty)
-                Text(
+                DetailValueText(
                   docs.join('\n'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

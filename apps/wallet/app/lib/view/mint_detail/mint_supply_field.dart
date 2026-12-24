@@ -2,6 +2,7 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 
 class MintSupplyField extends StatelessWidget {
@@ -26,11 +27,12 @@ class MintSupplyField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TokenAmountLabel(
+            selectable: true,
             amount: supply.toDecimalString(decimals),
             symbol: symbol,
             symbolStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
-          Text(
+          DetailValueText.numbers(
             l10n.mintDetailSupplyDecimals(decimals.value),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,

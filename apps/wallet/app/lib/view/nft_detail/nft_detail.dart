@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'nft_creator_field.dart';
 import 'nft_overview.dart';
@@ -39,7 +40,7 @@ class NftDetail extends StatelessWidget {
         if (_royaltyRate(royalty, l10n.localeName) case final rate?)
           TokenDetailField(
             label: l10n.nftDetailRoyalty,
-            value: Text(rate),
+            value: DetailValueText.numbers(rate),
           ),
         if (royalty?.target case final recipient?)
           TokenDetailField(
@@ -54,7 +55,7 @@ class NftDetail extends StatelessWidget {
               for (final attribute in nft.attributes)
                 TokenDetailField(
                   label: attribute.traitType.value,
-                  value: Text(attribute.value.value),
+                  value: DetailValueText(attribute.value.value),
                 ),
             ],
           ),

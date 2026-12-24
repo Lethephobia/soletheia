@@ -98,7 +98,7 @@ void main() {
     expect(find.text('-12,345.678901'), findsOneWidget);
     expect(find.text('1234567'), findsOneWidget);
     expect(find.text('{"limit":1234567}'), findsOneWidget);
-    expect(find.byType(SelectionArea), findsOneWidget);
+    expect(find.byType(SelectionArea), findsNWidgets(4));
     for (final name in ['amount · u64', 'offset · f64', 'memo · string']) {
       final field = find.widgetWithText(
         TransactionInstructionArgumentField,
@@ -154,7 +154,7 @@ void main() {
         );
         expect(
           find.descendant(of: field, matching: find.byType(SelectionArea)),
-          enclosed ? findsOneWidget : findsNothing,
+          findsOneWidget,
         );
         expect(
           tester.getBottomLeft(find.text(heading)).dy,

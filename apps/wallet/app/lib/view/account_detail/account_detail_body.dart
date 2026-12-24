@@ -34,7 +34,7 @@ class AccountDetailBody extends StatelessWidget {
             )) ...[
               TokenDetailField(
                 label: l10n.accountMultisigRequiredSignatures,
-                value: Text(
+                value: DetailValueText.numbers(
                   l10n.accountMultisigThreshold(
                     value.numRequiredSigners,
                     value.signers.length,
@@ -58,7 +58,9 @@ class AccountDetailBody extends StatelessWidget {
             ],
             TokenDetailField(
               label: l10n.accountDetailSpace,
-              value: Text(l10n.accountDataBytes(account.data.space)),
+              value: DetailValueText.numbers(
+                l10n.accountDataBytes(account.data.space),
+              ),
             ),
             TokenDetailField(
               label: l10n.accountDetailOwnerProgram,

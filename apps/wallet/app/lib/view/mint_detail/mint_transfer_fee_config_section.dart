@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token.dart';
 import 'mint_detail_group.dart';
 import 'mint_detail_view_model.dart';
@@ -84,6 +85,7 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
         MintDetailGroup(
           heading: l10n.mintExtensionWithheldAmount,
           child: TokenAmountLabel(
+            selectable: true,
             amount: config.withheldAmount.toDecimalString(mint.decimals),
             symbol: symbol,
             symbolStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
@@ -116,23 +118,22 @@ class MintTransferFeeConfigSection extends ConsumerWidget {
       l10n.localeName,
     );
     final unit = symbol?.value.trim() ?? '';
+    final epoch = formatDecimal(fee.epoch.value.toString(), l10n.localeName);
     final maximumFee = unit.isEmpty
         ? amount
         : l10n.tokenAmountWithSymbol(amount, unit);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        DetailValueText.numbers(
           l10n.mintExtensionTransferFeeRate(
             rate.toPercentageString(),
             rate.value,
           ),
         ),
-        Text(
-          supportingText(
-            formatDecimal(fee.epoch.value.toString(), l10n.localeName),
-            maximumFee,
-          ),
+        DetailValueText.parts(
+          supportingText(epoch, maximumFee),
+          values: [epoch, amount],
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

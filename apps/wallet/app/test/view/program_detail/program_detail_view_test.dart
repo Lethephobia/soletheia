@@ -28,6 +28,7 @@ import 'package:soletheia/view/program_detail/program_metadata_section.dart';
 import 'package:soletheia/view/token_holding_detail/mint_detail_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_fungible_token_holding_reader.dart';
@@ -202,8 +203,8 @@ void main() {
       await tester.pumpAndSettle();
       final page = find.byType(ProgramDetailView);
       expect(page, findsOneWidget);
-      expect(find.text('0.000000001 SOL'), findsOneWidget);
-      expect(find.text('1 lamport'), findsOneWidget);
+      expect(findDetailText('0.000000001 SOL'), findsOneWidget);
+      expect(findDetailText('1 lamport'), findsOneWidget);
       final appBar = find.descendant(
         of: page,
         matching: find.byType(SliverAppBar),
@@ -381,8 +382,8 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SliverAppBar, name.value), findsWidgets);
-      expect(find.text('0.000000001 SOL'), findsOneWidget);
-      expect(find.text('1 lamport'), findsOneWidget);
+      expect(findDetailText('0.000000001 SOL'), findsOneWidget);
+      expect(findDetailText('1 lamport'), findsOneWidget);
       final owner = find.widgetWithText(TokenDetailField, 'Owner program ID');
       expect(
         find.descendant(of: owner, matching: find.text('Native Loader')),

@@ -38,6 +38,7 @@ import 'package:soletheia/view/transaction_review/transaction_review_settings.da
 import 'package:soletheia/view/transaction_review/transaction_review_summary.dart';
 import 'package:soletheia/wallet_account.dart';
 
+import '../../support/find_detail_text.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_mint_account_reader.dart';
@@ -2475,7 +2476,7 @@ void main() {
       expect(find.text('Simulation succeeded'), findsNothing);
       expect(find.text('102'), findsOneWidget);
       expect(find.text('Estimated network fee'), findsOneWidget);
-      expect(find.text('5,000 lamports'), findsOneWidget);
+      expect(findDetailText('5,000 lamports'), findsOneWidget);
       expect(find.text('Fee payer spends'), findsNothing);
       expect(find.text('Fee payer receives'), findsNothing);
       final summary = find.byType(TransactionReviewSummary);
@@ -2740,9 +2741,9 @@ void main() {
           amount: TransferSolAmount.fixed(Lamports(BigInt.from(999995000))),
         ),
       );
-      expect(find.text('2,000 CU'), findsOneWidget);
-      expect(find.text('Limit: 2,200 CU'), findsOneWidget);
-      expect(find.text('Limit: 3,300 bytes'), findsOneWidget);
+      expect(findDetailText('2,000 CU'), findsOneWidget);
+      expect(findDetailText('Limit: 2,200 CU'), findsOneWidget);
+      expect(findDetailText('Limit: 3,300 bytes'), findsOneWidget);
       expect(find.text('Last valid block height'), findsNothing);
       expect(find.text('1,200'), findsNothing);
       await tester.pageBack();
@@ -2993,11 +2994,11 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(dialog, findsNothing);
-      expect(find.text('Limit: 10,000 CU'), findsOneWidget);
-      expect(find.text('Limit: 65,536 bytes'), findsOneWidget);
-      expect(find.text('32,768 bytes'), findsOneWidget);
+      expect(findDetailText('Limit: 10,000 CU'), findsOneWidget);
+      expect(findDetailText('Limit: 65,536 bytes'), findsOneWidget);
+      expect(findDetailText('32,768 bytes'), findsOneWidget);
       expect(
-        find.text('Includes a priority fee of 500 lamports'),
+        findDetailText('Includes a priority fee of 500 lamports'),
         findsOneWidget,
       );
       expect(simulator.calls, 1);

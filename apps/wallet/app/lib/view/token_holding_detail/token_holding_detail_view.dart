@@ -27,6 +27,7 @@ class TokenHoldingDetailView extends ConsumerWidget {
       flexibleTitle: detail == null
           ? Text(l10n.tokenHoldingDetailTitle)
           : TokenAmountLabel(
+              selectable: true,
               amount: detail.holding.totalAmount.toDecimalString(
                 detail.holding.mintAccount.decimals,
               ),

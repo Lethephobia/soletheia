@@ -3,6 +3,7 @@ import 'package:application/transaction.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../responsive.dart';
 import '../../token/token_detail_field.dart';
 import '../../transaction/transaction_history_labels.dart';
 
@@ -41,13 +42,13 @@ class TransactionBlockField extends StatelessWidget {
       value: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          DetailValueText(
             time == null
                 ? number
                 : TransactionHistoryLabels.timestamp(time.value),
           ),
           if (supporting != null)
-            Text(
+            DetailValueText.numbers(
               supporting,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

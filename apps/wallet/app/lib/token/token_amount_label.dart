@@ -2,6 +2,7 @@ import 'package:application/token.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../responsive.dart';
 
 class TokenAmountLabel extends StatelessWidget {
   const TokenAmountLabel({
@@ -10,12 +11,14 @@ class TokenAmountLabel extends StatelessWidget {
     required this.symbol,
     required this.symbolStyle,
     this.maxLines,
+    this.selectable = false,
   });
 
   final String amount;
   final TokenSymbol? symbol;
   final TextStyle? symbolStyle;
   final int? maxLines;
+  final bool selectable;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,17 @@ class TokenAmountLabel extends StatelessWidget {
     final unit = symbol?.value.trim() ?? '';
     final overflow = maxLines == null ? null : TextOverflow.ellipsis;
     if (unit.isEmpty) {
-      return Text(formatted, maxLines: maxLines, overflow: overflow);
+      final text = Text(formatted, maxLines: maxLines, overflow: overflow);
+      return selectable ? DetailSelectionArea(child: text) : text;
+    }
+
+    if (selectable) {
+      return DetailValueText.parts(
+        l10n.tokenAmountWithSymbol(formatted, unit),
+        values: [formatted],
+        unitStyle: symbolStyle,
+        maxLines: maxLines,
+      );
     }
 
     // Keep the separator and the symbol position from the localized message.
