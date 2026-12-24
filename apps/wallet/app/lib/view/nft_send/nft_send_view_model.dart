@@ -1,4 +1,5 @@
 import 'package:application/account.dart';
+import 'package:application/nft.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -21,7 +22,8 @@ class NftSendViewModel extends _$NftSendViewModel {
     if (draft == null) return null;
     final detail = nftDetailViewModelProvider(assetId);
     final transfer = ref.watch(detail.select((value) => value.transfer));
-    if (transfer == null || draft.feePayer != transfer.source.owner) {
+    if (transfer is! NftTransferCheckedResolution ||
+        draft.feePayer != transfer.source.owner) {
       return null;
     }
     final source = transfer.source;

@@ -40,8 +40,9 @@ class _Metadata implements TokenOffchainMetadataReader {
     requests.add(uri);
     return TokenOffchainMetadata(
       json: const TokenMetadataJson(
-        '{"description":"An early study.","image":"$artworkUrl"}',
+        '{"description":"An early study.","image":"$artworkUrl","symbol":"  ART  "}',
       ),
+      symbol: const TokenSymbol('  ART  '),
       image: TokenImageUri(Uri.parse(artworkUrl)),
       description: const TokenDescription('An early study.'),
       attributes: const [
@@ -77,6 +78,82 @@ void main() {
     }
   });
 
+  Future<void> cacheArtwork(WidgetTester tester) async {
+    const image = NetworkImage(_Metadata.artworkUrl);
+    final artworkInfo = ImageInfo(
+      image: (await tester.runAsync(createTestImage))!,
+    );
+    imageCache.putIfAbsent(
+      image,
+      () => OneFrameImageStreamCompleter(
+        Future.value(artworkInfo),
+      ),
+    );
+    addTearDown(() => imageCache.evict(image));
+  }
+
+  testWidgets(
+    'NFT cards share artwork metadata and prefer collection and DAS labels',
+    (tester) async {
+      final reader = _Nfts();
+      final metadata = _Metadata();
+      await cacheArtwork(tester);
+      final container = await walletAccountTestContainer(
+        repository: accounts,
+        nftReader: (_) => reader,
+        offchainReader: metadata,
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      await tester.tap(find.text('Non-fungible'));
+      await tester.pump();
+      final core = nft.copyWith(
+        name: const TokenName('Aurora'),
+        uri: TokenMetadataUri.tryParse('https://example.test/core.json'),
+      );
+      final token = nft.copyWith(
+        id: NftAssetId(second),
+        standard: testToken2022NftStandard(mint: second, owner: first),
+        name: const TokenName('Sunrise'),
+        image: TokenImageUri(Uri.parse(_Metadata.artworkUrl)),
+        uri: TokenMetadataUri.tryParse('https://example.test/token.json'),
+        symbol: const TokenSymbol('  SUN  '),
+      );
+      final assets = reader.watches.single;
+      assets.add([core, token]);
+      await tester.pumpAndSettle();
+      expect(find.text('ART'), findsOneWidget);
+      expect(find.text('SUN'), findsOneWidget);
+      expect(metadata.requests, [core.uri]);
+
+      assets.add([
+        core,
+        token.copyWith(
+          symbol: null,
+          grouping: [
+            NftGrouping(
+              groupKey: NftGroupKey.collection,
+              collectionMetadata: NftCollection(
+                address: ownership.owner,
+                name: const NftCollectionName('Morning'),
+              ),
+            ),
+          ],
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('Morning'), findsOneWidget);
+      expect(metadata.requests, [core.uri]);
+
+      assets.add([core, token.copyWith(symbol: const TokenSymbol('  '))]);
+      await tester.pumpAndSettle();
+      expect(find.text('ART'), findsNWidgets(2));
+      expect(metadata.requests, [core.uri, token.uri]);
+    },
+  );
+
   for (final width in [390.0, 1320.0]) {
     testWidgets('shows ownership and asset details together at ${width}dp', (
       tester,
@@ -87,17 +164,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       final reader = _Nfts();
       final metadata = _Metadata();
-      const image = NetworkImage(_Metadata.artworkUrl);
-      final artworkInfo = ImageInfo(
-        image: (await tester.runAsync(createTestImage))!,
-      );
-      imageCache.putIfAbsent(
-        image,
-        () => OneFrameImageStreamCompleter(
-          Future.value(artworkInfo),
-        ),
-      );
-      addTearDown(() => imageCache.evict(image));
+      await cacheArtwork(tester);
       final container = await walletAccountTestContainer(
         repository: accounts,
         nftReader: (_) => reader,
@@ -363,7 +430,15 @@ void main() {
       );
       for (final (snapshot, visible) in [
         (asset, true),
-        (asset.copyWith(standard: const NftStandard.core()), false),
+        (asset.copyWith(standard: const NftStandard.core()), true),
+        (
+          asset.copyWith(
+            standard: const NftStandard.core(
+              compression: NftCompression(compressed: true),
+            ),
+          ),
+          false,
+        ),
         (asset.copyWith(ownership: NftOwnership(owner: second)), false),
         (
           asset.copyWith(ownership: NftOwnership(owner: first, frozen: true)),

@@ -1,3 +1,4 @@
+import 'package:application/nft.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,7 @@ import '../../responsive.dart';
 import '../../token/token_account_avatar.dart';
 import '../../transaction/transaction_wallet_address.dart';
 import '../../transaction/transfer_checked_destination_field.dart';
+import '../mpl_core_transfer_v1_instruction_edit.dart';
 import '../nft_detail/nft_detail_view_model.dart';
 import 'nft_send_view_model.dart';
 
@@ -25,6 +27,14 @@ class NftSendView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final detail = nftDetailViewModelProvider(assetId);
+    if (ref.watch(detail.select((value) => value.transfer))
+        case NftTransferV1Resolution(:final asset) when index == null) {
+      return MplCoreTransferV1InstructionEditView(
+        initialAsset: asset,
+        onSaved: onSaved,
+      );
+    }
     final provider = nftSendViewModelProvider(assetId, index: index);
     final form = ref.watch(provider);
     final model = ref.read(provider.notifier);
@@ -38,16 +48,13 @@ class NftSendView extends ConsumerWidget {
               if (model.save()) onSaved();
             },
       child: Text(
-        index == null
-            ? l10n.transferCheckedInstructionAdd
-            : l10n.transferCheckedInstructionSave,
+        index == null ? l10n.nftSendAdd : l10n.nftSendSave,
       ),
     );
     final content = switch (form) {
       null
           when ref.watch(
-            nftDetailViewModelProvider(assetId)
-                .select((detail) => detail.isLoading),
+            detail.select((value) => value.isLoading),
           ) =>
         const Center(child: CircularProgressIndicator()),
       null => Text(l10n.nftSendUnavailable),

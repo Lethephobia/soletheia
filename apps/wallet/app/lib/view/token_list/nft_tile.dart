@@ -1,10 +1,11 @@
 import 'package:application/nft.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../nft.dart';
 import '../../routing/token_list.dart';
 
-class NftTile extends StatelessWidget {
+class NftTile extends ConsumerWidget {
   const NftTile({super.key, required this.nft, required this.selected});
 
   final Nft nft;
@@ -20,7 +21,7 @@ class NftTile extends StatelessWidget {
   static const _artworkRatio = 1.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final name = nftDisplayName(nft);
@@ -36,7 +37,9 @@ class NftTile extends StatelessWidget {
     final collectionName = nft.collection?.name?.value.trim();
     final subtitle = collectionName != null && collectionName.isNotEmpty
         ? collectionName
-        : nft.symbol?.value.trim();
+        : ref.watch(
+            nftSymbolViewModelProvider(symbol: nft.symbol, uri: nft.uri),
+          );
     final caption = Padding(
       padding: _labelPadding,
       child: Column(

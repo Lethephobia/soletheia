@@ -3,6 +3,7 @@ import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../wallet_account.dart';
+import 'draft_core_nfts_view_model.dart';
 import 'draft_nfts_view_model.dart';
 import 'draft_token_owners_view_model.dart';
 
@@ -15,6 +16,7 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
     // Keep the avatar data alive while rows scroll offscreen or are undone.
     ref.watch(draftTokenOwnersViewModelProvider.notifier);
     ref.watch(draftNftsViewModelProvider.notifier);
+    ref.watch(draftCoreNftsViewModelProvider.notifier);
     return ref.watch(currentWalletAccountAddressProvider).whenData((address) {
       if (address == null) return null;
       return TransactionDraft(feePayer: address);

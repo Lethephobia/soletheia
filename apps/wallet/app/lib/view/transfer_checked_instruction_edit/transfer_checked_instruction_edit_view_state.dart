@@ -3,7 +3,7 @@ import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../transaction/instruction_mint.dart';
+import 'transfer_checked_mint.dart';
 
 part 'transfer_checked_instruction_edit_view_state.freezed.dart';
 
@@ -13,7 +13,7 @@ abstract class TransferCheckedInstructionEditViewState
   const TransferCheckedInstructionEditViewState._();
 
   const factory TransferCheckedInstructionEditViewState({
-    required AsyncValue<List<InstructionMint>> sources,
+    required AsyncValue<List<TransferCheckedMint>> sources,
     TransferCheckedInstructionDraft? original,
     TokenAccount? initialSource,
     MintAccountAddress? mint,
@@ -26,10 +26,8 @@ abstract class TransferCheckedInstructionEditViewState
     @Default(false) bool submitted,
   }) = _TransferCheckedInstructionEditViewState;
 
-  InstructionMint? get selected {
-    return sources.value
-        ?.where((item) => item.mint.address == mint)
-        .firstOrNull;
+  TransferCheckedMint? get selected {
+    return sources.value?.where((item) => item.address == mint).firstOrNull;
   }
 
   TokenAccount? get sourceAccount {
@@ -43,7 +41,7 @@ abstract class TransferCheckedInstructionEditViewState
     TokenAccountAddress? source,
   }) {
     final accounts = sources.value
-        ?.where((item) => item.mint.address == address)
+        ?.where((item) => item.address == address)
         .firstOrNull
         ?.accounts;
     if (accounts == null) return null;
@@ -78,9 +76,10 @@ abstract class TransferCheckedInstructionEditViewState
   }
 
   TokenAmount? get parsedAmount {
-    final decimals = selected?.mint.decimals;
-    if (decimals == null) return null;
-    final parsed = TokenAmount.tryParse(amount.trim(), decimals);
+    final item = selected;
+    if (item == null) return null;
+    if (item.nft != null) return sourceAccount?.amount;
+    final parsed = TokenAmount.tryParse(amount.trim(), item.decimals);
     if (parsed == null || parsed.value == BigInt.zero) return null;
     return parsed;
   }

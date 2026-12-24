@@ -1,0 +1,1 @@
+export 'mpl_core_transfer_v1_instruction_edit/mpl_core_transfer_v1_instruction_edit_view.dart';

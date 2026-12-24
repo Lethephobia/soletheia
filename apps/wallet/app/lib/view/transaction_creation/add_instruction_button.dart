@@ -71,6 +71,20 @@ class AddInstructionButton extends StatelessWidget {
             ),
           ],
         ),
+        (
+          heading: l10n.transactionCreationMplCoreProgram,
+          actions: [
+            (
+              label: l10n.transactionCreationMplCoreTransferV1,
+              icon: Icons.north_east,
+              onPressed: () {
+                const MplCoreTransferV1InstructionEditRoute().push<void>(
+                  context,
+                );
+              },
+            ),
+          ],
+        ),
       ],
       builder: (toggle, _) {
         return OutlinedButton.icon(

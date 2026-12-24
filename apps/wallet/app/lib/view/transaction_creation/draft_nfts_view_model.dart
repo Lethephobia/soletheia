@@ -5,7 +5,7 @@ import '../../wallet_account.dart';
 
 part 'draft_nfts_view_model.g.dart';
 
-/// NFT transfers are not part of the fungible mint selector.
+/// Keep NFT source and display data available for editing and review.
 @riverpod
 class DraftNftsViewModel extends _$DraftNftsViewModel {
   @override

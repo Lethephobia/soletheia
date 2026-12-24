@@ -5,11 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderSubscription;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../transaction/instruction_mints.dart';
 import '../../transaction/planned_token_accounts.dart';
 import '../../transaction/transfer_checked_destination.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
 import 'transfer_checked_instruction_edit_view_state.dart';
+import 'transfer_checked_mints_view_model.dart';
+import 'transfer_checked_nft_info_view_model.dart';
 
 part 'transfer_checked_instruction_edit_view_model.g.dart';
 
@@ -49,14 +50,16 @@ class TransferCheckedInstructionEditViewModel
     final planned = ref.listen(plannedTokenAccountsProvider(index), (_, next) {
       state = state?.copyWith(planned: next.value ?? const {});
     });
-    final sources = ref.listen(instructionMintsProvider(includeFrozen: false), (
+    final sources = ref.listen(transferCheckedMintsViewModelProvider(index), (
       _,
       next,
     ) {
       final previous = state;
       if (previous == null) return;
       final form = preselect(previous.copyWith(sources: next));
-      state = previous.selected?.mint.program == form.selected?.mint.program
+      state =
+          previous.selected?.program == form.selected?.program &&
+              previous.sourceAccount?.address == form.sourceAccount?.address
           ? form
           : _watchDestination(form);
     });
@@ -78,8 +81,8 @@ class TransferCheckedInstructionEditViewModel
     _destination?.close();
     _destination = null;
     final input = AccountAddress.tryParse(form.destination.trim());
-    final mint = form.selected?.mint;
-    final source = form.source;
+    final mint = form.selected;
+    final source = form.sourceAccount?.address;
     if (input == null || mint == null || source == null) {
       return form.copyWith(resolution: null);
     }
@@ -100,7 +103,8 @@ class TransferCheckedInstructionEditViewModel
 
   void selectMint(MintAccountAddress? address) {
     final form = state;
-    if (form == null || address == null || address == form.mint) return;
+    if (form == null || address == null) return;
+    if (address == form.mint && form.sourceAccount != null) return;
     final source = form.preferredSource(address);
     if (source == null) return;
     _selectAccount(form, source);
@@ -108,7 +112,12 @@ class TransferCheckedInstructionEditViewModel
 
   void selectSource(TokenAccountAddress? address) {
     final form = state;
-    if (form == null || address == null || address == form.source) return;
+    if (form == null ||
+        address == null ||
+        address == form.source ||
+        form.selected?.nft != null) {
+      return;
+    }
     final source = form.sources.value
         ?.expand((item) => item.accounts)
         .where((account) => account.address == address)
@@ -151,7 +160,7 @@ class TransferCheckedInstructionEditViewModel
   bool save() {
     final form = state;
     if (form == null) return false;
-    final mint = form.selected?.mint;
+    final mint = form.selected;
     final source = form.sourceAccount;
     final destination = form.validDestination;
     final amount = form.parsedAmount;
@@ -169,6 +178,12 @@ class TransferCheckedInstructionEditViewModel
           destination: destination,
           amount: amount,
           decimals: mint.decimals,
+          nftInfo: switch (mint.nft) {
+            final nft? => ref.read(
+              transferCheckedNftInfoViewModelProvider(nft),
+            ),
+            null => null,
+          },
           index: index,
         );
     return true;

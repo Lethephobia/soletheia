@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../nft.dart';
 import '../../responsive.dart';
 import '../../token/mint_display_info_view_model.dart';
 import '../../token/sol_amount_label.dart';
@@ -17,6 +18,7 @@ import '../../transaction/close_account_avatar.dart';
 import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
 import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_dialog_title.dart';
+import '../../transaction/mpl_core_transfer_v1_asset_view_model.dart';
 import '../../transaction/transfer_checked_mint_view_model.dart';
 import 'transaction_review_address.dart';
 
@@ -64,6 +66,9 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
           TransactionReviewAddress(
             label: l10n.transactionReviewAsset,
             address: asset.value,
+            avatar: NftAvatar(
+              ref.watch(mplCoreTransferV1AssetViewModelProvider(asset))?.nft,
+            ),
           ),
           if (collection != null)
             TransactionReviewAddress(

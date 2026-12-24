@@ -46,6 +46,9 @@ const _transactionHistoryShellRoute =
                 TypedGoRoute<CreateIdempotentInstructionEditRoute>(
                   path: 'create-idempotent',
                 ),
+                TypedGoRoute<MplCoreTransferV1InstructionEditRoute>(
+                  path: 'mpl-core-transfer-v1',
+                ),
                 TypedGoRoute<MemoInstructionEditRoute>(path: 'memo'),
               ],
             ),

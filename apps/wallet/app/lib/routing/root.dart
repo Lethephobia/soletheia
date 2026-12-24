@@ -6,6 +6,7 @@ export 'router.dart'
         CreateIdempotentInstructionEditRoute,
         LicensesRoute,
         MemoInstructionEditRoute,
+        MplCoreTransferV1InstructionEditRoute,
         ReceiveRoute,
         ScanRoute,
         RpcEndpointEditRoute,

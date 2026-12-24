@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../nft.dart';
 import '../../routing/root.dart';
 import '../../routing/token_list.dart';
 import '../../token/mint_display_info_view_model.dart';
@@ -14,6 +15,7 @@ import '../../transaction/close_account_avatar.dart';
 import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
 import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_address_label.dart';
+import '../../transaction/mpl_core_transfer_v1_asset_view_model.dart';
 import '../../transaction/transfer_checked_mint_view_model.dart';
 import '../transaction_review/transaction_review_instruction_dialog.dart';
 import 'draft_nfts_view_model.dart';
@@ -39,7 +41,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
     final model = ref.read(transactionCreationViewModelProvider.notifier);
     final String program;
     final String title;
-    final String? amount;
+    final String? trailingText;
     final Widget subtitle;
 
     Widget addresses(
@@ -76,7 +78,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           InstructionAddressLabel(address: source),
           InstructionAddressLabel(address: destination),
         );
-        amount = switch (transfer) {
+        trailingText = switch (transfer) {
           FixedTransferSolAmount(:final lamports) => l10n.tokenAmountWithSymbol(
             formatDecimal(
               lamports.toSol().toDecimalString(),
@@ -123,7 +125,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           l10n.localeName,
         );
         final symbol = info.symbol?.value.trim();
-        amount = symbol == null || symbol.isEmpty
+        trailingText = symbol == null || symbol.isEmpty
             ? value
             : l10n.tokenAmountWithSymbol(value, symbol);
       case BurnCheckedInstructionDraft(
@@ -154,7 +156,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           l10n.localeName,
         );
         final symbol = info.symbol?.value.trim();
-        amount = symbol == null || symbol.isEmpty
+        trailingText = symbol == null || symbol.isEmpty
             ? value
             : l10n.tokenAmountWithSymbol(value, symbol);
       case CloseAccountInstructionDraft(:final tokenProgram, :final account):
@@ -163,7 +165,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           TokenProgram.token2022 => l10n.transactionCreationToken2022,
         };
         title = l10n.transactionCreationCloseAccount;
-        amount = null;
+        trailingText = null;
         subtitle = InstructionAddressLabel(
           address: account.value,
           avatar: CloseAccountAvatar(
@@ -178,7 +180,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
       ):
         program = l10n.transactionCreationAssociatedTokenProgram;
         title = l10n.transactionCreationCreateIdempotent;
-        amount = null;
+        trailingText = null;
         final info =
             ref
                 .watch(createIdempotentMintViewModelProvider(mint))
@@ -225,15 +227,19 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
       case MplCoreTransferV1InstructionDraft(:final asset, :final newOwner):
         title = l10n.transactionCreationMplCoreTransferV1;
         program = l10n.transactionCreationMplCoreProgram;
-        amount = null;
+        final info = ref.watch(mplCoreTransferV1AssetViewModelProvider(asset));
+        trailingText = info?.symbol;
         subtitle = addresses(
-          InstructionAddressLabel(address: asset.value),
+          InstructionAddressLabel(
+            address: asset.value,
+            avatar: NftAvatar(info?.nft),
+          ),
           InstructionAddressLabel(address: newOwner),
         );
       case MemoInstructionDraft(:final memo):
         title = l10n.transactionCreationMemo;
         program = l10n.transactionCreationMemoProgram;
-        amount = null;
+        trailingText = null;
         subtitle = Text(
           memo.value.replaceAll(RegExp(r'[\r\n]+'), ' ').trim(),
           maxLines: 1,
@@ -311,8 +317,11 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
                   .push<void>(context);
             }
           },
-          BurnCheckedInstructionDraft() ||
           MplCoreTransferV1InstructionDraft() => () {
+            MplCoreTransferV1InstructionEditRoute(index: index)
+                .push<void>(context);
+          },
+          BurnCheckedInstructionDraft() => () {
             final owners = ref.read(draftTokenOwnersViewModelProvider);
             showDialog<void>(
               context: context,
@@ -340,7 +349,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 4,
               children: [
-                if (amount != null)
+                if (trailingText != null)
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: constraints.maxWidth * 0.45,
@@ -348,7 +357,7 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        amount,
+                        trailingText,
                         maxLines: 1,
                       ),
                     ),

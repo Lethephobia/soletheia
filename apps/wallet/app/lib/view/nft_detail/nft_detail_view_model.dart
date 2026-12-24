@@ -12,7 +12,7 @@ part 'nft_detail_view_model.g.dart';
 @riverpod
 ({
   Nft? nft,
-  NftTransferCheckedResolution? transfer,
+  NftTransferResolution? transfer,
   bool isLoading,
   bool isRefreshing,
 })
@@ -55,7 +55,7 @@ nftDetailViewModel(
                 ? metadata.attributes
                 : nft.attributes,
           ),
-    transfer: resolution is NftTransferCheckedResolution ? resolution : null,
+    transfer: resolution?.canSend == true ? resolution : null,
     isLoading: assets == null,
     isRefreshing: state.hasError && assets != null,
   );
