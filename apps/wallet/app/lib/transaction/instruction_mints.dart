@@ -16,7 +16,9 @@ FutureOr<List<InstructionMint>> instructionMints(
       .watch(currentWalletAccountNetworkQueryProvider)
       .requireValue;
   if (query == null) return const [];
-  final holdings = ref.watch(fungibleTokenHoldingsProvider(query)).requireValue;
+  final holdings = ref
+      .watch(fungibleTokenHoldingsProvider(query, query.address))
+      .requireValue;
   final mints = {for (final holding in holdings) holding.mintAccount};
   if (mints.isEmpty) return const [];
   final infos = ref

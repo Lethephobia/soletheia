@@ -40,6 +40,7 @@ class TokenAccountActions extends StatelessWidget {
 
     return StandardButtonGroup(
       actions: [
+        ...AccountActions.actions(context),
         (
           onPressed: () =>
               ReceiveRoute(tokenAccount: address).goRelative(context),
@@ -56,7 +57,6 @@ class TokenAccountActions extends StatelessWidget {
           icon: Icons.swap_horiz,
           label: l10n.tokenSwap,
         ),
-        AccountTransactionsButton.action(context),
       ],
     );
   }

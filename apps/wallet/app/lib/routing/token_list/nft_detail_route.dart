@@ -5,6 +5,17 @@ class NftDetailRoute extends GoRouteData with $NftDetailRoute {
 
   final String assetId;
 
+  void open(BuildContext context) {
+    if (AccountTokensShell.addressOf(context) == null) {
+      go(context);
+      return;
+    }
+    AccountTokensRoute._openDetail(
+      context,
+      AccountNftDetailRoute(accountAssetId: assetId),
+    );
+  }
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return NftDetailView(assetId: assetId);

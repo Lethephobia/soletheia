@@ -10,13 +10,19 @@ import 'mint_detail_tile.dart';
 import 'token_account_tile.dart';
 
 class TokenHoldingDetail extends StatelessWidget {
-  const TokenHoldingDetail(this.token, {super.key, required this.info});
+  const TokenHoldingDetail(
+    this.token, {
+    super.key,
+    required this.info,
+    required this.readOnly,
+  });
 
   static const _cardSpacing = 8.0;
   static const _groupSpacing = 16.0;
 
   final FungibleTokenHolding token;
   final TokenDisplayInfo info;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -33,20 +39,23 @@ class TokenHoldingDetail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TokenBalanceActions(
-                  asset: symbol.isEmpty
-                      ? tokenDisplayName(mint.address, info)
-                      : symbol,
-                  onReceive: receiveAccount == null
-                      ? null
-                      : () => ReceiveRoute(
-                          tokenAccount: receiveAccount.address.value.toBase58(),
-                        ).goRelative(context),
-                  onSend: () => TokenSendRoute(
-                    mint: mint.address.value.toBase58(),
-                  ).push<void>(context),
-                ),
-                const SizedBox(height: _groupSpacing),
+                if (!readOnly) ...[
+                  TokenBalanceActions(
+                    asset: symbol.isEmpty
+                        ? tokenDisplayName(mint.address, info)
+                        : symbol,
+                    onReceive: receiveAccount == null
+                        ? null
+                        : () => ReceiveRoute(
+                            tokenAccount: receiveAccount.address.value
+                                .toBase58(),
+                          ).goRelative(context),
+                    onSend: () => TokenSendRoute(
+                      mint: mint.address.value.toBase58(),
+                    ).push<void>(context),
+                  ),
+                  const SizedBox(height: _groupSpacing),
+                ],
                 Semantics(
                   header: true,
                   child: TokenFieldLabel(l10n.tokenHoldingMintHeading),

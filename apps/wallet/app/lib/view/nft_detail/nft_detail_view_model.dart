@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/nft.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -11,13 +12,14 @@ part 'nft_detail_view_model.g.dart';
 ({Nft? nft, bool canSend, bool isLoading, bool isRefreshing})
 nftDetailViewModel(
   Ref ref,
-  String assetId,
-) {
+  String assetId, {
+  AccountAddress? owner,
+}) {
   final currentAddress = ref
       .watch(currentWalletAccountAddressProvider)
       .asData
       ?.value;
-  final state = ref.watch(nftListViewModelProvider);
+  final state = ref.watch(nftListViewModelProvider(owner: owner));
   final assets = state.value;
   final nft = assets
       ?.where((asset) => asset.id.value.toBase58() == assetId)
@@ -43,6 +45,7 @@ nftDetailViewModel(
                 : nft.attributes,
           ),
     canSend:
+        owner == null &&
         nft != null &&
         nft.owner == currentAddress &&
         nft.ownership.nonTransferable != true &&

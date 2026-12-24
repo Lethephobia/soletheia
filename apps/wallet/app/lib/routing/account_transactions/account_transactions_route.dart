@@ -5,27 +5,10 @@ class AccountTransactionsRoute extends RelativeGoRouteData
   const AccountTransactionsRoute();
 
   static void open(BuildContext context) {
-    const route = AccountTransactionsRoute();
-    final state = GoRouterState.of(context);
-    final linked = state.pathParameters['linkedAddressPath'];
-    if (linked == null) {
-      route.goRelative(context);
-      return;
-    }
-    // Rebase the account chain when following a second history. This keeps
-    // the route tree finite and Back still opens the account being inspected.
-    final addresses = state.pathParameters['addressPath']!;
-    final segments = state.uri.pathSegments;
-    final root = segments.lastIndexOf(route.subLocation);
-    final history = Uri(
-      pathSegments: [
-        '',
-        ...segments.take(root - 1),
-        '$addresses,$linked',
-        route.subLocation,
-      ],
+    AccountDetailRoute._openCollection(
+      context,
+      const AccountTransactionsRoute(),
     );
-    GoRouter.of(context).go(history.toString());
   }
 
   static void _openDetail(

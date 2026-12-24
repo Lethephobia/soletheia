@@ -4,6 +4,7 @@ import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../view/token_list.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
+import '../account_tokens.dart';
 
 class TokenListLayout extends StatefulWidget {
   const TokenListLayout({
@@ -37,9 +38,16 @@ class _TokenListLayoutState extends State<TokenListLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final scoped = AccountTokensShell.addressOf(context) != null;
+    final l10n = AppLocalizations.of(context);
     return ListDetailLayout(
-      title: AppLocalizations.of(context).tokenTitle,
-      actions: const [WalletAccountMenuButton()],
+      title: scoped ? l10n.accountTokensTitle : l10n.tokenTitle,
+      leading: scoped
+          ? BackButton(
+              onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+            )
+          : null,
+      actions: scoped ? const [] : const [WalletAccountMenuButton()],
       list: TokenListView(
         selectedMint: widget.selectedMint,
         selectedAssetId: widget.selectedAssetId,

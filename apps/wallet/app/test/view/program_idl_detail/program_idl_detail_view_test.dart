@@ -43,6 +43,7 @@ import 'package:material_ui/material_ui.dart'
         Theme,
         Tooltip;
 import 'package:soletheia/account/account_list_tile.dart';
+import 'package:soletheia/account/account_summary_card.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program.dart';
@@ -56,7 +57,6 @@ import 'package:soletheia/view/program_idl_reference/program_idl_reference_card.
 import 'package:soletheia/view/program_idl_reference/program_idl_search_group.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_tile.dart';
 import 'package:soletheia/view/program_idl_reference/program_idl_search_view.dart';
-import 'package:soletheia/view/transaction_history/account_transactions_card.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
@@ -323,7 +323,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Transactions'));
       await tester.pumpAndSettle();
       expect(
-        find.widgetWithText(AccountTransactionsCard, 'Token'),
+        find.widgetWithText(AccountSummaryCard, 'Token'),
         findsOneWidget,
       );
 
@@ -336,19 +336,19 @@ void main() {
       records.add({address: published});
       await tester.pumpAndSettle();
       expect(
-        find.widgetWithText(AccountTransactionsCard, 'Published name'),
+        find.widgetWithText(AccountSummaryCard, 'Published name'),
         findsOneWidget,
       );
       records.add({address: published.copyWith(name: const ProgramName('  '))});
       await tester.pumpAndSettle();
       expect(
-        find.widgetWithText(AccountTransactionsCard, 'Token'),
+        find.widgetWithText(AccountSummaryCard, 'Token'),
         findsOneWidget,
       );
       idls.updates.add(document.copyWith(name: const ProgramName('  ')));
       await tester.pumpAndSettle();
       expect(
-        find.widgetWithText(AccountTransactionsCard, 'Program account'),
+        find.widgetWithText(AccountSummaryCard, 'Program account'),
         findsOneWidget,
       );
       expect(idls.requests, [address]);

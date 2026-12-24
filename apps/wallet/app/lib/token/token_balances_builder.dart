@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../shell/account_tokens.dart';
 import '../view/token_list/token_list_view_model.dart';
 import '../view/token_list/token_list_view_state.dart';
 
@@ -26,7 +27,9 @@ class TokenBalancesBuilder extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(tokenListViewModelProvider);
+    final state = ref.watch(
+      tokenListViewModelProvider(owner: AccountTokensShell.addressOf(context)),
+    );
     if (state case AsyncData(value: final balances?)) {
       final content = builder(balances);
       if (!showStatus) return content;

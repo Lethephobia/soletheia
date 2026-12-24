@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -13,6 +14,7 @@ part 'fungible_token_holdings.g.dart';
 Stream<List<FungibleTokenHolding>> fungibleTokenHoldings(
   Ref ref,
   WalletAccountNetworkQuery query,
+  AccountAddress owner,
 ) {
   final current = ref
       .watch(currentWalletAccountNetworkQueryProvider)
@@ -21,5 +23,5 @@ Stream<List<FungibleTokenHolding>> fungibleTokenHoldings(
     return const Stream.empty();
   }
   final reader = ref.watch(fungibleTokenHoldingReaderProvider);
-  return watchWithRetry(() => reader.watchByOwner(query.address));
+  return watchWithRetry(() => reader.watchByOwner(owner));
 }

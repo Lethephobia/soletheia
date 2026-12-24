@@ -119,7 +119,7 @@ class MintDetail extends ConsumerWidget {
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
-          const AccountTransactionsButton(),
+          const AccountActions(),
           const SizedBox(height: _groupSpacing),
           if (extra?.description case final description?
               when description.value.trim().isNotEmpty) ...[

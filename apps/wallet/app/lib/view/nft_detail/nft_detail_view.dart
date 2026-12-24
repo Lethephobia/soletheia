@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../nft.dart';
 import '../../responsive.dart';
+import '../../shell/account_tokens.dart';
 import '../../token.dart';
 import 'nft_detail.dart';
 import 'nft_detail_view_model.dart';
@@ -18,7 +19,12 @@ class NftDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(nftDetailViewModelProvider(assetId));
+    final detail = ref.watch(
+      nftDetailViewModelProvider(
+        assetId,
+        owner: AccountTokensShell.addressOf(context),
+      ),
+    );
     final nft = detail.nft;
     final l10n = AppLocalizations.of(context);
     final wide = PaneBreakpoint.of(context).isAtLeast(Bp.expanded);

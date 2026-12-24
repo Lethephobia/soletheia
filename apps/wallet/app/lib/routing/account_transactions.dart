@@ -3,5 +3,4 @@ export 'router.dart'
         AccountTransactionsShellRoute,
         AccountTransactionsRoute,
         AccountTransactionDetailRoute,
-        AccountTransactionInstructionRoute,
-        LinkedAccountDetailRoute;
+        AccountTransactionInstructionRoute;

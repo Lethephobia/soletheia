@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../routing/token_list.dart';
+import '../../shell/account_tokens.dart';
 import 'token_balance_tile.dart';
 
 class FungibleTokenList extends StatelessWidget {
@@ -27,7 +28,9 @@ class FungibleTokenList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     return SliverPadding(
-      padding: Bp.of(context) == Bp.compact
+      padding:
+          Bp.of(context) == Bp.compact &&
+              AccountTokensShell.addressOf(context) == null
           ? const EdgeInsets.only(bottom: 80)
           : EdgeInsets.zero,
       sliver: tokens.isEmpty
@@ -62,7 +65,7 @@ class FungibleTokenList extends StatelessWidget {
                       onTap: () {
                         TokenHoldingDetailRoute(
                           mint: token.mintAccount.address.value.toBase58(),
-                        ).go(context);
+                        ).open(context);
                       },
                     ),
                   ),

@@ -30,7 +30,7 @@ class MetadataAccountDetail extends ConsumerWidget {
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
-          const AccountTransactionsButton(),
+          const AccountActions(),
           const SizedBox(height: _groupSpacing),
           TokenDetailSection(
             children: [

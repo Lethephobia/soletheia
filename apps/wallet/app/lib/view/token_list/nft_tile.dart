@@ -95,7 +95,7 @@ class NftTile extends StatelessWidget {
               button: true,
               child: InkWell(
                 onTap: () {
-                  NftDetailRoute(assetId: assetId).go(context);
+                  NftDetailRoute(assetId: assetId).open(context);
                 },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

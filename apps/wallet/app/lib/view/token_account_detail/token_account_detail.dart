@@ -34,7 +34,7 @@ class TokenAccountDetail extends StatelessWidget {
           if (isOwned)
             TokenAccountActions(account: account, symbol: symbol)
           else
-            const AccountTransactionsButton(),
+            const AccountActions(),
           const SizedBox(height: _groupSpacing),
           TokenDetailSection(
             children: [

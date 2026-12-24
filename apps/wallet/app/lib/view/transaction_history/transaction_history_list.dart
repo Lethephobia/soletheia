@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account/account_summary_card.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
 import '../../shell/account_transactions.dart';
-import 'account_transactions_card.dart';
 import 'transaction_history_tile.dart';
 import 'transaction_history_view_model.dart';
 
@@ -40,7 +40,7 @@ class TransactionHistoryList extends ConsumerWidget {
           SliverPadding(
             padding: padding.copyWith(top: 8),
             sliver: SliverToBoxAdapter(
-              child: AccountTransactionsCard(address: address),
+              child: AccountSummaryCard(address: address),
             ),
           ),
         if (loading)

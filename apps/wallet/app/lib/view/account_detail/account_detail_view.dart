@@ -6,6 +6,7 @@ import '../../account.dart';
 import '../../account/account_type_label.dart';
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_tokens.dart';
 import '../../token/token_detail_scaffold.dart';
 import '../metadata_account_detail.dart';
 import '../mint_detail.dart';
@@ -60,7 +61,9 @@ class AccountDetailView extends ConsumerWidget {
           case DataAccountVariant(value: TokenAccountVariant(:final value)):
             return TokenAccountDetailView(
               account: value,
-              isOwned: state.isOwnedTokenAccount,
+              isOwned:
+                  state.isOwnedTokenAccount &&
+                  AccountTokensShell.addressOf(context) == null,
               decimals: state.mint?.decimals,
               symbol: state.displayInfo.symbol,
               leading: leading,
@@ -100,7 +103,7 @@ class AccountDetailView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AccountTransactionsButton(),
+                const AccountActions(),
                 const SizedBox(height: 16),
                 CopyableAddress(
                   address: address,

@@ -1,20 +1,24 @@
 import 'package:application/account.dart';
+import 'package:application/token.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../account/account_address_avatar.dart';
-import '../../account/account_type_label.dart';
-import '../../l10n.dart';
-import '../../program/program_avatar.dart';
-import '../../token/token_account_avatar.dart';
-import '../../token/token_avatar.dart';
-import '../account_detail/account_detail_view_model.dart';
-import '../program_detail/program_detail_view_model.dart';
+import '../l10n.dart';
+import '../program/program_avatar.dart';
+import '../token/sol_amount_label.dart';
+import '../token/sol_avatar.dart';
+import '../token/token_account_avatar.dart';
+import '../token/token_avatar.dart';
+import '../view/account_detail/account_detail_view_model.dart';
+import '../view/program_detail/program_detail_view_model.dart';
+import 'account_address_avatar.dart';
+import 'account_type_label.dart';
 
-class AccountTransactionsCard extends ConsumerWidget {
-  const AccountTransactionsCard({super.key, required this.address});
+class AccountSummaryCard extends ConsumerWidget {
+  const AccountSummaryCard({super.key, required this.address, this.lamports});
 
   final AccountAddress address;
+  final Lamports? lamports;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,31 +73,51 @@ class AccountTransactionsCard extends ConsumerWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
-          spacing: 10,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 12,
           children: [
-            ExcludeSemantics(child: avatar),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              spacing: 10,
+              children: [
+                ExcludeSemantics(child: avatar),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        key,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                  Text(
-                    key,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+            if (lamports case final amount?)
+              Row(
+                spacing: 10,
+                children: [
+                  const SolAvatar(),
+                  Flexible(
+                    child: SolAmountLabel(
+                      lamports: amount,
+                      amountStyle: theme.textTheme.headlineMedium,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
-            ),
           ],
         ),
       ),

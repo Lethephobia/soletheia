@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../account/account_summary_card.dart';
 import '../../l10n.dart';
 import '../../nft.dart';
 import '../../responsive.dart';
+import '../../shell/account_tokens.dart';
 import '../../token.dart';
 import 'fungible_token_list.dart';
 import 'nft_list_view_model.dart';
@@ -41,8 +43,11 @@ class _TokenListState extends ConsumerState<TokenList> {
 
   @override
   Widget build(BuildContext context) {
-    final balances = ref.watch(tokenListViewModelProvider).value;
-    final nfts = _watchNfts ? ref.watch(nftListViewModelProvider) : null;
+    final owner = AccountTokensShell.addressOf(context);
+    final balances = ref.watch(tokenListViewModelProvider(owner: owner)).value;
+    final nfts = _watchNfts
+        ? ref.watch(nftListViewModelProvider(owner: owner))
+        : null;
     final l10n = AppLocalizations.of(context);
     final isRefreshing = widget.nonFungible
         ? nfts!.hasError && nfts.hasValue
@@ -54,13 +59,20 @@ class _TokenListState extends ConsumerState<TokenList> {
       primary: false,
       slivers: [
         SliverPadding(
-          padding: ListDetailPanes.listPadding,
+          padding: owner == null
+              ? ListDetailPanes.listPadding
+              : ListDetailPanes.listPadding.copyWith(top: 8),
           sliver: SliverMainAxisGroup(
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: _sectionSpacing),
-                  child: SolBalanceCard(lamports: balances?.lamports),
+                  child: owner == null
+                      ? SolBalanceCard(lamports: balances?.lamports)
+                      : AccountSummaryCard(
+                          address: owner,
+                          lamports: balances?.lamports,
+                        ),
                 ),
               ),
               PinnedHeaderSliver(

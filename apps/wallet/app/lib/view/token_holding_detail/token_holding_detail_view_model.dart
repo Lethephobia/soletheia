@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -7,8 +8,8 @@ part 'token_holding_detail_view_model.g.dart';
 
 @riverpod
 ({FungibleTokenHolding holding, TokenDisplayInfo info})?
-tokenHoldingDetailViewModel(Ref ref, String mint) {
-  final balances = ref.watch(tokenListViewModelProvider).value;
+tokenHoldingDetailViewModel(Ref ref, String mint, {AccountAddress? owner}) {
+  final balances = ref.watch(tokenListViewModelProvider(owner: owner)).value;
   final holding = balances?.holdingFor(mint);
   if (balances == null || holding == null) return null;
   final accounts = holding.accounts.toList()

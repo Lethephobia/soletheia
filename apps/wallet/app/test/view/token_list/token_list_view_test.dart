@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:soletheia/account/account_summary_card.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
@@ -245,6 +246,133 @@ void main() {
   });
 
   for (final width in [390.0, 1200.0]) {
+    testWidgets(
+      'shows tokens for another account in read-only mode at ${width}dp',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final wallet = AccountAddress(Uint8List(32));
+        final owner = AccountAddress(Uint8List(32)..first = 7);
+        final repository = TestWalletAccountRepository();
+        await repository.save(
+          const TestUnitOfWork(),
+          WalletAccount(address: wallet),
+        );
+        final holdings = _Tokens(mintCount: 0);
+        final nfts = _Nfts();
+        final chain = TestChainAccounts(
+          await holdings.watchByOwner(owner).first,
+        );
+        final container = await walletAccountTestContainer(
+          repository: repository,
+          accountReader: (_) => chain,
+          mintReader: chain.mintReader,
+          holdingReader: (_) => holdings,
+          solReader: (endpoint) =>
+              _SolReader(endpoint, Cluster.testnet.defaultEndpoint),
+          nftReader: (_) => nfts,
+        );
+        await pumpWalletWidget(
+          tester,
+          UncontrolledProviderScope(container: container, child: const App()),
+        );
+        final router = container.read(routerProvider);
+        final address = owner.toBase58();
+        final parent = '/tokens/account/$address';
+        router.go(parent);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Tokens'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/tokens');
+        final card = tester.widget<AccountSummaryCard>(
+          find.byType(AccountSummaryCard),
+        );
+        expect(card.address, owner);
+        expect(card.lamports, Lamports(BigInt.from(1000000007)));
+        expect(find.byType(SolBalanceCard), findsNothing);
+        final tile = find.byType(TokenBalanceTile);
+        expect(
+          tester.widget<TokenBalanceTile>(tile).token.accounts.single.owner,
+          owner,
+        );
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/tokens/mint/$address');
+        expect(find.byType(TokenHoldingDetail), findsOneWidget);
+        for (final label in ['Send', 'Receive', 'Swap']) {
+          expect(find.widgetWithText(FilledButton, label), findsNothing);
+        }
+        final linked = tester
+            .widget<TokenAccountTile>(
+              find.byType(TokenAccountTile),
+            )
+            .account
+            .address
+            .value;
+        await tester.tap(find.byType(TokenAccountTile));
+        await tester.pumpAndSettle();
+        expect(
+          router.state.uri.path,
+          '$parent/tokens/mint/$address/account/${linked.toBase58()}',
+        );
+        expect(find.byType(TokenAccountDetailView), findsOneWidget);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(TokenAccountDetailView),
+            matching: find.byType(BackButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$parent/tokens/mint/$address');
+        if (width == 390) {
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        } else {
+          expect(tester.widget<TokenBalanceTile>(tile).selected, isTrue);
+        }
+        await tester.tap(find.text('Non-fungible'));
+        await tester.pumpAndSettle();
+        expect(nfts.owners, [owner]);
+        await tester.tap(find.text('Collectible 1'));
+        await tester.pumpAndSettle();
+        expect(
+          router.state.uri.path,
+          startsWith('$parent/tokens/non-fungible/'),
+        );
+        final selectedNft = router.state.uri;
+        for (final size in [839.0, 840.0, width]) {
+          tester.view.physicalSize = Size(size, 844);
+          await tester.pumpAndSettle();
+          expect(router.state.uri, selectedNft);
+          expect(find.widgetWithText(AppBar, 'Collectible 1'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'Send'), findsNothing);
+          expect(
+            find.byType(AccountSummaryCard),
+            size < 840 ? findsNothing : findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+        }
+        if (width == 390) {
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(
+          find.descendant(
+            of: find.widgetWithText(AppBar, 'Tokens'),
+            matching: find.byType(BackButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, parent);
+        expect(
+          container.read(currentWalletAccountAddressProvider).value,
+          wallet,
+        );
+      },
+    );
+
     testWidgets('opens and returns from a token account at ${width}dp', (
       tester,
     ) async {
@@ -322,7 +450,7 @@ void main() {
         }
 
         Future<void> tapAction(String label) async {
-          if (width == 390) {
+          if (action(label).evaluate().isEmpty) {
             await tester.tap(
               find.descendant(
                 of: page,
@@ -337,7 +465,16 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await tapAction('Transactions');
+        final buttons = find.descendant(
+          of: page,
+          matching: find.byType(FilledButton),
+        );
+        expect(
+          tester.widget(buttons.first),
+          tester.widget(action('Transactions')),
+        );
+        await tester.tap(action('Transactions'));
+        await tester.pumpAndSettle();
         expect(router.state.uri.path, '$parent/account/$address/transactions');
         expect(find.widgetWithText(AppBar, 'Transactions'), findsOneWidget);
         expect(find.widgetWithText(AppBar, address), findsNothing);
@@ -371,8 +508,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(copied, address);
           copied = null;
-          await tester.tap(action('Receive'));
-          await tester.pumpAndSettle();
+          await tapAction('Receive');
           expect(find.byType(ReceiveView), findsOneWidget);
           final label = find.text('Token account address');
           final qr = find.byType(QrImageView);
@@ -1290,6 +1426,7 @@ void main() {
                       slivers: [
                         TokenHoldingDetail(
                           holdings.last,
+                          readOnly: false,
                           info: const TokenDisplayInfo(
                             symbol: TokenSymbol('USDC'),
                           ),

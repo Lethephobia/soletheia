@@ -646,11 +646,18 @@ void main() {
       final sourceAddress = source.address.value.toBase58();
       router.go('/tokens/account/$sourceAddress');
       await tester.pumpAndSettle();
-      final send = find.descendant(
-        of: find.byType(TokenAccountDetailView),
-        matching: find.text('Send'),
-      );
-      await tester.tap(send);
+      final page = find.byType(TokenAccountDetailView);
+      if (width == 390) {
+        await tester.tap(
+          find.descendant(of: page, matching: find.byIcon(Icons.more_horiz)),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Send'));
+      } else {
+        await tester.tap(
+          find.descendant(of: page, matching: find.text('Send')),
+        );
+      }
       await tester.pumpAndSettle();
       expect(router.state.uri.queryParameters, {
         'mint': mint.address.value.toBase58(),

@@ -47,7 +47,7 @@ class ProgramDetailView extends ConsumerWidget {
         padding: _padding,
         sliver: SliverList.list(
           children: [
-            const AccountTransactionsButton(),
+            const AccountActions(),
             const SizedBox(height: _fieldSpacing),
             TokenDetailField(
               label: l10n.programDetailProgramId,

@@ -10,7 +10,9 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
   static void open(BuildContext context, AccountAddress address) {
     final state = GoRouterState.of(context);
     final key = address.toBase58();
-    final linked = AccountTransactionsShell.addressOf(context) != null;
+    final linked =
+        AccountTransactionsShell.addressOf(context) != null ||
+        AccountTokensShell.addressOf(context) != null;
     final current =
         state.pathParameters[linked ? 'linkedAddressPath' : 'addressPath'];
     if (current == null ||
@@ -26,6 +28,29 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
     final index = chain.indexOf(key);
     final next = index < 0 ? [...chain, key] : chain.sublist(0, index + 1);
     _go(context, state.uri, next);
+  }
+
+  static void _openCollection(BuildContext context, RelativeGoRouteData route) {
+    final state = GoRouterState.of(context);
+    final linked = state.pathParameters['linkedAddressPath'];
+    if (linked == null) {
+      route.goRelative(context);
+      return;
+    }
+    // Rebase nested account links to keep the route tree finite. Back opens
+    // the account being inspected, regardless of which collection led to it.
+    final addresses = state.pathParameters['addressPath']!;
+    final segments = state.uri.pathSegments;
+    final root = segments.indexOf('account');
+    final location = Uri(
+      pathSegments: [
+        '',
+        ...segments.take(root + 1),
+        '$addresses,$linked',
+        route.subLocation,
+      ],
+    );
+    GoRouter.of(context).go(location.toString());
   }
 
   static void _go(BuildContext context, Uri uri, List<String> chain) {
@@ -73,6 +98,7 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
 const _accountDetailRoute = TypedRelativeGoRoute<AccountDetailRoute>(
   path: 'account/:addressPath',
   routes: [
+    _accountTokensShellRoute,
     _accountTransactionsShellRoute,
     _programIdlReferenceShellRoute,
     _receiveRoute,

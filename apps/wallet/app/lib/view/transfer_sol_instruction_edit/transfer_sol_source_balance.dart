@@ -11,5 +11,5 @@ part 'transfer_sol_source_balance.g.dart';
 AsyncValue<Lamports>? transferSolSourceBalance(Ref ref, AccountAddress source) {
   final query = ref.watch(currentWalletAccountNetworkQueryProvider).value;
   if (query == null || query.address != source) return null;
-  return ref.watch(solBalanceProvider(query));
+  return ref.watch(solBalanceProvider(query, source));
 }

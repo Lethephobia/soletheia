@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -13,13 +14,14 @@ part 'token_list_view_model.g.dart';
 @riverpod
 class TokenListViewModel extends _$TokenListViewModel {
   @override
-  FutureOr<TokenListViewState?> build() {
+  FutureOr<TokenListViewState?> build({AccountAddress? owner}) {
     final query = ref
         .watch(currentWalletAccountNetworkQueryProvider)
         .requireValue;
     if (query == null) return null;
-    final sol = ref.watch(solBalanceProvider(query));
-    final holdings = ref.watch(fungibleTokenHoldingsProvider(query));
+    final address = owner ?? query.address;
+    final sol = ref.watch(solBalanceProvider(query, address));
+    final holdings = ref.watch(fungibleTokenHoldingsProvider(query, address));
     final lamports = sol.requireValue;
     final tokens = holdings.requireValue;
     final mints = {for (final token in tokens) token.mintAccount};

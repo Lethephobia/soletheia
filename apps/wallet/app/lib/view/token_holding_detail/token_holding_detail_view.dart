@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_tokens.dart';
 import '../../token.dart';
 import 'token_holding_detail.dart';
 import 'token_holding_detail_view_model.dart';
@@ -16,7 +17,10 @@ class TokenHoldingDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final detail = ref.watch(tokenHoldingDetailViewModelProvider(mint));
+    final owner = AccountTokensShell.addressOf(context);
+    final detail = ref.watch(
+      tokenHoldingDetailViewModelProvider(mint, owner: owner),
+    );
     return TokenDetailScaffold(
       address: mint,
       title: l10n.tokenHoldingDetailTitle,
@@ -36,7 +40,11 @@ class TokenHoldingDetailView extends ConsumerWidget {
         showStatus: !PaneBreakpoint.of(context).isAtLeast(Bp.expanded),
         builder: (balances) {
           if (detail != null) {
-            return TokenHoldingDetail(detail.holding, info: detail.info);
+            return TokenHoldingDetail(
+              detail.holding,
+              info: detail.info,
+              readOnly: owner != null,
+            );
           }
           return SliverFillRemaining(
             hasScrollBody: false,

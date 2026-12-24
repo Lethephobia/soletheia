@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_tokens.dart';
 import 'nft_tile.dart';
 
 class NonFungibleTokenGrid extends StatelessWidget {
@@ -35,7 +36,13 @@ class NonFungibleTokenGrid extends StatelessWidget {
       );
     }
     return SliverPadding(
-      padding: EdgeInsets.only(bottom: Bp.of(context) == Bp.compact ? 80 : 16),
+      padding: EdgeInsets.only(
+        bottom:
+            Bp.of(context) == Bp.compact &&
+                AccountTokensShell.addressOf(context) == null
+            ? 80
+            : 16,
+      ),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) {
           // Let each row size its captions with the user's text scale.

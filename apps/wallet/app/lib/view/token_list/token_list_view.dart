@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../responsive.dart';
+import '../../shell/account_tokens.dart';
 import '../../wallet_account/wallet_account_menu_button.dart';
 import 'token_list.dart';
 
@@ -26,11 +27,19 @@ class TokenListView extends StatelessWidget {
       },
     );
     if (wide) return body;
+    final scoped = AccountTokensShell.addressOf(context) != null;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(AppLocalizations.of(context).tokenTitle),
-        actions: const [WalletAccountMenuButton()],
+        leading: scoped
+            ? BackButton(
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(),
+              )
+            : null,
+        title: Text(scoped ? l10n.accountTokensTitle : l10n.tokenTitle),
+        actions: scoped ? const [] : const [WalletAccountMenuButton()],
       ),
       body: SafeArea(child: body),
     );

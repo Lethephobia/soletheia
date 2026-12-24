@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/nft.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -10,7 +11,11 @@ import 'nft_reader.dart';
 part 'owned_nfts.g.dart';
 
 @Riverpod(retry: noRetry)
-Stream<List<Nft>> ownedNfts(Ref ref, WalletAccountNetworkQuery query) {
+Stream<List<Nft>> ownedNfts(
+  Ref ref,
+  WalletAccountNetworkQuery query,
+  AccountAddress owner,
+) {
   final current = ref
       .watch(currentWalletAccountNetworkQueryProvider)
       .requireValue;
@@ -18,5 +23,5 @@ Stream<List<Nft>> ownedNfts(Ref ref, WalletAccountNetworkQuery query) {
     return const Stream.empty();
   }
   final reader = ref.watch(nftReaderProvider);
-  return watchWithRetry(() => reader.watchByOwner(query.address));
+  return watchWithRetry(() => reader.watchByOwner(owner));
 }

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soletheia/account/account_address_avatar.dart';
 import 'package:soletheia/account/account_list_tile.dart';
+import 'package:soletheia/account/account_summary_card.dart';
 import 'package:soletheia/app.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/program/program_avatar.dart';
@@ -27,7 +28,6 @@ import 'package:soletheia/view/program_idl_detail.dart';
 import 'package:soletheia/view/program_idl_reference.dart';
 import 'package:soletheia/view/transaction_detail.dart';
 import 'package:soletheia/view/transaction_history.dart';
-import 'package:soletheia/view/transaction_history/account_transactions_card.dart';
 import 'package:soletheia/view/transaction_instruction_detail.dart';
 import 'package:soletheia/wallet_account.dart';
 
@@ -353,7 +353,7 @@ void main() {
     PointerDeviceKind kind = PointerDeviceKind.touch,
   }) async {
     await tester.drag(
-      find.byType(AccountTransactionsCard),
+      find.byType(AccountSummaryCard),
       const Offset(0, 420),
       kind: kind,
     );
@@ -410,7 +410,7 @@ void main() {
       await openHistory(tester);
       mainnet.heads.single.add(window([1]));
       await tester.pumpAndSettle();
-      final card = find.byType(AccountTransactionsCard);
+      final card = find.byType(AccountSummaryCard);
       expect(card, findsNothing);
       final router = container.read(routerProvider);
       router.go('/tokens/account/${second.toBase58()}/transactions');
@@ -514,7 +514,7 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 3));
-      expect(find.byType(AccountTransactionsCard), findsNothing);
+      expect(find.byType(AccountSummaryCard), findsNothing);
       expect(mainnet.snapshots, hasLength(2));
     },
   );
