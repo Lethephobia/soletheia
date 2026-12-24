@@ -275,6 +275,84 @@ void main() {
     expect(result.draft, builder.drafts.last);
   });
 
+  final close = CloseAccountInstructionDraft(
+    tokenProgram: TokenProgram.original,
+    account: ata,
+    destination: payer,
+    owner: payer,
+  );
+
+  test('rechecks the close refund against the final simulation', () async {
+    builder.keys.add(ata.value);
+    simulator.responses.addAll([
+      simulation(before: [100, 0, 20], after: [115, 0, 0]),
+      simulation(before: [100, 0, 21], after: [1, 115, 0]),
+    ]);
+    await expectLater(
+      reviewer.review(draft([close, max])),
+      throwsA(isA<ReviewMaxAmountChanged>()),
+    );
+    expect(builder.drafts.first.instructions, [close, fixed(0)]);
+    expect(builder.drafts.last.instructions, [close, fixed(115)]);
+  });
+
+  test('reserves the full cost of recreating a closed ATA', () async {
+    builder.keys.add(ata.value);
+    destinations.creations[ata] = create;
+    simulator.responses.addAll([
+      simulation(before: [100, 0, 27], after: [102, 0, 20]),
+      simulation(before: [100, 0, 27], after: [0, 102, 20]),
+    ]);
+    final result = await reviewer.review(draft([close, max, create]));
+    expect(result.draft.instructions, [close, fixed(102), create]);
+  });
+
+  test(
+    'does not infer an intermediate ATA cost from the net balance',
+    () async {
+      builder.keys.add(ata.value);
+      destinations.creations[ata] = create;
+      simulator.responses.addAll([
+        simulation(before: [100, 0, 0], after: [95, 0, 0]),
+        simulation(before: [100, 0, 0]),
+      ]);
+      await expectLater(
+        reviewer.review(draft([create, max, close])),
+        throwsA(isA<InvalidReviewBalances>()),
+      );
+    },
+  );
+
+  test(
+    'accounts for temporary ATA funding on the correct side of Max',
+    () async {
+      builder.keys.add(ata.value);
+      destinations.creations[ata] = create;
+      for (final closeFirst in [true, false]) {
+        final expected = closeFirst ? 95 : 75;
+        final before = [100, 0, 0];
+        simulator.responses.addAll([
+          simulation(before: before, after: [95, 0, 0]),
+          simulation(before: before, after: [75, 0, 20]),
+          simulation(before: before, after: [95 - expected, expected, 0]),
+          simulation(
+            before: before,
+            after: closeFirst ? [75, 0, 20] : [0, 75, 20],
+          ),
+        ]);
+        final input = draft(
+          closeFirst ? [create, close, max] : [create, max, close],
+        );
+        final result = await reviewer.review(input);
+        expect(result.draft.instructions[closeFirst ? 2 : 1], fixed(expected));
+        expect(
+          builder.drafts.last.instructions,
+          result.draft.instructions.takeWhile((item) => item != close),
+        );
+      }
+    },
+  );
+
   test('isolates ATA costs from SOL and wrapped SOL, counting repeated creates once', () async {
     builder.keys.addAll([ata.value, checked.source.value]);
     destinations.creations[ata] = create;

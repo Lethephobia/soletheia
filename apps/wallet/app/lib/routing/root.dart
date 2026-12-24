@@ -1,6 +1,7 @@
 export 'router.dart'
     show
         AddWalletAccountRoute,
+        CloseAccountInstructionEditRoute,
         ClusterSwitchRoute,
         CreateIdempotentInstructionEditRoute,
         LicensesRoute,

@@ -11,6 +11,7 @@ abstract class AccountDetailViewState with _$AccountDetailViewState {
     required AsyncValue<Account?> account,
     @Default(false) bool isRetrying,
     @Default(false) bool isOwnedTokenAccount,
+    @Default(false) bool isTokenCloseAuthority,
     MintAccount? mint,
     @Default(TokenDisplayInfo()) TokenDisplayInfo displayInfo,
   }) = _AccountDetailViewState;

@@ -45,6 +45,87 @@ void main() {
     return TransactionDraft(feePayer: payer, instructions: instructions);
   }
 
+  final token = TokenAccountAddress(AccountAddress(Uint8List(32)..last = 5));
+  final close = CloseAccountInstructionDraft(
+    tokenProgram: TokenProgram.original,
+    account: token,
+    destination: payer,
+    owner: other,
+  );
+
+  test('credits only the close destination and only after execution', () {
+    final send = max(payer, destination);
+    for (final (instructions, expected) in [
+      ([close, send], 115),
+      ([send, close], 95),
+      ([close.copyWith(destination: other), send], 95),
+      ([close, send, transfer(payer, other, 10)], 105),
+      ([transfer(payer, token.value, 10), close, send], 115),
+    ]) {
+      final result = resolver.resolve(
+        draft(instructions),
+        balances: {payer: lamports(100), token.value: lamports(20)},
+        fee: lamports(5),
+      );
+      expect(
+        result.instructions[instructions.indexOf(send)],
+        transfer(payer, destination, expected),
+      );
+    }
+  });
+
+  test(
+    'uses the lamports at close time and does not convert SPL amounts to SOL',
+    () {
+      final wrapped = MintAccountAddress(
+        AccountAddress.fromBase58(
+          'So11111111111111111111111111111111111111112',
+        ),
+      );
+      final checked = TransferCheckedInstructionDraft(
+        tokenProgram: TokenProgram.original,
+        source: token,
+        mint: wrapped,
+        destination: TokenAccountAddress(other),
+        authority: payer,
+        amount: TokenAmount(BigInt.from(7)),
+        decimals: TokenDecimals(9),
+      );
+      for (final (item, value) in [
+        (checked, 108),
+        (checked.copyWith(mint: mint), 115),
+        (
+          checked.copyWith(source: checked.destination, destination: token),
+          122,
+        ),
+      ]) {
+        final result = resolver.resolve(
+          draft([item, close, max(payer, destination)]),
+          balances: {payer: lamports(100), token.value: lamports(20)},
+          fee: lamports(5),
+        );
+        expect(result.instructions.last, transfer(payer, destination, value));
+      }
+    },
+  );
+
+  test('combines multiple refunds without using an unknown balance', () {
+    final another = close.copyWith(account: TokenAccountAddress(other));
+    final input = draft([close, another, max(payer, destination)]);
+    final balances = {payer: lamports(5), token.value: lamports(20)};
+    expect(
+      () => resolver.resolve(input, balances: balances, fee: lamports(5)),
+      throwsA(isA<MissingMaxTransferBalance>()),
+    );
+    balances[other] = lamports(10);
+    final result = resolver.resolve(
+      input,
+      balances: balances,
+      fee: lamports(5),
+    );
+    expect(result.instructions.last, transfer(payer, destination, 30));
+  });
+
   test('preserves memos around a Max transfer without reserving lamports', () {
     const first = InstructionDraft.memo(memo: TransactionMemo('first'));
     const last = InstructionDraft.memo(memo: TransactionMemo('last'));

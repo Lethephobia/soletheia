@@ -46,4 +46,10 @@ sealed class InstructionDraft with _$InstructionDraft {
   const factory InstructionDraft.memo({
     required TransactionMemo memo,
   }) = InstructionDraft_Memo;
+  const factory InstructionDraft.closeAccount({
+    required TokenProgram tokenProgram,
+    required TokenAccountAddress account,
+    required AccountAddress destination,
+    required AccountAddress owner,
+  }) = InstructionDraft_CloseAccount;
 }

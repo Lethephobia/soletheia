@@ -3,10 +3,10 @@ import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../retry/no_retry.dart';
-import '../../retry/watch_with_retry.dart';
-import '../../transaction/transfer_checked_destination_resolver.dart';
+import '../retry/no_retry.dart';
+import '../retry/watch_with_retry.dart';
 import 'planned_token_accounts.dart';
+import 'transfer_checked_destination_resolver.dart';
 
 part 'transfer_checked_destination.g.dart';
 

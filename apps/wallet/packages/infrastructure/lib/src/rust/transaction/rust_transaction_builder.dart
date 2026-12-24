@@ -167,6 +167,28 @@ final class RustTransactionBuilder implements TransactionBuilder {
           decimals: rust.TokenDecimals(value: decimals.value),
         );
 
+      case CloseAccountInstructionDraft(
+        :final tokenProgram,
+        :final account,
+        :final destination,
+        :final owner,
+      ):
+        return rust.InstructionDraft.closeAccount(
+          tokenProgram: switch (tokenProgram) {
+            TokenProgram.original => rust.TokenProgram.original,
+            TokenProgram.token2022 => rust.TokenProgram.token2022,
+          },
+          account: rust.TokenAccountAddress(
+            value: rust.AccountAddress(
+              value: rust.U8Array32(account.value.bytes),
+            ),
+          ),
+          destination: rust.AccountAddress(
+            value: rust.U8Array32(destination.bytes),
+          ),
+          owner: rust.AccountAddress(value: rust.U8Array32(owner.bytes)),
+        );
+
       case MemoInstructionDraft(:final memo):
         return rust.InstructionDraft.memo(
           memo: rust.TransactionMemo(value: memo.value),

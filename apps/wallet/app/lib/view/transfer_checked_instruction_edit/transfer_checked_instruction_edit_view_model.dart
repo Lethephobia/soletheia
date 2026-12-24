@@ -6,10 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../transaction/instruction_mints.dart';
-import '../transaction_creation/draft_token_owners_view_model.dart';
+import '../../transaction/planned_token_accounts.dart';
+import '../../transaction/transfer_checked_destination.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
-import 'planned_token_accounts.dart';
-import 'transfer_checked_destination.dart';
 import 'transfer_checked_instruction_edit_view_state.dart';
 
 part 'transfer_checked_instruction_edit_view_model.g.dart';
@@ -164,31 +163,12 @@ class TransferCheckedInstructionEditViewModel
       return false;
     }
     ref
-        .read(draftTokenOwnersViewModelProvider.notifier)
-        .record(source: source, destination: destination);
-    ref
         .read(transactionCreationViewModelProvider.notifier)
-        .save(
-          InstructionDraft.transferChecked(
-            tokenProgram: mint.program,
-            source: source.address,
-            mint: mint.address,
-            destination: destination.address,
-            authority: source.owner,
-            amount: amount,
-            decimals: mint.decimals,
-          ),
-          creation: destination.requiresCreation
-              ? CreateIdempotentInstructionDraft(
-                  funder: ref
-                      .read(transactionCreationViewModelProvider)
-                      .requireValue!
-                      .feePayer,
-                  wallet: destination.owner,
-                  mint: mint.address,
-                  tokenProgram: mint.program,
-                )
-              : null,
+        .saveTransferChecked(
+          source: source,
+          destination: destination,
+          amount: amount,
+          decimals: mint.decimals,
           index: index,
         );
     return true;

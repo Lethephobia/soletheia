@@ -17,6 +17,7 @@ final class DefaultTransactionDraftResolver
     required Map<AccountAddress, Lamports> balances,
     required Lamports fee,
     Map<InstructionIndex, Lamports> accountCreationCosts = const {},
+    Map<InstructionIndex, AccountAddress> createdAccounts = const {},
   }) {
     final remaining = <AccountAddress, BigInt>{};
     for (final instruction in draft.instructions) {
@@ -43,6 +44,7 @@ final class DefaultTransactionDraftResolver
     final needed = {for (final source in remaining.keys) source: BigInt.zero};
     final reserve = <AccountAddress, BigInt>{};
     final costs = <int, BigInt>{};
+    final closing = <AccountAddress>{};
     for (var i = draft.instructions.length - 1; i >= 0; i--) {
       switch (draft.instructions[i]) {
         case TransferSolInstructionDraft(
@@ -64,17 +66,35 @@ final class DefaultTransactionDraftResolver
             needed[source] = debit + lamports.value;
           }
         case CreateIdempotentInstructionDraft(:final funder):
-          if (!remaining.containsKey(funder)) continue;
           final index = InstructionIndex(i);
+          if (!remaining.containsKey(funder) &&
+              !createdAccounts.containsKey(index)) {
+            continue;
+          }
           final cost = accountCreationCosts[index];
           if (cost == null) throw MissingAccountCreationCost(index);
           costs[i] = cost.value;
           if (needed[funder] case final debit?) {
             needed[funder] = debit + cost.value;
           }
+        case CloseAccountInstructionDraft(:final account, :final destination):
+          // Walking backwards, only a Max already encountered can spend this
+          // refund. A close may also pay into another account closed later.
+          if (reserve.containsKey(destination) ||
+              closing.contains(destination)) {
+            closing.add(account.value);
+          }
         case TransferCheckedInstructionDraft() || MemoInstructionDraft():
           continue;
       }
+    }
+
+    // A close returns every lamport, including the reserve and any remaining
+    // wrapped SOL. Track changes to these balances until the close executes.
+    for (final address in closing) {
+      final balance = balances[address];
+      if (balance == null) throw MissingMaxTransferBalance(address);
+      remaining[address] = balance.value;
     }
 
     void debit(AccountAddress source, BigInt amount) {
@@ -82,6 +102,12 @@ final class DefaultTransactionDraftResolver
       if (balance == null) return;
       if (balance < amount) throw InsufficientMaxTransferBalance(source);
       remaining[source] = balance - amount;
+    }
+
+    void credit(AccountAddress destination, BigInt amount) {
+      if (remaining[destination] case final balance?) {
+        remaining[destination] = balance + amount;
+      }
     }
 
     // Apply prior debits and credits in execution order, including transfers
@@ -108,12 +134,30 @@ final class DefaultTransactionDraftResolver
               );
           }
           debit(source, value);
-          if (remaining[destination] case final balance?) {
-            remaining[destination] = balance + value;
-          }
+          credit(destination, value);
         case CreateIdempotentInstructionDraft(:final funder):
-          if (costs[i] case final cost?) debit(funder, cost);
-        case TransferCheckedInstructionDraft() || MemoInstructionDraft():
+          if (costs[i] case final cost?) {
+            debit(funder, cost);
+            if (createdAccounts[InstructionIndex(i)] case final address?) {
+              credit(address, cost);
+            }
+          }
+        case TransferCheckedInstructionDraft(
+          :final source,
+          :final destination,
+          :final mint,
+          :final amount,
+        ):
+          if (mint.isNative) {
+            debit(source.value, amount.value);
+            credit(destination.value, amount.value);
+          }
+        case CloseAccountInstructionDraft(:final account, :final destination):
+          if (remaining[account.value] case final refund?) {
+            remaining[account.value] = BigInt.zero;
+            credit(destination, refund);
+          }
+        case MemoInstructionDraft():
           continue;
       }
     }

@@ -1,4 +1,3 @@
-import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,16 +75,6 @@ abstract class TransferCheckedInstructionEditViewState
       return value;
     }
     return null;
-  }
-
-  List<AccountAddress> get plannedAddresses {
-    return [
-      for (final entry in planned.entries)
-        if (entry.value.mint == mint &&
-            entry.value.tokenProgram == selected?.mint.program &&
-            entry.key != source)
-          entry.key.value,
-    ];
   }
 
   TokenAmount? get parsedAmount {

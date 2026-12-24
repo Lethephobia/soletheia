@@ -133,6 +133,28 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
             ),
           ),
         ];
+      case CloseAccountInstructionDraft(
+        :final tokenProgram,
+        :final account,
+        :final destination,
+        :final owner,
+      ):
+        title = l10n.transactionCreationCloseAccount;
+        program = programName(tokenProgram);
+        fields = [
+          TransactionReviewAddress(
+            label: l10n.transactionReviewCloseAccount,
+            address: account.value,
+          ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewDestination,
+            address: destination,
+          ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewCloseOwner,
+            address: owner,
+          ),
+        ];
       case CreateIdempotentInstructionDraft(
         :final wallet,
         :final tokenProgram,

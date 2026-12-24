@@ -23,6 +23,7 @@ import 'package:soletheia/transaction/instruction_wallet_tile.dart';
 import 'package:soletheia/transaction/transaction_balance_changes.dart';
 import 'package:soletheia/transaction/transaction_wallet_address.dart';
 import 'package:soletheia/transaction/transfer_field_avatar.dart';
+import 'package:soletheia/view/close_account_instruction_edit.dart';
 import 'package:soletheia/view/token_account_detail.dart';
 import 'package:soletheia/view/token_holding_detail.dart';
 import 'package:soletheia/view/token_list/sol_balance_card.dart';
@@ -243,6 +244,19 @@ class _CurveChecker implements AccountAddressCurveChecker {
   @override
   bool isOnCurve(AccountAddress address) {
     return onCurve.contains(address);
+  }
+}
+
+class _TokenAccounts implements TokenAccountReader {
+  _TokenAccounts(this.accounts);
+
+  final List<TokenAccount> accounts;
+
+  @override
+  Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) {
+    return Stream.value(
+      accounts.where((account) => account.owner == owner).toList(),
+    );
   }
 }
 
@@ -538,6 +552,11 @@ void main() {
       mintReader: mintReader,
       solReader: solReader == null ? null : (_) => solReader,
       holdingReader: holdings == null ? null : (_) => holdings,
+      tokenAccountReader: holdings == null
+          ? null
+          : _TokenAccounts([
+              for (final holding in holdings.holdings) ...holding.accounts,
+            ]),
       accountReader: accounts == null ? null : (_) => accounts,
     );
     await pumpWalletWidget(
@@ -627,6 +646,441 @@ void main() {
       expect(container.read(provider).requireValue!.instructions, isEmpty);
     });
 
+    testWidgets(
+      'Close from token detail starts a draft and edits the refund at $width',
+      (tester) async {
+        final token = exampleToken();
+        final source = token.accounts.first.copyWith(
+          amount: TokenAmount(BigInt.zero),
+          frozen: true,
+          lamports: Lamports(BigInt.from(2039280)),
+        );
+        final holdings = _Holdings([
+          token.copyWith(accounts: [source]),
+        ]);
+        addTearDown(holdings.changes.close);
+        final chain = _ReviewAccounts(holdings.holdings);
+        await openTokens(
+          tester,
+          width,
+          holdings: holdings,
+          accounts: chain,
+          mintReader: chain.mintReader,
+        );
+        final router = container.read(routerProvider);
+        final address = source.address.value.toBase58();
+        router.go('/tokens/account/$address');
+        await tester.pumpAndSettle();
+        Future<void> openClose() async {
+          final page = find.byType(TokenAccountDetailView);
+          final close = find.descendant(of: page, matching: find.text('Close'));
+          if (close.evaluate().isEmpty) {
+            await tester.tap(
+              find.descendant(
+                of: page,
+                matching: find.byIcon(Icons.more_horiz),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.widgetWithText(
+                width < 600 ? ListTile : MenuItemButton,
+                'Close',
+              ),
+            );
+          } else {
+            await tester.tap(close);
+          }
+          await tester.pumpAndSettle();
+        }
+
+        await openClose();
+        expect(router.state.uri.path, '/tokens/close-account');
+        expect(router.state.uri.queryParameters['account'], address);
+        expect(
+          find.textContaining('Current balance: 0.00203928 SOL'),
+          findsOneWidget,
+        );
+        final destination = find.byType(TextFormField);
+        expect(
+          find.widgetWithText(TextFormField, first.toBase58()),
+          findsOneWidget,
+        );
+        expect(
+          tester.getTopLeft(find.text('Account')).dy,
+          lessThan(tester.getTopLeft(destination).dy),
+        );
+        expect(
+          tester.getTopLeft(destination).dy,
+          lessThan(
+            tester
+                .getTopLeft(
+                  find.widgetWithText(TransactionWalletAddress, 'Owner'),
+                )
+                .dy,
+          ),
+        );
+        await tester.tap(
+          width < 600 ? find.byTooltip('Close') : find.text('Cancel'),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/tokens/account/$address');
+        await openClose();
+        await tester.enterText(destination, 'bad');
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid Solana address.'), findsOneWidget);
+        for (final size in [width == 390 ? 1200.0 : 390.0, width]) {
+          tester.view.physicalSize = Size(size, 844);
+          await tester.pumpAndSettle();
+          expect(find.widgetWithText(TextFormField, 'bad'), findsOneWidget);
+        }
+        await tester.enterText(destination, address);
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('other than the account being closed'),
+          findsOneWidget,
+        );
+        await tester.enterText(destination, first.toBase58());
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/transactions/create');
+        final expected = CloseAccountInstructionDraft(
+          tokenProgram: TokenProgram.original,
+          account: source.address,
+          destination: first,
+          owner: first,
+        );
+        final provider = transactionCreationViewModelProvider;
+        expect(container.read(provider).requireValue!.instructions, [expected]);
+        await tester.tap(find.widgetWithText(ListTile, 'Close account'));
+        await tester.pumpAndSettle();
+        await tester.enterText(destination, second.toBase58());
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(container.read(provider).requireValue!.instructions, [
+          expected.copyWith(destination: second),
+        ]);
+        expect(sender.transactions, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Close transfers all tokens to an existing token account at $width',
+      (tester) async {
+        final token = exampleToken();
+        final source = token.accounts.first;
+        final recipient = token.accounts.last;
+        final holdings = _Holdings([token]);
+        addTearDown(holdings.changes.close);
+        final chain = _ReviewAccounts([token]);
+        await openTokens(
+          tester,
+          width,
+          holdings: holdings,
+          accounts: chain,
+          mintReader: chain.mintReader,
+        );
+        final router = container.read(routerProvider);
+        router.go('/tokens/account/${source.address.value.toBase58()}');
+        await tester.pumpAndSettle();
+        final page = find.byType(TokenAccountDetailView);
+        if (width == 390) {
+          await tester.tap(
+            find.descendant(of: page, matching: find.byIcon(Icons.more_horiz)),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(ListTile, 'Close'));
+        } else {
+          await tester.tap(
+            find.descendant(of: page, matching: find.text('Close')),
+          );
+        }
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        expect(fields, findsNWidgets(2));
+        expect(find.text('Token destination *'), findsOneWidget);
+        expect(find.text('SOL destination *'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(CloseAccountInstructionEditView),
+            matching: find.text('20,000 EX', findRichText: true),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: fields.first,
+            matching: find.byIcon(Icons.qr_code_scanner),
+          ),
+          findsOneWidget,
+        );
+        await tester.enterText(fields.first, source.address.value.toBase58());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Enter a different, unfrozen'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('other than the account being closed'),
+          findsNothing,
+        );
+        await tester.tap(
+          find.descendant(of: fields.first, matching: find.byIcon(Icons.clear)),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: fields.first,
+            matching: find.byIcon(Icons.qr_code_scanner),
+          ),
+        );
+        await tester.pumpAndSettle();
+        tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
+          BarcodeCapture(
+            barcodes: [
+              Barcode(
+                format: BarcodeFormat.qrCode,
+                rawValue: recipient.address.value.toBase58(),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(TextFormField, first.toBase58()),
+          findsOneWidget,
+        );
+        await tester.enterText(fields.last, second.toBase58());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/transactions/create');
+        final provider = transactionCreationViewModelProvider;
+        final transfer = InstructionDraft.transferChecked(
+          tokenProgram: source.program,
+          source: source.address,
+          mint: source.mint,
+          destination: recipient.address,
+          authority: first,
+          amount: source.amount,
+          decimals: token.mintAccount.decimals,
+        );
+        final close = InstructionDraft.closeAccount(
+          tokenProgram: source.program,
+          account: source.address,
+          destination: second,
+          owner: first,
+        );
+        expect(container.read(provider).requireValue!.instructions, [
+          transfer,
+          close,
+        ]);
+        await tester.tap(find.widgetWithText(ListTile, 'Close account'));
+        await tester.pumpAndSettle();
+        expect(find.text('Token destination *'), findsNothing);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(container.read(provider).requireValue!.instructions, [
+          transfer,
+          close,
+        ]);
+        expect(sender.transactions, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Close creates the ATA and transfers only the remaining Token-2022 amount at $width',
+      (tester) async {
+        final token = holding(10, TokenProgram.token2022, 2);
+        final source = token.accounts.first;
+        final holdings = _Holdings([token]);
+        addTearDown(holdings.changes.close);
+        final chain = _ReviewAccounts([token]);
+        await openHistory(
+          tester,
+          width,
+          holdings: holdings,
+          accounts: chain,
+          mintReader: chain.mintReader,
+        );
+        final recipient = TokenAccountAddress(address(51));
+        associatedAddressDeriver.addresses[(
+              second,
+              source.mint,
+              source.program,
+            )] =
+            recipient;
+        await tester.tap(find.byTooltip('Create transaction'));
+        await tester.pumpAndSettle();
+        final provider = transactionCreationViewModelProvider;
+        final draft = container.read(provider.notifier);
+        final earlier = TransferCheckedInstructionDraft(
+          tokenProgram: source.program,
+          source: source.address,
+          mint: source.mint,
+          destination: token.accounts.last.address,
+          authority: first,
+          amount: TokenAmount(BigInt.from(500000)),
+          decimals: token.mintAccount.decimals,
+        );
+        draft.save(earlier);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add instruction'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Close account'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byType(DropdownMenuFormField<TokenAccountAddress>),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(source.address.value.toBase58()).hitTestable().last,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('15,000'), findsOneWidget);
+        final field = find.widgetWithText(TextFormField, 'Token destination *');
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        final option = find.widgetWithText(
+          InstructionWalletTile,
+          second.toBase58(),
+        );
+        await tester.tap(option);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Create idempotent will be added'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        final creation = InstructionDraft.createIdempotent(
+          funder: first,
+          wallet: second,
+          mint: source.mint,
+          tokenProgram: source.program,
+        );
+        final transfer = earlier.copyWith(
+          destination: recipient,
+          amount: TokenAmount(BigInt.from(1500000)),
+        );
+        final close = InstructionDraft.closeAccount(
+          tokenProgram: source.program,
+          account: source.address,
+          destination: first,
+          owner: first,
+        );
+        expect(container.read(provider).requireValue!.instructions, [
+          earlier,
+          creation,
+          transfer,
+          close,
+        ]);
+        draft.remove(2);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Close account'));
+        await tester.pumpAndSettle();
+        await tester.enterText(field, second.toBase58());
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Create idempotent will be added'),
+          findsNothing,
+        );
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(container.read(provider).requireValue!.instructions, [
+          earlier,
+          creation,
+          transfer,
+          close,
+        ]);
+      },
+    );
+
+    testWidgets(
+      'Add Close account checks preceding transfers and authority at $width',
+      (tester) async {
+        final token = holding(10, TokenProgram.token2022, 2);
+        final source = token.accounts.first;
+        final excluded = token.accounts.last.copyWith(closeAuthority: second);
+        final holdings = _Holdings([
+          token.copyWith(accounts: [source, excluded]),
+        ]);
+        addTearDown(holdings.changes.close);
+        final chain = _ReviewAccounts(holdings.holdings);
+        await openHistory(
+          tester,
+          width,
+          holdings: holdings,
+          accounts: chain,
+          mintReader: chain.mintReader,
+        );
+        await tester.tap(find.byTooltip('Create transaction'));
+        await tester.pumpAndSettle();
+        final provider = transactionCreationViewModelProvider;
+        final draft = container.read(provider.notifier);
+        draft.save(
+          InstructionDraft.transferChecked(
+            tokenProgram: source.program,
+            source: source.address,
+            mint: source.mint,
+            destination: excluded.address,
+            authority: first,
+            amount: source.amount,
+            decimals: token.mintAccount.decimals,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add instruction'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Close account'));
+        await tester.pumpAndSettle();
+        final field = find.byType(DropdownMenuFormField<TokenAccountAddress>);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(MenuItemButton),
+            matching: find.text(excluded.address.value.toBase58()),
+          ),
+          findsNothing,
+        );
+        await tester.tap(
+          find.text(source.address.value.toBase58()).hitTestable().last,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Token destination *'), findsNothing);
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(provider).requireValue!.instructions.last,
+          InstructionDraft.closeAccount(
+            tokenProgram: source.program,
+            account: source.address,
+            destination: first,
+            owner: first,
+          ),
+        );
+        draft.reorder(1, 0);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Close account'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Token destination *'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+              .enabled,
+          isFalse,
+        );
+      },
+    );
+
     testWidgets('Send from a non-ATA keeps that source at $width', (
       tester,
     ) async {
@@ -648,17 +1102,9 @@ void main() {
       router.go('/tokens/account/$sourceAddress');
       await tester.pumpAndSettle();
       final page = find.byType(TokenAccountDetailView);
-      if (width == 390) {
-        await tester.tap(
-          find.descendant(of: page, matching: find.byIcon(Icons.more_horiz)),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ListTile, 'Send'));
-      } else {
-        await tester.tap(
-          find.descendant(of: page, matching: find.text('Send')),
-        );
-      }
+      await tester.tap(
+        find.descendant(of: page, matching: find.text('Send')),
+      );
       await tester.pumpAndSettle();
       expect(router.state.uri.queryParameters, {
         'mint': mint.address.value.toBase58(),
@@ -2540,6 +2986,193 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Close cannot empty frozen, non-transferable or separately owned accounts',
+    (tester) async {
+      final token = holding(10, TokenProgram.token2022, 2);
+      final frozen = token.accounts.first.copyWith(frozen: true);
+      final foreign = token.accounts.last.copyWith(
+        owner: second,
+        closeAuthority: first,
+      );
+      final restricted = holding(20, TokenProgram.token2022, 2).copyWith
+          .mintAccount(
+            extensions: [
+              const MintExtension.known(MintExtensionType.nonTransferable),
+            ],
+          );
+      final holdings = _Holdings([
+        token.copyWith(accounts: [frozen]),
+        restricted,
+      ]);
+      addTearDown(holdings.changes.close);
+      final chain = _ReviewAccounts(holdings.holdings);
+      chain.accounts[foreign.address.value] = Account.data(
+        DataAccount.token(foreign),
+      );
+      await openTokens(
+        tester,
+        1200,
+        holdings: holdings,
+        accounts: chain,
+        mintReader: chain.mintReader,
+      );
+      final router = container.read(routerProvider);
+      for (final source in [frozen, foreign, restricted.accounts.first]) {
+        final address = source.address.value.toBase58();
+        router.go('/tokens/account/$address');
+        await tester.pumpAndSettle();
+        final close = find.descendant(
+          of: find.byType(TokenAccountDetailView),
+          matching: find.widgetWithText(FilledButton, 'Close'),
+        );
+        expect(tester.widget<FilledButton>(close).enabled, isFalse);
+        router.go(TokenAccountCloseRoute(account: address).location);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('remaining tokens cannot be transferred'),
+          findsOneWidget,
+        );
+        expect(find.text('Token destination *'), findsNothing);
+        expect(
+          tester
+              .widget<TextButton>(find.widgetWithText(TextButton, 'Add'))
+              .enabled,
+          isFalse,
+        );
+      }
+    },
+  );
+
+  testWidgets('Close uses the effective authority and returns wrapped SOL', (
+    tester,
+  ) async {
+    final token = holding(10, TokenProgram.token2022, 9);
+    final native = token.accounts.first.copyWith(
+      mint: MintAccountAddress(
+        AccountAddress.fromBase58(
+          '9pan9bMn5HatX4EJdBwg9VgCa7Uz5HL8N1m5D3NdXejP',
+        ),
+      ),
+      isNative: Lamports(BigInt.from(2039280)),
+      lamports: Lamports(BigInt.from(4039280)),
+      owner: second,
+      closeAuthority: first,
+    );
+    final denied = token.accounts.last.copyWith(
+      closeAuthority: second,
+      amount: TokenAmount(BigInt.zero),
+    );
+    final holdings = _Holdings([
+      token.copyWith(accounts: [denied]),
+    ]);
+    addTearDown(holdings.changes.close);
+    final chain = _ReviewAccounts(holdings.holdings);
+    chain.accounts[native.address.value] = Account.data(
+      DataAccount.token(native),
+    );
+    await openTokens(
+      tester,
+      1200,
+      holdings: holdings,
+      accounts: chain,
+      mintReader: chain.mintReader,
+    );
+    final router = container.read(routerProvider);
+    for (final location in [
+      '/tokens/close-account',
+      '/tokens/close-account?account=invalid',
+    ]) {
+      router.go(location);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/tokens');
+    }
+    router.go('/tokens/account/${denied.address.value.toBase58()}');
+    await tester.pumpAndSettle();
+    final page = find.byType(TokenAccountDetailView);
+    expect(
+      tester.widget<TokenAccountDetailView>(page).isCloseAuthority,
+      isFalse,
+    );
+    router.go(
+      TokenAccountCloseRoute(account: denied.address.value.toBase58()).location,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('This account is unavailable to close.'), findsOneWidget);
+    expect(
+      tester.widget<TextButton>(find.widgetWithText(TextButton, 'Add')).enabled,
+      isFalse,
+    );
+    router.go('/tokens/account/${native.address.value.toBase58()}');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: page, matching: find.text('Send')),
+      findsNothing,
+    );
+    await tester.tap(find.descendant(of: page, matching: find.text('Close')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Current balance: 0.00403928 SOL'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(transactionCreationViewModelProvider)
+          .requireValue!
+          .instructions,
+      [
+        InstructionDraft.closeAccount(
+          account: native.address,
+          tokenProgram: native.program,
+          owner: first,
+          destination: first,
+        ),
+      ],
+    );
+  });
+
+  testWidgets('reviews Close account in Token-2022 account order', (
+    tester,
+  ) async {
+    await openHistory(tester, 390);
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    final account = AccountAddress(Uint8List(32)..last = 3);
+    container
+        .read(transactionCreationViewModelProvider.notifier)
+        .save(
+          InstructionDraft.closeAccount(
+            tokenProgram: TokenProgram.token2022,
+            account: TokenAccountAddress(account),
+            destination: second,
+            owner: first,
+          ),
+        );
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(ListTile, 'Close account');
+    expectInstructionAvatars(tester, tile, [account, second]);
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    final row = find.byType(TransactionReviewInstructionTile);
+    expectInstructionAvatars(tester, row, [account, second]);
+    expect(find.text('#0 · Token-2022'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    final fields = tester.widgetList<TransactionWalletAddress>(
+      find.descendant(
+        of: find.byType(TransactionReviewInstructionDialog),
+        matching: find.byType(TransactionWalletAddress),
+      ),
+    );
+    expect(fields.map((field) => (field.label, field.address)), [
+      ('Account', account),
+      ('Destination', second),
+      ('Owner', first),
+    ]);
+  });
+
   testWidgets('keeps programs beside instruction names and addresses below', (
     tester,
   ) async {
@@ -4412,6 +5045,7 @@ void main() {
         for (final (heading, label) in [
           ('System Program', 'Transfer SOL'),
           ('Token Program / Token-2022', 'Transfer checked'),
+          ('Token Program / Token-2022', 'Close account'),
           ('Associated Token Program', 'Create idempotent'),
           ('Memo Program', 'Memo'),
         ]) {

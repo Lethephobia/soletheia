@@ -31,4 +31,10 @@ pub enum InstructionDraft {
     Memo {
         memo: TransactionMemo,
     },
+    CloseAccount {
+        token_program: TokenProgram,
+        account: TokenAccountAddress,
+        destination: AccountAddress,
+        owner: AccountAddress,
+    },
 }

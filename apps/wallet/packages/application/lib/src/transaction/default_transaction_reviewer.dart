@@ -76,7 +76,7 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
       );
       final resolved = sources.isEmpty
           ? draft
-          : _resolveMax(draft, initial, funded);
+          : await _resolveMax(draft, initial, funded);
       if (resolved == initial.draft && config == initial.config) {
         if (initial.simulation.fee == null) throw const MissingReviewFee();
         return initial;
@@ -90,7 +90,7 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
       );
       if (result.simulation.fee == null) throw const MissingReviewFee();
       if (sources.isNotEmpty &&
-          _resolveMax(draft, result, funded) != resolved) {
+          await _resolveMax(draft, result, funded) != resolved) {
         throw const ReviewMaxAmountChanged();
       }
       return result;
@@ -136,15 +136,19 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
     );
   }
 
-  // Only the first create for an ATA can cost anything, even if the funder
-  // changes. Later creates still need an explicit zero in the draft resolver.
+  // Only the first create for an ATA after each close can cost anything.
+  // Later creates still need an explicit zero in the draft resolver.
   Future<Map<InstructionIndex, AccountAddress?>> _fundedAccounts(
     TransactionDraft draft,
     Set<AccountAddress> sources,
   ) async {
+    final closed = draft.instructions
+        .whereType<CloseAccountInstructionDraft>()
+        .map((item) => item.account.value)
+        .toSet();
     if (sources.isEmpty ||
         !draft.instructions.whereType<CreateIdempotentInstructionDraft>().any(
-          (item) => sources.contains(item.funder),
+          (item) => sources.contains(item.funder) || closed.isNotEmpty,
         )) {
       return const {};
     }
@@ -156,24 +160,28 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
     final funded = <InstructionIndex, AccountAddress?>{};
     final seen = <AccountAddress>{};
     for (final (index, item) in draft.instructions.indexed) {
+      if (item case CloseAccountInstructionDraft(:final account)) {
+        seen.remove(account.value);
+        continue;
+      }
       if (item is! CreateIdempotentInstructionDraft) continue;
       final address = addresses[(item.wallet, item.mint, item.tokenProgram)];
       if (address == null) {
         throw MissingAccountCreationCost(InstructionIndex(index));
       }
       final first = seen.add(address);
-      if (sources.contains(item.funder)) {
+      if (sources.contains(item.funder) || closed.contains(address)) {
         funded[InstructionIndex(index)] = first ? address : null;
       }
     }
     return funded;
   }
 
-  TransactionDraft _resolveMax(
+  Future<TransactionDraft> _resolveMax(
     TransactionDraft draft,
     TransactionReview review,
     Map<InstructionIndex, AccountAddress?> funded,
-  ) {
+  ) async {
     final simulation = review.simulation;
     final fee = simulation.fee;
     if (fee == null) throw const MissingReviewFee();
@@ -186,6 +194,7 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
       for (final (index, address) in keys.indexed) address: before[index],
     };
     final costs = <InstructionIndex, Lamports>{};
+    final createdAccounts = <InstructionIndex, AccountAddress>{};
     if (funded.isNotEmpty) {
       final after = simulation.postBalances;
       if (after == null || after.length != keys.length) {
@@ -202,8 +211,47 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
         changes[address] = change - delta;
       }
 
-      for (final item in review.draft.instructions) {
+      final created = <AccountAddress, InstructionIndex>{};
+      for (final (i, item) in review.draft.instructions.indexed) {
         switch (item) {
+          case CreateIdempotentInstructionDraft():
+            final index = InstructionIndex(i);
+            final address = funded[index];
+            if (address != null) created[address] = index;
+          case CloseAccountInstructionDraft(:final account, :final destination):
+            final address = account.value;
+            final index = keys.indexOf(address);
+            if (index < 0) throw const InvalidReviewBalances();
+            var refund = after[index].value - changes[address]!;
+            // Closing destroys the evidence of an earlier ATA top-up. Only
+            // this case needs an intermediate snapshot. Replay up to the
+            // close so SOL and wrapped SOL transfers are already accounted for.
+            if (created.remove(address) case final creation?) {
+              final prefix = await _simulate(
+                review.draft.copyWith(
+                  instructions: review.draft.instructions.take(i).toList(),
+                ),
+                review.config,
+                review.latestBlockhash,
+                simulation.contextSlot,
+              );
+              final key = prefix.built.accountKeys.indexOf(address);
+              if (key < 0) throw const InvalidReviewBalances();
+              final start = prefix.simulation.preBalances?.elementAtOrNull(key);
+              final end = prefix.simulation.postBalances?.elementAtOrNull(key);
+              if (start != before[index] || end == null) {
+                throw const InvalidReviewBalances();
+              }
+              final cost = end.value - refund;
+              refund = end.value;
+              if (cost.isNegative) throw const InvalidReviewBalances();
+              costs[creation] = Lamports(cost);
+              createdAccounts[creation] = address;
+            }
+            excludeTransfer(destination, refund);
+            // A subsequent create funds the account from zero. Ignore the
+            // old reserve and any transfers made before this close.
+            changes[address] = after[index].value;
           case TransferSolInstructionDraft(
             :final destination,
             amount: FixedTransferSolAmount(:final lamports),
@@ -217,6 +265,7 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
         }
       }
       for (final MapEntry(key: index, value: address) in funded.entries) {
+        if (costs.containsKey(index)) continue;
         final cost = address == null ? BigInt.zero : changes[address];
         if (cost == null || cost.isNegative) {
           throw const InvalidReviewBalances();
@@ -229,6 +278,7 @@ final class DefaultTransactionReviewer implements TransactionReviewer {
       balances: balances,
       fee: fee,
       accountCreationCosts: costs,
+      createdAccounts: createdAccounts,
     );
   }
 }

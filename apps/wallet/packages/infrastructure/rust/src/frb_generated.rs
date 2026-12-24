@@ -1051,6 +1051,22 @@ impl SseDecode for crate::application::transaction::instruction_draft::Instructi
                 let mut var_memo = <crate::application::transaction::transaction_memo::TransactionMemo>::sse_decode(deserializer);
                 return crate::application::transaction::instruction_draft::InstructionDraft::Memo{memo: var_memo};
             }
+            4 => {
+                let mut var_tokenProgram =
+                    <crate::application::token::token_program::TokenProgram>::sse_decode(
+                        deserializer,
+                    );
+                let mut var_account = <crate::application::token::token_account_address::TokenAccountAddress>::sse_decode(deserializer);
+                let mut var_destination =
+                    <crate::application::account::account_address::AccountAddress>::sse_decode(
+                        deserializer,
+                    );
+                let mut var_owner =
+                    <crate::application::account::account_address::AccountAddress>::sse_decode(
+                        deserializer,
+                    );
+                return crate::application::transaction::instruction_draft::InstructionDraft::CloseAccount{token_program: var_tokenProgram, account: var_account, destination: var_destination, owner: var_owner};
+            }
             _ => {
                 unimplemented!("");
             }
@@ -2263,6 +2279,11 @@ token_program.into_into_dart().into_dart(),
 mint.into_into_dart().into_dart()].into_dart() }
 crate::application::transaction::instruction_draft::InstructionDraft::Memo{memo} => { [3.into_dart(),
 memo.into_into_dart().into_dart()].into_dart() }
+crate::application::transaction::instruction_draft::InstructionDraft::CloseAccount{token_program,account,destination,owner} => { [4.into_dart(),
+token_program.into_into_dart().into_dart(),
+account.into_into_dart().into_dart(),
+destination.into_into_dart().into_dart(),
+owner.into_into_dart().into_dart()].into_dart() }
  _ => { unimplemented!(""); }}
     }
 }
@@ -3550,6 +3571,11 @@ crate::application::transaction::instruction_draft::InstructionDraft::CreateIdem
 <crate::application::token::mint_account_address::MintAccountAddress>::sse_encode(mint, serializer);
  }
 crate::application::transaction::instruction_draft::InstructionDraft::Memo{memo} => { <i32>::sse_encode(3, serializer); <crate::application::transaction::transaction_memo::TransactionMemo>::sse_encode(memo, serializer);
+ }
+crate::application::transaction::instruction_draft::InstructionDraft::CloseAccount{token_program,account,destination,owner} => { <i32>::sse_encode(4, serializer); <crate::application::token::token_program::TokenProgram>::sse_encode(token_program, serializer);
+<crate::application::token::token_account_address::TokenAccountAddress>::sse_encode(account, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(destination, serializer);
+<crate::application::account::account_address::AccountAddress>::sse_encode(owner, serializer);
  }
  _ => { unimplemented!(""); }}
     }

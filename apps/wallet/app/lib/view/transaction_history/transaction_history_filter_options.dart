@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../account.dart';
 import '../../l10n.dart';
+import '../../token/mint_display_info_view_model.dart';
+import '../../token/owned_token_accounts_view_model.dart';
 import '../../token/token_account_avatar.dart';
 import 'transaction_history_filter_option.dart';
 import 'transaction_history_filter_view_model.dart';
-import 'transaction_history_mint_view_model.dart';
-import 'transaction_history_token_accounts_view_model.dart';
 
 class TransactionHistoryFilterOptions extends ConsumerWidget {
   const TransactionHistoryFilterOptions({super.key, required this.onSelected});
@@ -19,7 +19,7 @@ class TransactionHistoryFilterOptions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(transactionHistoryFilterViewModelProvider);
     if (filter == null) return const SizedBox.shrink();
-    final result = ref.watch(transactionHistoryTokenAccountsViewModelProvider);
+    final result = ref.watch(ownedTokenAccountsViewModelProvider);
     final (accounts, loading) = switch (result) {
       AsyncData(:final value) => (value, false),
       AsyncError(value: final previous?) => (previous, true),
@@ -29,7 +29,7 @@ class TransactionHistoryFilterOptions extends ConsumerWidget {
     final theme = Theme.of(context);
     final infos = {
       for (final mint in accounts.map((account) => account.mint).toSet())
-        mint: ref.watch(transactionHistoryMintViewModelProvider(mint)),
+        mint: ref.watch(mintDisplayInfoViewModelProvider(mint)),
     };
     return Column(
       mainAxisSize: MainAxisSize.min,

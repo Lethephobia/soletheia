@@ -3,51 +3,50 @@ import 'package:application/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n.dart';
-import '../../token/token_account_avatar.dart';
-import '../../transaction/instruction_wallet_field.dart';
-import '../../transaction/transaction_wallet_address.dart';
-import '../../transaction/transfer_field_avatar.dart';
-import '../../transaction/transfer_field_progress_indicator.dart';
-import 'transfer_checked_instruction_edit_view_model.dart';
+import '../l10n.dart';
+import '../token/token_account_avatar.dart';
+import 'instruction_wallet_field.dart';
+import 'transaction_wallet_address.dart';
+import 'transfer_field_avatar.dart';
+import 'transfer_field_progress_indicator.dart';
 
-class TransferCheckedDestinationField extends ConsumerWidget {
+class TransferCheckedDestinationField extends StatelessWidget {
   const TransferCheckedDestinationField({
     super.key,
-    required this.index,
-    required this.initialMint,
-    required this.initialSource,
+    required this.source,
+    required this.info,
+    required this.value,
+    required this.label,
+    required this.planned,
+    required this.resolution,
+    required this.submitted,
+    required this.onChanged,
   });
 
-  final int? index;
-  final MintAccountAddress? initialMint;
-  final TokenAccountAddress? initialSource;
+  final TokenAccount source;
+  final TokenDisplayInfo info;
+  final String value;
+  final String label;
+  final Map<TokenAccountAddress, CreateIdempotentInstructionDraft> planned;
+  final AsyncValue<TransferCheckedDestination?>? resolution;
+  final bool submitted;
+  final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = transferCheckedInstructionEditViewModelProvider(
-      index,
-      initialMint: initialMint,
-      initialSource: initialSource,
-    );
-    final form = ref.watch(provider);
-    final selected = form?.selected;
-    final source = form?.sourceAccount;
-    if (form == null || source == null || selected == null) {
-      return const SizedBox.shrink();
-    }
-    final model = ref.read(provider.notifier);
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final destination = form.validDestination;
-    final error = switch (form.resolution) {
+    final destination = switch (resolution) {
+      AsyncData(value: final ResolvedTransferCheckedDestination value) => value,
+      _ => null,
+    };
+    final checking =
+        resolution is AsyncLoading ||
+        resolution?.error is TransferCheckedDestinationReadFailed;
+    final error = switch (resolution) {
       AsyncData(value: OffCurveTransferCheckedOwner()) =>
         l10n.transferCheckedInstructionOffCurveOwner,
-      AsyncError() when !form.checkingDestination =>
-        l10n.transferCheckedDerivationFailed,
-      _
-          when form.submitted &&
-              !form.checkingDestination &&
-              destination == null =>
+      AsyncError() when !checking => l10n.transferCheckedDerivationFailed,
+      _ when submitted && !checking && destination == null =>
         l10n.transferCheckedInstructionInvalidDestination,
       _ => null,
     };
@@ -59,15 +58,21 @@ class TransferCheckedDestinationField extends ConsumerWidget {
         InstructionWalletField(
           source: source.owner,
           includeSource: !source.isAssociated,
-          value: form.destination,
+          value: value,
           address: destination?.fromOwner == true ? destination?.owner : null,
-          planned: form.plannedAddresses,
+          planned: [
+            for (final entry in planned.entries)
+              if (entry.value.mint == source.mint &&
+                  entry.value.tokenProgram == source.program &&
+                  entry.key != source.address)
+                entry.key.value,
+          ],
           plannedSupportingText:
-              selected.info.name?.value ??
-              selected.info.symbol?.value ??
+              info.name?.value ??
+              info.symbol?.value ??
               l10n.transferCheckedInstructionTokenAccount,
-          onChanged: model.editDestination,
-          label: l10n.transferCheckedInstructionDestination,
+          onChanged: onChanged,
+          label: label,
           helper: destination?.ownerAccountMissing == true
               ? l10n.transferCheckedInstructionMissingOwner
               : l10n.transferCheckedInstructionDestinationHint,
@@ -75,7 +80,7 @@ class TransferCheckedDestinationField extends ConsumerWidget {
           clearTooltip: l10n.transferInstructionClearDestination,
           error: error,
           prefixIcon: switch (destination) {
-            _ when form.checkingDestination => TransferFieldProgressIndicator(
+            _ when checking => TransferFieldProgressIndicator(
               semanticsLabel:
                   l10n.transferCheckedInstructionCheckingDestination,
             ),
@@ -84,7 +89,7 @@ class TransferCheckedDestinationField extends ConsumerWidget {
               :final owner,
             ) =>
               TransferFieldAvatar(
-                child: TokenAccountAvatar(info: selected.info, owner: owner),
+                child: TokenAccountAvatar(info: info, owner: owner),
               ),
             _ => null,
           },
@@ -95,7 +100,7 @@ class TransferCheckedDestinationField extends ConsumerWidget {
             address: destination.address.value,
             avatar: TokenAccountAvatar(
               owner: destination.owner,
-              info: selected.info,
+              info: info,
             ),
             supportingText: destination.requiresCreation
                 ? l10n.transferCheckedInstructionCreate

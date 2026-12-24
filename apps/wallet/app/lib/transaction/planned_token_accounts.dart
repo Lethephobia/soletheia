@@ -2,9 +2,9 @@ import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../retry/no_retry.dart';
-import '../../transaction/transfer_checked_destination_resolver.dart';
-import '../transaction_creation/transaction_creation_view_model.dart';
+import '../retry/no_retry.dart';
+import '../view/transaction_creation/transaction_creation_view_model.dart';
+import 'transfer_checked_destination_resolver.dart';
 
 part 'planned_token_accounts.g.dart';
 

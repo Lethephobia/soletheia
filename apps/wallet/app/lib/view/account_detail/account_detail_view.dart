@@ -64,7 +64,10 @@ class AccountDetailView extends ConsumerWidget {
               isOwned:
                   state.isOwnedTokenAccount &&
                   AccountTokensShell.addressOf(context) == null,
-              decimals: state.mint?.decimals,
+              isCloseAuthority:
+                  state.isTokenCloseAuthority &&
+                  AccountTokensShell.addressOf(context) == null,
+              mint: state.mint,
               symbol: state.displayInfo.symbol,
               leading: leading,
               progress: progress,

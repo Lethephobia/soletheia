@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../account/account_address_avatar.dart';
 import '../../responsive.dart';
 import '../../routing/transaction_history.dart';
+import '../../token/mint_display_info_view_model.dart';
 import '../../token/token_account_avatar.dart';
 import 'transaction_history_filter_options.dart';
 import 'transaction_history_filter_view_model.dart';
-import 'transaction_history_mint_view_model.dart';
 
 class TransactionHistoryFilterChip extends ConsumerWidget {
   const TransactionHistoryFilterChip({super.key, required this.hasDetail});
@@ -26,7 +26,7 @@ class TransactionHistoryFilterChip extends ConsumerWidget {
         ? AccountAddressAvatar(address: filter.owner)
         : TokenAccountAvatar(
             owner: filter.owner,
-            info: ref.watch(transactionHistoryMintViewModelProvider(mint)),
+            info: ref.watch(mintDisplayInfoViewModelProvider(mint)),
           );
 
     void select(TokenAccount? account) {

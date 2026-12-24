@@ -8,8 +8,8 @@ import '../../responsive.dart';
 import '../../token/token_account_avatar.dart';
 import '../../token/token_avatar.dart';
 import '../../transaction/instruction_dialog_title.dart';
+import '../../transaction/transfer_checked_destination_field.dart';
 import '../../transaction/transfer_field_avatar.dart';
-import 'transfer_checked_destination_field.dart';
 import 'transfer_checked_instruction_edit_view_model.dart';
 
 class TransferCheckedInstructionEditView extends ConsumerWidget {
@@ -194,12 +194,18 @@ class TransferCheckedInstructionEditView extends ConsumerWidget {
             ],
           ),
           if (selected != null) ...[
-            TransferCheckedDestinationField(
-              key: ValueKey(selected.mint.address.value),
-              index: index,
-              initialMint: initialMint,
-              initialSource: initialSource,
-            ),
+            if (source != null)
+              TransferCheckedDestinationField(
+                key: ValueKey(selected.mint.address.value),
+                source: source,
+                info: selected.info,
+                label: l10n.transferCheckedInstructionDestination,
+                value: form!.destination,
+                resolution: form.resolution,
+                planned: form.planned,
+                submitted: form.submitted,
+                onChanged: model.editDestination,
+              ),
             TextFormField(
               key: ValueKey((selected.mint.address, 'amount')),
               initialValue: form!.amount,

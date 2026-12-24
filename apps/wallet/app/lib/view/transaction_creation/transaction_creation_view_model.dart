@@ -1,3 +1,4 @@
+import 'package:application/token.dart';
 import 'package:application/transaction.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -25,21 +26,53 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
     state = AsyncData(draft.copyWith(config: update(draft.config)));
   }
 
-  void save(
-    InstructionDraft instruction, {
+  void save(InstructionDraft instruction, {int? index}) {
+    _save([instruction], index);
+  }
+
+  void saveTransferChecked({
+    required TokenAccount source,
+    required ResolvedTransferCheckedDestination destination,
+    required TokenAmount amount,
+    required TokenDecimals decimals,
+    CloseAccountInstructionDraft? close,
     int? index,
-    CreateIdempotentInstructionDraft? creation,
   }) {
+    ref
+        .read(draftTokenOwnersViewModelProvider.notifier)
+        .record(
+          source: source,
+          destination: destination,
+        );
+    _save([
+      if (destination.requiresCreation)
+        InstructionDraft.createIdempotent(
+          funder: state.requireValue!.feePayer,
+          wallet: destination.owner,
+          mint: source.mint,
+          tokenProgram: source.program,
+        ),
+      InstructionDraft.transferChecked(
+        tokenProgram: source.program,
+        source: source.address,
+        mint: source.mint,
+        destination: destination.address,
+        authority: source.owner,
+        amount: amount,
+        decimals: decimals,
+      ),
+      ?close,
+    ], index);
+  }
+
+  void _save(List<InstructionDraft> replacement, int? index) {
     final draft = state.requireValue!;
     final instructions = draft.instructions.toList();
     final position = index ?? instructions.length;
     instructions.replaceRange(
       position,
       index == null ? position : position + 1,
-      [
-        ?creation,
-        instruction,
-      ],
+      replacement,
     );
     state = AsyncData(draft.copyWith(instructions: instructions));
   }

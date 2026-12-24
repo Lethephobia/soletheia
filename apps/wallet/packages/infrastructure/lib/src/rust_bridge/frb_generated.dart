@@ -1782,6 +1782,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return InstructionDraft_Memo(
           memo: dco_decode_box_autoadd_transaction_memo(raw[1]),
         );
+      case 4:
+        return InstructionDraft_CloseAccount(
+          tokenProgram: dco_decode_token_program(raw[1]),
+          account: dco_decode_box_autoadd_token_account_address(raw[2]),
+          destination: dco_decode_box_autoadd_account_address(raw[3]),
+          owner: dco_decode_box_autoadd_account_address(raw[4]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -3059,6 +3066,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 3:
         var var_memo = sse_decode_box_autoadd_transaction_memo(deserializer);
         return InstructionDraft_Memo(memo: var_memo);
+      case 4:
+        var var_tokenProgram = sse_decode_token_program(deserializer);
+        var var_account = sse_decode_box_autoadd_token_account_address(
+          deserializer,
+        );
+        var var_destination = sse_decode_box_autoadd_account_address(
+          deserializer,
+        );
+        var var_owner = sse_decode_box_autoadd_account_address(deserializer);
+        return InstructionDraft_CloseAccount(
+          tokenProgram: var_tokenProgram,
+          account: var_account,
+          destination: var_destination,
+          owner: var_owner,
+        );
       default:
         throw UnimplementedError('');
     }
@@ -4524,6 +4546,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case InstructionDraft_Memo(memo: final memo):
         sse_encode_i_32(3, serializer);
         sse_encode_box_autoadd_transaction_memo(memo, serializer);
+      case InstructionDraft_CloseAccount(
+        tokenProgram: final tokenProgram,
+        account: final account,
+        destination: final destination,
+        owner: final owner,
+      ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_token_program(tokenProgram, serializer);
+        sse_encode_box_autoadd_token_account_address(account, serializer);
+        sse_encode_box_autoadd_account_address(destination, serializer);
+        sse_encode_box_autoadd_account_address(owner, serializer);
     }
   }
 

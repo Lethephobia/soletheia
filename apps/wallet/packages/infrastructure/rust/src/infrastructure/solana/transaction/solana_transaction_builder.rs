@@ -14,7 +14,7 @@ use solana_system_interface::instruction::transfer;
 use solana_transaction::versioned::VersionedTransaction;
 use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
 use spl_memo_interface::{instruction::build_memo, v3 as memo_program};
-use spl_token_interface::instruction::transfer_checked;
+use spl_token_interface::instruction::{close_account, transfer_checked};
 use std::collections::HashSet;
 
 pub struct SolanaTransactionBuilder;
@@ -73,6 +73,23 @@ impl SolanaTransactionBuilder {
                     &[],
                     amount.value(),
                     decimals.value(),
+                )
+                .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
+                instruction.program_id = Address::from(*token_program.address().value());
+                Ok(instruction)
+            }
+            InstructionDraft::CloseAccount {
+                token_program,
+                account,
+                destination,
+                owner,
+            } => {
+                let mut instruction = close_account(
+                    &Address::from(*TokenProgram::Original.address().value()),
+                    &Address::from(*account.value().value()),
+                    &Address::from(*destination.value()),
+                    &Address::from(*owner.value()),
+                    &[],
                 )
                 .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
                 instruction.program_id = Address::from(*token_program.address().value());
@@ -166,6 +183,40 @@ mod tests {
         address::get_associated_token_address_with_program_id, program as associated_token_program,
     };
     use spl_token_interface::instruction::TokenInstruction;
+
+    #[test]
+    fn closes_a_token_account_with_a_distinct_signer_for_both_programs() {
+        let account = TokenAccountAddress::new(AccountAddress::new([1; 32]));
+        let destination = AccountAddress::new([2; 32]);
+        let owner = AccountAddress::new([3; 32]);
+        for token_program in [TokenProgram::Original, TokenProgram::Token2022] {
+            let instruction =
+                SolanaTransactionBuilder::instruction(&InstructionDraft::CloseAccount {
+                    token_program,
+                    account,
+                    destination,
+                    owner,
+                })
+                .unwrap();
+            assert_eq!(
+                instruction.program_id,
+                Address::from(*token_program.address().value())
+            );
+            assert_eq!(instruction.data, [9]);
+            assert_eq!(
+                instruction
+                    .accounts
+                    .iter()
+                    .map(|meta| (meta.pubkey.to_bytes(), meta.is_signer, meta.is_writable))
+                    .collect::<Vec<_>>(),
+                [
+                    (*account.value().value(), false, true),
+                    (*destination.value(), false, true),
+                    (*owner.value(), true, false),
+                ]
+            );
+        }
+    }
 
     #[test]
     fn preserves_utf8_memos_in_order_without_adding_signers() {

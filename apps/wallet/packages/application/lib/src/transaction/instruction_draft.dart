@@ -44,4 +44,13 @@ sealed class InstructionDraft with _$InstructionDraft {
   const factory InstructionDraft.memo({
     required TransactionMemo memo,
   }) = MemoInstructionDraft;
+
+  /// Returns the account's lamports to [destination]. The instruction's
+  /// [owner] is the close authority when one is set, otherwise the token owner.
+  const factory InstructionDraft.closeAccount({
+    required TokenProgram tokenProgram,
+    required TokenAccountAddress account,
+    required AccountAddress destination,
+    required AccountAddress owner,
+  }) = CloseAccountInstructionDraft;
 }

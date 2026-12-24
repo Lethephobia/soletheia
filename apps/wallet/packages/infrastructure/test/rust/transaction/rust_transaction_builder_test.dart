@@ -153,6 +153,44 @@ void main() {
   });
 
   for (final program in TokenProgram.values) {
+    test('closes after a checked transfer for $program in IDL order', () async {
+      final owner = AccountAddress(Uint8List(32)..last = 6);
+      final built = await build([
+        checked(program, BigInt.one),
+        InstructionDraft.closeAccount(
+          tokenProgram: program,
+          account: source,
+          destination: solDestination,
+          owner: owner,
+        ),
+      ]);
+      final keys = built.accountKeys;
+      expect(built.accounts.where((a) => a.signer).map((a) => a.pubkey), [
+        payer,
+        owner,
+      ]);
+      expect(built.accounts[keys.indexOf(owner)].writable, isFalse);
+      expect(built.accounts[keys.indexOf(source.value)].writable, isTrue);
+      expect(built.accounts[keys.indexOf(solDestination)].writable, isTrue);
+      final bytes = built.transaction.bytes;
+      expect(bytes[40], 2);
+      final headers = 42 + 32 * keys.length + 8;
+      expect(bytes.sublist(headers + 4, headers + 8), [
+        keys.indexOf(program.address),
+        3,
+        1,
+        0,
+      ]);
+      // The second payload follows the four accounts and ten data bytes of TransferChecked.
+      final close = headers + 8 + 4 + 10;
+      expect(bytes.sublist(close, close + 4), [
+        keys.indexOf(source.value),
+        keys.indexOf(solDestination),
+        keys.indexOf(owner),
+        9,
+      ]);
+    });
+
     test(
       'builds ATA creation and checked transfer for ${program.name}',
       () async {

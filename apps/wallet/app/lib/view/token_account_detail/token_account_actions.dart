@@ -11,10 +11,16 @@ class TokenAccountActions extends StatelessWidget {
   const TokenAccountActions({
     super.key,
     required this.account,
+    required this.isOwned,
+    required this.isCloseAuthority,
+    required this.canClose,
     required this.symbol,
   });
 
   final TokenAccount account;
+  final bool isOwned;
+  final bool isCloseAuthority;
+  final bool canClose;
   final TokenSymbol? symbol;
 
   @override
@@ -40,23 +46,36 @@ class TokenAccountActions extends StatelessWidget {
 
     return StandardButtonGroup(
       actions: [
+        if (isOwned) ...[
+          (
+            onPressed: () =>
+                ReceiveRoute(tokenAccount: address).goRelative(context),
+            icon: Icons.south_west,
+            label: l10n.receiveTitle,
+          ),
+          (
+            onPressed: account.frozen ? null : send,
+            icon: Icons.north_east,
+            label: l10n.tokenSend,
+          ),
+          (
+            onPressed: account.frozen ? null : swap,
+            icon: Icons.swap_horiz,
+            label: l10n.tokenSwap,
+          ),
+        ],
+        if (isCloseAuthority)
+          (
+            onPressed: canClose
+                ? () {
+                    TokenAccountCloseRoute(account: address)
+                        .push<void>(context);
+                  }
+                : null,
+            icon: Icons.close,
+            label: l10n.tokenAccountDetailClose,
+          ),
         ...AccountActions.actions(context),
-        (
-          onPressed: () =>
-              ReceiveRoute(tokenAccount: address).goRelative(context),
-          icon: Icons.south_west,
-          label: l10n.receiveTitle,
-        ),
-        (
-          onPressed: account.frozen ? null : send,
-          icon: Icons.north_east,
-          label: l10n.tokenSend,
-        ),
-        (
-          onPressed: account.frozen ? null : swap,
-          icon: Icons.swap_horiz,
-          label: l10n.tokenSwap,
-        ),
       ],
     );
   }

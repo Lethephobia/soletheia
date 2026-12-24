@@ -125,6 +125,21 @@ class TransactionReviewInstructionTile extends ConsumerWidget {
         amount = symbol == null || symbol.isEmpty
             ? value
             : l10n.tokenAmountWithSymbol(value, symbol);
+      case CloseAccountInstructionDraft(
+        :final tokenProgram,
+        :final account,
+        :final destination,
+      ):
+        program = switch (tokenProgram) {
+          TokenProgram.original => l10n.transactionCreationTokenProgram,
+          TokenProgram.token2022 => l10n.transactionCreationToken2022,
+        };
+        title = l10n.transactionCreationCloseAccount;
+        amount = null;
+        subtitle = addresses(
+          InstructionAddressLabel(address: account.value),
+          InstructionAddressLabel(address: destination),
+        );
       case CreateIdempotentInstructionDraft(
         :final wallet,
         :final mint,

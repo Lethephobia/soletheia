@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:soletheia/account/account_summary_card.dart';
 import 'package:soletheia/app.dart';
+import 'package:soletheia/button_group.dart';
 import 'package:soletheia/l10n.dart';
 import 'package:soletheia/network.dart';
 import 'package:soletheia/responsive.dart';
@@ -295,11 +296,11 @@ void main() {
 
     router.go('/tokens/account/${frozen.address.value.toBase58()}');
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(action('Transactions')).enabled, isTrue);
     expect(tester.widget<FilledButton>(action('Receive')).enabled, isTrue);
     for (final label in ['Send', 'Swap']) {
       expect(tester.widget<FilledButton>(action(label)).enabled, isFalse);
     }
+    expect(tester.widget<FilledButton>(action('Close')).enabled, isFalse);
     final address = foreign.address.value.toBase58();
     router.go('/tokens/account/$address');
     await tester.pumpAndSettle();
@@ -562,23 +563,30 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(ListTile, label));
+            await tester.tap(
+              find.widgetWithText(
+                width < 600 ? ListTile : MenuItemButton,
+                label,
+              ),
+            );
           } else {
             await tester.tap(action(label));
           }
           await tester.pumpAndSettle();
         }
 
-        final buttons = find.descendant(
-          of: page,
-          matching: find.byType(FilledButton),
+        final group = tester.widget<StandardButtonGroup>(
+          find.descendant(of: page, matching: find.byType(StandardButtonGroup)),
         );
-        expect(
-          tester.widget(buttons.first),
-          tester.widget(action('Transactions')),
-        );
-        await tester.tap(action('Transactions'));
-        await tester.pumpAndSettle();
+        expect(group.actions.map((action) => action.label), [
+          'Receive',
+          'Send',
+          'Swap',
+          'Close',
+          'Transactions',
+          'Tokens',
+        ]);
+        await tapAction('Transactions');
         expect(router.state.uri.path, '$parent/account/$address/transactions');
         expect(find.widgetWithText(AppBar, 'Transactions'), findsOneWidget);
         expect(find.widgetWithText(AppBar, address), findsNothing);

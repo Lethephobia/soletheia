@@ -10,7 +10,8 @@ class TokenAccountDetailView extends StatelessWidget {
     super.key,
     required this.account,
     required this.isOwned,
-    required this.decimals,
+    required this.isCloseAuthority,
+    required this.mint,
     required this.symbol,
     this.leading,
     this.progress,
@@ -18,7 +19,8 @@ class TokenAccountDetailView extends StatelessWidget {
 
   final TokenAccount account;
   final bool isOwned;
-  final TokenDecimals? decimals;
+  final bool isCloseAuthority;
+  final MintAccount? mint;
   final TokenSymbol? symbol;
   final Widget? leading;
   final Widget? progress;
@@ -36,7 +38,8 @@ class TokenAccountDetailView extends StatelessWidget {
       body: TokenAccountDetail(
         account: account,
         isOwned: isOwned,
-        decimals: decimals,
+        isCloseAuthority: isCloseAuthority,
+        mint: mint,
         symbol: symbol,
       ),
     );

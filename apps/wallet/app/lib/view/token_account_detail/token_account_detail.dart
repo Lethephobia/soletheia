@@ -12,7 +12,8 @@ class TokenAccountDetail extends StatelessWidget {
     super.key,
     required this.account,
     required this.isOwned,
-    required this.decimals,
+    required this.isCloseAuthority,
+    required this.mint,
     required this.symbol,
   });
 
@@ -20,21 +21,28 @@ class TokenAccountDetail extends StatelessWidget {
 
   final TokenAccount account;
   final bool isOwned;
-  final TokenDecimals? decimals;
+  final bool isCloseAuthority;
+  final MintAccount? mint;
   final TokenSymbol? symbol;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final decimals = mint?.decimals;
     final reserve = account.isNative;
     return DetailPaneContent.sliver(
       padding: const EdgeInsets.all(_groupSpacing),
       sliver: SliverList.list(
         children: [
-          if (isOwned)
-            TokenAccountActions(account: account, symbol: symbol)
-          else
-            const AccountActions(),
+          TokenAccountActions(
+            account: account,
+            isOwned: isOwned,
+            isCloseAuthority: isCloseAuthority,
+            canClose:
+                account.canCloseWithCurrentAmount ||
+                account.canTransferBeforeClose(mint),
+            symbol: symbol,
+          ),
           const SizedBox(height: _groupSpacing),
           TokenDetailSection(
             children: [
@@ -105,7 +113,7 @@ class TokenAccountDetail extends StatelessWidget {
   }
 
   TokenAmountLabel _amountLabel(BuildContext context, TokenAmount amount) {
-    final decimals = this.decimals;
+    final decimals = mint?.decimals;
     final theme = Theme.of(context);
     return TokenAmountLabel(
       amount: decimals == null

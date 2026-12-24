@@ -49,6 +49,8 @@ class AccountDetailViewModel extends _$AccountDetailViewModel {
       final current = ref.watch(currentWalletAccountAddressProvider);
       return detail.copyWith(
         isOwnedTokenAccount: value.owner == current.asData?.value,
+        isTokenCloseAuthority:
+            value.effectiveCloseAuthority == current.asData?.value,
       );
     }
     return detail;

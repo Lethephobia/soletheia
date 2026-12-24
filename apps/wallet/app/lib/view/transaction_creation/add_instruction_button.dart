@@ -36,6 +36,13 @@ class AddInstructionButton extends StatelessWidget {
                 const TransferCheckedInstructionEditRoute().push<void>(context);
               },
             ),
+            (
+              label: l10n.transactionCreationCloseAccount,
+              icon: Icons.close,
+              onPressed: () {
+                const CloseAccountInstructionEditRoute().push<void>(context);
+              },
+            ),
           ],
         ),
         (
