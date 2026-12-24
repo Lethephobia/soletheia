@@ -10,6 +10,7 @@ import '../../token/owned_token_accounts_view_model.dart';
 import '../../transaction/planned_token_accounts.dart';
 import '../../transaction/transfer_checked_destination.dart';
 import '../transaction_creation/transaction_creation_view_model.dart';
+import 'close_account_balance_action.dart';
 import 'close_account_instruction_edit_view_state.dart';
 
 part 'close_account_instruction_edit_view_model.g.dart';
@@ -89,7 +90,7 @@ class CloseAccountInstructionEditViewModel
       state =
           previous.selected?.mint != updated.selected?.mint ||
               previous.selected?.program != updated.selected?.program ||
-              previous.requiresTransfer != updated.requiresTransfer
+              previous.hasRemainingTokens != updated.hasRemainingTokens
           ? _watchMint(updated)
           : updated;
     });
@@ -115,7 +116,7 @@ class CloseAccountInstructionEditViewModel
     _destination?.close();
     _destination = null;
     final source = form.selected;
-    if (source != null && form.requiresTransfer) {
+    if (source != null && form.hasRemainingTokens) {
       _mint = ref.listen(
         mintAccountProvider(source.mint).select((result) {
           return result.whenData((snapshot) => snapshot?.mint);
@@ -127,6 +128,7 @@ class CloseAccountInstructionEditViewModel
     }
     return form.copyWith(
       mint: _mint?.read(),
+      preferredAction: CloseAccountBalanceAction.transferChecked,
       tokenDestination: '',
       resolution: null,
       submitted: false,
@@ -139,10 +141,34 @@ class CloseAccountInstructionEditViewModel
     state = _watchMint(form.copyWith(account: value));
   }
 
+  void selectAction(CloseAccountBalanceAction action) {
+    final form = state;
+    if (form == null ||
+        !form.availableActions.contains(action) ||
+        form.action == action) {
+      return;
+    }
+    _destination?.close();
+    _destination = null;
+    state = form.copyWith(
+      preferredAction: action,
+      resolution: null,
+      submitted: false,
+    );
+    if (action == CloseAccountBalanceAction.transferChecked &&
+        form.tokenDestination.isNotEmpty) {
+      editTokenDestination(form.tokenDestination);
+    }
+  }
+
   void editTokenDestination(String value) {
     final form = state;
     final source = form?.selected;
-    if (form == null || source == null || !form.requiresTransfer) return;
+    if (form == null ||
+        source == null ||
+        form.action != CloseAccountBalanceAction.transferChecked) {
+      return;
+    }
     _destination?.close();
     _destination = null;
     final input = AccountAddress.tryParse(value.trim());
@@ -179,7 +205,7 @@ class CloseAccountInstructionEditViewModel
     final tokenDestination = form.resolution?.asData?.value;
     if (destination == null ||
         destination == account.address.value ||
-        (form.requiresTransfer &&
+        (form.action == CloseAccountBalanceAction.transferChecked &&
             tokenDestination is! ResolvedTransferCheckedDestination)) {
       state = form.copyWith(submitted: true);
       return false;
@@ -191,7 +217,7 @@ class CloseAccountInstructionEditViewModel
       owner: form.owner,
     );
     final draft = ref.read(transactionCreationViewModelProvider.notifier);
-    if (form.requiresTransfer &&
+    if (form.action == CloseAccountBalanceAction.transferChecked &&
         tokenDestination is ResolvedTransferCheckedDestination) {
       draft.saveTransferChecked(
         source: account,
@@ -202,7 +228,21 @@ class CloseAccountInstructionEditViewModel
         index: index,
       );
     } else {
-      draft.save(close, index: index);
+      draft.saveCloseAccount(
+        account: account,
+        close: close,
+        burn: form.action == CloseAccountBalanceAction.burnChecked
+            ? BurnCheckedInstructionDraft(
+                tokenProgram: account.program,
+                account: account.address,
+                mint: account.mint,
+                authority: account.owner,
+                amount: form.remainingAmount!,
+                decimals: form.mint!.requireValue!.decimals,
+              )
+            : null,
+        index: index,
+      );
     }
     return true;
   }

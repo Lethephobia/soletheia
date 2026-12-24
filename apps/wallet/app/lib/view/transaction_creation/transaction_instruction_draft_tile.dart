@@ -6,12 +6,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../routing/root.dart';
+import '../../token/mint_display_info_view_model.dart';
 import '../../token/token_account_avatar.dart';
 import '../../token/token_avatar.dart';
+import '../../transaction/close_account_avatar.dart';
 import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
 import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_address_label.dart';
 import '../../transaction/transfer_checked_mint_view_model.dart';
+import '../transaction_review/transaction_review_instruction_dialog.dart';
 import 'draft_token_owners_view_model.dart';
 import 'transaction_creation_view_model.dart';
 
@@ -121,20 +124,50 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
         amount = symbol == null || symbol.isEmpty
             ? value
             : l10n.tokenAmountWithSymbol(value, symbol);
-      case CloseAccountInstructionDraft(
+      case BurnCheckedInstructionDraft(
         :final tokenProgram,
         :final account,
-        :final destination,
+        :final authority,
+        :final mint,
+        amount: final burn,
+        :final decimals,
       ):
+        program = switch (tokenProgram) {
+          TokenProgram.original => l10n.transactionCreationTokenProgram,
+          TokenProgram.token2022 => l10n.transactionCreationToken2022,
+        };
+        title = l10n.transactionCreationBurnChecked;
+        final info = ref.watch(mintDisplayInfoViewModelProvider(mint));
+        subtitle = InstructionAddressLabel(
+          address: account.value,
+          avatar: TokenAccountAvatar(
+            owner:
+                ref.watch(draftTokenOwnersViewModelProvider)[(mint, account)] ??
+                authority,
+            info: info,
+          ),
+        );
+        final value = formatDecimal(
+          burn.toDecimalString(decimals),
+          l10n.localeName,
+        );
+        final symbol = info.symbol?.value.trim();
+        amount = symbol == null || symbol.isEmpty
+            ? value
+            : l10n.tokenAmountWithSymbol(value, symbol);
+      case CloseAccountInstructionDraft(:final tokenProgram, :final account):
         program = switch (tokenProgram) {
           TokenProgram.original => l10n.transactionCreationTokenProgram,
           TokenProgram.token2022 => l10n.transactionCreationToken2022,
         };
         title = l10n.transactionCreationCloseAccount;
         amount = null;
-        subtitle = addresses(
-          InstructionAddressLabel(address: account.value),
-          InstructionAddressLabel(address: destination),
+        subtitle = InstructionAddressLabel(
+          address: account.value,
+          avatar: CloseAccountAvatar(
+            account: account,
+            tokenOwners: ref.watch(draftTokenOwnersViewModelProvider),
+          ),
         );
       case CreateIdempotentInstructionDraft(
         :final wallet,
@@ -260,6 +293,17 @@ class TransactionInstructionDraftTile extends ConsumerWidget {
           TransferCheckedInstructionDraft() => () {
             TransferCheckedInstructionEditRoute(index: index)
                 .push<void>(context);
+          },
+          BurnCheckedInstructionDraft() => () {
+            final owners = ref.read(draftTokenOwnersViewModelProvider);
+            showDialog<void>(
+              context: context,
+              builder: (context) => TransactionReviewInstructionDialog(
+                index: null,
+                instruction: instruction,
+                tokenOwners: owners,
+              ),
+            );
           },
           CloseAccountInstructionDraft() => () {
             CloseAccountInstructionEditRoute(index: index).push<void>(context);

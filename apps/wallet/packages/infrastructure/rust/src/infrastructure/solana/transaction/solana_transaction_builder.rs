@@ -14,7 +14,7 @@ use solana_system_interface::instruction::transfer;
 use solana_transaction::versioned::VersionedTransaction;
 use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
 use spl_memo_interface::{instruction::build_memo, v3 as memo_program};
-use spl_token_interface::instruction::{close_account, transfer_checked};
+use spl_token_interface::instruction::{burn_checked, close_account, transfer_checked};
 use std::collections::HashSet;
 
 pub struct SolanaTransactionBuilder;
@@ -69,6 +69,27 @@ impl SolanaTransactionBuilder {
                     &Address::from(*source.value().value()),
                     &Address::from(*mint.value().value()),
                     &Address::from(*destination.value().value()),
+                    &Address::from(*authority.value()),
+                    &[],
+                    amount.value(),
+                    decimals.value(),
+                )
+                .map_err(|error| TransactionBuilderError::BuildFailed(Box::new(error)))?;
+                instruction.program_id = Address::from(*token_program.address().value());
+                Ok(instruction)
+            }
+            InstructionDraft::BurnChecked {
+                token_program,
+                account,
+                mint,
+                authority,
+                amount,
+                decimals,
+            } => {
+                let mut instruction = burn_checked(
+                    &Address::from(*TokenProgram::Original.address().value()),
+                    &Address::from(*account.value().value()),
+                    &Address::from(*mint.value().value()),
                     &Address::from(*authority.value()),
                     &[],
                     amount.value(),
@@ -183,6 +204,45 @@ mod tests {
         address::get_associated_token_address_with_program_id, program as associated_token_program,
     };
     use spl_token_interface::instruction::TokenInstruction;
+
+    #[test]
+    fn burns_checked_amounts_with_the_owner_for_both_programs() {
+        for token_program in [TokenProgram::Original, TokenProgram::Token2022] {
+            let instruction =
+                SolanaTransactionBuilder::instruction(&InstructionDraft::BurnChecked {
+                    token_program,
+                    account: TokenAccountAddress::new(AccountAddress::new([1; 32])),
+                    mint: MintAccountAddress::new(AccountAddress::new([2; 32])),
+                    authority: AccountAddress::new([3; 32]),
+                    amount: TokenAmount::new(u64::MAX),
+                    decimals: TokenDecimals::new(6),
+                })
+                .unwrap();
+            assert_eq!(
+                instruction.program_id,
+                Address::from(*token_program.address().value())
+            );
+            assert_eq!(
+                TokenInstruction::unpack(&instruction.data).unwrap(),
+                TokenInstruction::BurnChecked {
+                    amount: u64::MAX,
+                    decimals: 6
+                }
+            );
+            assert_eq!(
+                instruction
+                    .accounts
+                    .iter()
+                    .map(|meta| (meta.pubkey.to_bytes(), meta.is_signer, meta.is_writable))
+                    .collect::<Vec<_>>(),
+                [
+                    ([1; 32], false, true),
+                    ([2; 32], false, true),
+                    ([3; 32], true, false)
+                ]
+            );
+        }
+    }
 
     #[test]
     fn closes_a_token_account_with_a_distinct_signer_for_both_programs() {

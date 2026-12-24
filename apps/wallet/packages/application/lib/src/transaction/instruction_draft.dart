@@ -45,6 +45,16 @@ sealed class InstructionDraft with _$InstructionDraft {
     required TransactionMemo memo,
   }) = MemoInstructionDraft;
 
+  /// Burns base units after verifying the mint's decimals.
+  const factory InstructionDraft.burnChecked({
+    required TokenProgram tokenProgram,
+    required TokenAccountAddress account,
+    required MintAccountAddress mint,
+    required AccountAddress authority,
+    required TokenAmount amount,
+    required TokenDecimals decimals,
+  }) = BurnCheckedInstructionDraft;
+
   /// Returns the account's lamports to [destination]. The instruction's
   /// [owner] is the close authority when one is set, otherwise the token owner.
   const factory InstructionDraft.closeAccount({

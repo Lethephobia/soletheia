@@ -84,7 +84,9 @@ final class DefaultTransactionDraftResolver
               closing.contains(destination)) {
             closing.add(account.value);
           }
-        case TransferCheckedInstructionDraft() || MemoInstructionDraft():
+        case TransferCheckedInstructionDraft() ||
+            BurnCheckedInstructionDraft() ||
+            MemoInstructionDraft():
           continue;
       }
     }
@@ -157,7 +159,7 @@ final class DefaultTransactionDraftResolver
             remaining[account.value] = BigInt.zero;
             credit(destination, refund);
           }
-        case MemoInstructionDraft():
+        case BurnCheckedInstructionDraft() || MemoInstructionDraft():
           continue;
       }
     }

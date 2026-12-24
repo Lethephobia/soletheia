@@ -30,6 +30,18 @@ class TransactionCreationViewModel extends _$TransactionCreationViewModel {
     _save([instruction], index);
   }
 
+  void saveCloseAccount({
+    required TokenAccount account,
+    required CloseAccountInstructionDraft close,
+    BurnCheckedInstructionDraft? burn,
+    int? index,
+  }) {
+    ref
+        .read(draftTokenOwnersViewModelProvider.notifier)
+        .record(source: account);
+    _save([?burn, close], index);
+  }
+
   void saveTransferChecked({
     required TokenAccount source,
     required ResolvedTransferCheckedDestination destination,

@@ -1,0 +1,4 @@
+enum CloseAccountBalanceAction {
+  transferChecked,
+  burnChecked,
+}

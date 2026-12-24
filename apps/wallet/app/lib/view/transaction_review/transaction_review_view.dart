@@ -8,6 +8,7 @@ import '../../transaction/transaction_draft_layout.dart';
 import '../transaction_history/transaction_history_view_model.dart';
 import 'transaction_review_account_tile.dart';
 import 'transaction_review_accounts_view_model.dart';
+import 'transaction_review_burn_dialog.dart';
 import 'transaction_review_instruction_tile.dart';
 import 'transaction_review_submission_progress.dart';
 import 'transaction_review_submission_view_model.dart';
@@ -146,7 +147,18 @@ class _TransactionReviewViewState extends ConsumerState<TransactionReviewView> {
             ? null
             : () => ref
                   .read(transactionReviewViewModelProvider.notifier)
-                  .submit(),
+                  .submit(
+                    confirmBurn: (burns) async {
+                      final approved = await showDialog<bool>(
+                        context: context,
+                        builder: (context) =>
+                            TransactionReviewBurnDialog(burns: burns),
+                      );
+                      return approved == true &&
+                          context.mounted &&
+                          ModalRoute.of(context)?.isCurrent == true;
+                    },
+                  ),
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 56),
           padding: const EdgeInsets.symmetric(horizontal: 24),

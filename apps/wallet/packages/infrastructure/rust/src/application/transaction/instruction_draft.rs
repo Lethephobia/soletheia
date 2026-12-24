@@ -37,4 +37,12 @@ pub enum InstructionDraft {
         destination: AccountAddress,
         owner: AccountAddress,
     },
+    BurnChecked {
+        token_program: TokenProgram,
+        account: TokenAccountAddress,
+        mint: MintAccountAddress,
+        authority: AccountAddress,
+        amount: TokenAmount,
+        decimals: TokenDecimals,
+    },
 }

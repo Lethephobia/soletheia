@@ -40,7 +40,8 @@ class TokenAccountDetail extends StatelessWidget {
             isCloseAuthority: isCloseAuthority,
             canClose:
                 account.canCloseWithCurrentAmount ||
-                account.canTransferBeforeClose(mint),
+                account.canTransferBeforeClose(mint) ||
+                account.canBurnBeforeClose(mint),
             symbol: symbol,
           ),
           const SizedBox(height: _groupSpacing),

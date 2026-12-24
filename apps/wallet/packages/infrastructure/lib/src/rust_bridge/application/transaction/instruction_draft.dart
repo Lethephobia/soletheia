@@ -52,4 +52,12 @@ sealed class InstructionDraft with _$InstructionDraft {
     required AccountAddress destination,
     required AccountAddress owner,
   }) = InstructionDraft_CloseAccount;
+  const factory InstructionDraft.burnChecked({
+    required TokenProgram tokenProgram,
+    required TokenAccountAddress account,
+    required MintAccountAddress mint,
+    required AccountAddress authority,
+    required TokenAmount amount,
+    required TokenDecimals decimals,
+  }) = InstructionDraft_BurnChecked;
 }

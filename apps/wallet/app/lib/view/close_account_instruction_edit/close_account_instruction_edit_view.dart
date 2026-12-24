@@ -12,7 +12,7 @@ import '../../transaction/instruction_wallet_field.dart';
 import '../../transaction/transaction_wallet_address.dart';
 import '../../transaction/transfer_field_avatar.dart';
 import 'close_account_instruction_edit_view_model.dart';
-import 'close_account_transfer_fields.dart';
+import 'close_account_balance_fields.dart';
 
 class CloseAccountInstructionEditView extends ConsumerWidget {
   const CloseAccountInstructionEditView({
@@ -153,8 +153,8 @@ class CloseAccountInstructionEditView extends ConsumerWidget {
             ),
           if (selected != null && form.remainingAmount == null)
             Text(l10n.closeAccountInstructionInvalidBalance)
-          else if (form.requiresTransfer)
-            CloseAccountTransferFields(
+          else if (form.hasRemainingTokens)
+            CloseAccountBalanceFields(
               index: index,
               initialAccount: initialAccount,
             ),
@@ -163,7 +163,7 @@ class CloseAccountInstructionEditView extends ConsumerWidget {
             source: form.owner,
             value: form.destination,
             address: form.destinationAddress,
-            label: form.requiresTransfer
+            label: form.hasRemainingTokens
                 ? l10n.closeAccountInstructionSolDestination
                 : l10n.closeAccountInstructionDestination,
             helper: l10n.closeAccountInstructionRequired,
@@ -192,20 +192,49 @@ class CloseAccountInstructionEditView extends ConsumerWidget {
       hasChanges: form?.hasChanges ?? false,
       locked: false,
       child: Bp.of(context).isAtLeast(Bp.medium)
-          ? AlertDialog(
-              title: title,
-              scrollable: true,
-              content: SizedBox(
-                width: DialogTheme.of(context).constraints?.maxWidth,
-                child: content,
+          ? Dialog(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 16,
+                        children: [
+                          Semantics(
+                            namesRoute: true,
+                            header: true,
+                            child: DefaultTextStyle(
+                              style: theme.textTheme.headlineSmall!,
+                              child: title,
+                            ),
+                          ),
+                          content,
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                    child: OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      spacing: 8,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: Text(material.cancelButtonLabel),
+                        ),
+                        submit,
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(material.cancelButtonLabel),
-                ),
-                submit,
-              ],
             )
           : Dialog.fullscreen(
               child: Scaffold(

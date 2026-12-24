@@ -432,6 +432,25 @@ void main() {
     }
   }
 
+  void expectCloseSubtitle(WidgetTester tester, TokenAccount source) {
+    final tile = find.widgetWithText(ListTile, 'Close account');
+    expectInstructionAvatars(tester, tile, [source.address.value]);
+    final subtitle = find.byWidget(tester.widget<ListTile>(tile).subtitle!);
+    final avatar = tester.widget<TokenAccountAvatar>(
+      find.descendant(of: subtitle, matching: find.byType(TokenAccountAvatar)),
+    );
+    expect(avatar.owner, source.owner);
+    expect(avatar.info.symbol?.value, 'EX');
+    expect(
+      find.descendant(of: subtitle, matching: find.textContaining('EX')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: subtitle, matching: find.byIcon(Icons.arrow_forward)),
+      findsNothing,
+    );
+  }
+
   void expectFixedAddress(WidgetTester tester, String label) {
     final section = find.widgetWithText(TransactionWalletAddress, label);
     final value = find.descendant(
@@ -754,6 +773,7 @@ void main() {
         );
         final provider = transactionCreationViewModelProvider;
         expect(container.read(provider).requireValue!.instructions, [expected]);
+        expectCloseSubtitle(tester, source);
         await tester.tap(find.widgetWithText(ListTile, 'Close account'));
         await tester.pumpAndSettle();
         await tester.enterText(destination, second.toBase58());
@@ -762,7 +782,158 @@ void main() {
         expect(container.read(provider).requireValue!.instructions, [
           expected.copyWith(destination: second),
         ]);
+        await tester.tap(find.text('Review'));
+        await tester.pumpAndSettle();
+        expectCloseSubtitle(tester, source);
         expect(sender.transactions, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Close can burn the remaining tokens and requires approval at $width',
+      (tester) async {
+        final token = exampleToken();
+        final source = token.accounts.first;
+        final holdings = _Holdings([token]);
+        addTearDown(holdings.changes.close);
+        final chain = _ReviewAccounts([token]);
+        await openTokens(
+          tester,
+          width,
+          holdings: holdings,
+          accounts: chain,
+          mintReader: chain.mintReader,
+        );
+        container
+            .read(routerProvider)
+            .go(
+              TokenAccountCloseRoute(account: source.address.value.toBase58())
+                  .location,
+            );
+        await tester.pumpAndSettle();
+        expect(find.text('Token destination *'), findsOneWidget);
+        final recipient = token.accounts.last.address.value.toBase58();
+        await tester.enterText(find.byType(TextFormField).first, recipient);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Burn checked'));
+        await tester.pumpAndSettle();
+        expect(find.text('Token destination *'), findsNothing);
+        expect(find.text('SOL destination *'), findsOneWidget);
+        expect(find.textContaining('irreversible'), findsOneWidget);
+        await tester.tap(find.text('Transfer checked'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextFormField, recipient), findsOneWidget);
+        await tester.tap(find.text('Burn checked'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        final instructions = container
+            .read(transactionCreationViewModelProvider)
+            .requireValue!
+            .instructions;
+        expect(instructions, [
+          InstructionDraft.burnChecked(
+            tokenProgram: source.program,
+            account: source.address,
+            mint: source.mint,
+            authority: first,
+            amount: source.amount,
+            decimals: token.mintAccount.decimals,
+          ),
+          InstructionDraft.closeAccount(
+            tokenProgram: source.program,
+            account: source.address,
+            destination: first,
+            owner: first,
+          ),
+        ]);
+        final tile = find.widgetWithText(ListTile, 'Burn checked');
+        expectInstructionAvatars(tester, tile, [source.address.value]);
+        await tester.tap(find.widgetWithText(ListTile, 'Close account'));
+        await tester.pumpAndSettle();
+        expect(find.text('Remaining tokens'), findsNothing);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(
+          container
+              .read(transactionCreationViewModelProvider)
+              .requireValue!
+              .instructions,
+          instructions,
+        );
+        await tester.tap(find.text('Review'));
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(TransactionReviewInstructionDialog);
+        expect(
+          tester
+              .widgetList<TransactionWalletAddress>(
+                find.descendant(
+                  of: dialog,
+                  matching: find.byType(TransactionWalletAddress),
+                ),
+              )
+              .map((field) => (field.label, field.address)),
+          [
+            ('Account', source.address.value),
+            ('Mint', source.mint.value),
+            ('Authority', first),
+          ],
+        );
+        await tester.tap(
+          find.descendant(of: dialog, matching: find.text('Close')),
+        );
+        await tester.pumpAndSettle();
+        final review = container.read(
+          transactionReviewViewModelProvider.notifier,
+        );
+        await review.submit();
+        expect(signer.requests, isEmpty);
+        final sign = find.text('Sign & send');
+        await tester.ensureVisible(sign);
+        await tester.tap(sign);
+        await tester.pumpAndSettle();
+        final confirmation = find.widgetWithText(AlertDialog, 'Burn tokens?');
+        expect(confirmation, findsOneWidget);
+        expect(
+          find.descendant(
+            of: confirmation,
+            matching: find.text('20,000 EX', findRichText: true),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: confirmation,
+            matching: find.text(source.mint.value.toBase58()),
+          ),
+          findsOneWidget,
+        );
+        expect(signer.requests, isEmpty);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(sender.transactions, isEmpty);
+        expect(signer.requests, isEmpty);
+        await tester.tap(sign);
+        await tester.pumpAndSettle();
+        simulator.preBalances = [Lamports(BigInt.from(2000000000))];
+        await tester.tap(find.text('Burn & send'));
+        await tester.pumpAndSettle();
+        expect(find.text('Review changes'), findsOneWidget);
+        expect(signer.requests, isEmpty);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        await tester.tap(sign);
+        await tester.pumpAndSettle();
+        expect(confirmation, findsOneWidget);
+        await tester.tap(find.text('Burn & send'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(signer.requests, hasLength(1));
+        expect(sender.transactions, hasLength(1));
+        tracker.updates.add(const TransactionSubmissionStatus.expired());
+        await tester.pumpAndSettle();
       },
     );
 
@@ -879,6 +1050,7 @@ void main() {
           transfer,
           close,
         ]);
+        expectCloseSubtitle(tester, source);
         await tester.tap(find.widgetWithText(ListTile, 'Close account'));
         await tester.pumpAndSettle();
         expect(find.text('Token destination *'), findsNothing);
@@ -2987,7 +3159,7 @@ void main() {
   );
 
   testWidgets(
-    'Close cannot empty frozen, non-transferable or separately owned accounts',
+    'Close cannot empty frozen or separately owned accounts',
     (tester) async {
       final token = holding(10, TokenProgram.token2022, 2);
       final frozen = token.accounts.first.copyWith(frozen: true);
@@ -2995,15 +3167,8 @@ void main() {
         owner: second,
         closeAuthority: first,
       );
-      final restricted = holding(20, TokenProgram.token2022, 2).copyWith
-          .mintAccount(
-            extensions: [
-              const MintExtension.known(MintExtensionType.nonTransferable),
-            ],
-          );
       final holdings = _Holdings([
         token.copyWith(accounts: [frozen]),
-        restricted,
       ]);
       addTearDown(holdings.changes.close);
       final chain = _ReviewAccounts(holdings.holdings);
@@ -3018,7 +3183,7 @@ void main() {
         mintReader: chain.mintReader,
       );
       final router = container.read(routerProvider);
-      for (final source in [frozen, foreign, restricted.accounts.first]) {
+      for (final source in [frozen, foreign]) {
         final address = source.address.value.toBase58();
         router.go('/tokens/account/$address');
         await tester.pumpAndSettle();
@@ -3043,6 +3208,133 @@ void main() {
       }
     },
   );
+
+  testWidgets('Close fixes Burn checked for a non-transferable mint', (
+    tester,
+  ) async {
+    final token = holding(20, TokenProgram.token2022, 2).copyWith.mintAccount(
+      extensions: [
+        const MintExtension.known(MintExtensionType.nonTransferable),
+      ],
+    );
+    final source = token.accounts.first;
+    final holdings = _Holdings([token]);
+    addTearDown(holdings.changes.close);
+    final chain = _ReviewAccounts([token]);
+    await openTokens(
+      tester,
+      1200,
+      holdings: holdings,
+      accounts: chain,
+      mintReader: chain.mintReader,
+    );
+    container
+        .read(routerProvider)
+        .go('/tokens/account/${source.address.value.toBase58()}');
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TokenAccountDetailView),
+        matching: find.text('Close'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Token destination *'), findsNothing);
+    expect(find.text('Transfer checked'), findsNothing);
+    expect(find.text('Burn checked'), findsOneWidget);
+    expect(find.textContaining('irreversible'), findsOneWidget);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    final instructions = container
+        .read(transactionCreationViewModelProvider)
+        .requireValue!
+        .instructions;
+    expect(instructions, [
+      InstructionDraft.burnChecked(
+        tokenProgram: source.program,
+        account: source.address,
+        mint: source.mint,
+        authority: first,
+        amount: source.amount,
+        decimals: token.mintAccount.decimals,
+      ),
+      InstructionDraft.closeAccount(
+        tokenProgram: source.program,
+        account: source.address,
+        destination: first,
+        owner: first,
+      ),
+    ]);
+  });
+
+  testWidgets('one confirmation lists all burns and expires with its review', (
+    tester,
+  ) async {
+    final original = exampleToken();
+    final other = holding(20, TokenProgram.token2022, 6);
+    final holdings = _Holdings([original, other]);
+    addTearDown(holdings.changes.close);
+    final chain = _ReviewAccounts(holdings.holdings);
+    await openHistory(
+      tester,
+      390,
+      holdings: holdings,
+      accounts: chain,
+      mintReader: chain.mintReader,
+    );
+    await tester.tap(find.byTooltip('Create transaction'));
+    await tester.pumpAndSettle();
+    final draft = container.read(transactionCreationViewModelProvider.notifier);
+    for (final holding in holdings.holdings) {
+      final token = holding.accounts.first;
+      draft.save(
+        InstructionDraft.burnChecked(
+          tokenProgram: token.program,
+          account: token.address,
+          mint: token.mint,
+          authority: first,
+          amount: token.amount,
+          decimals: holding.mintAccount.decimals,
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign & send'));
+    await tester.pumpAndSettle();
+    final confirmation = find.widgetWithText(AlertDialog, 'Burn tokens?');
+    expect(confirmation, findsOneWidget);
+    final amounts = tester.widgetList<TokenAmountLabel>(
+      find.descendant(
+        of: confirmation,
+        matching: find.byType(TokenAmountLabel),
+      ),
+    );
+    expect(amounts.map((item) => item.amount), ['20000', '2']);
+    for (final holding in holdings.holdings) {
+      expect(
+        find.descendant(
+          of: confirmation,
+          matching: find.text(holding.mintAccount.address.value.toBase58()),
+        ),
+        findsOneWidget,
+      );
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(confirmation, findsNothing);
+    expect(signer.requests, isEmpty);
+    final model = container.read(transactionReviewViewModelProvider.notifier);
+    final decision = Completer<bool>();
+    final approval = model.submit(confirmBurn: (_) => decision.future);
+    model.review();
+    await tester.pumpAndSettle();
+    decision.complete(true);
+    await approval;
+    expect(signer.requests, isEmpty);
+    expect(sender.transactions, isEmpty);
+  });
 
   testWidgets('Close uses the effective authority and returns wrapped SOL', (
     tester,
@@ -3117,6 +3409,11 @@ void main() {
     );
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
+    final avatar = find.descendant(
+      of: find.widgetWithText(ListTile, 'Close account'),
+      matching: find.byType(TokenAccountAvatar),
+    );
+    expect(tester.widget<TokenAccountAvatar>(avatar).owner, second);
     expect(
       container
           .read(transactionCreationViewModelProvider)
@@ -3152,11 +3449,11 @@ void main() {
         );
     await tester.pumpAndSettle();
     final tile = find.widgetWithText(ListTile, 'Close account');
-    expectInstructionAvatars(tester, tile, [account, second]);
+    expectInstructionAvatars(tester, tile, [account]);
     await tester.tap(find.text('Review'));
     await tester.pumpAndSettle();
     final row = find.byType(TransactionReviewInstructionTile);
-    expectInstructionAvatars(tester, row, [account, second]);
+    expectInstructionAvatars(tester, row, [account]);
     expect(find.text('#0 · Token-2022'), findsOneWidget);
     await tester.tap(row);
     await tester.pumpAndSettle();

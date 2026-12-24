@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../token/mint_display_info_view_model.dart';
 import '../../token/sol_amount_label.dart';
 import '../../token/token_account_avatar.dart';
 import '../../token/token_amount_label.dart';
 import '../../token/token_avatar.dart';
 import '../../token/token_detail_field.dart';
 import '../../token/token_detail_section.dart';
+import '../../transaction/close_account_avatar.dart';
 import '../../transaction/create_idempotent_associated_token_account_view_model.dart';
 import '../../transaction/create_idempotent_mint_view_model.dart';
 import '../../transaction/instruction_dialog_title.dart';
@@ -25,7 +27,7 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
     required this.tokenOwners,
   });
 
-  final int index;
+  final int? index;
   final InstructionDraft instruction;
   final Map<(MintAccountAddress, TokenAccountAddress), AccountAddress>
   tokenOwners;
@@ -133,6 +135,45 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
             ),
           ),
         ];
+      case BurnCheckedInstructionDraft(
+        :final tokenProgram,
+        :final account,
+        :final mint,
+        :final authority,
+        :final amount,
+        :final decimals,
+      ):
+        title = l10n.transactionCreationBurnChecked;
+        program = programName(tokenProgram);
+        final info = ref.watch(mintDisplayInfoViewModelProvider(mint));
+        fields = [
+          TransactionReviewAddress(
+            label: l10n.transactionReviewBurnAccount,
+            address: account.value,
+            avatar: TokenAccountAvatar(
+              owner: tokenOwners[(mint, account)] ?? authority,
+              info: info,
+            ),
+          ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewMint,
+            address: mint.value,
+            avatar: TokenAvatar(info),
+            name: info.name?.value,
+          ),
+          TransactionReviewAddress(
+            label: l10n.transactionReviewAuthority,
+            address: authority,
+          ),
+          TokenDetailField(
+            label: l10n.transactionReviewAmount,
+            value: TokenAmountLabel(
+              amount: amount.toDecimalString(decimals),
+              symbol: info.symbol,
+              symbolStyle: supporting,
+            ),
+          ),
+        ];
       case CloseAccountInstructionDraft(
         :final tokenProgram,
         :final account,
@@ -145,6 +186,10 @@ class TransactionReviewInstructionDialog extends ConsumerWidget {
           TransactionReviewAddress(
             label: l10n.transactionReviewCloseAccount,
             address: account.value,
+            avatar: CloseAccountAvatar(
+              account: account,
+              tokenOwners: tokenOwners,
+            ),
           ),
           TransactionReviewAddress(
             label: l10n.transactionReviewDestination,

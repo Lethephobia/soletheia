@@ -1789,6 +1789,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           destination: dco_decode_box_autoadd_account_address(raw[3]),
           owner: dco_decode_box_autoadd_account_address(raw[4]),
         );
+      case 5:
+        return InstructionDraft_BurnChecked(
+          tokenProgram: dco_decode_token_program(raw[1]),
+          account: dco_decode_box_autoadd_token_account_address(raw[2]),
+          mint: dco_decode_box_autoadd_mint_account_address(raw[3]),
+          authority: dco_decode_box_autoadd_account_address(raw[4]),
+          amount: dco_decode_box_autoadd_token_amount(raw[5]),
+          decimals: dco_decode_box_autoadd_token_decimals(raw[6]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -3080,6 +3089,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           account: var_account,
           destination: var_destination,
           owner: var_owner,
+        );
+      case 5:
+        var var_tokenProgram = sse_decode_token_program(deserializer);
+        var var_account = sse_decode_box_autoadd_token_account_address(
+          deserializer,
+        );
+        var var_mint = sse_decode_box_autoadd_mint_account_address(
+          deserializer,
+        );
+        var var_authority = sse_decode_box_autoadd_account_address(
+          deserializer,
+        );
+        var var_amount = sse_decode_box_autoadd_token_amount(deserializer);
+        var var_decimals = sse_decode_box_autoadd_token_decimals(deserializer);
+        return InstructionDraft_BurnChecked(
+          tokenProgram: var_tokenProgram,
+          account: var_account,
+          mint: var_mint,
+          authority: var_authority,
+          amount: var_amount,
+          decimals: var_decimals,
         );
       default:
         throw UnimplementedError('');
@@ -4557,6 +4587,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_box_autoadd_token_account_address(account, serializer);
         sse_encode_box_autoadd_account_address(destination, serializer);
         sse_encode_box_autoadd_account_address(owner, serializer);
+      case InstructionDraft_BurnChecked(
+        tokenProgram: final tokenProgram,
+        account: final account,
+        mint: final mint,
+        authority: final authority,
+        amount: final amount,
+        decimals: final decimals,
+      ):
+        sse_encode_i_32(5, serializer);
+        sse_encode_token_program(tokenProgram, serializer);
+        sse_encode_box_autoadd_token_account_address(account, serializer);
+        sse_encode_box_autoadd_mint_account_address(mint, serializer);
+        sse_encode_box_autoadd_account_address(authority, serializer);
+        sse_encode_box_autoadd_token_amount(amount, serializer);
+        sse_encode_box_autoadd_token_decimals(decimals, serializer);
     }
   }
 

@@ -7,6 +7,7 @@ import 'lamports.dart';
 import 'mint_account.dart';
 import 'mint_account_address.dart';
 import 'mint_extension_type.dart';
+import 'mint_extension_value.dart';
 import 'token_account_address.dart';
 import 'token_amount.dart';
 import 'token_program.dart';
@@ -41,14 +42,35 @@ sealed class TokenAccount extends AccountPayload with _$TokenAccount {
     return isNative != null || amount.value == BigInt.zero;
   }
 
-  /// The wallet uses the same signer for the transfer and the close.
-  bool canTransferBeforeClose(MintAccount? mintAccount) {
+  /// The wallet uses the same signer to empty and close the account.
+  bool _canSpendBeforeClose(MintAccount mintAccount) {
+    final pausable = mintAccount.extensionOf(MintExtensionType.pausable);
     return !frozen &&
+        isNative == null &&
         effectiveCloseAuthority == owner &&
-        mintAccount != null &&
         mintAccount.address == mint &&
         mintAccount.program == program &&
+        switch (pausable?.value) {
+          MintExtensionPausable(:final paused) => !paused,
+          _ => pausable == null,
+        };
+  }
+
+  bool canTransferBeforeClose(MintAccount? mintAccount) {
+    return mintAccount != null &&
+        _canSpendBeforeClose(mintAccount) &&
         mintAccount.extensionOf(MintExtensionType.nonTransferable) == null;
+  }
+
+  bool canBurnBeforeClose(MintAccount? mintAccount) {
+    if (mintAccount == null || !_canSpendBeforeClose(mintAccount)) return false;
+    final permission = mintAccount.extensionOf(
+      MintExtensionType.permissionedBurn,
+    );
+    return switch (permission?.value) {
+      MintExtensionPermissionedBurn(:final authority) => authority == null,
+      _ => permission == null,
+    };
   }
 
   @override

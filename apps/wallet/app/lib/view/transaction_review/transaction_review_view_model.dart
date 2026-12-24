@@ -33,9 +33,19 @@ class TransactionReviewViewModel extends _$TransactionReviewViewModel {
     });
   }
 
-  Future<void> submit() async {
+  Future<void> submit({
+    Future<bool> Function(List<BurnCheckedInstructionDraft>)? confirmBurn,
+  }) async {
     final current = state.asData?.value;
     if (current == null || current.submissionLocked) return;
+    final burns = current.review.draft.instructions
+        .whereType<BurnCheckedInstructionDraft>()
+        .toList(growable: false);
+    if (burns.isNotEmpty) {
+      if (confirmBurn == null || !await confirmBurn(burns)) return;
+      // Approval only covers the review that was visible when the dialog opened.
+      if (!ref.mounted || !identical(state.asData?.value, current)) return;
+    }
     state = AsyncData(current.copyWith(submission: const AsyncLoading()));
     final request = ref;
     try {

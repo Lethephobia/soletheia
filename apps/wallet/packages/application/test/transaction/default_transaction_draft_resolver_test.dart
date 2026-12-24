@@ -55,7 +55,17 @@ void main() {
 
   test('credits only the close destination and only after execution', () {
     final send = max(payer, destination);
+    final burn = InstructionDraft.burnChecked(
+      tokenProgram: close.tokenProgram,
+      account: token,
+      mint: mint,
+      authority: other,
+      amount: TokenAmount(BigInt.from(1000000)),
+      decimals: TokenDecimals(6),
+    );
     for (final (instructions, expected) in [
+      ([burn, close, send], 115),
+      ([burn, send, close], 95),
       ([close, send], 115),
       ([send, close], 95),
       ([close.copyWith(destination: other), send], 95),

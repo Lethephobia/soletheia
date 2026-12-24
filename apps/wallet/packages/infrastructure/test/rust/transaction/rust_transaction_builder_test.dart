@@ -153,6 +153,57 @@ void main() {
   });
 
   for (final program in TokenProgram.values) {
+    test('burns base units before closing for $program in IDL order', () async {
+      final burn = BurnCheckedInstructionDraft(
+        tokenProgram: program,
+        account: source,
+        mint: mint,
+        authority: payer,
+        amount: TokenAmount(maxAmount),
+        decimals: TokenDecimals(6),
+      );
+      final built = await build([
+        burn,
+        InstructionDraft.closeAccount(
+          tokenProgram: program,
+          account: source,
+          destination: solDestination,
+          owner: payer,
+        ),
+      ]);
+      final keys = built.accountKeys;
+      expect(built.accounts.where((a) => a.signer).single.pubkey, payer);
+      expect(built.accounts[keys.indexOf(mint.value)].writable, isTrue);
+      expect(built.accounts[keys.indexOf(source.value)].writable, isTrue);
+      final bytes = built.transaction.bytes;
+      expect(bytes[40], 2);
+      final headers = 42 + 32 * keys.length + 8;
+      expect(bytes.sublist(headers, bytes.length - 64), [
+        keys.indexOf(program.address),
+        3,
+        10,
+        0,
+        keys.indexOf(program.address),
+        3,
+        1,
+        0,
+        keys.indexOf(source.value),
+        keys.indexOf(mint.value),
+        keys.indexOf(payer),
+        15,
+        ...List.filled(8, 255),
+        6,
+        keys.indexOf(source.value),
+        keys.indexOf(solDestination),
+        keys.indexOf(payer),
+        9,
+      ]);
+      await expectLater(
+        build([burn.copyWith(amount: TokenAmount(maxAmount + BigInt.one))]),
+        throwsA(isA<TransactionTokenAmountOutOfRange>()),
+      );
+    });
+
     test('closes after a checked transfer for $program in IDL order', () async {
       final owner = AccountAddress(Uint8List(32)..last = 6);
       final built = await build([

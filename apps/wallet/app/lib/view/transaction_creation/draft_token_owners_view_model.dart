@@ -18,12 +18,13 @@ class DraftTokenOwnersViewModel extends _$DraftTokenOwnersViewModel {
 
   void record({
     required TokenAccount source,
-    required ResolvedTransferCheckedDestination destination,
+    ResolvedTransferCheckedDestination? destination,
   }) {
     state = {
       ...state,
       (source.mint, source.address): source.owner,
-      (source.mint, destination.address): destination.owner,
+      if (destination != null)
+        (source.mint, destination.address): destination.owner,
     };
   }
 }
