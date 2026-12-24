@@ -3,35 +3,20 @@ import 'json_rpc_subscription.dart';
 
 class AccountSlotSubscription extends JsonRpcSubscription<int> {
   const AccountSlotSubscription.account(this.owner, {required this.commitment})
-    : programId = null,
-      super('accountSubscribe');
-  const AccountSlotSubscription.program(
-    this.owner, {
-    required String this.programId,
-    required this.commitment,
-  }) : super('programSubscribe');
+    : super('accountSubscribe');
 
   final String owner;
-  final String? programId;
   final String commitment;
 
   @override
-  List<Object?> get params {
-    return [
-      programId ?? owner,
-      {
-        'commitment': commitment,
-        'encoding': 'base64',
-        'dataSlice': {'offset': 0, 'length': 0},
-        if (programId != null)
-          'filters': [
-            {
-              'memcmp': {'offset': 32, 'bytes': owner},
-            },
-          ],
-      },
-    ];
-  }
+  List<Object?> get params => [
+    owner,
+    {
+      'commitment': commitment,
+      'encoding': 'base64',
+      'dataSlice': {'offset': 0, 'length': 0},
+    },
+  ];
 
   @override
   int decodeNotification(Object? json) {

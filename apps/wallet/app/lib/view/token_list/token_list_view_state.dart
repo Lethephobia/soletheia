@@ -1,3 +1,4 @@
+import 'package:application/account.dart';
 import 'package:application/token.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -11,7 +12,17 @@ abstract class TokenListViewState with _$TokenListViewState {
     required List<FungibleTokenHolding> tokens,
     required Map<MintAccountAddress, TokenDisplayInfo> displayInfos,
     required bool isRetrying,
+    MintAccountAddress? nextCursor,
+    @Default(false) bool isLoadingMore,
+    @Default({}) Set<MintAccountAddress> inspected,
   }) = _TokenListViewState;
+
+  bool needsMint(String mint) {
+    final address = AccountAddress.tryParse(mint);
+    return address != null &&
+        (isLoadingMore || nextCursor != null) &&
+        !inspected.contains(MintAccountAddress(address));
+  }
 
   FungibleTokenHolding? holdingFor(String? mint) {
     if (mint == null) return null;

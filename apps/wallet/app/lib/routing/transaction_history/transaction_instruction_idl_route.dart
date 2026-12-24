@@ -28,6 +28,10 @@ class TransactionInstructionIdlRoute extends RelativeGoRouteData
   final String? account;
   final List<String> types;
 
+  void open(BuildContext context) {
+    AccountDetailRoute._openChild(context, this);
+  }
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return ProgramIdlEntryRoute(

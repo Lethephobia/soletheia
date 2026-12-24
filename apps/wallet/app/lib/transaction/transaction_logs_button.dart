@@ -34,7 +34,7 @@ class TransactionLogsButton extends ConsumerWidget {
           (
             label: AppLocalizations.of(context).transactionViewLogs,
             icon: Icons.terminal,
-            onPressed: () => const TransactionLogsRoute().goRelative(context),
+            onPressed: () => const TransactionLogsRoute().open(context),
           ),
         ],
       ),

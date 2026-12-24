@@ -40,6 +40,7 @@ import 'package:soletheia/wallet_account.dart';
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
 import '../../support/test_mint_account_reader.dart';
+import '../../support/test_fungible_token_holding_reader.dart';
 import '../../support/wallet_account_test_container.dart';
 
 class _ReviewBlockhashReader implements BlockhashReader {
@@ -245,14 +246,14 @@ class _CurveChecker implements AccountAddressCurveChecker {
   }
 }
 
-class _Holdings implements FungibleTokenHoldingReader {
+class _Holdings extends TestFungibleTokenHoldingReader {
   _Holdings(this.holdings);
 
   final List<FungibleTokenHolding> holdings;
   final changes = StreamController<List<FungibleTokenHolding>>.broadcast();
 
   @override
-  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) async* {
+  Stream<List<FungibleTokenHolding>> holdingsFor(AccountAddress owner) async* {
     yield holdings;
     yield* changes.stream;
   }

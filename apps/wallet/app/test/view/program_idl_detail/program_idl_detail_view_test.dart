@@ -196,6 +196,7 @@ void main() {
     WidgetTester tester,
     double width, {
     ProgramMetadataReader? metadata,
+    bool nested = false,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 900);
@@ -230,7 +231,16 @@ void main() {
       UncontrolledProviderScope(container: container, child: const App()),
     );
     expect(reader.requests, isEmpty);
-    container.read(routerProvider).go(location);
+    final router = container.read(routerProvider);
+    if (nested) {
+      final account =
+          '/tokens/account/${parent.toBase58()}/tokens/mint/$id/account/${parent.toBase58()}';
+      router.go(account);
+      await tester.pumpAndSettle();
+      router.push<void>('$account/transactions/tx/account/$id');
+    } else {
+      router.go(location);
+    }
     await tester.pumpAndSettle();
     expect(reader.requests, [address]);
     reader.updates.add(null);
@@ -362,6 +372,25 @@ void main() {
   }
 
   for (final width in [390.0, 1280.0]) {
+    testWidgets('keeps nested transactions underneath the IDL at $width', (
+      tester,
+    ) async {
+      final container = await start(tester, width, nested: true);
+      final router = container.read(routerProvider);
+      final url = router.state.uri.path;
+      expect(url, endsWith('/transactions/tx/account/$id/idl'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Overview'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$url/overview');
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, url);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, endsWith('/transactions/tx/account/$id'));
+      expect(find.byType(ProgramDetailView), findsOneWidget);
+    });
+
     testWidgets(
       'opens the current program IDL and returns to the linked account at $width',
       (tester) async {

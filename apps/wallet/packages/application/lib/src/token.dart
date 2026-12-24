@@ -11,6 +11,8 @@ export 'token/el_gamal_pubkey.dart';
 export 'token/el_gamal_pubkey_exception.dart';
 export 'token/fungible_token_holding.dart';
 export 'token/fungible_token_holding_reader.dart';
+export 'token/fungible_token_holding_request.dart';
+export 'token/fungible_token_holding_window.dart';
 export 'token/interest_rate_basis_points.dart';
 export 'token/interest_rate_basis_points_exception.dart';
 export 'token/lamports.dart';

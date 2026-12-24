@@ -61,7 +61,7 @@ class ProgramIdlTile extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 onTap: () {
-                  const ProgramIdlReferenceRoute().goRelative(context);
+                  const ProgramIdlReferenceRoute().open(context);
                 },
               ),
             ),

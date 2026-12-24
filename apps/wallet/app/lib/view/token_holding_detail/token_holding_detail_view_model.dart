@@ -11,7 +11,16 @@ part 'token_holding_detail_view_model.g.dart';
 tokenHoldingDetailViewModel(Ref ref, String mint, {AccountAddress? owner}) {
   final balances = ref.watch(tokenListViewModelProvider(owner: owner)).value;
   final holding = balances?.holdingFor(mint);
-  if (balances == null || holding == null) return null;
+  if (balances == null) return null;
+  if (holding == null) {
+    final address = AccountAddress.tryParse(mint);
+    if (address != null && balances.needsMint(mint)) {
+      ref
+          .read(tokenListViewModelProvider(owner: owner).notifier)
+          .include(MintAccountAddress(address));
+    }
+    return null;
+  }
   final accounts = holding.accounts.toList()
     ..sort((a, b) {
       if (a.isAssociated != b.isAssociated) return a.isAssociated ? -1 : 1;

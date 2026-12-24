@@ -42,7 +42,7 @@ class TransactionInstructionIdlTile extends StatelessWidget {
         TransactionInstructionIdlRoute.fromId(
           programId: programId.toBase58(),
           id: definition.id,
-        ).goRelative(context);
+        ).open(context);
       },
     );
   }

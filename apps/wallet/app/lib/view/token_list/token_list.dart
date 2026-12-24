@@ -129,6 +129,32 @@ class _TokenListState extends ConsumerState<TokenList> {
                     );
                   },
                 ),
+              if (!widget.nonFungible && balances != null)
+                if (balances.isLoadingMore)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+                else if (balances.nextCursor case final cursor?)
+                  SliverLayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.remainingCacheExtent > 0) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (context.mounted) {
+                            ref
+                                .read(
+                                  tokenListViewModelProvider(owner: owner)
+                                      .notifier,
+                                )
+                                .loadMore(cursor);
+                          }
+                        });
+                      }
+                      return const SliverToBoxAdapter();
+                    },
+                  ),
             ],
           ),
         ),

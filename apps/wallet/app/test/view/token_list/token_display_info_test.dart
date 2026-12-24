@@ -15,9 +15,10 @@ import 'package:soletheia/view/token_holding_detail/token_account_tile.dart';
 import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
 import '../../support/pump_wallet_widget.dart';
+import '../../support/test_fungible_token_holding_reader.dart';
 import '../../support/wallet_account_test_container.dart';
 
-class _Holdings implements FungibleTokenHoldingReader {
+class _Holdings extends TestFungibleTokenHoldingReader {
   _Holdings({this.metadata});
 
   final TokenMetadata? metadata;
@@ -25,7 +26,7 @@ class _Holdings implements FungibleTokenHoldingReader {
   final changes = StreamController<int>.broadcast();
 
   @override
-  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) async* {
+  Stream<List<FungibleTokenHolding>> holdingsFor(AccountAddress owner) async* {
     subscriptions++;
     final mint = MintAccountAddress(owner);
     List<FungibleTokenHolding> holdings(int amount) {

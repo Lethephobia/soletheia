@@ -18,7 +18,7 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
     if (current == null ||
         Uri.parse(state.matchedLocation).pathSegments.lastOrNull != current) {
       if (linked) {
-        LinkedAccountDetailRoute(linkedAddressPath: key).goRelative(context);
+        _openChild(context, LinkedAccountDetailRoute(linkedAddressPath: key));
       } else {
         AccountDetailRoute(addressPath: key).goRelative(context);
       }
@@ -32,31 +32,48 @@ class AccountDetailRoute extends RelativeGoRouteData with $AccountDetailRoute {
 
   static void _openCollection(BuildContext context, RelativeGoRouteData route) {
     final state = GoRouterState.of(context);
-    final linked = state.pathParameters['linkedAddressPath'];
-    if (linked == null) {
-      route.goRelative(context);
-      return;
+    if (state.pathParameters.containsKey('linkedAddressPath') &&
+        !_pushed(GoRouter.of(context))) {
+      route.pushRelative<void>(context);
+    } else {
+      _openChild(context, route);
     }
-    // Rebase nested account links to keep the route tree finite. Back opens
-    // the account being inspected, regardless of which collection led to it.
-    final addresses = state.pathParameters['addressPath']!;
-    final segments = state.uri.pathSegments;
-    final root = segments.indexOf('account');
-    final location = Uri(
-      pathSegments: [
-        '',
-        ...segments.take(root + 1),
-        '$addresses,$linked',
-        route.subLocation,
-      ],
-    );
-    GoRouter.of(context).go(location.toString());
+  }
+
+  // go_router resolves relative locations against the declarative URL.
+  // After a push, only router.state.uri includes the topmost collection.
+  static bool _pushed(GoRouter router) {
+    return router.routerDelegate.currentConfiguration.uri != router.state.uri;
+  }
+
+  static void _openChild(BuildContext context, RelativeGoRouteData child) {
+    final router = GoRouter.of(context);
+    if (_pushed(router)) {
+      router.push<void>('${router.state.uri.path}/${child.subLocation}');
+    } else {
+      child.goRelative(context);
+    }
+  }
+
+  static void _selectDetail(GoRouter router, Uri base, String location) {
+    if (!_pushed(router)) {
+      router.go(location);
+    } else if (router.state.uri.path == base.path) {
+      router.push<void>(location);
+    } else {
+      router.replace<void>(location);
+    }
   }
 
   static void _go(BuildContext context, Uri uri, List<String> chain) {
     final segments = [...uri.pathSegments]..last = chain.join(',');
-    GoRouter.of(context)
-        .go(uri.replace(pathSegments: ['', ...segments]).toString());
+    final router = GoRouter.of(context);
+    final location = uri.replace(pathSegments: ['', ...segments]).toString();
+    if (_pushed(router)) {
+      router.replace<void>(location);
+    } else {
+      router.go(location);
+    }
   }
 
   @override

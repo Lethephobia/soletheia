@@ -551,11 +551,23 @@ void main() {
         );
       }
       expect(mainnet.addresses, [first, address]);
+      final transactionUri = router.state.uri;
       await tester.tap(find.text(second.toBase58()));
       await tester.pumpAndSettle();
+      final linkedUri = router.state.uri;
+      await tester.tap(find.widgetWithText(FilledButton, 'Tokens'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '$linkedUri/tokens');
+      expect(find.widgetWithText(Card, second.toBase58()), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri, linkedUri);
+      expect(find.text('memo 2'), findsOneWidget);
+
       await tester.tap(find.widgetWithText(FilledButton, 'Transactions'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
+      expect(router.state.uri.path, '$linkedUri/transactions');
       expect(mainnet.addresses, [first, address, second]);
       mainnet.snapshots.last.complete(window([3]));
       await tester.pumpAndSettle();
@@ -565,7 +577,15 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(AccountDetailView), findsOneWidget);
+      expect(router.state.uri, linkedUri);
       expect(find.text(second.toBase58()), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri, transactionUri);
+      expect(
+        find.widgetWithText(TransactionDetailView, 'memo 2'),
+        findsOneWidget,
+      );
     },
   );
 

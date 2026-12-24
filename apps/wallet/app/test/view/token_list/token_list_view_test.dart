@@ -33,6 +33,7 @@ import 'package:soletheia/wallet_account/wallet_account_menu_header.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
+import '../../support/test_fungible_token_holding_reader.dart';
 import '../../support/wallet_account_test_container.dart';
 
 class _SolReader implements SolBalanceReader {
@@ -81,7 +82,7 @@ class _OffchainMetadata implements TokenOffchainMetadataReader {
   }
 }
 
-class _Tokens implements FungibleTokenHoldingReader {
+class _Tokens extends TestFungibleTokenHoldingReader {
   _Tokens({
     this.extraAccounts = 0,
     this.associatedIndex = 0,
@@ -97,7 +98,7 @@ class _Tokens implements FungibleTokenHoldingReader {
   final TokenMetadata? metadata;
 
   @override
-  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) {
+  Stream<List<FungibleTokenHolding>> holdingsFor(AccountAddress owner) {
     return Stream.value([
       for (var i = 0; i < mintCount; i++)
         FungibleTokenHolding(
@@ -158,6 +159,36 @@ class _Tokens implements FungibleTokenHoldingReader {
   }
 }
 
+class _PagedAccounts implements TokenAccountReader, MintAccountReader {
+  _PagedAccounts(this.holdings);
+
+  final List<FungibleTokenHolding> holdings;
+  final batches = <Set<MintAccountAddress>>[];
+
+  @override
+  Stream<List<TokenAccount>> watchByOwner(AccountAddress owner) {
+    return Stream.value([
+      for (final holding in holdings)
+        holdings.last.accounts.single.copyWith(
+          address: TokenAccountAddress(holding.mintAccount.address.value),
+          mint: holding.mintAccount.address,
+        ),
+    ]);
+  }
+
+  @override
+  Stream<Map<MintAccountAddress, MintAccount>> watchMany(
+    Set<MintAccountAddress> mints,
+  ) {
+    batches.add(mints);
+    return Stream.value({
+      for (final holding in holdings)
+        if (mints.contains(holding.mintAccount.address))
+          holding.mintAccount.address: holding.mintAccount,
+    });
+  }
+}
+
 class _Nfts implements NftReader {
   final owners = <AccountAddress>[];
 
@@ -177,6 +208,47 @@ class _Nfts implements NftReader {
 }
 
 void main() {
+  testWidgets(
+    'loads more mints on scroll and resolves a deep link outside the window',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 700);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final owner = AccountAddress(Uint8List(32));
+      final repository = TestWalletAccountRepository();
+      await repository.save(
+        const TestUnitOfWork(),
+        WalletAccount(address: owner),
+      );
+      final reader = _PagedAccounts(
+        await _Tokens(mintCount: 45).holdingsFor(owner).first,
+      );
+      final container = await walletAccountTestContainer(
+        repository: repository,
+        holdingReader: (_) => DefaultFungibleTokenHoldingReader(reader, reader),
+      );
+      await pumpWalletWidget(
+        tester,
+        UncontrolledProviderScope(container: container, child: const App()),
+      );
+      await tester.pumpAndSettle();
+      expect(reader.batches.single, hasLength(20));
+      await tester.drag(
+        find.byType(TokenBalanceTile).first,
+        const Offset(0, -1300),
+      );
+      await tester.pumpAndSettle();
+      expect(reader.batches.map((mints) => mints.length), [20, 20]);
+      expect(reader.batches.first.intersection(reader.batches.last), isEmpty);
+      final router = container.read(routerProvider);
+      router.go(TokenHoldingDetailRoute(mint: owner.toBase58()).location);
+      await tester.pumpAndSettle();
+      expect(reader.batches.last, {MintAccountAddress(owner)});
+      expect(find.byType(TokenHoldingDetail), findsOneWidget);
+    },
+  );
+
   testWidgets('token account actions respect ownership and frozen state', (
     tester,
   ) async {
@@ -191,7 +263,7 @@ void main() {
       WalletAccount(address: owner),
     );
     final holdings = _Tokens(extraAccounts: 1);
-    final tokens = await holdings.watchByOwner(owner).first;
+    final tokens = await holdings.holdingsFor(owner).first;
     final chain = TestChainAccounts(tokens);
     final frozen = tokens.last.accounts.first.copyWith(frozen: true);
     final foreign = tokens.last.accounts.last.copyWith(
@@ -263,7 +335,7 @@ void main() {
         final holdings = _Tokens(mintCount: 0);
         final nfts = _Nfts();
         final chain = TestChainAccounts(
-          await holdings.watchByOwner(owner).first,
+          await holdings.holdingsFor(owner).first,
         );
         final container = await walletAccountTestContainer(
           repository: repository,
@@ -318,6 +390,38 @@ void main() {
           '$parent/tokens/mint/$address/account/${linked.toBase58()}',
         );
         expect(find.byType(TokenAccountDetailView), findsOneWidget);
+        final linkedUri = router.state.uri;
+        await tester.tap(find.widgetWithText(FilledButton, 'Tokens'));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$linkedUri/tokens');
+        expect(
+          tester
+              .widget<AccountSummaryCard>(find.byType(AccountSummaryCard))
+              .address,
+          linked,
+        );
+        await tester.tap(find.byType(TokenBalanceTile));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<TokenHoldingDetail>(find.byType(TokenHoldingDetail))
+              .token
+              .accounts
+              .single
+              .owner,
+          linked,
+        );
+        await tester.tap(
+          find.descendant(
+            of: find.byType(TokenHoldingDetailView),
+            matching: find.byType(BackButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '$linkedUri/tokens');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri, linkedUri);
         await tester.tap(
           find.descendant(
             of: find.byType(TokenAccountDetailView),
@@ -390,7 +494,7 @@ void main() {
           ? TokenProgram.original
           : TokenProgram.token2022;
       final holdings = _Tokens(extraAccounts: 1, program: program);
-      final chain = TestChainAccounts(await holdings.watchByOwner(owner).first);
+      final chain = TestChainAccounts(await holdings.holdingsFor(owner).first);
       final container = await walletAccountTestContainer(
         repository: repository,
         accountReader: (_) => chain,
@@ -1105,7 +1209,7 @@ void main() {
     tester,
   ) async {
     final holdings = await _Tokens()
-        .watchByOwner(AccountAddress(Uint8List(32)))
+        .holdingsFor(AccountAddress(Uint8List(32)))
         .first;
     for (final selected in [false, true]) {
       await tester.pumpWidget(
@@ -1152,7 +1256,7 @@ void main() {
     'keeps token amounts unselectable on long press and drag',
     (tester) async {
       final holdings = await _Tokens()
-          .watchByOwner(AccountAddress(Uint8List(32)))
+          .holdingsFor(AccountAddress(Uint8List(32)))
           .first;
       var opened = false;
       await tester.pumpWidget(
@@ -1228,7 +1332,7 @@ void main() {
             symbol: const TokenSymbol('USDC'),
           ),
         );
-        final tokens = await holdings.watchByOwner(owner).first;
+        final tokens = await holdings.holdingsFor(owner).first;
         final chain = TestChainAccounts(tokens);
         final container = await walletAccountTestContainer(
           repository: repository,
@@ -1315,7 +1419,7 @@ void main() {
           ),
         ),
       );
-      final chain = TestChainAccounts(await holdings.watchByOwner(owner).first);
+      final chain = TestChainAccounts(await holdings.holdingsFor(owner).first);
       final container = await walletAccountTestContainer(
         repository: repository,
         accountReader: (_) => chain,
@@ -1408,7 +1512,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     final owner = AccountAddress(Uint8List(32));
-    final holdings = await _Tokens().watchByOwner(owner).first;
+    final holdings = await _Tokens().holdingsFor(owner).first;
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -1532,7 +1636,7 @@ void main() {
         symbol: const TokenSymbol('USDC'),
       ),
     );
-    final chain = TestChainAccounts(await holdings.watchByOwner(owner).first);
+    final chain = TestChainAccounts(await holdings.holdingsFor(owner).first);
     final container = await walletAccountTestContainer(
       repository: repository,
       offchainReader: _OffchainMetadata(),

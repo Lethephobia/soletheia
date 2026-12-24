@@ -18,21 +18,24 @@ class AccountTransactionsRoute extends RelativeGoRouteData
   }) {
     final router = GoRouter.of(context);
     final segments = router.state.uri.pathSegments;
-    final root = segments.indexOf(
+    final root = segments.lastIndexOf(
       const AccountTransactionsRoute().subLocation,
-      1,
     );
     final base = Uri(pathSegments: ['', ...segments.take(root + 1)]);
     final detail = AccountTransactionDetailRoute(accountSignature: signature);
     final location = '$base/${detail.subLocation}';
     if (position == null) {
-      router.go(location);
+      AccountDetailRoute._selectDetail(router, base, location);
       return;
     }
     final instruction = AccountTransactionInstructionRoute(
       accountPosition: position,
     );
-    router.go('$location/${instruction.subLocation}');
+    AccountDetailRoute._selectDetail(
+      router,
+      Uri.parse(location),
+      '$location/${instruction.subLocation}',
+    );
   }
 
   @override

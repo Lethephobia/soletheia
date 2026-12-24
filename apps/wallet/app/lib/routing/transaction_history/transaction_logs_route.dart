@@ -4,6 +4,10 @@ class TransactionLogsRoute extends RelativeGoRouteData
     with $TransactionLogsRoute {
   const TransactionLogsRoute();
 
+  void open(BuildContext context) {
+    AccountDetailRoute._openChild(context, this);
+  }
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final signature = state.pathParameters['accountSignature'];

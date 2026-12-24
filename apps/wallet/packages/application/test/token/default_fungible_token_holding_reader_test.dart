@@ -27,6 +27,105 @@ class _Mints implements MintAccountReader {
 }
 
 void main() {
+  test('pages complete mints, skips NFTs, ignores stale cursors and keeps earlier watches', () async {
+    final owner = AccountAddress(Uint8List(32));
+    final accounts = _Accounts();
+    final mints = _Mints();
+    final requests = StreamController<FungibleTokenHoldingRequest>();
+    final windows = <FungibleTokenHoldingWindow>[];
+    final subscription = DefaultFungibleTokenHoldingReader(
+      accounts,
+      mints,
+    ).watchByOwner(owner, requests: requests.stream).listen(windows.add);
+    addTearDown(subscription.cancel);
+    final tokens = [
+      for (var index = 1; index <= 64; index++)
+        TokenAccount(
+          lamports: Lamports(BigInt.zero),
+          data: AccountData(Uint8List(0)),
+          program: TokenProgram.original,
+          owner: owner,
+          delegatedAmount: TokenAmount(BigInt.zero),
+          isAssociated: false,
+          address: TokenAccountAddress(
+            AccountAddress(Uint8List(32)..last = index),
+          ),
+          mint: MintAccountAddress(AccountAddress(Uint8List(32)..last = index)),
+          amount: TokenAmount(BigInt.zero),
+        ),
+    ];
+    accounts.events.add([
+      ...tokens,
+      tokens.first.copyWith(address: TokenAccountAddress(owner)),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      mints.subscriptions.single,
+      tokens.take(20).map((t) => t.mint).toSet(),
+    );
+
+    Future<void> resolve({bool nft = false}) async {
+      mints.streams.last.add({
+        for (final key in mints.subscriptions.last)
+          key: MintAccount(
+            address: key,
+            data: AccountData(Uint8List(0)),
+            lamports: Lamports(BigInt.zero),
+            decimals: TokenDecimals(0),
+            program: TokenProgram.original,
+            supply: TokenAmount(BigInt.one),
+            isMetaplexNft: nft,
+          ),
+      });
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    await resolve(nft: true);
+    expect(windows, isEmpty);
+    expect(
+      mints.subscriptions.last,
+      tokens.skip(20).take(20).map((t) => t.mint).toSet(),
+    );
+    await resolve();
+    expect(windows.last.entries, hasLength(20));
+    final cursor = windows.last.nextCursor!;
+    requests.add(FungibleTokenHoldingRequest.after(cursor));
+    requests.add(FungibleTokenHoldingRequest.after(cursor));
+    await Future<void>.delayed(Duration.zero);
+    expect(windows.last.isLoadingMore, isTrue);
+    expect(windows.last.entries, hasLength(20));
+    expect(mints.subscriptions, hasLength(3));
+    await resolve();
+    expect(windows.last.entries, hasLength(40));
+    expect(mints.streams.every((s) => s.hasListener), isTrue);
+    final previous = windows.last;
+    requests.add(FungibleTokenHoldingRequest.include(tokens.last.mint));
+    await Future<void>.delayed(Duration.zero);
+    expect(mints.subscriptions.last, {tokens.last.mint});
+    await resolve();
+    expect(windows.last.entries.last.mintAccount.address, tokens.last.mint);
+    expect(windows.last.nextCursor, previous.nextCursor);
+    requests.add(FungibleTokenHoldingRequest.after(windows.last.nextCursor!));
+    await Future<void>.delayed(Duration.zero);
+    await resolve();
+    expect(windows.last.entries, hasLength(44));
+    expect(windows.last.nextCursor, isNull);
+    await subscription.cancel();
+    expect(mints.streams.any((s) => s.hasListener), isFalse);
+    expect(requests.hasListener, isFalse);
+    expect(accounts.events.hasListener, isFalse);
+
+    final restarted = _Accounts();
+    final retry = DefaultFungibleTokenHoldingReader(restarted, mints)
+        .watchByOwner(owner, requests: const Stream.empty(), previous: previous)
+        .first;
+    restarted.events.add(tokens);
+    await Future<void>.delayed(Duration.zero);
+    await resolve();
+    await resolve();
+    expect((await retry).entries, hasLength(40));
+  });
+
   test('joins the latest token accounts, changes watches only for mint changes and cancels both', () async {
     final owner = AccountAddress(Uint8List(32));
     final mint = MintAccountAddress(owner);
@@ -36,7 +135,9 @@ void main() {
     final accounts = _Accounts();
     final mints = _Mints();
     final reader = DefaultFungibleTokenHoldingReader(accounts, mints);
-    final stream = StreamIterator(reader.watchByOwner(owner));
+    final stream = StreamIterator(
+      reader.watchByOwner(owner).map((window) => window.entries),
+    );
     addTearDown(stream.cancel);
     final first = TokenAccount(
       lamports: Lamports(BigInt.zero),

@@ -46,6 +46,12 @@ class TokenHoldingDetailView extends ConsumerWidget {
               readOnly: owner != null,
             );
           }
+          if (balances.needsMint(mint)) {
+            return const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
           return SliverFillRemaining(
             hasScrollBody: false,
             child: Center(

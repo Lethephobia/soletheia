@@ -143,13 +143,23 @@ void main() {
       ) as Map<String, dynamic>;
       requests.add(rpc);
       final params = rpc['params'] as List;
-      expect(params.first, ownerText);
+      if (rpc['method'] != 'getMultipleAccounts') {
+        expect(params.first, ownerText);
+      }
       if (rpc['method'] == 'getTokenAccountsByOwner') {
         expect(params.last['encoding'], 'base64');
       }
-      final value = rpc['method'] == 'getBalance'
-          ? lamports
-          : accounts[params[1]['programId']];
+      final value = switch (rpc['method']) {
+        'getBalance' => lamports,
+        'getMultipleAccounts' => [
+          for (final key in params.first as List)
+            accounts.values
+                .expand((items) => items)
+                .where((item) => item['pubkey'] == key)
+                .firstOrNull?['account'],
+        ],
+        _ => accounts[params[1]['programId']],
+      };
       request.response.write(
         jsonEncode({
           'jsonrpc': '2.0',
@@ -205,6 +215,64 @@ void main() {
     );
     balances = StreamIterator(reader.watchByOwner(owner));
   }
+
+  test(
+    'reads only changed accounts, including additions and closures',
+    () async {
+      accounts[original] = [
+        token(ownerText, '5'),
+        token(ownerText, '8', key: 2),
+      ];
+      watch();
+      await balances.moveNext();
+      await subscribed.future;
+      await balances.moveNext();
+      requests.clear();
+
+      Future<void> notify(int key, int subscription) async {
+        contextSlot++;
+        final address = base58.encode(Uint8List(32)..last = key);
+        sockets.single.add(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'method': 'programNotification',
+            'params': {
+              'subscription': subscription,
+              'result': {
+                'context': {'slot': contextSlot},
+                'value': {'pubkey': address},
+              },
+            },
+          }),
+        );
+        expect(await balances.moveNext(), isTrue);
+        expect(requests.single['method'], 'getMultipleAccounts');
+        expect(requests.single['params'].first, [address]);
+        expect(requests.single['params'].last['minContextSlot'], contextSlot);
+        requests.clear();
+      }
+
+      accounts[original]![0] = token(ownerText, '10');
+      await notify(1, 101);
+      expect(balances.current.map((a) => a.amount.value.toInt()), [10, 8]);
+      accounts[extensions] = [
+        token(ownerText, '1', key: 3, programId: extensions),
+      ];
+      await notify(3, 102);
+      expect(balances.current.last.program, TokenProgram.token2022);
+      accounts[original]!.removeAt(0);
+      await notify(1, 101);
+      expect(balances.current.map((a) => a.amount.value.toInt()), [8, 1]);
+      accounts[original]![0] = token(
+        ownerText,
+        '8',
+        key: 2,
+        accountOwner: base58.encode(Uint8List(32)..last = 20),
+      );
+      await notify(2, 101);
+      expect(balances.current.single.program, TokenProgram.token2022);
+    },
+  );
 
   test('reads frozen state, delegation and close authority by owner', () async {
     final delegate = AccountAddress(Uint8List(32)..last = 77);

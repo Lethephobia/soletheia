@@ -107,6 +107,7 @@ part 'wallet_account/trade_branch.dart';
 part 'wallet_account/trade_route.dart';
 part 'wallet_account/transaction_history_branch.dart';
 part 'wallet_account/wallet_account_shell_route.dart';
+part 'token_list/linked_account_shell_route.dart';
 part 'wallet_account_list/mnemonic_wallet_account_list_route.dart';
 part 'wallet_account_list/private_key_wallet_account_list_route.dart';
 part 'wallet_account_list/vanity_search_route.dart';

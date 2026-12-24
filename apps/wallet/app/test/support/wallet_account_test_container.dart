@@ -16,6 +16,7 @@ import 'package:soletheia/vanity.dart';
 import 'package:soletheia/wallet_account.dart';
 
 import 'test_cluster_selection_store.dart';
+import 'test_fungible_token_holding_reader.dart';
 import 'test_network_repository.dart';
 import 'test_wallet_account_selection_store.dart';
 
@@ -61,9 +62,9 @@ class _EmptyProgramMetadataReader implements ProgramMetadataReader {
   }
 }
 
-class _EmptyFungibleTokenHoldingReader implements FungibleTokenHoldingReader {
+class _EmptyFungibleTokenHoldingReader extends TestFungibleTokenHoldingReader {
   @override
-  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) =>
+  Stream<List<FungibleTokenHolding>> holdingsFor(AccountAddress owner) =>
       Stream.value([]);
 }
 

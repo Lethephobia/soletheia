@@ -16,15 +16,16 @@ import 'package:soletheia/view/token_list/token_balance_tile.dart';
 
 import '../../support/pump_wallet_widget.dart';
 import '../../support/test_chain_accounts.dart';
+import '../../support/test_fungible_token_holding_reader.dart';
 import '../../support/wallet_account_test_container.dart';
 
-class _Holdings implements FungibleTokenHoldingReader {
+class _Holdings extends TestFungibleTokenHoldingReader {
   const _Holdings(this.mint);
 
   final MintAccount mint;
 
   @override
-  Stream<List<FungibleTokenHolding>> watchByOwner(AccountAddress owner) {
+  Stream<List<FungibleTokenHolding>> holdingsFor(AccountAddress owner) {
     return Stream.value([
       FungibleTokenHolding(mintAccount: mint, accounts: const []),
     ]);
@@ -115,7 +116,7 @@ void main() {
     );
     final holdings = _Holdings(account);
     final chain = TestChainAccounts(
-      await holdings.watchByOwner(account.address.value).first,
+      await holdings.holdingsFor(account.address.value).first,
     );
     final container = await walletAccountTestContainer(
       accountReader: (_) => chain,
